@@ -42,10 +42,10 @@ function findMigration(): { name: string; sql: string } | undefined {
 const allStatements = (sql: string) => sql.split(/;\s*\n/).filter((s) => /^\s*(INSERT|UPDATE)\b/im.test(s.replace(/^(\s*--.*\n)+/g, '')));
 const body = (stmt: string) => stmt.replace(/^(\s*--.*\n)+/g, '');
 const groupInserts = (sql: string) => allStatements(sql).filter((s) => /^\s*INSERT INTO "PermissionGroup"\s*\(/i.test(body(s)));
-const groupUpdates = (sql: string) => allStatements(sql).filter((s) => /^\s*UPDATE "PermissionGroup"\b/i.test(body(s)));
-const memberInserts = (sql: string) => allStatements(sql).filter((s) => /^\s*INSERT INTO "PermissionGroupUser"\b/i.test(body(s)));
+const groupUpdates = (sql: string) => allStatements(sql).filter((s) => /^\s*UPDATE "PermissionGroup"\s/i.test(body(s)));
+const memberInserts = (sql: string) => allStatements(sql).filter((s) => /^\s*INSERT INTO "PermissionGroupUser"\s/i.test(body(s)));
 
-const keysIn = (list: string) => [...list.matchAll(/'([A-Z_]+)'/g)].map((m) => m[1] as string);
+const keysIn = (list: string) => [...list.matchAll(/'([A-Z0-9_]+)'/g)].map((m) => m[1] as string);
 const defaultKeyOf = (stmt: string) => /WHERE "defaultKey" = '([a-z-]+)'/.exec(stmt)?.[1];
 const unnestOf = (stmt: string) => /unnest\(ARRAY\[([^\]]*)\]/.exec(stmt)?.[1] ?? '';
 const guardOf = (stmt: string) => /NOT \("permissions" @> ARRAY\[([^\]]*)\]/.exec(stmt)?.[1] ?? '';
@@ -134,7 +134,7 @@ function violations(sql: string): string[] {
 
 /** Aplica `fn` à instrução escolhida e devolve o SQL mutado. */
 const mutate = (sql: string, target: string, fn: (stmt: string) => string) => sql.replace(target, fn(target));
-const dropLastKey = (list: string) => list.replace(/,\s*'[A-Z_]+'(?=\])/, '');
+const dropLastKey = (list: string) => list.replace(/,\s*'[A-Z0-9_]+'(?=\])/, '');
 
 describe('Lote 3a0: grupos padrão no código (#594)', () => {
   it('o Administrador tem o catálogo inteiro menos GROUP_ONLY_KEYS (o que o seed grava)', () => {
