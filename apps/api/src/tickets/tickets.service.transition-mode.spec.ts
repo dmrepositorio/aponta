@@ -75,7 +75,7 @@ describe.each(modes)('reabertura de chamado fechado com grupos padrao: %s', (_la
 
 describe('reabertura com flag ligada: so a permissao decide', () => {
   it('AGENT com REVIEW_REOPEN_CLOSED_TICKETS reabre e o allowedStatuses lista OPEN', async () => {
-    const grants = { 'u-AGENT': ['REVIEW_REOPEN_CLOSED_TICKETS', 'EDIT_TICKETS'] };
+    const grants = { 'u-AGENT': ['REVIEW_REOPEN_CLOSED_TICKETS', 'EDIT_TICKETS', 'VIEW_ALLOWED_STATUSES'] };
     const { service, prisma } = setup(true, grants, deskRow());
     const listed = (await service.findOne('t1', user(Role.AGENT))) as unknown as { allowedStatuses: TicketStatus[] };
     expect(listed.allowedStatuses).toEqual([S.OPEN]);
@@ -84,7 +84,7 @@ describe('reabertura com flag ligada: so a permissao decide', () => {
   });
 
   it('ADMIN sem REVIEW_REOPEN_CLOSED_TICKETS nao reabre nem recebe OPEN', async () => {
-    const { service } = setup(true, { 'u-ADMIN': ['EDIT_TICKETS'] }, deskRow());
+    const { service } = setup(true, { 'u-ADMIN': ['EDIT_TICKETS', 'VIEW_ALLOWED_STATUSES'] }, deskRow());
     const listed = (await service.findOne('t1', user(Role.ADMIN))) as unknown as { allowedStatuses: TicketStatus[] };
     expect(listed.allowedStatuses).toEqual([]);
     await expect(service.changeStatus('t1', S.OPEN, user(Role.ADMIN))).rejects.toThrow(BadRequestException);
@@ -133,7 +133,7 @@ describe('reabertura: o que so vale quando a reabertura e permitida', () => {
   });
 
   it('flag ligada: o allowedStatuses respeita a trava de faturado da mesa para quem reabre por permissao', async () => {
-    const grants = { 'u-AGENT': ['REVIEW_REOPEN_CLOSED_TICKETS'] };
+    const grants = { 'u-AGENT': ['REVIEW_REOPEN_CLOSED_TICKETS', 'VIEW_ALLOWED_STATUSES'] };
     const blocked = setup(true, grants, deskRow({ allowReopenBilled: false }));
     blocked.prisma.worklog.findMany.mockResolvedValue([{ billable: true, valuationType: 'FIXED', value: 100 }]);
     const result = (await blocked.service.findOne('t1', user(Role.AGENT))) as unknown as { allowedStatuses: TicketStatus[] };

@@ -197,7 +197,7 @@ describe.each([false, true])('WorklogsService por permissão (rbac-permission-on
       expect(await rate(Role.ADMIN)).toBeNull();
     });
 
-    it('auditoria continua restrita ao ADMIN com ver valores (fica por perfil até existir a chave própria)', async () => {
+    it('auditoria com os grupos padrão: só o ADMIN com ver valores (por AUDIT_WORKLOGS no modo ligado, lote 2j)', async () => {
       await expect(service.auditByTicket('ticket', user(Role.ADMIN))).resolves.toBeDefined();
       for (const role of NOT_ADMIN) {
         await expect(service.auditByTicket('ticket', user(role))).rejects.toThrow(ForbiddenException);

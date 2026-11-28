@@ -488,7 +488,8 @@ export class UsersService {
       password: { not: null },
     };
 
-    if (currentUser.role === Role.ADMIN) {
+    const seesAllAgents = this.access ? await this.access.canViewAgentDirectory(currentUser) : currentUser.role === Role.ADMIN;
+    if (seesAllAgents) {
       const users = await this.prisma.user.findMany({
         where: roleFilter,
         orderBy: { name: 'asc' },

@@ -470,8 +470,11 @@ export class WorklogsService {
   }
 
   async auditByTicket(ticketId: string, currentUser: CurrentUserPayload) {
-    // Fica por perfil até existir a chave AUDIT_WORKLOGS no catálogo (lacuna do lote 1e, #540).
-    if (currentUser.role !== Role.ADMIN || !(await this.permissions.canViewTicketValues(currentUser.id))) {
+    // Lote 2j (#592): desligada, só ADMIN; ligada, AUDIT_WORKLOGS. Ver valores segue exigido nos dois modos.
+    const mayAudit = this.flags.isRbacPermissionOnly()
+      ? await this.permissions.hasPermission(currentUser.id, 'AUDIT_WORKLOGS')
+      : currentUser.role === Role.ADMIN;
+    if (!mayAudit || !(await this.permissions.canViewTicketValues(currentUser.id))) {
       throw new ForbiddenException('Auditoria restrita ao administrador com permissão de ver valores');
     }
     const ticket = await this.prisma.ticket.findUnique({ where: { id: ticketId } });

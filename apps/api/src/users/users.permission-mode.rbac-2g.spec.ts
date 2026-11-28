@@ -56,7 +56,9 @@ const build = (flagOn: boolean, table: Row[]) => {
     updateMany: jest.fn(async () => ({ count: 1 })),
   };
   const prisma: any = { user, serviceDesk: { findMany: jest.fn(async () => []) }, $transaction: (fn: any) => fn({ user }) };
-  const service = new UsersService(prisma, new UserAccess({ isRbacPermissionOnly: () => flagOn } as any));
+  // Lote 2j (#592): findAgents consulta VIEW_AGENT_DIRECTORY; cada ator carrega o grupo padrao do seu perfil (u-<ROLE>).
+  const permissions = { hasPermission: async (id: string, key: string) => roles.some((r) => id === `u-${r}` && DEFAULT_PERMISSION_GROUPS[r].permissions.includes(key)) };
+  const service = new UsersService(prisma, new UserAccess({ isRbacPermissionOnly: () => flagOn } as any, permissions as any));
   return { service, user };
 };
 const admin = { id: 'u-ADMIN', role: Role.ADMIN };

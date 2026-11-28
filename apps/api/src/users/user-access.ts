@@ -25,10 +25,13 @@ export class UserAccess {
     @Optional() private readonly permissions?: PermissionsService,
   ) {}
 
-  /** Lote 2j (#592): lista de atendentes de todas as mesas (ramo ADMIN de findAgents). */
+  /**
+   * Lote 2j (#592): lista de atendentes de todas as mesas (ramo ADMIN de findAgents). Desligada: ADMIN.
+   * Ligada: VIEW_AGENT_DIRECTORY; sem o servico de permissoes nega (fail-closed).
+   */
   async canViewAgentDirectory(user: CurrentUserPayload): Promise<boolean> {
-    void this.permissions; // stub neutro do RED: ainda por perfil
-    return user.role === Role.ADMIN;
+    if (!this.isPermissionOnly()) return user.role === Role.ADMIN;
+    return (await this.permissions?.hasPermission(user.id, 'VIEW_AGENT_DIRECTORY')) ?? false;
   }
 
   isPermissionOnly(): boolean {
