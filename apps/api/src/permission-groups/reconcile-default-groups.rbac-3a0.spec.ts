@@ -25,6 +25,13 @@ import { PERMISSION_KEYS } from './permission-catalog';
 
 const ROLES_TO_CREATE = [Role.AGENT_MASTER, Role.AGENT, Role.CLIENT_MASTER, Role.CLIENT] as const;
 const ALL_ROLES = Object.values(Role);
+/**
+ * Exceção única e explícita (AC-13, DMTE-551, regra de segurança do dono): nenhuma migração pode conceder
+ * esta chave a grupo existente (two-factor.admin.http.spec.ts barra qualquer migração que a cite).
+ * O seed e DEFAULT_PERMISSION_GROUPS continuam com ela; o dono a concede por grupo na tela.
+ */
+const NOT_GRANTED_BY_MIGRATION = ['DISABLE_USER_TWO_FACTOR'];
+const migrationKeys = (role: Role) => DEFAULT_PERMISSION_GROUPS[role].permissions.filter((k) => !NOT_GRANTED_BY_MIGRATION.includes(k));
 
 const sorted = (list: readonly string[]) => [...list].sort();
 const migrationsDir = resolve(__dirname, '../../prisma/migrations');
@@ -96,7 +103,7 @@ function violations(sql: string): string[] {
       continue;
     }
     const stmt = found[0] as string;
-    const expected = DEFAULT_PERMISSION_GROUPS[role].permissions;
+    const expected = migrationKeys(role);
     const unnestKeys = keysIn(unnestOf(stmt));
     if (JSON.stringify(sorted(unnestKeys)) !== JSON.stringify(sorted(expected))) out.push(`${role}: unnest diferente de DEFAULT_PERMISSION_GROUPS`);
     if (new Set(unnestKeys).size !== unnestKeys.length) out.push(`${role}: unnest com chave repetida`);
@@ -157,6 +164,19 @@ describe('Lote 3a0: grupos padrão no código (#594)', () => {
   });
 });
 
+describe('Lote 3a0: exceção da chave de segundo fator (AC-13)', () => {
+  it('a exceção é exatamente uma chave, só do Administrador, e a migração nunca a cita', () => {
+    expect(NOT_GRANTED_BY_MIGRATION).toEqual(['DISABLE_USER_TWO_FACTOR']);
+    for (const role of ALL_ROLES) {
+      const diff = DEFAULT_PERMISSION_GROUPS[role].permissions.filter((k) => !migrationKeys(role).includes(k));
+      expect(diff).toEqual(role === Role.ADMIN ? NOT_GRANTED_BY_MIGRATION : []);
+    }
+    expect(sorted(migrationKeys(Role.ADMIN))).toEqual(sorted(PERMISSION_KEYS.filter((k) => !GROUP_ONLY_KEYS.includes(k) && !NOT_GRANTED_BY_MIGRATION.includes(k))));
+    expect(findMigration()).toBeDefined();
+    expect(findMigration()?.sql).not.toContain('DISABLE_USER_TWO_FACTOR');
+  });
+});
+
 describe('Lote 3a0: migração aditiva e idempotente (#594)', () => {
   const sql = () => findMigration()?.sql ?? '';
 
@@ -189,7 +209,7 @@ describe('Lote 3a0: migração aditiva e idempotente (#594)', () => {
   it.each(ALL_ROLES)('o UPDATE do grupo de %s une exatamente as chaves de DEFAULT_PERMISSION_GROUPS', (role) => {
     const found = updateFor(sql(), role);
     expect(found).toHaveLength(1);
-    expect(sorted(keysIn(unnestOf(found[0] as string)))).toEqual(sorted(DEFAULT_PERMISSION_GROUPS[role].permissions));
+    expect(sorted(keysIn(unnestOf(found[0] as string)))).toEqual(sorted(migrationKeys(role)));
   });
 
   it('cada UPDATE acrescenta ao array existente, só o que falta, e atualiza o updatedAt', () => {
