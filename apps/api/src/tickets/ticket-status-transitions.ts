@@ -65,6 +65,8 @@ export interface StatusChangeCheck {
   billed: boolean;
   /** Quem reabre chamado fechado, já resolvido (TicketTransitionAccess). */
   canReopen?: boolean;
+  /** Quem libera PENDING_APPROVAL, ja resolvido (TicketTransitionAccess, lote 2j). */
+  canReleasePending?: boolean;
   /** Ator da mesa já resolvido (DeskAccess); sem ele, decide pelo perfil. */
   deskActor?: DeskActor;
 }

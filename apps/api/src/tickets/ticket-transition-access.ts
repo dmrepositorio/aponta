@@ -23,4 +23,14 @@ export class TicketTransitionAccess {
     if (!this.flags.isRbacPermissionOnly()) return user.role === Role.ADMIN;
     return this.permissions.hasPermission(user.id, 'REVIEW_REOPEN_CLOSED_TICKETS');
   }
+
+  /** Lote 2j (#592): liberar chamado de PENDING_APPROVAL. */
+  async canReleasePendingApproval(user: CurrentUserPayload): Promise<boolean> {
+    return user.role === Role.ADMIN || user.role === Role.AGENT_MASTER || user.role === Role.CLIENT_MASTER;
+  }
+
+  /** Lote 2j (#592): receber `allowedStatuses` no findOne. */
+  async canViewAllowedStatuses(user: CurrentUserPayload): Promise<boolean> {
+    return user.role !== Role.CLIENT;
+  }
 }
