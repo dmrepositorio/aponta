@@ -59,6 +59,17 @@ describe('flag ligada sem o servico de permissoes (dependencia @Optional ausente
   });
 });
 
+describe('UsersService sem o UserAccess (specs e modulos que o montam a mao): segue por perfil', () => {
+  it('ADMIN ve todos os atendentes e AGENT fica restrito as mesas', async () => {
+    const { prisma } = setup(true);
+    const service = new UsersService(prisma);
+    await service.findAgents(actor(Role.ADMIN));
+    expect(sawAllAgents(prisma)).toBe(true);
+    await service.findAgents(actor(Role.AGENT));
+    expect(sawAllAgents(prisma)).toBe(false);
+  });
+});
+
 describe('flag desligada: so o perfil decide e a permissao nem e consultada', () => {
   it('AGENT com a chave continua restrito as mesas', async () => {
     const { service, prisma, hasPermission } = setup(false, { 'u-AGENT': ['VIEW_AGENT_DIRECTORY'] });
