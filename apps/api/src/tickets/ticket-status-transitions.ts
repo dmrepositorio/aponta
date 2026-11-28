@@ -65,6 +65,8 @@ export interface StatusChangeCheck {
   billed: boolean;
   /** Quem reabre chamado fechado, já resolvido (TicketTransitionAccess). */
   canReopen?: boolean;
+  /** Quem libera PENDING_APPROVAL, ja resolvido (TicketTransitionAccess, lote 2j). */
+  canReleasePending?: boolean;
   /** Ator da mesa já resolvido (DeskAccess); sem ele, decide pelo perfil. */
   deskActor?: DeskActor;
 }
@@ -81,6 +83,7 @@ export function assertStatusChangeAllowed({
   to,
   billed,
   canReopen,
+  canReleasePending,
   deskActor,
 }: StatusChangeCheck): void {
   const reopen = isReopenTransition(from, to) && (canReopen ?? user.role === 'ADMIN');
@@ -90,13 +93,11 @@ export function assertStatusChangeAllowed({
     if (reopen) assertDeskAllowsReopen(desk, billed);
   }
 
-  // RBAC: só ADMIN, CLIENT_MASTER ou AGENT_MASTER liberam um chamado de PENDING_APPROVAL.
-  if (
-    from === TicketStatus.PENDING_APPROVAL &&
-    user.role !== 'ADMIN' &&
-    user.role !== 'CLIENT_MASTER' &&
-    user.role !== 'AGENT_MASTER'
-  ) {
+  // RBAC: quem libera um chamado de PENDING_APPROVAL vem de TicketTransitionAccess (hoje ADMIN, CLIENT_MASTER, AGENT_MASTER).
+  const mayRelease =
+    canReleasePending ??
+    (user.role === 'ADMIN' || user.role === 'CLIENT_MASTER' || user.role === 'AGENT_MASTER');
+  if (from === TicketStatus.PENDING_APPROVAL && !mayRelease) {
     throw new ForbiddenException(
       'Somente perfis administrativos ou responsáveis MASTER podem liberar um chamado comercial.',
     );

@@ -843,10 +843,9 @@ export class TicketsService {
     }
 
     // GH-494: antes de apagar agents/agentGroups da mesa, calcula as transições que o PATCH aceitaria.
-    const allowedStatuses =
-      currentUser.role === Role.CLIENT
-        ? undefined
-        : await this.allowedStatusesForReader(ticket, currentUser);
+    const allowedStatuses = (await this.transitionAccess.canViewAllowedStatuses(currentUser))
+      ? await this.allowedStatusesForReader(ticket, currentUser)
+      : undefined;
 
     delete (ticket as Ticket & { requester?: any }).requester;
     const desk = (
@@ -895,6 +894,7 @@ export class TicketsService {
   ): Promise<TicketStatus[]> {
     const desk = (ticket.serviceDesk ?? null) as StatusDeskPolicy | null;
     const canReopen = await this.transitionAccess.canReopenClosed(currentUser);
+    const canReleasePending = await this.transitionAccess.canReleasePendingApproval(currentUser);
     let billed = false;
     if (desk && ticket.status === TicketStatus.CLOSED && canReopen) {
       const worklogs = await this.prisma.worklog.findMany({
@@ -909,6 +909,7 @@ export class TicketsService {
       from: ticket.status,
       billed,
       canReopen,
+      canReleasePending,
       deskActor: await this.deskActor(currentUser),
     });
   }
@@ -1115,6 +1116,7 @@ export class TicketsService {
 
     const desk = await this.loadDeskPolicy(existing.serviceDeskId);
     const canReopen = await this.transitionAccess.canReopenClosed(currentUser);
+    const canReleasePending = await this.transitionAccess.canReleasePendingApproval(currentUser);
     const isReopen = isReopenTransition(existing.status, newStatus) && canReopen;
 
     let reopenReply: string | null = null;
@@ -1141,6 +1143,7 @@ export class TicketsService {
       to: newStatus,
       billed,
       canReopen,
+      canReleasePending,
       deskActor: await this.deskActor(currentUser),
     });
 

@@ -1,7 +1,9 @@
-import { ConflictException, Injectable } from '@nestjs/common';
+import { ConflictException, Injectable, Optional } from '@nestjs/common';
 import { Prisma, Role } from '@prisma/client';
 import { FeatureFlagsService } from '../feature-flags/feature-flags.service';
 import { DEFAULT_GROUP_KEY } from '../permission-groups/default-permission-groups';
+import { PermissionsService } from '../permissions/permissions.service';
+import { CurrentUserPayload } from '../tickets/decorators/current-user.decorator';
 
 /**
  * Lote 2g do tracker #523 (#551): decide, em um unico lugar, quem entra na lista de
@@ -17,7 +19,20 @@ export interface AdminLoss {
 
 @Injectable()
 export class UserAccess {
-  constructor(private readonly flags: FeatureFlagsService) {}
+  constructor(
+    private readonly flags: FeatureFlagsService,
+    // Opcional: specs que montam o acesso so com a flag seguem por perfil.
+    @Optional() private readonly permissions?: PermissionsService,
+  ) {}
+
+  /**
+   * Lote 2j (#592): lista de atendentes de todas as mesas (ramo ADMIN de findAgents). Desligada: ADMIN.
+   * Ligada: VIEW_AGENT_DIRECTORY; sem o servico de permissoes nega (fail-closed).
+   */
+  async canViewAgentDirectory(user: CurrentUserPayload): Promise<boolean> {
+    if (!this.isPermissionOnly()) return user.role === Role.ADMIN;
+    return (await this.permissions?.hasPermission(user.id, 'VIEW_AGENT_DIRECTORY')) ?? false;
+  }
 
   isPermissionOnly(): boolean {
     return this.flags.isRbacPermissionOnly();
