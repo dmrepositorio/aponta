@@ -56,6 +56,7 @@ const ids = {
   deskA: randomUUID(), deskB: randomUUID(),
   ticketA: randomUUID(), ticketA2: randomUUID(), ticketC: randomUUID(), ticketB: randomUUID(),
   contractA: randomUUID(), contractB: randomUUID(),
+  billingA: randomUUID(), billingB: randomUUID(), billingMoved: randomUUID(), // #593: apontamentos do faturamento
   folder: randomUUID(), credential: randomUUID(),
   commGroup: randomUUID(),
 };
@@ -129,6 +130,17 @@ test.describe(`RBAC: matriz de acesso por grupo padrao, flag ${PERMISSION_ONLY ?
       ids[key] = (await created.json()).id;
     }
     await admin.dispose();
+
+    // #593 (T2): apontamentos sinteticos para o faturamento provar o vazamento entre organizacoes.
+    // A organizacao do relatorio vem do snapshot historico: o terceiro apontamento esta num chamado
+    // visivel a org A, mas o snapshot diz org B (o solicitante mudou de empresa); so o filtro por
+    // organizacao do relatorio o esconde do Cliente Master da org A.
+    const segment = (minutes: number) => [{ cycleStart: '2026-10-01T03:00:00.000Z', cycleEnd: '2026-11-01T03:00:00.000Z', minutes, coveredMinutes: minutes, excessMinutes: 0, amountCents: 0 }];
+    const billingWorklog = (id: string, ticketId: string, contractId: string, organizationId: string, minutes: number) =>
+      prisma.worklog.create({ data: { id, ticketId, contractId, authorId: ids.atendente, description: 'Apontamento sintetico do faturamento', minutes, startTime: new Date('2026-10-20T12:00:00Z'), endTime: new Date(Date.parse('2026-10-20T12:00:00Z') + minutes * 60000), valueCents: 0, valuationSnapshot: { organizationId, organizationName: `Org ${suffix}`, segments: segment(minutes) } } });
+    await billingWorklog(ids.billingA, ids.ticketA, ids.contractA, ids.orgA, 30);
+    await billingWorklog(ids.billingB, ids.ticketB, ids.contractB, ids.orgB, 45);
+    await billingWorklog(ids.billingMoved, ids.ticketA, ids.contractB, ids.orgB, 15);
 
     await prisma.credentialFolder.create({ data: { id: ids.folder, name: `Pasta matriz ${suffix}`, organizationId: ids.orgA } });
     await prisma.credential.create({ data: { id: ids.credential, name: `Credencial matriz ${suffix}`, username: 'usuario-sintetico', password: SYNTHETIC_SECRET, organizationId: ids.orgA, folderId: ids.folder } });
@@ -328,10 +340,29 @@ test.describe(`RBAC: matriz de acesso por grupo padrao, flag ${PERMISSION_ONLY ?
     for (const group of GROUPS) expect((await send(request, group, 'GET', '/api/reports/billing')).status, group).toBe(billing[group]);
     for (const group of GROUPS) expect((await send(request, group, 'GET', '/api/reports/summary')).status, group).toBe(200);
     expect((await send(request, 'gerente', 'GET', '/api/reports/response-time-comparison')).status).toBe(403);
-    // Vazamento: o Cliente Master da org A pedindo o contrato da org B recebe lista vazia.
+    // Vazamento: a org A tem apontamento (30 min) e a org B tambem (45 min, mais 15 min no chamado da
+    // org A com snapshot da org B). O Administrador ve as duas; cada Cliente Master so a propria.
+    const orgRows = async (who: string, query = '') => {
+      const res = await send(request, who, 'GET', `/api/reports/billing${query}`);
+      expect(res.status, who).toBe(200);
+      return rows(res.body).filter((row) => [ids.orgA, ids.orgB].includes(row['organizationId']));
+    };
+    const minutesOf = (list: Array<Record<string, any>>, org: string) => list.find((row) => row['organizationId'] === org)?.['billableMinutes'];
+    const asAdmin = await orgRows('admin');
+    expect(minutesOf(asAdmin, ids.orgA)).toBeGreaterThanOrEqual(30);
+    expect(minutesOf(asAdmin, ids.orgB)).toBe(60);
+    const ownA = await orgRows('clienteMaster');
+    expect(ownA.map((row) => row['organizationId'])).toEqual([ids.orgA]);
+    expect(minutesOf(ownA, ids.orgA)).toBeGreaterThanOrEqual(30);
+    const ownB = await orgRows('outsider');
+    expect(ownB.map((row) => row['organizationId'])).toEqual([ids.orgB]);
+    expect(minutesOf(ownB, ids.orgB)).toBe(45);
+    // Pedindo o contrato da org B, o Cliente Master da org A recebe lista vazia (inclusive o apontamento
+    // da org B que esta num chamado visivel a ele); o Administrador recebe a org B.
     const foreign = await send(request, 'clienteMaster', 'GET', `/api/reports/billing?contractId=${ids.contractB}`);
     expect(foreign.status).toBe(200);
     expect(foreign.body).toEqual([]);
+    expect((await orgRows('admin', `?contractId=${ids.contractB}`)).map((row) => row['organizationId'])).toEqual([ids.orgB]);
   });
 
   test('cofre: equipe le e revela; so o Administrador gerencia e audita; o cliente nao entra; o segredo e sintetico', async ({ request }) => {
