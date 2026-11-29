@@ -1,0 +1,30 @@
+# Aponta: instruções para o Claude
+
+Leia `AGENTS.md` (fluxo de entrega, TDD, DS, CI, merge queue). Este arquivo acrescenta as regras de código que valem para todo agente que escreve neste repositório.
+
+## Regras de Clean Code (para agentes)
+
+Um agente lê código muito bem, mas não tem o contexto que você tem. Estas regras existem para caber numa única leitura e para não obrigar ninguém a adivinhar.
+
+1. **Arquivos com menos de 500 linhas; funções pequenas.** Uma unidade de sentido deve caber numa única leitura, entendida com atenção total. Separe por responsabilidade. Arquivo que passa de 500 linhas precisa de refatoração, seguindo estas mesmas regras (nomes específicos, comentários de porquê preservados, teste rodando com um comando). Código novo nunca nasce acima do limite. Uma refatoração de arquivo já grande não se mistura com a entrega de outro comportamento: ela é uma entrega própria (issue, `/spec` → `/plan`, sem mudar comportamento), com os testes existentes verdes antes e depois.
+2. **Nomes únicos e fáceis de buscar.** Evite nomes genéricos (`dados`, `data`, `processar`, `handle`, `utils`, `helper`, `manager`). Um nome específico devolve poucos resultados na busca; um genérico devolve dezenas e força a leitura de cada um. Prefira o nome do conceito do domínio (use o `GLOSSARY.md` quando existir), e confira com uma busca se o nome já não está em uso para outra coisa.
+3. **Comentários que dizem o porquê.** Não comente o que o código faz. Comente o que o código não consegue dizer: por que o caminho é estranho, qual bug motivou a linha (cite a issue `#N`), qual restrição de negócio, de RBAC/tenant ou de integração (Sankhya) força aquela ordem. Toda decisão não óbvia leva um comentário de porquê. Ao refatorar, mantenha os comentários que você mesmo escreveu (e os já existentes): mova-os junto com o código a que se referem e nunca os apague só para "limpar". Eles guardam o contexto que o código não mostra.
+4. **Testes que o agente roda sozinho.** Um comando, sem configuração manual, com saída previsível. Todo teste novo deve rodar com um comando, sem depender de estado local, segredos ou passos manuais. O repositório usa Nx com pnpm:
+   - API (Jest), um arquivo: `pnpm exec nx test api --testPathPatterns=<trecho-do-nome>` (ou `--testFile=<arquivo>.spec.ts`).
+   - Web (Vitest): `pnpm exec nx test web`.
+   - Tudo: `pnpm test` (`nx run-many -t test`); build: `pnpm build`.
+   - E2E local: `scripts/e2e_isolated.sh` (banco e portas próprios por execução). Se o teste exige preparo manual, automatize o preparo antes de entregar.
+
+Estas regras convivem com as de `AGENTS.md`: o teste que descreve o comportamento falha por asserção antes da implementação, e nunca se enfraquece, pula ou apaga um teste para chegar ao verde.
+
+## Worktrees e link simbólico
+
+Por padrão não se cria worktree (`AGENTS.md`): trabalha-se na pasta do projeto, uma branch por entrega. Quando o humano pedir worktrees, vale:
+
+- Cada worktree **não reinstala pacotes**: o `node_modules` (e qualquer outro diretório pesado reaproveitável) é vinculado por **link simbólico** ao do checkout principal. Exemplo: `ln -s <checkout-principal>/node_modules <worktree>/node_modules`.
+- O link simbólico nunca entra no commit; confira o `.gitignore` antes de `git add`.
+- Ao remover a worktree, remova o link primeiro (`rm <worktree>/node_modules`, sem `-r`) para não apagar o `node_modules` do checkout principal.
+
+## Controle de qualidade medido
+
+Lint, hook e gate de CI estão sendo introduzidos aos poucos (SPEC #598). O que foi medido, os limites de tempo, os critérios de parada e os incidentes ficam em `docs/delivery/controle-lint-refatoracao.md`. Todo PR dessa série atualiza esse arquivo; refatoração de arquivo grande registra ali linhas, casos de teste e cobertura antes e depois. `python scripts/medir_qualidade.py .` reproduz os números do código.
