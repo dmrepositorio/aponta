@@ -74,11 +74,40 @@ Cobertura por arquivo antes da refatoração: ainda não medida; é a primeira t
 
 | Fase | Issue | Status | Planejado | Medido | O que deu certo | O que deu errado (causa) |
 |---|---|---|---|---|---|---|
-| 0 Baseline e controle | #599 | em andamento | arquivo de controle, `medir_qualidade.py`, baseline | baseline acima | script com 7 testes (falharam por asserção antes), números batem com a exploração (501, 24, 13) | ver incidentes 1 e 2 (ambiente) |
-| 1 ESLint local | #600 | pendente | | | | |
+| 0 Baseline e controle | #599 | pronta, aguardando revisão | arquivo de controle, `medir_qualidade.py`, baseline | baseline acima | script com 7 testes (falharam por asserção antes), números batem com a exploração (501, 24, 13) | ver incidentes 1 e 2 (ambiente) |
+| 1 ESLint local | #600 | pronta, aguardando revisão | `eslint.config.mjs` único, lista de legado, `nx lint` por projeto, sem CI | ver seção 3.1 | 10 testes das regras (5 falharam por asserção antes da config); `nx lint` inferido nos 4 projetos, 0 erros, 17 a 22 s a frio | o `nx show project` travou com o daemon do Nx (ver incidente 4); `id-denylist` como erro dava 707 ocorrências, rebaixado para aviso; a medição do Prettier derrubou a premissa da D3 (incidente 5) |
 | 2 Hook do Claude | #601 | pendente | | | | |
 | 3 Piloto (3a a 3d) | #602 a #605 | pendente | | | | |
 | 4 Gate no CI | #606 | pendente | | | | |
+
+### 3.1 Fase 1: medições do ESLint (2026-11-29)
+
+Config: só as 4 regras do CLAUDE.md, sem regras que precisam de tipos. Escopo: `apps/**/*.ts(x)` sem spec, test, stories, `.d.ts` e `__mocks__`.
+
+| Regra | Nível | Limite | Avisos hoje | Arquivos |
+|---|---|---|---|---|
+| `id-denylist` (`data`, `handler`, `manager`, `utils`, `helper`) | aviso | n/a | 707 (699 são `data`, 6 `handler`, 2 `manager`) | 104 |
+| `complexity` | aviso | 20 | 66 | 51 |
+| `max-lines-per-function` | aviso | 150 (sem brancos/comentários) | 62 | 55 |
+| `max-lines` | erro; aviso nos 24 do legado | 500 (sem brancos/comentários) | 21 | 21 |
+| Total | | | 856 (0 erros) | |
+
+Esse total de 856 avisos é o valor inicial da catraca da fase 4 (por projeto: api 272, web 560, web-e2e 19, mcp 5). O mecanismo da catraca é da fase 4; aqui só se registra o número.
+
+Calibragem dos limites (avisos por limite): `max-lines-per-function` 80/100/150/200/300 dá 136/105/62/32/22; `complexity` 10/15/20/25/30 dá 171/93/66/51/42. Escolhidos 150 e 20: função com mais de 150 linhas de código ou complexidade acima de 20 é grande sem discussão. Apertar depois, conforme a catraca cair.
+
+Dos 24 arquivos acima de 500 linhas brutas, 21 passam do limite pela contagem do lint (sem brancos e comentários) e 3 ficam abaixo dele; os 24 continuam na lista de legado.
+
+Tempos:
+
+| Medida | Valor | Limite |
+|---|---|---|
+| `nx run-many -t lint` a frio (`--skip-nx-cache`), 4 projetos | 17 s e 22 s | passo ≤ 30 s |
+| `nx run-many -t lint` com cache do Nx | 7 s (quase tudo é partida do Nx) | |
+| `eslint` em 1 arquivo (`tickets.service.ts` 1551 linhas / `MyAccountPage.tsx` 527) | 1,6 a 1,8 s / 1,4 a 1,7 s | |
+| `prettier --check` em 1 arquivo | 0,6 a 0,9 s / 0,4 a 0,5 s | |
+
+Atenção para a fase 2: eslint + prettier em sequência por edição somam 2,0 a 2,7 s, perto do limite de 3 s do hook. O hook deve rodar os dois em paralelo (cerca de 1,8 s) e medir o p95 real.
 
 ## 4. Registro por refatoração
 
@@ -97,10 +126,10 @@ Regra: cada verificação tem uma configuração única; onde roda é só o luga
 
 | Regra | Configuração única | Hook do Claude | CI | Hoje |
 |---|---|---|---|---|
-| Arquivo com menos de 500 linhas | `eslint.config.mjs` (`max-lines`) | sim (fase 2) | sim (fase 4, catraca) | nenhuma |
-| Nomes genéricos proibidos | `eslint.config.mjs` (`id-denylist`) | sim (fase 2) | sim (fase 4) | nenhuma |
-| Função pequena e complexidade | `eslint.config.mjs` (`max-lines-per-function`, `complexity`) | aviso | catraca | nenhuma |
-| Formatação | `.prettierrc` | `prettier --check` no arquivo editado | `prettier --check` só nos arquivos alterados | nenhuma |
+| Arquivo com menos de 500 linhas | `eslint.config.mjs` (`max-lines`) | sim (fase 2) | sim (fase 4, catraca) | `nx lint` local (fase 1) |
+| Nomes genéricos proibidos | `eslint.config.mjs` (`id-denylist`) | sim (fase 2) | sim (fase 4) | `nx lint` local (fase 1) |
+| Função pequena e complexidade | `eslint.config.mjs` (`max-lines-per-function`, `complexity`) | aviso | catraca | `nx lint` local (fase 1) |
+| Formatação | `.prettierrc` | pendente da decisão D3 (só arquivos novos?) | pendente da decisão D3 | nenhuma |
 | Comentário de porquê preservado | revisão humana e do QA (não automatizável) | não | não | `CLAUDE.md` |
 | Teste com um comando | `CLAUDE.md` e `nx test` | não | já roda | CI |
 
@@ -109,13 +138,19 @@ Regra: cada verificação tem uma configuração única; onde roda é só o luga
 ### Decisões
 - 2026-11-29, D1: o hook fica em `.claude/settings.json`, versionado com `git add -f`, porque `.claude/` está em `.git/info/exclude` (regra local) e nada dentro dele é rastreado.
 - 2026-11-29, D2: Husky e lint-staged ficam fora; reavaliar na fase 5 só com dados de commits que furaram o CI.
-- 2026-11-29, D3: nada de `prettier --write` global; o Prettier é verificado só nos arquivos alterados, para não gerar diff em massa nem conflito com PRs abertos.
+- 2026-11-29, D3 (revisada em 2026-11-29, ver incidente 5): nada de `prettier --write` global. O Prettier NÃO pode ser verificado em arquivo existente alterado, porque 384 arquivos de produção já divergem dele. Proposta em aberto para o dono decidir antes das fases 2 e 4: verificar o Prettier só em arquivos NOVOS do PR, ou tirá-lo do gate. A versão original era: verificar só nos arquivos alterados.
 - 2026-11-29, D4: o gate de CI entra como passo dentro do job existente, nunca como job novo, para não mudar o nome do check exigido pelo ruleset.
+
+- 2026-11-29, D5: `id-denylist` entra como aviso, não erro: `data` aparece 699 vezes (ex.: `const { data } = useQuery`), então erro quebraria tudo; o número de avisos é a catraca. Escopo do lint = produção (mesmo recorte do baseline).
+- 2026-11-29, D6: `max-lines-per-function` 150 e `complexity` 20, ambos como aviso (ver 3.1).
+- 2026-11-29, D7: o `lint` por projeto vem do plugin `@nx/eslint/plugin` (inferido, com cache do Nx), sem editar `project.json`.
 
 ### Incidentes
 1. 2026-11-29, ambiente: o `typecheck` local do web falhava com `Cannot find type definition file for 'CuBOWa5b'`. Causa: dois diretórios temporários (`node_modules/@types/Cu9erKOg` e `CuBOWa5b`, cópias de `@types/nodemailer` e `@types/bcryptjs`) deixados por uma instalação interrompida em 2026-11-28 19:49; os pacotes reais continuavam instalados. Ação: removidos só esses dois diretórios. Duas medições anteriores (119 s e 36 s) saíram com código 130 e foram descartadas; a medição de 44 s é a válida. Categoria: ambiente. Não afeta o CI, que instala do zero.
 2. 2026-11-29, ambiente ou instável (causa ainda não confirmada): `SetPasswordPage.test.tsx > AC-19` estourou o limite de 15 s localmente, sem nenhuma mudança de código. Anotado para acompanhar: se repetir em outras execuções, vira item de investigação separado e não da série de lint.
 3. 2026-11-29, dado: um run de CI mostrava o passo "Run RBAC matrix E2E with rbac-permission-only on" que não estava no `ci.yml` do checkout. Causa: o checkout estava 5 commits atrás da `main`; o passo veio do commit `491ab133` (#589). Resolvido ao avançar a branch para a `main`.
+4. 2026-11-29, ambiente: depois de adicionar o plugin `@nx/eslint/plugin` ao `nx.json` e rodar `nx reset`, `nx show project` ficou travado por vários minutos. Causa provável: o daemon do Nx recalculando o grafo (não confirmada). Com `NX_DAEMON=false` o mesmo comando responde em 7 a 8 s e o `lint` foi inferido nos 4 projetos. Pendência: confirmar no CI, onde o daemon já fica desligado, que a partida do Nx não muda de duração.
+5. 2026-11-29, DESENHO (pego pela medição): o plano supunha `prettier --check` nos arquivos alterados. Medido: `prettier --list-different` em `apps/**/*.ts(x)` acusa 863 arquivos, 384 deles de produção (27 s para o repositório inteiro). Ou seja, o código existente não segue o Prettier e a verificação reprovaria quase todo PR que tocasse um arquivo antigo, que é exatamente o que se quer evitar (quebra de CI e diff de formatação em PR). Além disso, no Windows os arquivos ficam com fim de linha CRLF no disco e o Prettier reprova todos, a menos de `--end-of-line auto`; qualquer chamada local deve usar essa opção. Ação: D3 revisada acima e decisão pedida ao dono. Nenhum gate de Prettier foi criado.
 
 ## Apêndice: arquivos de produção acima de 500 linhas (2026-11-29)
 
