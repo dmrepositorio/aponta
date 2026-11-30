@@ -77,8 +77,8 @@ Cobertura por arquivo antes da refatoração: ainda não medida; é a primeira t
 | 0 Baseline e controle | #599 | PR #609 integrado na `main` em `dc304bcd` (2026-11-30); CD verde; #599 fechada | arquivo de controle, `medir_qualidade.py`, baseline | baseline acima | script com 7 testes (falharam por asserção antes), números batem com a exploração (501, 24, 13) | ver incidentes 1 e 2 (ambiente) |
 | 1 ESLint local | #600 | PR #612 aberto; rebaseado sobre a `main` formatada (legado 28); CI verde em 203c8958; QA aprovou, na fila de decisão | `eslint.config.mjs` único, lista de legado, `nx lint` por projeto, sem CI | ver seção 3.1 | 10 testes das regras (5 falharam por asserção antes da config); `nx lint` inferido nos 4 projetos, 0 erros, 17 a 22 s a frio | o `nx show project` travou com o daemon do Nx (ver incidente 4); `id-denylist` como erro dava 707 ocorrências, rebaixado para aviso; a medição do Prettier derrubou a premissa da D3 (incidente 5) |
 | 1b Prettier em massa | #607 | PR #608 integrado na `main` em `5a9de9da` (2026-11-30); CD verde; #607 fechada | formatar `apps/**/*.ts(x)` num PR só de formatação | ver seção 3.2 | `prettier --check` passa nos 863 arquivos; typecheck e build passam; api 4888 testes passando | o Prettier não converge em uma passada (17 arquivos): precisa de 2 `--write`; 4 arquivos passam de 500 linhas (incidente 6) |
-| 2 Hook do Claude | #601 | hook entregue e medido em 2026-11-30 (PR da fase 2); a semana de uso real fica como registro posterior (seção 3.4) | `.claude/settings.json` versionado, script Node, log de tempo, chave `APONTA_HOOKS=off`, p95 ≤ 3 s | p95 1845 ms em 42 execuções (seção 3.4) | 13 testes (12 falharam ou passaram por asserção contra o stub, 1 de limite de linhas escrito antes da implementação); mutação derrubou 2 testes; ESLint e Prettier em paralelo | achado de desenho: um arquivo legado grande despejava centenas de avisos no contexto do agente; limitado a 10 linhas (D9) |
-| 3 Piloto (3a a 3d) | #602 a #605 | pendente | | | | |
+| 2 Hook do Claude | #601 | PR #615 integrado na `main` em `fa563901` (2026-11-30); CD verde; #601 fechada. A semana de uso real fica como registro posterior (seção 3.4) | `.claude/settings.json` versionado, script Node, log de tempo, chave `APONTA_HOOKS=off`, p95 ≤ 3 s | p95 1845 ms em 42 execuções (seção 3.4) | 13 testes: 8 de 12 falharam por asserção contra o stub neutro (os 4 que passam são os de "não fazer nada") e o do limite de 10 linhas foi escrito antes da implementação; mutação derrubou 2 testes; ESLint e Prettier em paralelo | achado de desenho: um arquivo legado grande despejava centenas de avisos no contexto do agente; limitado a 10 linhas (D9) |
+| 3 Piloto (3a a 3d) | #602 a #605 | 3a (`MyAccountPage`, #602) em PR; 3b a 3d pendentes | 4 refatorações, uma entrega cada, testes inalterados | ver seção 4 | | |
 | 4 Gate no CI | #606 | pendente | | | | |
 
 ### 3.1 Fase 1: medições do ESLint (2026-11-29)
@@ -114,24 +114,6 @@ Tempos:
 
 Atenção para a fase 2: eslint + prettier em sequência por edição somam 2,0 a 2,7 s, perto do limite de 3 s do hook. O hook deve rodar os dois em paralelo (cerca de 1,8 s) e medir o p95 real.
 
-### 3.4 Fase 2: hook do Claude (2026-11-30)
-
-Hook `PostToolUse` (`Edit|Write|MultiEdit`) em `.claude/settings.json`, que chama `scripts/hooks/pos-edicao.mjs`. A lógica fica em `scripts/` (versionada normalmente) e só o `settings.json` precisa de `git add -f`. Em `apps/**/*.ts(x)` roda ESLint (`lintText`) e `prettier --check` em paralelo no arquivo editado. Só `error` do ESLint bloqueia (saída 2, mensagem no stderr); aviso e formatação informam (`additionalContext`). Fora de escopo ou com `APONTA_HOOKS=off`, não faz nada.
-
-Medição (processo completo com JSON no stdin, `node scripts/hooks/pos-edicao.mjs`, 20 arquivos de tamanhos variados mais o maior do repositório, 2 rodadas):
-
-| Medida | Valor | Limite |
-|---|---|---|
-| execuções | 42 | |
-| p50 | 1230 ms | |
-| p95 | 1845 ms | ≤ 3000 ms |
-| máximo | 1967 ms | |
-| mínimo | 1143 ms | |
-
-Prova de comportamento: `node --test scripts/test_hook_pos_edicao.mjs` 13/13. Mutação (`severity === 2` trocado por `3`) derrubou 2 testes. O teste do limite de 10 linhas foi escrito antes da implementação e falhou por asserção.
-
-Pendente: a semana de uso real (p50/p95 do `.claude/hook-timing.jsonl`, falsos positivos, edições fora de escopo atribuídas ao hook). O critério de parada vale: p95 acima de 3 s numa semana rebaixa ou ajusta o hook. Não confirmado na documentação do Claude Code: o nome `MultiEdit` na lista de ferramentas, o schema de `tool_input` do `Edit` (validado aqui só com `file_path`) e se o bloco `env` do `settings.json` chega ao processo do hook; `APONTA_HOOKS=off` vale quando exportado no ambiente que lança o `claude`.
-
 ### 3.2 Fase 1b: efeito da formatação (2026-11-29, base a2a0bb45)
 
 Comando: `prettier --write "apps/**/*.{ts,tsx}"` duas vezes, e `--check` no fim (passa). O PR contém só isso.
@@ -159,17 +141,45 @@ Ordem de merge: #607 primeiro; depois #599 e #600, rebaseados sobre ela (as duas
 |---|---|---|---|---|---|
 | #608 (formatação, 863 arquivos) | 393f499b | 204 s | 202 s | 202 s | sucesso |
 | #609 (fase 0, só docs e script) | 11c0e159 | 348 s | 346 s | 153 s | sucesso |
+| #612 (fase 1, ESLint local) | 5da36123 | 300 s | 297 s | 217 s | sucesso |
+| #614 (`.git-blame-ignore-revs`, 1 arquivo) | ae24a76c | 236 s | n/d | n/d | sucesso |
+| #615 (fase 2, hook) | af409efc | 416 s | 412 s | 215 s | sucesso |
+| #615, candidato da fila (`merge_group`), mesmo conteúdo | c20969 + #615 | 259 s | n/d | n/d | sucesso |
 
 O #609 não toca em CI nem em `apps/`; os 348 s são variação do CI (máximo do baseline 343 s), não efeito da mudança. O #608 ficou abaixo da mediana do baseline (264 s).
+
+O #615 levou 412 s no job obrigatório (orçamento de cerca de 294 s; máximo da amostra anterior 358 s), sem tocar em `apps/`, CI nem dependências. O CI do candidato da fila, que roda o mesmo conteúdo de novo, levou 259 s: confirma variação do runner e não efeito do PR. O critério de parada do orçamento (+30 s em 2 execuções seguidas, mediana de 5 ou mais) só vale com o gate da fase 4; até lá fica o registro.
+
+### 3.4 Fase 2: hook do Claude (2026-11-30)
+
+Hook `PostToolUse` (`Edit|Write|MultiEdit`) em `.claude/settings.json`, que chama `scripts/hooks/pos-edicao.mjs`. A lógica fica em `scripts/` (versionada normalmente) e só o `settings.json` precisa de `git add -f`. Em `apps/**/*.ts(x)` roda ESLint (`lintText`) e `prettier --check` em paralelo no arquivo editado. Só `error` do ESLint bloqueia (saída 2, mensagem no stderr); aviso e formatação informam (`additionalContext`). Fora de escopo ou com `APONTA_HOOKS=off`, não faz nada.
+
+Medição (processo completo com JSON no stdin, `node scripts/hooks/pos-edicao.mjs`, 20 arquivos de tamanhos variados mais o maior do repositório, 2 rodadas):
+
+| Medida | Valor | Limite |
+|---|---|---|
+| execuções | 42 | |
+| p50 | 1230 ms | |
+| p95 | 1845 ms | ≤ 3000 ms |
+| máximo | 1967 ms | |
+| mínimo | 1143 ms | |
+
+Prova de comportamento: `node --test scripts/test_hook_pos_edicao.mjs` 13/13. Mutação (`severity === 2` trocado por `3`) derrubou 2 testes. O teste do limite de 10 linhas foi escrito antes da implementação e falhou por asserção.
+
+Pendente: a semana de uso real (p50/p95 do `.claude/hook-timing.jsonl`, falsos positivos, edições fora de escopo atribuídas ao hook). O critério de parada vale: p95 acima de 3 s numa semana rebaixa ou ajusta o hook. Não confirmado na documentação do Claude Code: o nome `MultiEdit` na lista de ferramentas, o schema de `tool_input` do `Edit` (validado aqui só com `file_path`) e se o bloco `env` do `settings.json` chega ao processo do hook; `APONTA_HOOKS=off` vale quando exportado no ambiente que lança o `claude`.
 
 ## 4. Registro por refatoração
 
 | Arquivo | Linhas antes | Linhas depois | Casos antes/depois | Cobertura antes/depois | Linhas +/- do PR | Rodadas de revisão | Tempo até merge | CI | Avisos de lint antes/depois | O que deu errado |
 |---|---|---|---|---|---|---|---|---|---|---|
-| MyAccountPage.tsx | 527 | | | | | | | | | |
+| MyAccountPage.tsx | 569 (527 antes da formatação do #608) | página 67; `ProfileTab` 153, `SecurityTab` 155, `ApiTokensTab` 231 (em `components/my-account/`) | 39 / 39 (32 + 2 + 5, testes inalterados) | instruções 96,5 / 96,52; ramos 91,11 / 91,11; funções 100 / 100; linhas 98,42 / 98,44 | ver PR | a preencher | a preencher | a preencher | 883 / 878 no repositório (`id-denylist` 707 → 704, `max-lines-per-function` 83 → 82, `max-lines` 27 → 26); 0 erros | ver nota abaixo |
 | users.service.ts | 521 | | | | | | | | | |
 | EzEntityToolbar.tsx | 513 | | | | | | | | | |
 | tickets.service.ts | 1554 | | | | | | | | | |
+
+Nota da #602 (`MyAccountPage`, 2026-11-30): a divisão foi por aba (cada aba tem formulário, estado e regras próprias), com a página como casca e a mesma exportação `MyAccountPage`, então nenhum teste precisou mudar. Os comentários de porquê foram movidos com o código a que se referem. Renomes por nome específico (CLAUDE.md, regra 2): `handleCreate` → `submitNewToken`, `handleCopy` → `copyTokenToClipboard`, `handleClose` → `dismissCreatedToken`, e `data` → `changePasswordResponse` na troca de senha. O painel "token recém-criado" virou o componente `CreatedTokenNotice`, no mesmo arquivo, porque `ApiTokensTab` tinha 179 linhas e o hook da fase 2 avisou (limite de 150 por função). Medido com `vitest run` nos 3 arquivos de teste que exercitam a página, antes e depois; `nx typecheck web` passa; `eslint` nos 4 arquivos sem aviso.
+
+O que deu errado ou quase: (a) o hook da fase 2 disparou ao vivo na primeira escrita de um arquivo novo, o que é a primeira prova real de que ele carrega depois do merge; (b) um comentário meu dizia que "o servidor guarda apenas o hash" do token, afirmação que o código não sustenta: foi trocada pelo que a própria tela já diz ("ele não será exibido novamente"), por regra 3; (c) o `node_modules/@vitest` tem dois diretórios `Cu...` que parecem sobra de instalação interrompida (mesmo padrão do incidente 1); não foram tocados nem afetaram os testes.
 
 Os outros 20 arquivos do apêndice entram aqui depois do checkpoint da fase 3, um por entrega.
 
@@ -197,8 +207,8 @@ Regra: cada verificação tem uma configuração única; onde roda é só o luga
 - 2026-11-29, D5: `id-denylist` entra como aviso, não erro: `data` aparece 699 vezes (ex.: `const { data } = useQuery`), então erro quebraria tudo; o número de avisos é a catraca. Escopo do lint = produção (mesmo recorte do baseline).
 - 2026-11-29, D6: `max-lines-per-function` 150 e `complexity` 20, ambos como aviso (ver 3.1).
 - 2026-11-29, D7: o `lint` por projeto vem do plugin `@nx/eslint/plugin` (inferido, com cache do Nx), sem editar `project.json`.
-- 2026-11-30, D9: o hook só bloqueia em `error` do ESLint; aviso (legado, nomes genéricos) e Prettier informam, para o agente não "consertar" o que a entrega não toca. A mensagem é limitada a 10 linhas com erros primeiro: a execução real no `MyAccountPage.tsx` (legado) despejava dezenas de avisos no contexto. A lógica fica em `scripts/hooks/`, não em `.claude/`, para só o `settings.json` precisar de `git add -f`.
 - 2026-11-29, D8: os PRs desta série usam título `#N: ...` em vez de `DMTE-N`, por decisão do dono. Pendente, fora desta série: atualizar WORKFLOW.md, o template de PR e RELEASE.md para refletir a exceção (ou voltar à regra), em PR próprio; os 12 PRs anteriores (#579 a #597) já divergiam do contrato.
+- 2026-11-30, D9: o hook só bloqueia em `error` do ESLint; aviso (legado, nomes genéricos) e Prettier informam, para o agente não "consertar" o que a entrega não toca. A mensagem é limitada a 10 linhas com erros primeiro: a execução real no `MyAccountPage.tsx` (legado) despejava dezenas de avisos no contexto. A lógica fica em `scripts/hooks/`, não em `.claude/`, para só o `settings.json` precisar de `git add -f`.
 
 ### Incidentes
 1. 2026-11-29, ambiente: o `typecheck` local do web falhava com `Cannot find type definition file for 'CuBOWa5b'`. Causa: dois diretórios temporários (`node_modules/@types/Cu9erKOg` e `CuBOWa5b`, cópias de `@types/nodemailer` e `@types/bcryptjs`) deixados por uma instalação interrompida em 2026-11-28 19:49; os pacotes reais continuavam instalados. Ação: removidos só esses dois diretórios. Duas medições anteriores (119 s e 36 s) saíram com código 130 e foram descartadas; a medição de 44 s é a válida. Categoria: ambiente. Não afeta o CI, que instala do zero.
