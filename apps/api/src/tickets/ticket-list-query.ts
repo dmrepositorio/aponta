@@ -1,0 +1,263 @@
+import { Prisma, Ticket, TicketStatus } from '@prisma/client';
+import { escapeLikePattern } from '../common/escape-like-pattern';
+import { SLA_PAUSE_STATUSES } from '../service-desks/desk-policy';
+import { CurrentUserPayload } from './decorators/current-user.decorator';
+import { TICKET_SORT_FIELDS, TicketQueryDto } from './dto/ticket-query.dto';
+import {
+  TicketOperationContext,
+  ticketWhereFor,
+} from './ticket-operation-context';
+import { decorateWithSlaStatus } from './ticket-sla';
+
+/** Mirrors ReportsService's CLOSED_STATUSES — a closed/resolved ticket is
+ * never "open", "unassigned-and-open" or "overdue" in the dashboard's KPI
+ * semantics, so query filters that rely on that distinction reuse it. */
+export const CLOSED_STATUSES: TicketStatus[] = [
+  TicketStatus.RESOLVED,
+  TicketStatus.CLOSED,
+];
+
+/**
+ * Relations the ticket List/Kanban need to show real names instead of raw
+ * UUIDs (SPEC DMTE-137 D5/D7: Cliente, Mesa de serviço, Responsável,
+ * Solicitante, Estágio columns/card fields) — shared by both `findAll`
+ * query paths (normal page and the in-memory "overdue" candidate fetch).
+ */
+const TICKET_LIST_INCLUDE = {
+  requester: {
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      organizationId: true,
+      organization: { select: { id: true, name: true } },
+    },
+  },
+  agent: { select: { id: true, name: true } },
+  serviceDesk: { select: { id: true, name: true, displayName: true } },
+  stage: { select: { id: true, name: true } },
+} satisfies Prisma.TicketInclude;
+
+/** Telefone e ramal do solicitante são dado pessoal: só a equipe os recebe (DMTE-502). */
+function ticketListInclude(canViewContact: boolean) {
+  if (!canViewContact) return TICKET_LIST_INCLUDE;
+  return {
+    ...TICKET_LIST_INCLUDE,
+    requester: {
+      select: {
+        ...TICKET_LIST_INCLUDE.requester.select,
+        phone: true,
+        extension: true,
+      },
+    },
+  } satisfies Prisma.TicketInclude;
+}
+
+export async function findTickets(
+  ctx: TicketOperationContext,
+  query: TicketQueryDto,
+  currentUser: CurrentUserPayload,
+): Promise<{
+  data: Ticket[];
+  meta: { total: number; page: number; limit: number; totalPages: number };
+}> {
+  const baseWhere = await ticketWhereFor(ctx, currentUser);
+  const where: Prisma.TicketWhereInput = { ...baseWhere };
+  // `requester` is the one key both TenantHelper (CLIENT_MASTER's org
+  // scope) and the Busca avançada filters (organizationId, requesterQuery)
+  // can write to. Collecting every condition here and ANDing them —
+  // instead of letting a later `where.requester = {...}` assignment
+  // silently replace the TenantHelper scope — is what stops a
+  // CLIENT_MASTER from reading another organization's tickets by sending
+  // `organizationId`/`requesterQuery` in the query string.
+  const requesterConditions: Prisma.UserWhereInput[] = [];
+  if (baseWhere.requester) {
+    requesterConditions.push(baseWhere.requester as Prisma.UserWhereInput);
+  }
+  if (query.serviceDeskId) {
+    where.serviceDeskId = query.serviceDeskId;
+  }
+  if (query.organizationId) {
+    requesterConditions.push({ organizationId: query.organizationId });
+  }
+  if (query.status) {
+    where.status = query.status;
+  }
+  if (query.priority) {
+    where.priority = query.priority;
+  }
+  if (query.notClosed === 'true' && !where.status) {
+    where.status = { notIn: CLOSED_STATUSES };
+  }
+  if (query.search) {
+    // O `contains` do Prisma não escapa os curingas do LIKE: sem isto `%` e `_`
+    // casariam tudo e a barra invertida nunca casaria. Escapa com a barra
+    // invertida, o escape padrão do Postgres, em todos os ramos.
+    const term = escapeLikePattern(query.search);
+    where.OR = [
+      { title: { contains: term, mode: 'insensitive' } },
+      { protocol: { contains: term, mode: 'insensitive' } },
+      // GH-370: casa o texto visível derivado (sem nome de tag nem atributo);
+      // só a linha ainda sem `descriptionText` cai na descrição crua.
+      { descriptionText: { contains: term, mode: 'insensitive' } },
+      {
+        AND: [
+          { descriptionText: null },
+          { description: { contains: term, mode: 'insensitive' } },
+        ],
+      },
+    ];
+  }
+  if (query.number) {
+    where.protocol = {
+      contains: escapeLikePattern(query.number),
+      mode: 'insensitive',
+    };
+  }
+  if (query.titleContains) {
+    where.title = {
+      contains: escapeLikePattern(query.titleContains),
+      mode: 'insensitive',
+    };
+  }
+  if (query.requesterQuery) {
+    const requesterTerm = escapeLikePattern(query.requesterQuery);
+    requesterConditions.push({
+      OR: [
+        { name: { contains: requesterTerm, mode: 'insensitive' } },
+        { email: { contains: requesterTerm, mode: 'insensitive' } },
+      ],
+    });
+  }
+  if (requesterConditions.length === 1) {
+    where.requester = requesterConditions[0];
+  } else if (requesterConditions.length > 1) {
+    where.requester = { AND: requesterConditions };
+  }
+  if (query.stageId) {
+    where.stageId = query.stageId;
+  }
+  if (query.dateFrom || query.dateTo) {
+    const field = query.dateField ?? 'createdAt';
+    where[field] = {
+      ...(query.dateFrom ? { gte: new Date(query.dateFrom) } : {}),
+      ...(query.dateTo ? { lte: new Date(query.dateTo) } : {}),
+    };
+  }
+  if (query.agentId) {
+    where.agentId = query.agentId;
+  }
+  if (query.agentIds && query.agentIds.length > 0) {
+    where.agentId = { in: query.agentIds };
+  }
+
+  // These mirror the exact KPI definitions ReportsService.getSummary()
+  // uses for "Resumo de tickets", so a dashboard KPI and the ticket list
+  // it links to ("Meus" -> ?mine=true, "Não atendidos" -> ?unassigned=true,
+  // "Pausados" -> ?paused=true) always agree on what they counted.
+  // "Em andamento" needs no new filter — it's just ?status=IN_PROGRESS.
+  const wantsMine = query.mine === 'true';
+  const wantsUnassigned = query.unassigned === 'true';
+  const wantsPaused = query.paused === 'true';
+  const wantsOverdue = query.overdue === 'true';
+
+  if (wantsMine) {
+    where.agentId = currentUser.id;
+  }
+  if (wantsUnassigned) {
+    where.agentId = null;
+    // "Não atendidos" counts an open ticket with no agent — never a
+    // closed/resolved one — so constrain status unless the caller
+    // already asked for a specific one.
+    if (!where.status) {
+      where.status = { notIn: CLOSED_STATUSES };
+    }
+  }
+  if (wantsPaused) {
+    where.status = { in: SLA_PAUSE_STATUSES };
+  }
+  // Busca avançada "Fechados" shortcut (D4): an explicit `status` still
+  // wins, same precedence as every other aggregate flag above.
+  if (query.closedOnly === 'true' && !where.status) {
+    where.status = { in: CLOSED_STATUSES };
+  }
+
+  const page = Math.max(parseInt(query.page ?? '1', 10) || 1, 1);
+  const limit = Math.min(
+    Math.max(parseInt(query.limit ?? '20', 10) || 20, 1),
+    100,
+  );
+
+  const sortDir = query.sortDir ?? 'desc';
+  const orderBy: Prisma.TicketOrderByWithRelationInput =
+    query.sortBy &&
+    TICKET_SORT_FIELDS.includes(
+      query.sortBy as (typeof TICKET_SORT_FIELDS)[number],
+    )
+      ? { [query.sortBy]: sortDir }
+      : { createdAt: 'desc' };
+
+  const listInclude = ticketListInclude(
+    await ctx.maskAccess.canViewRequesterContact(currentUser),
+  );
+
+  if (wantsOverdue) {
+    // SLA breach ("Vencidos") depends on `now` and accumulated pause
+    // time, so it can't be expressed as a Prisma `where` clause — it's
+    // computed the same way ReportsService.getSummary() does: exclude
+    // already-closed tickets at the DB level (decorateWithSlaStatus
+    // never flags those as BREACHED anyway), fetch the candidate set,
+    // then filter + paginate in memory.
+    if (!where.status) {
+      where.status = { notIn: CLOSED_STATUSES };
+    }
+
+    const candidates = await ctx.prisma.ticket.findMany({
+      where,
+      orderBy,
+      include: listInclude,
+    });
+    const breached = candidates
+      .map((t) => decorateWithSlaStatus(t))
+      .filter(
+        (t) =>
+          t.responseSlaStatus === 'BREACHED' ||
+          t.resolveSlaStatus === 'BREACHED',
+      );
+
+    const total = breached.length;
+    const start = (page - 1) * limit;
+    const data = breached.slice(start, start + limit);
+
+    return {
+      data,
+      meta: {
+        total,
+        page,
+        limit,
+        totalPages: Math.max(Math.ceil(total / limit), 1),
+      },
+    };
+  }
+
+  const [data, total] = await Promise.all([
+    ctx.prisma.ticket.findMany({
+      where,
+      skip: (page - 1) * limit,
+      take: limit,
+      orderBy,
+      include: listInclude,
+    }),
+    ctx.prisma.ticket.count({ where }),
+  ]);
+
+  return {
+    data: data.map((t) => decorateWithSlaStatus(t)),
+    meta: {
+      total,
+      page,
+      limit,
+      totalPages: Math.max(Math.ceil(total / limit), 1),
+    },
+  };
+}

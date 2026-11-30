@@ -1,0 +1,287 @@
+import {
+  BadRequestException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
+import { TicketPriority } from '@prisma/client';
+import {
+  fakeTicketOperationContext,
+  prismaKnownRequestError,
+  ticketOperationAdmin,
+} from '../testing/fake-ticket-operation-context';
+import {
+  assignTicket,
+  changeTicketServiceDesk,
+  findTicketAudits,
+  updateTicket,
+  updateTicketParent,
+} from './ticket-field-updates';
+
+const admin = ticketOperationAdmin;
+
+describe('updateTicketParent (#605)', () => {
+  /** Chamados por id; a busca por protocolo procura no mesmo mapa. */
+  function setup(
+    rows: Record<
+      string,
+      { id: string; protocol?: string; parentTicketId?: string | null }
+    >,
+  ) {
+    const findUnique = jest.fn(async ({ where }) => {
+      if (where.protocol) {
+        return (
+          Object.values(rows).find((r) => r.protocol === where.protocol) ?? null
+        );
+      }
+      return rows[where.id] ?? null;
+    });
+    return fakeTicketOperationContext({
+      ticket: {
+        findUnique,
+        update: jest.fn().mockImplementation(async (args) => args),
+      },
+    });
+  }
+
+  it('confere a visibilidade pelo findOne do service antes de tudo', async () => {
+    const { ctx, findOne, prisma } = setup({});
+    findOne.mockRejectedValue(new NotFoundException('sem acesso'));
+    await expect(updateTicketParent(ctx, 't1', 'AP-1', admin)).rejects.toThrow(
+      'sem acesso',
+    );
+    expect(findOne).toHaveBeenCalledWith('t1', admin);
+    expect(prisma.ticket.update).not.toHaveBeenCalled();
+  });
+
+  it.each([null, undefined, ''])(
+    'protocolo %p desvincula o pai',
+    async (parent) => {
+      const { ctx, prisma } = setup({});
+      await updateTicketParent(ctx, 't1', parent, admin);
+      expect(prisma.ticket.update).toHaveBeenCalledWith({
+        where: { id: 't1' },
+        data: { parentTicketId: null },
+      });
+    },
+  );
+
+  it('procura o pai pelo protocolo em maiúsculas e vincula', async () => {
+    const { ctx, prisma } = setup({
+      p1: { id: 'p1', protocol: 'AP-2026-0001', parentTicketId: null },
+    });
+    await updateTicketParent(ctx, 't1', 'ap-2026-0001', admin);
+    expect(prisma.ticket.findUnique).toHaveBeenCalledWith({
+      where: { protocol: 'AP-2026-0001' },
+    });
+    expect(prisma.ticket.update).toHaveBeenCalledWith({
+      where: { id: 't1' },
+      data: { parentTicketId: 'p1' },
+    });
+  });
+
+  it('pai inexistente: 404 com o protocolo pedido', async () => {
+    const { ctx } = setup({});
+    await expect(updateTicketParent(ctx, 't1', 'AP-9', admin)).rejects.toThrow(
+      new NotFoundException("Parent ticket 'AP-9' not found"),
+    );
+  });
+
+  it('chamado não pode ser pai de si mesmo', async () => {
+    const { ctx, prisma } = setup({ t1: { id: 't1', protocol: 'AP-1' } });
+    await expect(
+      updateTicketParent(ctx, 't1', 'AP-1', admin),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(prisma.ticket.update).not.toHaveBeenCalled();
+  });
+
+  it('recusa ciclo: o pai escolhido descende do chamado', async () => {
+    const { ctx, prisma } = setup({
+      neto: { id: 'neto', protocol: 'AP-3', parentTicketId: 'filho' },
+      filho: { id: 'filho', parentTicketId: 't1' },
+    });
+    await expect(updateTicketParent(ctx, 't1', 'AP-3', admin)).rejects.toThrow(
+      /Cyclic relationship detected/,
+    );
+    expect(prisma.ticket.update).not.toHaveBeenCalled();
+  });
+
+  it('sobe a cadeia de ancestrais sem ciclo e vincula', async () => {
+    const { ctx, prisma } = setup({
+      neto: { id: 'neto', protocol: 'AP-3', parentTicketId: 'filho' },
+      filho: { id: 'filho', parentTicketId: 'raiz' },
+      raiz: { id: 'raiz', parentTicketId: null },
+    });
+    await updateTicketParent(ctx, 't1', 'AP-3', admin);
+    expect(prisma.ticket.update).toHaveBeenCalledWith({
+      where: { id: 't1' },
+      data: { parentTicketId: 'neto' },
+    });
+  });
+
+  it('ancestral sumido no meio da cadeia encerra a subida', async () => {
+    const { ctx, prisma } = setup({
+      neto: { id: 'neto', protocol: 'AP-3', parentTicketId: 'apagado' },
+    });
+    await updateTicketParent(ctx, 't1', 'AP-3', admin);
+    expect(prisma.ticket.update).toHaveBeenCalled();
+  });
+});
+
+describe('changeTicketServiceDesk (#605)', () => {
+  function setup(existing: unknown, target: unknown, initialStage: unknown) {
+    return fakeTicketOperationContext({
+      ticket: {
+        findUnique: jest.fn().mockResolvedValue(existing),
+        update: jest.fn().mockImplementation(async (args) => args.data),
+      },
+      serviceDesk: { findUnique: jest.fn().mockResolvedValue(target) },
+      ticketStage: { findFirst: jest.fn().mockResolvedValue(initialStage) },
+    });
+  }
+
+  it('chamado inexistente: 404', async () => {
+    const { ctx } = setup(null, null, null);
+    await expect(
+      changeTicketServiceDesk(ctx, 't1', 'd2', admin),
+    ).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it('mesma mesa: devolve o chamado sem gravar nem auditar', async () => {
+    const existing = { id: 't1', serviceDeskId: 'd1' };
+    const { ctx, prisma } = setup(existing, null, null);
+    await expect(changeTicketServiceDesk(ctx, 't1', 'd1', admin)).resolves.toBe(
+      existing,
+    );
+    expect(prisma.ticket.update).not.toHaveBeenCalled();
+    expect(prisma.ticketAudit.create).not.toHaveBeenCalled();
+  });
+
+  it('mesa de destino inexistente: 400 com o id', async () => {
+    const { ctx } = setup({ id: 't1', serviceDeskId: 'd1' }, null, null);
+    await expect(
+      changeTicketServiceDesk(ctx, 't1', 'd2', admin),
+    ).rejects.toThrow(
+      new BadRequestException(
+        'Invalid serviceDeskId: service desk d2 does not exist',
+      ),
+    );
+  });
+
+  it('mesa sem estágio inicial deixa o chamado sem estágio', async () => {
+    const { ctx, prisma } = setup(
+      { id: 't1', serviceDeskId: 'd1' },
+      { id: 'd2' },
+      null,
+    );
+    await changeTicketServiceDesk(ctx, 't1', 'd2', admin);
+    expect(prisma.ticket.update).toHaveBeenCalledWith({
+      where: { id: 't1' },
+      data: { serviceDeskId: 'd2', stageId: null },
+    });
+    expect(prisma.ticketAudit.create).toHaveBeenCalledWith({
+      data: {
+        action: 'SERVICE_DESK_CHANGED',
+        prevVal: 'd1',
+        newVal: 'd2',
+        ticketId: 't1',
+        userId: 'admin-1',
+      },
+    });
+  });
+});
+
+describe('updateTicket (#605)', () => {
+  it('chamado inexistente: 404', async () => {
+    const { ctx } = fakeTicketOperationContext({
+      ticket: { findUnique: jest.fn().mockResolvedValue(null) },
+    });
+    await expect(updateTicket(ctx, 't1', {}, admin)).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+  });
+
+  it('prioridade nova sem a mesa no banco recalcula pelos prazos globais', async () => {
+    const createdAt = new Date('2026-01-05T12:00:00.000Z');
+    const { ctx, prisma } = fakeTicketOperationContext({
+      ticket: {
+        findUnique: jest.fn().mockResolvedValue({
+          id: 't1',
+          serviceDeskId: 'd1',
+          priority: TicketPriority.LOW,
+          createdAt,
+        }),
+        update: jest.fn().mockImplementation(async (args) => args.data),
+      },
+      serviceDesk: { findUnique: jest.fn().mockResolvedValue(null) },
+    });
+    const data = (await updateTicket(
+      ctx,
+      't1',
+      { priority: TicketPriority.CRITICAL },
+      admin,
+    )) as unknown as { resolveDeadline: Date };
+    expect(data.resolveDeadline.getTime() - createdAt.getTime()).toBe(
+      4 * 3_600_000,
+    );
+    expect(prisma.ticketAudit.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        action: 'PRIORITY_CHANGED',
+        prevVal: 'LOW',
+        newVal: 'CRITICAL',
+      }),
+    });
+  });
+});
+
+describe('assignTicket (#605)', () => {
+  function setup(updateError: Error) {
+    return fakeTicketOperationContext({
+      ticket: {
+        findUnique: jest
+          .fn()
+          .mockResolvedValue({ id: 't1', serviceDeskId: 'd1' }),
+        update: jest.fn().mockRejectedValue(updateError),
+      },
+      serviceDesk: { findUnique: jest.fn().mockResolvedValue(null) },
+    });
+  }
+
+  it('responsável inexistente (chave estrangeira): 400 com o id', async () => {
+    const { ctx, emit } = setup(prismaKnownRequestError('P2003'));
+    await expect(assignTicket(ctx, 't1', 'u9', admin)).rejects.toThrow(
+      new BadRequestException('Invalid agentId: user u9 does not exist'),
+    );
+    expect(emit).not.toHaveBeenCalled();
+  });
+
+  it('outro erro do banco sobe como veio', async () => {
+    const boom = new Error('banco caiu');
+    const { ctx } = setup(boom);
+    await expect(assignTicket(ctx, 't1', 'u9', admin)).rejects.toBe(boom);
+  });
+});
+
+describe('findTicketAudits (#605)', () => {
+  it('chamado inexistente: 404', async () => {
+    const { ctx } = fakeTicketOperationContext({
+      ticket: { findUnique: jest.fn().mockResolvedValue(null) },
+    });
+    await expect(findTicketAudits(ctx, 't1')).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+  });
+
+  it('devolve a trilha do mais antigo ao mais novo, com o nome de quem agiu', async () => {
+    const trail = [{ id: 'a1' }];
+    const { ctx, prisma } = fakeTicketOperationContext({
+      ticket: { findUnique: jest.fn().mockResolvedValue({ id: 't1' }) },
+      ticketAudit: { findMany: jest.fn().mockResolvedValue(trail) },
+    });
+    await expect(findTicketAudits(ctx, 't1')).resolves.toBe(trail);
+    expect(prisma.ticketAudit.findMany).toHaveBeenCalledWith({
+      where: { ticketId: 't1' },
+      orderBy: { createdAt: 'asc' },
+      include: { user: { select: { name: true } } },
+    });
+  });
+});
