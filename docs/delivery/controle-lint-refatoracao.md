@@ -66,7 +66,7 @@ A máquina local é mais lenta que o CI nos testes (425 s contra ~216 s). Servem
 | `apps/web/src/pages/MyAccountPage.tsx` | 527 | `MyAccountPage.test.tsx` (628 linhas) | 32 |
 | `apps/api/src/users/users.service.ts` | 521 | `users.service.spec.ts` (570 linhas) | 24 |
 | `apps/web/src/components/ds/EzEntityToolbar.tsx` | 513 | `EzEntityToolbar.test.tsx` (226 linhas) | 11 |
-| `apps/api/src/tickets/tickets.service.ts` | 1551 | `tickets.service.spec.ts` (2791 linhas) | 130 (a exploração anterior contou 119; confirmar) |
+| `apps/api/src/tickets/tickets.service.ts` | 1554 | `tickets.service.spec.ts` (2791 linhas) | 130 (a exploração anterior contou 119; confirmar) |
 
 Cobertura por arquivo antes da refatoração: ainda não medida; é a primeira tarefa da fase 3 de cada arquivo.
 
@@ -74,9 +74,9 @@ Cobertura por arquivo antes da refatoração: ainda não medida; é a primeira t
 
 | Fase | Issue | Status | Planejado | Medido | O que deu certo | O que deu errado (causa) |
 |---|---|---|---|---|---|---|
-| 0 Baseline e controle | #599 | pronta, aguardando revisão | arquivo de controle, `medir_qualidade.py`, baseline | baseline acima | script com 7 testes (falharam por asserção antes), números batem com a exploração (501, 24, 13) | ver incidentes 1 e 2 (ambiente) |
+| 0 Baseline e controle | #599 | PR #609 aprovado pelo QA em 11c0e159, aguardando fila | arquivo de controle, `medir_qualidade.py`, baseline | baseline acima | script com 7 testes (falharam por asserção antes), números batem com a exploração (501, 24, 13) | ver incidentes 1 e 2 (ambiente) |
 | 1 ESLint local | #600 | pronta, aguardando revisão (rebasear sobre #607) | `eslint.config.mjs` único, lista de legado, `nx lint` por projeto, sem CI | ver seção 3.1 | 10 testes das regras (5 falharam por asserção antes da config); `nx lint` inferido nos 4 projetos, 0 erros, 17 a 22 s a frio | o `nx show project` travou com o daemon do Nx (ver incidente 4); `id-denylist` como erro dava 707 ocorrências, rebaixado para aviso; a medição do Prettier derrubou a premissa da D3 (incidente 5) |
-| 1b Prettier em massa | #607 | commit pronto (`393f499b` na branch `qualidade/1b-prettier-em-massa`), sem PR | formatar `apps/**/*.ts(x)` num PR só de formatação | ver seção 3.2 | `prettier --check` passa nos 863 arquivos; typecheck e build passam; api 4888 testes passando | o Prettier não converge em uma passada (17 arquivos): precisa de 2 `--write`; 4 arquivos passam de 500 linhas (incidente 6) |
+| 1b Prettier em massa | #607 | PR #608 aberto em 393f499b, CI verde, QA em andamento | formatar `apps/**/*.ts(x)` num PR só de formatação | ver seção 3.2 | `prettier --check` passa nos 863 arquivos; typecheck e build passam; api 4888 testes passando | o Prettier não converge em uma passada (17 arquivos): precisa de 2 `--write`; 4 arquivos passam de 500 linhas (incidente 6) |
 | 2 Hook do Claude | #601 | pendente | | | | |
 | 3 Piloto (3a a 3d) | #602 a #605 | pendente | | | | |
 | 4 Gate no CI | #606 | pendente | | | | |
@@ -105,7 +105,7 @@ Tempos:
 |---|---|---|
 | `nx run-many -t lint` a frio (`--skip-nx-cache`), 4 projetos | 17 s e 22 s | passo ≤ 30 s |
 | `nx run-many -t lint` com cache do Nx | 7 s (quase tudo é partida do Nx) | |
-| `eslint` em 1 arquivo (`tickets.service.ts` 1551 linhas / `MyAccountPage.tsx` 527) | 1,6 a 1,8 s / 1,4 a 1,7 s | |
+| `eslint` em 1 arquivo (`tickets.service.ts` 1554 linhas / `MyAccountPage.tsx` 527) | 1,6 a 1,8 s / 1,4 a 1,7 s | |
 | `prettier --check` em 1 arquivo | 0,6 a 0,9 s / 0,4 a 0,5 s | |
 
 Atenção para a fase 2: eslint + prettier em sequência por edição somam 2,0 a 2,7 s, perto do limite de 3 s do hook. O hook deve rodar os dois em paralelo (cerca de 1,8 s) e medir o p95 real.
@@ -131,6 +131,15 @@ Os 4 arquivos que passam de 500 linhas de código por causa da formatação: `ap
 
 Ordem de merge: #607 primeiro; depois #599 e #600, rebaseados sobre ela (as duas não tocam `apps/**`, então não há conflito esperado).
 
+### 3.3 CI dos PRs da série
+
+| PR | SHA | Duração do workflow | Job `Typecheck, unit tests, build` | Job E2E | Resultado |
+|---|---|---|---|---|---|
+| #608 (formatação, 863 arquivos) | 393f499b | 204 s | 202 s | 202 s | sucesso |
+| #609 (fase 0, só docs e script) | 11c0e159 | 348 s | 346 s | 153 s | sucesso |
+
+O #609 não toca em CI nem em `apps/`; os 348 s são variação do CI (máximo do baseline 343 s), não efeito da mudança. O #608 ficou abaixo da mediana do baseline (264 s).
+
 ## 4. Registro por refatoração
 
 | Arquivo | Linhas antes | Linhas depois | Casos antes/depois | Cobertura antes/depois | Linhas +/- do PR | Rodadas de revisão | Tempo até merge | CI | Avisos de lint antes/depois | O que deu errado |
@@ -138,7 +147,7 @@ Ordem de merge: #607 primeiro; depois #599 e #600, rebaseados sobre ela (as duas
 | MyAccountPage.tsx | 527 | | | | | | | | | |
 | users.service.ts | 521 | | | | | | | | | |
 | EzEntityToolbar.tsx | 513 | | | | | | | | | |
-| tickets.service.ts | 1551 | | | | | | | | | |
+| tickets.service.ts | 1554 | | | | | | | | | |
 
 Os outros 20 arquivos do apêndice entram aqui depois do checkpoint da fase 3, um por entrega.
 
@@ -175,6 +184,9 @@ Regra: cada verificação tem uma configuração única; onde roda é só o luga
 5. 2026-11-29, DESENHO (pego pela medição): o plano supunha `prettier --check` nos arquivos alterados. Medido: `prettier --list-different` em `apps/**/*.ts(x)` acusa 863 arquivos, 384 deles de produção (27 s para o repositório inteiro). Ou seja, o código existente não segue o Prettier e a verificação reprovaria quase todo PR que tocasse um arquivo antigo, que é exatamente o que se quer evitar (quebra de CI e diff de formatação em PR). Além disso, no Windows os arquivos ficam com fim de linha CRLF no disco e o Prettier reprova todos, a menos de `--end-of-line auto`; qualquer chamada local deve usar essa opção. Ação: D3 revisada acima e decisão pedida ao dono. Nenhum gate de Prettier foi criado. Resolvido pela decisão D3 (opção C, #607).
 6. 2026-11-29, calibragem (efeito previsto): a formatação inflou 4 arquivos para acima de 500 linhas de código (seção 3.2) e subiu os avisos de função longa de 62 para 83, porque o Prettier quebra linhas mais largas que 80 colunas. Tratamento: 4 arquivos na lista de legado; a catraca da fase 4 deve usar os números pós-formatação (856 antes; 879 avisos mais 4 erros depois da formatação, 707 + 66 + 83 + 23; com os 4 arquivos no legado, 883 avisos e 0 erros), não os da fase 1.
 7. 2026-11-29, ambiente (atualiza o incidente 2): `SetPasswordPage.test.tsx > AC-19` falhou de novo, com o mesmo estouro de 15 s, antes e depois da formatação. É reproduzível nesta máquina, não aleatório; o CI passa (28 de 30). Fica fora desta série: abrir issue própria se o dono quiser investigar.
+8. 2026-11-29, processo (achado do QA no #609): o `WORKFLOW.md` exige que o título do PR comece com `DMTE-N` para entrar na fila, mas os merges recentes da `main` usam `#N: ...` e esta série ainda não tem um pai Multica com número `DMTE-N`. Os PRs #608 e #609 usam `#N: ...`. Decisão pendente do dono: criar o pai Multica da série e renomear os títulos, ou aceitar `#N:` como nos merges recentes. O enfileiramento (`dm_entrega`) deve checar esse gate.
+9. 2026-11-29, dado (achado do QA no #609): a tabela do piloto trazia 1551 linhas para `tickets.service.ts`, número copiado de uma exploração feita 5 commits antes da `main` atual; o certo é 1554 (o apêndice, gerado pelo script, já estava certo). Corrigido aqui. Lição: valor copiado de exploração antiga vira stale; só valem números gerados por `medir_qualidade.py` ou por comando com data.
+10. 2026-11-29, ambiente (achado do QA no #609): `pnpm exec nx test api --testPathPatterns=...` travou 5 minutos no ambiente do QA. No ambiente do autor o mesmo comando termina em 25 s (`NX_DAEMON` desligado/ausente). Causa provável: daemon do Nx (mesmo padrão do incidente 4). Se voltar a acontecer, registrar e usar `NX_DAEMON=false`.
 
 ## Apêndice: arquivos de produção acima de 500 linhas (2026-11-29)
 

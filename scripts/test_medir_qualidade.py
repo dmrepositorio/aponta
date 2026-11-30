@@ -45,6 +45,16 @@ class ArquivosAcimaDoLimiteTest(unittest.TestCase):
                 arquivos_acima_do_limite(root),
             )
 
+    def test_ignora_pastas_geradas_dentro_de_apps(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            escrever(root, 'apps/web/node_modules/pacote/index.ts', linhas(900))
+            escrever(root, 'apps/api/dist/main.ts', linhas(900))
+            escrever(root, 'apps/web/coverage/lcov.ts', linhas(900))
+            escrever(root, 'apps/web/src/Real.tsx', linhas(10))
+            self.assertEqual([], arquivos_acima_do_limite(root))
+            self.assertEqual(1, medir(root)['arquivos_producao'])
+
 
 class EslintDisableTest(unittest.TestCase):
     def test_conta_diretivas_de_desligamento(self):
