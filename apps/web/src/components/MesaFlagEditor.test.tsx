@@ -1,5 +1,12 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { api } from '../lib/api';
@@ -23,7 +30,10 @@ describe('MesaFlagEditor', () => {
         <MesaFlagEditor
           deskId="sd-1"
           flags={[
-            { key: 'catalogRequiredOnOpen', label: 'Catálogo obrigatório ao abrir' },
+            {
+              key: 'catalogRequiredOnOpen',
+              label: 'Catálogo obrigatório ao abrir',
+            },
           ]}
           values={{ catalogRequiredOnOpen: false }}
         />
@@ -52,7 +62,12 @@ describe('MesaFlagEditor', () => {
         <MesaSaveProvider>
           <MesaFlagEditor
             deskId="sd-1"
-            flags={[{ key: 'catalogRequiredOnOpen', label: 'Catálogo obrigatório ao abrir' }]}
+            flags={[
+              {
+                key: 'catalogRequiredOnOpen',
+                label: 'Catálogo obrigatório ao abrir',
+              },
+            ]}
             values={{ catalogRequiredOnOpen: true }}
           />
         </MesaSaveProvider>
@@ -71,8 +86,13 @@ describe('MesaFlagEditor', () => {
       vi.useRealTimers();
     });
 
-    function renderEditor(props: Partial<React.ComponentProps<typeof MesaFlagEditor>> = {}, withProvider = true) {
-      const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    function renderEditor(
+      props: Partial<React.ComponentProps<typeof MesaFlagEditor>> = {},
+      withProvider = true,
+    ) {
+      const queryClient = new QueryClient({
+        defaultOptions: { queries: { retry: false } },
+      });
       const editor = (
         <MesaFlagEditor
           deskId="sd-1"
@@ -86,7 +106,11 @@ describe('MesaFlagEditor', () => {
       );
       return render(
         <QueryClientProvider client={queryClient}>
-          {withProvider ? <MesaSaveProvider>{editor}</MesaSaveProvider> : editor}
+          {withProvider ? (
+            <MesaSaveProvider>{editor}</MesaSaveProvider>
+          ) : (
+            editor
+          )}
         </QueryClientProvider>,
       );
     }
@@ -112,7 +136,10 @@ describe('MesaFlagEditor', () => {
       expect(within(groups[1]).getByLabelText('Flag B')).toBeInTheDocument();
       await user.click(screen.getByRole('button', { name: 'Salvar' }));
       await waitFor(() =>
-        expect(api.patch).toHaveBeenCalledWith('/service-desks/sd-1', { a: true, b: true }),
+        expect(api.patch).toHaveBeenCalledWith('/service-desks/sd-1', {
+          a: true,
+          b: true,
+        }),
       );
     });
 
@@ -144,7 +171,9 @@ describe('MesaFlagEditor', () => {
       await act(async () => {
         fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
       });
-      expect(screen.getByRole('status')).toHaveTextContent('Alterações salvas.');
+      expect(screen.getByRole('status')).toHaveTextContent(
+        'Alterações salvas.',
+      );
       await act(async () => {
         vi.advanceTimersByTime(4900);
       });

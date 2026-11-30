@@ -20,12 +20,49 @@ export default meta;
 type Story = StoryObj<typeof EzFilterBar>;
 
 const baseFilters: FilterDef[] = [
-  { id: 'status', label: 'Status', category: 'Chamado', value: 'Aberto', active: true, pinned: true },
-  { id: 'prioridade', label: 'Prioridade', category: 'Chamado', value: 'Alta', active: true },
-  { id: 'sla', label: 'SLA', category: 'Chamado', value: 'Dentro do prazo', active: false },
-  { id: 'cliente', label: 'Cliente', category: 'Relacionamento', value: 'Social Tecnologia', active: true },
-  { id: 'responsavel', label: 'Responsável', category: 'Relacionamento', value: '', active: false },
-  { id: 'periodo', label: 'Período', category: 'Data', value: 'Últimos 30 dias', active: false },
+  {
+    id: 'status',
+    label: 'Status',
+    category: 'Chamado',
+    value: 'Aberto',
+    active: true,
+    pinned: true,
+  },
+  {
+    id: 'prioridade',
+    label: 'Prioridade',
+    category: 'Chamado',
+    value: 'Alta',
+    active: true,
+  },
+  {
+    id: 'sla',
+    label: 'SLA',
+    category: 'Chamado',
+    value: 'Dentro do prazo',
+    active: false,
+  },
+  {
+    id: 'cliente',
+    label: 'Cliente',
+    category: 'Relacionamento',
+    value: 'Social Tecnologia',
+    active: true,
+  },
+  {
+    id: 'responsavel',
+    label: 'Responsável',
+    category: 'Relacionamento',
+    value: '',
+    active: false,
+  },
+  {
+    id: 'periodo',
+    label: 'Período',
+    category: 'Data',
+    value: 'Últimos 30 dias',
+    active: false,
+  },
 ];
 
 export const Default: Story = {
@@ -59,7 +96,9 @@ export const Interativo: Story = {
       const [filters, setFilters] = useState<FilterDef[]>(baseFilters);
 
       const handleFilterChange = (updated: FilterDef) => {
-        setFilters((prev) => prev.map((f) => (f.id === updated.id ? updated : f)));
+        setFilters((prev) =>
+          prev.map((f) => (f.id === updated.id ? updated : f)),
+        );
       };
 
       const handleApplyAll = (updated: FilterDef[]) => {

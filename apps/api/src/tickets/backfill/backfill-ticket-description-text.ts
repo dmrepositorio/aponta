@@ -34,7 +34,11 @@ export interface BackfillStore {
   countTotal(): Promise<number>;
   /** Linhas com `descriptionText IS NULL`. */
   countPending(): Promise<number>;
-  readBatch(args: { afterId: string | null; take: number; all: boolean }): Promise<PendingRow[]>;
+  readBatch(args: {
+    afterId: string | null;
+    take: number;
+    all: boolean;
+  }): Promise<PendingRow[]>;
   /** Uma transação; devolve quantas linhas passaram pela guarda e foram gravadas. */
   writeBatch(rows: BackfillUpdate[], all: boolean): Promise<number>;
 }
@@ -60,7 +64,11 @@ function positiveInt(flag: string, raw: string | undefined): number {
 }
 
 export function parseBackfillArgs(argv: string[]): BackfillOptions {
-  const options: BackfillOptions = { dryRun: false, batchSize: DEFAULT_BATCH_SIZE, all: false };
+  const options: BackfillOptions = {
+    dryRun: false,
+    batchSize: DEFAULT_BATCH_SIZE,
+    all: false,
+  };
   for (let i = 0; i < argv.length; i++) {
     const [flag, inline] = argv[i].split(/=(.*)/s, 2);
     const value = () => (inline !== undefined ? inline : argv[++i]);
@@ -89,7 +97,9 @@ function convert(row: PendingRow): string {
   try {
     return htmlToSearchText(row.description);
   } catch (error) {
-    throw new Error(`falha ao converter a descrição do ticket ${row.id}`, { cause: error });
+    throw new Error(`falha ao converter a descrição do ticket ${row.id}`, {
+      cause: error,
+    });
   }
 }
 
@@ -112,7 +122,10 @@ export async function runBackfill(
   let batches = 0;
 
   for (;;) {
-    const room = options.limit === undefined ? options.batchSize : options.limit - examined;
+    const room =
+      options.limit === undefined
+        ? options.batchSize
+        : options.limit - examined;
     const take = Math.min(options.batchSize, room);
     if (take <= 0) break;
 

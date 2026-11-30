@@ -1,5 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
-import { keepPreviousData, useQuery, type UseMutationResult } from '@tanstack/react-query';
+import {
+  keepPreviousData,
+  useQuery,
+  type UseMutationResult,
+} from '@tanstack/react-query';
 import { Plus, Trash2 } from 'lucide-react';
 import {
   EzButton,
@@ -44,8 +48,10 @@ interface PendingRemoval {
 }
 
 const TOAST_MS = 4000;
-const ACTION_ERROR_FALLBACK = 'Não foi possível concluir a ação. Tente novamente.';
-const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
+const ACTION_ERROR_FALLBACK =
+  'Não foi possível concluir a ação. Tente novamente.';
+const plural = (count: number, one: string, many: string) =>
+  `${count} ${count === 1 ? one : many}`;
 
 function sameSet(a: Set<string>, b: Set<string>) {
   return a.size === b.size && [...a].every((key) => b.has(key));
@@ -80,7 +86,11 @@ function useUserSearch(term: string) {
     queryKey: ['users', 'search', term],
     queryFn: async () => {
       const { data } = await api.get<{ data: SimpleUser[] }>('/users', {
-        params: { ...(term ? { q: term } : {}), page: 1, pageSize: USER_SEARCH_PAGE_SIZE },
+        params: {
+          ...(term ? { q: term } : {}),
+          page: 1,
+          pageSize: USER_SEARCH_PAGE_SIZE,
+        },
       });
       return data.data;
     },
@@ -114,7 +124,12 @@ function CreateGroupModal({ onClose }: { onClose: () => void }) {
   return (
     <EzModal isOpen onClose={onClose} title="Novo grupo de permissões">
       <div className="space-y-4">
-        <EzTextInput id="pg-name" label="Nome" value={name} onChange={(e) => setName(e.target.value)} />
+        <EzTextInput
+          id="pg-name"
+          label="Nome"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+        />
         <EzTextArea
           id="pg-description"
           label="Descrição"
@@ -150,19 +165,27 @@ function GroupDetail({
   const [tab, setTab] = useState<DetailTab>('info');
   const [pendingTab, setPendingTab] = useState<DetailTab | null>(null);
   const updateMutation = useUpdatePermissionGroup(groupId);
-  const updatePermissionsMutation = useUpdatePermissionGroupPermissions(groupId);
+  const updatePermissionsMutation =
+    useUpdatePermissionGroupPermissions(groupId);
   const deleteMutation = useDeletePermissionGroup();
   const { addUser, removeUser } = usePermissionGroupUserMutations(groupId);
-  const { addTechnicalGroup, removeTechnicalGroup } = usePermissionGroupTechnicalGroupMutations(groupId);
+  const { addTechnicalGroup, removeTechnicalGroup } =
+    usePermissionGroupTechnicalGroupMutations(groupId);
 
   const [userSearch, setUserSearch] = useState('');
   const [debouncedUserSearch, setDebouncedUserSearch] = useState('');
   useEffect(() => {
-    const timer = setTimeout(() => setDebouncedUserSearch(userSearch.trim()), USER_SEARCH_DEBOUNCE_MS);
+    const timer = setTimeout(
+      () => setDebouncedUserSearch(userSearch.trim()),
+      USER_SEARCH_DEBOUNCE_MS,
+    );
     return () => clearTimeout(timer);
   }, [userSearch]);
-  const { data: foundUsers, isError: isUserSearchError, isFetching: isUserSearchFetching } =
-    useUserSearch(debouncedUserSearch);
+  const {
+    data: foundUsers,
+    isError: isUserSearchError,
+    isFetching: isUserSearchFetching,
+  } = useUserSearch(debouncedUserSearch);
   const userListStatus = isUserSearchError
     ? 'error'
     : isUserSearchFetching || userSearch.trim() !== debouncedUserSearch
@@ -172,20 +195,36 @@ function GroupDetail({
 
   const [confirmingSave, setConfirmingSave] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
-  const [pendingRemoval, setPendingRemoval] = useState<PendingRemoval | null>(null);
+  const [pendingRemoval, setPendingRemoval] = useState<PendingRemoval | null>(
+    null,
+  );
 
   // Rascunhos: só existem depois da primeira edição e voltam ao valor do servidor sempre que ele
   // muda (ex.: depois de Salvar ou de uma edição externa), em vez de nascerem no primeiro render.
-  const [infoEdits, setInfoEdits] = useState<{ name: string; description: string } | null>(null);
-  const [permissionEdits, setPermissionEdits] = useState<Set<string> | null>(null);
+  const [infoEdits, setInfoEdits] = useState<{
+    name: string;
+    description: string;
+  } | null>(null);
+  const [permissionEdits, setPermissionEdits] = useState<Set<string> | null>(
+    null,
+  );
 
-  const serverKeys = useMemo(() => new Set(group?.permissions ?? []), [group?.permissions]);
+  const serverKeys = useMemo(
+    () => new Set(group?.permissions ?? []),
+    [group?.permissions],
+  );
   const serverKeysSignature = [...serverKeys].sort().join('|');
-  const infoDraft = infoEdits ?? (group ? { name: group.name, description: group.description ?? '' } : null);
+  const infoDraft =
+    infoEdits ??
+    (group ? { name: group.name, description: group.description ?? '' } : null);
   const selectedKeys = permissionEdits ?? serverKeys;
   const infoDirty =
-    !!infoEdits && !!group && (infoEdits.name !== group.name || infoEdits.description !== (group.description ?? ''));
-  const permissionsDirty = !!permissionEdits && !sameSet(permissionEdits, serverKeys);
+    !!infoEdits &&
+    !!group &&
+    (infoEdits.name !== group.name ||
+      infoEdits.description !== (group.description ?? ''));
+  const permissionsDirty =
+    !!permissionEdits && !sameSet(permissionEdits, serverKeys);
   const dirty = infoDirty || permissionsDirty;
 
   useEffect(() => {
@@ -212,10 +251,15 @@ function GroupDetail({
   }, [catalog]);
 
   // Roda a mutação e avisa o resultado por toast; cada chamada resolve a sua própria promessa.
-  const run = <V,>(mutation: UseMutationResult<unknown, unknown, V>, variables: V, success: string) =>
+  const run = <V,>(
+    mutation: UseMutationResult<unknown, unknown, V>,
+    variables: V,
+    success: string,
+  ) =>
     mutation.mutateAsync(variables).then(
       () => onNotify('success', success),
-      (error: unknown) => onNotify('error', apiErrorMessage(error, ACTION_ERROR_FALLBACK)),
+      (error: unknown) =>
+        onNotify('error', apiErrorMessage(error, ACTION_ERROR_FALLBACK)),
     );
 
   if (isLoading || !group || !infoDraft) {
@@ -246,7 +290,12 @@ function GroupDetail({
     });
   };
 
-  const tabDirty = tab === 'info' ? infoDirty : tab === 'permissions' ? permissionsDirty : false;
+  const tabDirty =
+    tab === 'info'
+      ? infoDirty
+      : tab === 'permissions'
+        ? permissionsDirty
+        : false;
   const changeTab = (next: DetailTab) => {
     if (next === tab) return;
     if (tabDirty) setPendingTab(next);
@@ -260,7 +309,8 @@ function GroupDetail({
     setPendingTab(null);
   };
 
-  const labelOf = (key: string) => (catalog ?? []).find((entry) => entry.key === key)?.label ?? key;
+  const labelOf = (key: string) =>
+    (catalog ?? []).find((entry) => entry.key === key)?.label ?? key;
   const addedKeys = [...selectedKeys].filter((key) => !serverKeys.has(key));
   const removedKeys = [...serverKeys].filter((key) => !selectedKeys.has(key));
 
@@ -274,17 +324,25 @@ function GroupDetail({
     `${plural(technicalGroupCount, 'grupo de atendentes vinculado', 'grupos de atendentes vinculados')}`;
 
   const confirmSave = () => {
-    void run(updatePermissionsMutation, Array.from(selectedKeys), 'Permissões salvas').finally(() =>
-      setConfirmingSave(false),
-    );
+    void run(
+      updatePermissionsMutation,
+      Array.from(selectedKeys),
+      'Permissões salvas',
+    ).finally(() => setConfirmingSave(false));
   };
 
   const confirmRemoval = () => {
     if (!pendingRemoval) return;
     const { kind, id } = pendingRemoval;
     const done = () => setPendingRemoval(null);
-    if (kind === 'user') void run(removeUser, id, 'Usuário desvinculado').finally(done);
-    else void run(removeTechnicalGroup, id, 'Grupo de atendentes desvinculado').finally(done);
+    if (kind === 'user')
+      void run(removeUser, id, 'Usuário desvinculado').finally(done);
+    else
+      void run(
+        removeTechnicalGroup,
+        id,
+        'Grupo de atendentes desvinculado',
+      ).finally(done);
   };
   const removalPending = removeUser.isPending || removeTechnicalGroup.isPending;
 
@@ -296,9 +354,13 @@ function GroupDetail({
   };
 
   const linkedUserIds = new Set(userMembers.map((m) => m.user.id));
-  const availableUsers = (foundUsers ?? []).filter((u) => !linkedUserIds.has(u.id));
+  const availableUsers = (foundUsers ?? []).filter(
+    (u) => !linkedUserIds.has(u.id),
+  );
 
-  const linkedTechnicalGroupIds = new Set(technicalGroupLinks.map((l) => l.technicalGroup.id));
+  const linkedTechnicalGroupIds = new Set(
+    technicalGroupLinks.map((l) => l.technicalGroup.id),
+  );
   const availableTechnicalGroups = (allTechnicalGroups ?? []).filter(
     (g) => !linkedTechnicalGroupIds.has(g.id),
   );
@@ -323,16 +385,24 @@ function GroupDetail({
             id="pg-detail-name"
             label="Nome"
             value={infoDraft.name}
-            onChange={(e) => setInfoEdits({ ...infoDraft, name: e.target.value })}
+            onChange={(e) =>
+              setInfoEdits({ ...infoDraft, name: e.target.value })
+            }
           />
           <EzTextArea
             id="pg-detail-description"
             label="Descrição"
             value={infoDraft.description}
-            onChange={(e) => setInfoEdits({ ...infoDraft, description: e.target.value })}
+            onChange={(e) =>
+              setInfoEdits({ ...infoDraft, description: e.target.value })
+            }
           />
           <div className="flex items-center justify-end gap-3">
-            {infoDirty && <span className="text-[12px] font-medium text-gray-600">Alterações não salvas</span>}
+            {infoDirty && (
+              <span className="text-[12px] font-medium text-gray-600">
+                Alterações não salvas
+              </span>
+            )}
             <EzButton
               size="small"
               disabled={updateMutation.isPending}
@@ -348,9 +418,14 @@ function GroupDetail({
         <div className="space-y-6">
           {categories.map(([category, entries]) => {
             const categoryKeys = entries.map((e) => e.key);
-            const allSelected = categoryKeys.every((key) => selectedKeys.has(key));
+            const allSelected = categoryKeys.every((key) =>
+              selectedKeys.has(key),
+            );
             return (
-              <div key={category} className="space-y-2 rounded-[8px] border border-gray-200 p-3">
+              <div
+                key={category}
+                className="space-y-2 rounded-[8px] border border-gray-200 p-3"
+              >
                 <div className="flex items-center justify-between border-b border-gray-100 pb-2">
                   <h3 className="text-sm font-semibold text-gray-900">
                     {CATEGORY_LABELS[category] ?? category}
@@ -359,7 +434,9 @@ function GroupDetail({
                     id={`pg-select-all-${category}`}
                     label={`Selecionar todos (${CATEGORY_LABELS[category] ?? category})`}
                     checked={allSelected}
-                    onChange={(e) => toggleCategory(categoryKeys, e.target.checked)}
+                    onChange={(e) =>
+                      toggleCategory(categoryKeys, e.target.checked)
+                    }
                   />
                 </div>
                 <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
@@ -379,9 +456,14 @@ function GroupDetail({
 
           <div className="flex items-center justify-end gap-3">
             {permissionsDirty && (
-              <span className="text-[12px] font-medium text-gray-600">Alterações não salvas</span>
+              <span className="text-[12px] font-medium text-gray-600">
+                Alterações não salvas
+              </span>
             )}
-            <EzButton disabled={!permissionsDirty} onClick={() => setConfirmingSave(true)}>
+            <EzButton
+              disabled={!permissionsDirty}
+              onClick={() => setConfirmingSave(true)}
+            >
               Salvar permissões
             </EzButton>
           </div>
@@ -391,11 +473,17 @@ function GroupDetail({
       {tab === 'links' && (
         <div className="space-y-6">
           <div className="space-y-2">
-            <h3 className="text-sm font-semibold text-gray-900">Usuários vinculados diretamente</h3>
+            <h3 className="text-sm font-semibold text-gray-900">
+              Usuários vinculados diretamente
+            </h3>
             <EzDoubleList
               availableLabel="Usuários disponíveis"
               selectedLabel="Vinculados"
-              available={availableUsers.map((u) => ({ id: u.id, label: u.name, description: u.email }))}
+              available={availableUsers.map((u) => ({
+                id: u.id,
+                label: u.name,
+                description: u.email,
+              }))}
               selected={userMembers.map((m) => ({
                 id: m.user.id,
                 label: m.user.name,
@@ -403,23 +491,40 @@ function GroupDetail({
               }))}
               onAvailableSearch={setUserSearch}
               availableStatus={userListStatus}
-              onAdd={(item) => void run(addUser, String(item.id), 'Usuário vinculado')}
+              onAdd={(item) =>
+                void run(addUser, String(item.id), 'Usuário vinculado')
+              }
               onRemove={(item) =>
-                setPendingRemoval({ kind: 'user', id: String(item.id), name: String(item.label) })
+                setPendingRemoval({
+                  kind: 'user',
+                  id: String(item.id),
+                  name: String(item.label),
+                })
               }
             />
           </div>
           <div className="space-y-2">
-            <h3 className="text-sm font-semibold text-gray-900">Grupos de atendentes vinculados</h3>
+            <h3 className="text-sm font-semibold text-gray-900">
+              Grupos de atendentes vinculados
+            </h3>
             <EzDoubleList
               availableLabel="Grupos disponíveis"
               selectedLabel="Vinculados"
-              available={availableTechnicalGroups.map((g) => ({ id: g.id, label: g.name }))}
+              available={availableTechnicalGroups.map((g) => ({
+                id: g.id,
+                label: g.name,
+              }))}
               selected={technicalGroupLinks.map((l) => ({
                 id: l.technicalGroup.id,
                 label: l.technicalGroup.name,
               }))}
-              onAdd={(item) => void run(addTechnicalGroup, String(item.id), 'Grupo de atendentes vinculado')}
+              onAdd={(item) =>
+                void run(
+                  addTechnicalGroup,
+                  String(item.id),
+                  'Grupo de atendentes vinculado',
+                )
+              }
               onRemove={(item) =>
                 setPendingRemoval({
                   kind: 'technical',
@@ -433,7 +538,12 @@ function GroupDetail({
       )}
 
       <div className="flex items-center justify-end gap-3">
-        <EzButton variant="danger" size="small" leftIcon={Trash2} onClick={() => setConfirmingDelete(true)}>
+        <EzButton
+          variant="danger"
+          size="small"
+          leftIcon={Trash2}
+          onClick={() => setConfirmingDelete(true)}
+        >
           Excluir grupo
         </EzButton>
       </div>
@@ -455,7 +565,9 @@ function GroupDetail({
           </p>
           {addedKeys.length > 0 && (
             <div>
-              <p className="text-[12px] font-semibold text-gray-600">Adicionadas</p>
+              <p className="text-[12px] font-semibold text-gray-600">
+                Adicionadas
+              </p>
               <ul className="list-disc pl-5">
                 {addedKeys.map((key) => (
                   <li key={key}>{labelOf(key)}</li>
@@ -465,7 +577,9 @@ function GroupDetail({
           )}
           {removedKeys.length > 0 && (
             <div>
-              <p className="text-[12px] font-semibold text-gray-600">Removidas</p>
+              <p className="text-[12px] font-semibold text-gray-600">
+                Removidas
+              </p>
               <ul className="list-disc pl-5">
                 {removedKeys.map((key) => (
                   <li key={key}>{labelOf(key)}</li>
@@ -476,8 +590,8 @@ function GroupDetail({
           <p>Afeta {affectedText}.</p>
           {technicalGroupCount > 0 && (
             <p className="text-[12px] text-gray-600">
-              Os membros dos grupos de atendentes vinculados também são afetados e não entram na contagem de
-              usuários.
+              Os membros dos grupos de atendentes vinculados também são afetados
+              e não entram na contagem de usuários.
             </p>
           )}
         </div>
@@ -486,7 +600,11 @@ function GroupDetail({
       <EzDialog
         open={pendingRemoval !== null}
         variant="danger"
-        title={pendingRemoval?.kind === 'user' ? 'Remover usuário do grupo' : 'Remover grupo de atendentes'}
+        title={
+          pendingRemoval?.kind === 'user'
+            ? 'Remover usuário do grupo'
+            : 'Remover grupo de atendentes'
+        }
         message={
           pendingRemoval
             ? `Remover "${pendingRemoval.name}" do grupo "${group.name}"? ` +
@@ -542,7 +660,8 @@ export function PermissionGroupsPage() {
     setDetailDirty(false);
     setSelectedGroupId(null);
   };
-  const requestBack = () => (detailDirty ? setDiscardOpen(true) : leaveDetail());
+  const requestBack = () =>
+    detailDirty ? setDiscardOpen(true) : leaveDetail();
 
   // Sucesso some sozinho; erro fica até ser fechado.
   useEffect(() => {
@@ -576,7 +695,11 @@ export function PermissionGroupsPage() {
       ) : (
         <EzCardItem flat className="overflow-hidden p-0">
           <div className="flex items-center justify-end gap-3 border-b border-gray-100 px-4 py-3">
-            <EzButton size="small" leftIcon={Plus} onClick={() => setIsCreateOpen(true)}>
+            <EzButton
+              size="small"
+              leftIcon={Plus}
+              onClick={() => setIsCreateOpen(true)}
+            >
               Novo grupo
             </EzButton>
           </div>
@@ -596,7 +719,10 @@ export function PermissionGroupsPage() {
                   onClick={() => setSelectedGroupId(group.id)}
                   className="block w-full text-left"
                 >
-                  <EzListItem description={group.description ?? undefined} className="rounded-[8px]">
+                  <EzListItem
+                    description={group.description ?? undefined}
+                    className="rounded-[8px]"
+                  >
                     {group.name}
                   </EzListItem>
                 </button>
@@ -615,11 +741,17 @@ export function PermissionGroupsPage() {
         onConfirm={leaveDetail}
       />
 
-      {isCreateOpen && <CreateGroupModal onClose={() => setIsCreateOpen(false)} />}
+      {isCreateOpen && (
+        <CreateGroupModal onClose={() => setIsCreateOpen(false)} />
+      )}
 
       {notice && (
         <div className="pointer-events-none fixed right-4 top-4 z-40 w-[calc(100%-2rem)] max-w-sm">
-          <EzToast variant={notice.variant} title={notice.title} onClose={() => setNotice(null)} />
+          <EzToast
+            variant={notice.variant}
+            title={notice.title}
+            onClose={() => setNotice(null)}
+          />
         </div>
       )}
     </EzPageLayout>

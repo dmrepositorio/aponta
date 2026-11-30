@@ -1,5 +1,10 @@
 import { Controller, Get, Inject } from '@nestjs/common';
-import { FEATURE_ENV_TOKEN, FEATURE_FLAGS_TOKEN, FeatureFlag, resolveFlags } from './feature-flags';
+import {
+  FEATURE_ENV_TOKEN,
+  FEATURE_FLAGS_TOKEN,
+  FeatureFlag,
+  resolveFlags,
+} from './feature-flags';
 
 /**
  * Sem guard, como o health: devolve só booleanos de exposição de funcionalidade,
@@ -9,7 +14,8 @@ import { FEATURE_ENV_TOKEN, FEATURE_FLAGS_TOKEN, FeatureFlag, resolveFlags } fro
 export class FeatureFlagsController {
   constructor(
     @Inject(FEATURE_FLAGS_TOKEN) private readonly flags: readonly FeatureFlag[],
-    @Inject(FEATURE_ENV_TOKEN) private readonly env: Record<string, string | undefined>,
+    @Inject(FEATURE_ENV_TOKEN)
+    private readonly env: Record<string, string | undefined>,
   ) {}
 
   @Get()

@@ -21,11 +21,20 @@ export const Default: Story = {
 };
 
 export const Checked: Story = {
-  args: { id: 'check-checked', label: 'Visível para clientes', defaultChecked: true },
+  args: {
+    id: 'check-checked',
+    label: 'Visível para clientes',
+    defaultChecked: true,
+  },
 };
 
 export const Disabled: Story = {
-  args: { id: 'check-disabled', label: 'Cliente ativo', disabled: true, defaultChecked: true },
+  args: {
+    id: 'check-disabled',
+    label: 'Cliente ativo',
+    disabled: true,
+    defaultChecked: true,
+  },
 };
 
 export const Interactive: Story = {
@@ -60,7 +69,11 @@ export const KeyboardFocus: Story = {
 export const Indeterminate: Story = {
   render: () => {
     function Demo() {
-      const itens = ['Chamados abertos', 'Chamados em andamento', 'Chamados resolvidos'];
+      const itens = [
+        'Chamados abertos',
+        'Chamados em andamento',
+        'Chamados resolvidos',
+      ];
       const [marcados, setMarcados] = useState<string[]>([itens[0]]);
       const todos = marcados.length === itens.length;
       return (
@@ -80,7 +93,11 @@ export const Indeterminate: Story = {
               label={item}
               checked={marcados.includes(item)}
               onChange={() =>
-                setMarcados((atual) => (atual.includes(item) ? atual.filter((i) => i !== item) : [...atual, item]))
+                setMarcados((atual) =>
+                  atual.includes(item)
+                    ? atual.filter((i) => i !== item)
+                    : [...atual, item],
+                )
               }
             />
           ))}

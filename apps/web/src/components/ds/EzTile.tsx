@@ -16,7 +16,18 @@ export interface EzTileProps extends HTMLAttributes<HTMLDivElement> {
  * A small data card ideal for dashboards (e.g. "Total Tickets: 12").
  */
 export const EzTile = forwardRef<HTMLDivElement, EzTileProps>(
-  ({ icon, label, value, description, iconVariant = 'brand', className, ...props }, ref) => {
+  (
+    {
+      icon,
+      label,
+      value,
+      description,
+      iconVariant = 'brand',
+      className,
+      ...props
+    },
+    ref,
+  ) => {
     const iconColors = {
       brand: 'bg-brand-100 text-brand-600',
       gray: 'bg-gray-100 text-gray-600',
@@ -33,19 +44,34 @@ export const EzTile = forwardRef<HTMLDivElement, EzTileProps>(
         {...props}
       >
         {icon && (
-          <div className={cn('flex items-center justify-center shrink-0 w-12 h-12 rounded-[12px]', iconColors)}>
+          <div
+            className={cn(
+              'flex items-center justify-center shrink-0 w-12 h-12 rounded-[12px]',
+              iconColors,
+            )}
+          >
             {icon}
           </div>
         )}
         <div className="flex flex-col flex-1 overflow-hidden">
-          <span className="text-[14px] font-medium text-gray-500 truncate">{label}</span>
+          <span className="text-[14px] font-medium text-gray-500 truncate">
+            {label}
+          </span>
           <div className="flex items-baseline gap-2 mt-0.5">
-            {value !== undefined && <span className="text-[24px] font-bold text-gray-900 leading-none">{value}</span>}
-            {description && <span className="text-[12px] font-medium text-gray-500 truncate">{description}</span>}
+            {value !== undefined && (
+              <span className="text-[24px] font-bold text-gray-900 leading-none">
+                {value}
+              </span>
+            )}
+            {description && (
+              <span className="text-[12px] font-medium text-gray-500 truncate">
+                {description}
+              </span>
+            )}
           </div>
         </div>
       </EzCardItem>
     );
-  }
+  },
 );
 EzTile.displayName = 'EzTile';

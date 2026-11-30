@@ -7,18 +7,34 @@ import type { UserListItem } from '../../hooks/useUsers';
 import { useAuthStore } from '../../stores/authStore';
 import { UserForm } from './UserForm';
 
-vi.mock('../../lib/api', () => ({ api: { get: vi.fn(), post: vi.fn(), patch: vi.fn() } }));
+vi.mock('../../lib/api', () => ({
+  api: { get: vi.fn(), post: vi.fn(), patch: vi.fn() },
+}));
 let permissions: string[] = [];
-vi.mock('../../hooks/usePermissions', () => ({ useHasPermission: (key: string) => permissions.includes(key) }));
+vi.mock('../../hooks/usePermissions', () => ({
+  useHasPermission: (key: string) => permissions.includes(key),
+}));
 vi.mock('../../hooks/useFeatureFlag', () => ({ useFeatureFlag: () => true }));
 
 const USER: UserListItem = {
-  id: 'user-1', name: 'Ana Silva', email: 'ana@aponta.test', role: 'AGENT', active: true, pending: false,
-  phone: null, extension: null, organizationId: null, technicalGroup: null, permissionGroups: [], twoFactorEnabled: false,
+  id: 'user-1',
+  name: 'Ana Silva',
+  email: 'ana@aponta.test',
+  role: 'AGENT',
+  active: true,
+  pending: false,
+  phone: null,
+  extension: null,
+  organizationId: null,
+  technicalGroup: null,
+  permissionGroups: [],
+  twoFactorEnabled: false,
 };
 
 function renderForm(user?: UserListItem) {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
   return render(
     <QueryClientProvider client={client}>
       <UserForm user={user} />
@@ -33,19 +49,30 @@ const openSecurity = async (user: UserListItem) => {
 describe('UserForm', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    permissions = ['MANAGE_USERS', 'CHANGE_USER_ROLE', 'ACTIVATE_DEACTIVATE_USERS'];
-    useAuthStore.setState({ token: 'fake-token', user: { sub: 'user-9', email: 'adm@aponta.test', role: 'ADMIN' } });
+    permissions = [
+      'MANAGE_USERS',
+      'CHANGE_USER_ROLE',
+      'ACTIVATE_DEACTIVATE_USERS',
+    ];
+    useAuthStore.setState({
+      token: 'fake-token',
+      user: { sub: 'user-9', email: 'adm@aponta.test', role: 'ADMIN' },
+    });
     vi.mocked(api.get).mockResolvedValue({ data: [] });
   });
 
   describe('F3-26 USR-06: inativar a si mesmo na aba Segurança', () => {
     it('USR-06: Inativar is disabled for the logged user, with the reason as its description', async () => {
-      useAuthStore.setState({ user: { sub: 'user-1', email: 'ana@aponta.test', role: 'AGENT' } });
+      useAuthStore.setState({
+        user: { sub: 'user-1', email: 'ana@aponta.test', role: 'AGENT' },
+      });
       await openSecurity(USER);
 
       const button = screen.getByRole('button', { name: 'Inativar' });
       expect(button).toBeDisabled();
-      expect(button).toHaveAccessibleDescription('Você não pode inativar a si mesmo.');
+      expect(button).toHaveAccessibleDescription(
+        'Você não pode inativar a si mesmo.',
+      );
     });
 
     it('USR-06: Inativar stays enabled for another user', async () => {
@@ -55,7 +82,9 @@ describe('UserForm', () => {
     });
 
     it('USR-06: Ativar is not blocked for the logged user (only inactivating is)', async () => {
-      useAuthStore.setState({ user: { sub: 'user-1', email: 'ana@aponta.test', role: 'AGENT' } });
+      useAuthStore.setState({
+        user: { sub: 'user-1', email: 'ana@aponta.test', role: 'AGENT' },
+      });
       await openSecurity({ ...USER, active: false });
 
       expect(screen.getByRole('button', { name: 'Ativar' })).toBeEnabled();
@@ -101,7 +130,9 @@ describe('UserForm', () => {
       permissions = ['MANAGE_USERS', 'CHANGE_USER_ROLE'];
       await openSecurity({ ...USER, active: false });
 
-      expect(screen.getByRole('button', { name: 'Ativar' })).toHaveAccessibleDescription(/Requer permissão/);
+      expect(
+        screen.getByRole('button', { name: 'Ativar' }),
+      ).toHaveAccessibleDescription(/Requer permissão/);
     });
   });
 
@@ -111,15 +142,23 @@ describe('UserForm', () => {
 
       const tipo = screen.getByRole('combobox', { name: 'Tipo' });
       expect(tipo).toHaveAttribute('aria-required', 'true');
-      const label = document.querySelector('label[for="user-role"]') as HTMLElement;
+      const label = document.querySelector(
+        'label[for="user-role"]',
+      ) as HTMLElement;
       expect(label).toHaveTextContent('(obrigatório)');
     });
 
     it('USR-09: the required text inputs keep aria-required', () => {
       renderForm(USER);
 
-      expect(screen.getByRole('textbox', { name: 'Nome' })).toHaveAttribute('aria-required', 'true');
-      expect(screen.getByRole('textbox', { name: 'E-mail' })).toHaveAttribute('aria-required', 'true');
+      expect(screen.getByRole('textbox', { name: 'Nome' })).toHaveAttribute(
+        'aria-required',
+        'true',
+      );
+      expect(screen.getByRole('textbox', { name: 'E-mail' })).toHaveAttribute(
+        'aria-required',
+        'true',
+      );
     });
 
     it('USR-09: Salvar disabled with no changes is described by "Sem alterações", and enabled once the form changes', async () => {

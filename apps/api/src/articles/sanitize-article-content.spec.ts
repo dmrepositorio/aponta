@@ -11,9 +11,7 @@ describe('sanitizeArticleContent', () => {
   });
 
   it('strips the onerror handler from an <img> but keeps the tag', () => {
-    const result = sanitizeArticleContent(
-      '<img src="x" onerror="alert(1)">',
-    );
+    const result = sanitizeArticleContent('<img src="x" onerror="alert(1)">');
     expect(result).not.toContain('onerror');
     expect(result).not.toContain('alert(1)');
     expect(result).toContain('<img');
@@ -28,9 +26,7 @@ describe('sanitizeArticleContent', () => {
   });
 
   it('neutralizes a javascript: src on an <img> tag', () => {
-    const result = sanitizeArticleContent(
-      '<img src="javascript:alert(1)">',
-    );
+    const result = sanitizeArticleContent('<img src="javascript:alert(1)">');
     expect(result).not.toContain('javascript:');
   });
 
@@ -93,9 +89,9 @@ describe('sanitizeArticleContent', () => {
   });
 
   it('allows http, https and mailto links', () => {
-    expect(sanitizeArticleContent('<a href="https://example.com">x</a>')).toContain(
-      'href="https://example.com"',
-    );
+    expect(
+      sanitizeArticleContent('<a href="https://example.com">x</a>'),
+    ).toContain('href="https://example.com"');
     expect(sanitizeArticleContent('<a href="mailto:a@b.com">x</a>')).toContain(
       'href="mailto:a@b.com"',
     );

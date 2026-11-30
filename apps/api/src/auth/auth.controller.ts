@@ -1,4 +1,20 @@
-import { Body, CallHandler, Controller, ExecutionContext, Get, HttpCode, HttpStatus, NestInterceptor, Optional, Patch, Post, Request, UnauthorizedException, UseGuards, UseInterceptors } from '@nestjs/common';
+import {
+  Body,
+  CallHandler,
+  Controller,
+  ExecutionContext,
+  Get,
+  HttpCode,
+  HttpStatus,
+  NestInterceptor,
+  Optional,
+  Patch,
+  Post,
+  Request,
+  UnauthorizedException,
+  UseGuards,
+  UseInterceptors,
+} from '@nestjs/common';
 import { Role } from '@prisma/client';
 import { Throttle } from '@nestjs/throttler';
 import { AuthService } from './auth.service';
@@ -9,7 +25,10 @@ import { ChangePasswordDto } from '../users/dto/change-password.dto';
 import { UpdateProfileDto } from '../users/dto/update-profile.dto';
 import { PasswordFlowService } from '../users/password-flow.service';
 import { PasswordFlowFlagGuard } from '../users/password-flow-flag.guard';
-import { ForgotPasswordDto, SetPasswordDto } from '../users/dto/password-flow.dto';
+import {
+  ForgotPasswordDto,
+  SetPasswordDto,
+} from '../users/dto/password-flow.dto';
 import { TwoFactorService } from '../two-factor/two-factor.service';
 import { LoginTwoFactorDto } from '../two-factor/two-factor.dto';
 import { LocalAuthGuard } from './guards/local-auth.guard';
@@ -50,13 +69,19 @@ export class AuthController {
   @Post('login')
   async login(@Request() req: AuthenticatedRequest) {
     // Quem ativou o segundo fator recebe um desafio no lugar do JWT (DMTE-551).
-    return (await this.twoFactor.challengeFor(req.user)) ?? this.authService.login(req.user);
+    return (
+      (await this.twoFactor.challengeFor(req.user)) ??
+      this.authService.login(req.user)
+    );
   }
 
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
   @Post('login/2fa')
   async loginTwoFactor(@Body() dto: LoginTwoFactorDto) {
-    const userId = await this.twoFactor.completeChallenge(dto.challengeToken, dto.code);
+    const userId = await this.twoFactor.completeChallenge(
+      dto.challengeToken,
+      dto.code,
+    );
     const user = await this.usersService.findById(userId);
     if (!user) throw new UnauthorizedException('Código inválido.');
     return this.authService.login(this.usersService.toSafeUser(user));
@@ -103,7 +128,10 @@ export class AuthController {
       changePasswordDto.newPassword,
     );
     // Token novo para a sessão que trocou a senha; os emitidos antes deixam de valer.
-    return { message: 'Password updated successfully', ...(await this.authService.login(user)) };
+    return {
+      message: 'Password updated successfully',
+      ...(await this.authService.login(user)),
+    };
   }
 
   // Backs useHasPermission on the frontend (DMTE-84, Tarefa 4): the JWT only
@@ -122,13 +150,31 @@ export class AuthController {
     const isAdmin = user.role === Role.ADMIN;
     const permissions = isAdmin
       ? []
-      : Array.from(await this.permissionsService.getEffectivePermissions(user.id));
-    const canViewTicketValues = await this.permissionsService.canViewTicketValues(user.id);
-    const canEditWorklogStartTime = await this.permissionsService.canEditWorklogStartTime(user.id);
-    const canReleaseWorklogWithoutSchedule = await this.permissionsService.canReleaseWorklogWithoutSchedule(user.id);
-    const canReleaseWorklogs = await this.permissionsService.canReleaseWorklogs(user.id);
-    const canDeleteTickets = await this.permissionsService.canDeleteTickets(user.id);
-    return { ...safeUser, isAdmin, permissions, canViewTicketValues, canEditWorklogStartTime, canReleaseWorklogWithoutSchedule, canReleaseWorklogs, canDeleteTickets };
+      : Array.from(
+          await this.permissionsService.getEffectivePermissions(user.id),
+        );
+    const canViewTicketValues =
+      await this.permissionsService.canViewTicketValues(user.id);
+    const canEditWorklogStartTime =
+      await this.permissionsService.canEditWorklogStartTime(user.id);
+    const canReleaseWorklogWithoutSchedule =
+      await this.permissionsService.canReleaseWorklogWithoutSchedule(user.id);
+    const canReleaseWorklogs = await this.permissionsService.canReleaseWorklogs(
+      user.id,
+    );
+    const canDeleteTickets = await this.permissionsService.canDeleteTickets(
+      user.id,
+    );
+    return {
+      ...safeUser,
+      isAdmin,
+      permissions,
+      canViewTicketValues,
+      canEditWorklogStartTime,
+      canReleaseWorklogWithoutSchedule,
+      canReleaseWorklogs,
+      canDeleteTickets,
+    };
   }
 
   @UseGuards(JwtAuthGuard)

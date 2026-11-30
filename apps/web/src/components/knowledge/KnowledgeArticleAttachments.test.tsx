@@ -25,8 +25,12 @@ const attachments: KnowledgeAttachment[] = [
   },
 ];
 
-function renderComponent(props: Partial<React.ComponentProps<typeof KnowledgeArticleAttachments>> = {}) {
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+function renderComponent(
+  props: Partial<React.ComponentProps<typeof KnowledgeArticleAttachments>> = {},
+) {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
   const invalidateSpy = vi.spyOn(queryClient, 'invalidateQueries');
   const utils = render(
     <QueryClientProvider client={queryClient}>
@@ -59,7 +63,10 @@ describe('KnowledgeArticleAttachments', () => {
   });
 
   it('renders nothing when there are no attachments and the user cannot manage them', () => {
-    const { container } = renderComponent({ attachments: [], canManage: false });
+    const { container } = renderComponent({
+      attachments: [],
+      canManage: false,
+    });
     expect(container).toBeEmptyDOMElement();
   });
 
@@ -72,24 +79,36 @@ describe('KnowledgeArticleAttachments', () => {
   it('does not show upload or remove controls when canManage is false', () => {
     renderComponent({ canManage: false });
     expect(screen.queryByText('Selecionar arquivo')).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /remover/i })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /remover/i }),
+    ).not.toBeInTheDocument();
   });
 
   it('shows upload and remove controls when canManage is true', () => {
     renderComponent({ canManage: true });
     expect(screen.getByText('Selecionar arquivo')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /remover/i })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /remover/i }),
+    ).toBeInTheDocument();
   });
 
   it('uploads a file and invalidates the articles query on success', async () => {
     vi.mocked(api.post).mockResolvedValue({
-      data: { id: 'att-2', originalName: 'novo.png', mimeType: 'image/png', fileUrl: '/x', createdAt: '2026-01-01' },
+      data: {
+        id: 'att-2',
+        originalName: 'novo.png',
+        mimeType: 'image/png',
+        fileUrl: '/x',
+        createdAt: '2026-01-01',
+      },
     });
     const user = userEvent.setup();
     const { invalidateSpy } = renderComponent({ canManage: true });
 
     const file = new File(['bytes'], 'novo.png', { type: 'image/png' });
-    const input = screen.getByLabelText(/selecionar arquivo/i, { selector: 'input' }) as HTMLInputElement;
+    const input = screen.getByLabelText(/selecionar arquivo/i, {
+      selector: 'input',
+    }) as HTMLInputElement;
     await user.upload(input, file);
 
     await user.click(screen.getByRole('button', { name: /anexar arquivo/i }));
@@ -98,11 +117,16 @@ describe('KnowledgeArticleAttachments', () => {
       expect(api.post).toHaveBeenCalledWith(
         '/articles/article-1/attachments',
         expect.anything(),
-        expect.objectContaining({ headers: { 'Content-Type': 'multipart/form-data' } }),
+        expect.objectContaining({
+          headers: { 'Content-Type': 'multipart/form-data' },
+        }),
       );
     });
     await waitFor(() => {
-      expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['articles'], exact: false });
+      expect(invalidateSpy).toHaveBeenCalledWith({
+        queryKey: ['articles'],
+        exact: false,
+      });
     });
   });
 
@@ -112,7 +136,9 @@ describe('KnowledgeArticleAttachments', () => {
     renderComponent({ canManage: true });
 
     const file = new File(['bytes'], 'novo.png', { type: 'image/png' });
-    const input = screen.getByLabelText(/selecionar arquivo/i, { selector: 'input' }) as HTMLInputElement;
+    const input = screen.getByLabelText(/selecionar arquivo/i, {
+      selector: 'input',
+    }) as HTMLInputElement;
     await user.upload(input, file);
     await user.click(screen.getByRole('button', { name: /anexar arquivo/i }));
 
@@ -129,10 +155,15 @@ describe('KnowledgeArticleAttachments', () => {
     await user.click(screen.getByRole('button', { name: /remover/i }));
 
     await waitFor(() => {
-      expect(api.delete).toHaveBeenCalledWith('/articles/article-1/attachments/att-1');
+      expect(api.delete).toHaveBeenCalledWith(
+        '/articles/article-1/attachments/att-1',
+      );
     });
     await waitFor(() => {
-      expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['articles'], exact: false });
+      expect(invalidateSpy).toHaveBeenCalledWith({
+        queryKey: ['articles'],
+        exact: false,
+      });
     });
   });
 });

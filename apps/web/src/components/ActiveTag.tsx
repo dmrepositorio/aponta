@@ -15,9 +15,19 @@ export const activeTagTokenPairs: Record<string, [string, string]> = {
   pending: ['yellow-800', 'yellow-100'],
 };
 
-const iconProps = { 'aria-hidden': true, className: 'h-3 w-3', strokeWidth: 3 } as const;
+const iconProps = {
+  'aria-hidden': true,
+  className: 'h-3 w-3',
+  strokeWidth: 3,
+} as const;
 
-export function ActiveTag({ active, pending = false }: { active: boolean; pending?: boolean }) {
+export function ActiveTag({
+  active,
+  pending = false,
+}: {
+  active: boolean;
+  pending?: boolean;
+}) {
   if (active && pending) {
     return (
       <EzTag
@@ -33,7 +43,13 @@ export function ActiveTag({ active, pending = false }: { active: boolean; pendin
       label={active ? 'Ativo' : 'Inativo'}
       variant={active ? 'green' : 'gray'}
       className="whitespace-nowrap"
-      leftIcon={active ? <Check data-glyph="check" {...iconProps} /> : <Minus data-glyph="minus" {...iconProps} />}
+      leftIcon={
+        active ? (
+          <Check data-glyph="check" {...iconProps} />
+        ) : (
+          <Minus data-glyph="minus" {...iconProps} />
+        )
+      }
     />
   );
 }

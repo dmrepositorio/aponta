@@ -36,10 +36,14 @@ describe('useHasPermission', () => {
       data: { id: 'u-1', isAdmin: false, permissions: ['MANAGE_USERS'] },
     });
 
-    const { result } = renderWithQuery(() => useHasPermission('MANAGE_PERMISSION_GROUPS'));
+    const { result } = renderWithQuery(() =>
+      useHasPermission('MANAGE_PERMISSION_GROUPS'),
+    );
     expect(result.current).toBe(false);
 
-    const { result: managesUsers } = renderWithQuery(() => useHasPermission('MANAGE_USERS'));
+    const { result: managesUsers } = renderWithQuery(() =>
+      useHasPermission('MANAGE_USERS'),
+    );
     await waitFor(() => expect(managesUsers.current).toBe(true));
   });
 
@@ -48,7 +52,9 @@ describe('useHasPermission', () => {
       data: { id: 'admin-1', isAdmin: true, permissions: [] },
     });
 
-    const { result } = renderWithQuery(() => useHasPermission('MANAGE_PERMISSION_GROUPS'));
+    const { result } = renderWithQuery(() =>
+      useHasPermission('MANAGE_PERMISSION_GROUPS'),
+    );
     await waitFor(() => expect(result.current).toBe(true));
   });
 });

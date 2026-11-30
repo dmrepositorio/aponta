@@ -1,6 +1,10 @@
 import { Module } from '@nestjs/common';
 import { FeatureFlagsController } from './feature-flags.controller';
-import { FEATURE_ENV_TOKEN, FEATURE_FLAGS, FEATURE_FLAGS_TOKEN } from './feature-flags';
+import {
+  FEATURE_ENV_TOKEN,
+  FEATURE_FLAGS,
+  FEATURE_FLAGS_TOKEN,
+} from './feature-flags';
 import { FeatureFlagsService } from './feature-flags.service';
 
 @Module({

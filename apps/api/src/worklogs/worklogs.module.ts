@@ -16,9 +16,24 @@ import { DeskAccess } from '../service-desks/desk-access';
 import { ScopeAccess } from '../core/security/scope-access';
 
 @Module({
-  imports: [PrismaModule, AuthModule, CommentsModule, TicketsModule, PermissionsModule, MailModule, FeatureFlagsModule, NotificationsModule],
+  imports: [
+    PrismaModule,
+    AuthModule,
+    CommentsModule,
+    TicketsModule,
+    PermissionsModule,
+    MailModule,
+    FeatureFlagsModule,
+    NotificationsModule,
+  ],
   controllers: [WorklogsController, WorklogApprovalsController],
-  providers: [WorklogsService, WorklogAutoCloseService, WorklogApprovalsService, DeskAccess, ScopeAccess],
+  providers: [
+    WorklogsService,
+    WorklogAutoCloseService,
+    WorklogApprovalsService,
+    DeskAccess,
+    ScopeAccess,
+  ],
   exports: [WorklogsService, WorklogAutoCloseService],
 })
 export class WorklogsModule {}

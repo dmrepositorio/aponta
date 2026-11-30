@@ -19,7 +19,13 @@ function setup(props: Partial<React.ComponentProps<typeof EzSelect>> = {}) {
   const user = userEvent.setup();
   const onChange = vi.fn();
   render(
-    <EzSelect id="st" label="Status" defaultValue="open" onChange={onChange} {...props}>
+    <EzSelect
+      id="st"
+      label="Status"
+      defaultValue="open"
+      onChange={onChange}
+      {...props}
+    >
       {options}
     </EzSelect>,
   );
@@ -32,13 +38,21 @@ describe('EzSelect (DMTE-490 T2)', () => {
     render(
       <>
         <p id="why">Requer permissão.</p>
-        <EzSelect id="st" label="Status" defaultValue="open" disabled aria-describedby="why">
+        <EzSelect
+          id="st"
+          label="Status"
+          defaultValue="open"
+          disabled
+          aria-describedby="why"
+        >
           {options}
         </EzSelect>
       </>,
     );
 
-    expect(screen.getByRole('combobox', { name: /status/i })).toHaveAccessibleDescription('Requer permissão.');
+    expect(
+      screen.getByRole('combobox', { name: /status/i }),
+    ).toHaveAccessibleDescription('Requer permissão.');
   });
 
   it('AC-08: shows the selected option label on the closed control, with the list closed', () => {
@@ -57,8 +71,18 @@ describe('EzSelect (DMTE-490 T2)', () => {
     expect(control).toHaveAttribute('aria-expanded', 'true');
     const list = screen.getByRole('listbox');
     const items = within(list).getAllByRole('option');
-    expect(items.map((o) => o.textContent)).toEqual(['Aberto', 'Aguardando Sankhya', 'Bloqueado', 'Fechado']);
-    expect(items.map((o) => o.getAttribute('aria-selected'))).toEqual(['false', 'true', 'false', 'false']);
+    expect(items.map((o) => o.textContent)).toEqual([
+      'Aberto',
+      'Aguardando Sankhya',
+      'Bloqueado',
+      'Fechado',
+    ]);
+    expect(items.map((o) => o.getAttribute('aria-selected'))).toEqual([
+      'false',
+      'true',
+      'false',
+      'false',
+    ]);
   });
 
   it('AC-08: choosing an option by click calls onChange with the new value, closes the list and returns focus', async () => {
@@ -93,7 +117,12 @@ describe('EzSelect (DMTE-490 T2)', () => {
           <button type="button" onClick={() => setValue('done')}>
             parent sets done
           </button>
-          <EzSelect id="c" label="Status" value={value} onChange={() => undefined}>
+          <EzSelect
+            id="c"
+            label="Status"
+            value={value}
+            onChange={() => undefined}
+          >
             {options}
           </EzSelect>
         </>
@@ -241,8 +270,12 @@ describe('EzSelect (DMTE-490 T2)', () => {
       </>,
     );
 
-    expect(screen.getByRole('combobox', { name: 'Obrigatório' })).toHaveAttribute('aria-required', 'true');
-    expect(screen.getByRole('combobox', { name: 'Opcional' })).not.toHaveAttribute('aria-required');
+    expect(
+      screen.getByRole('combobox', { name: 'Obrigatório' }),
+    ).toHaveAttribute('aria-required', 'true');
+    expect(
+      screen.getByRole('combobox', { name: 'Opcional' }),
+    ).not.toHaveAttribute('aria-required');
   });
 
   it('AC-10: clicking the label moves focus to the visible control, not to the hidden native select', async () => {
@@ -306,7 +339,15 @@ describe('EzSelect (DMTE-490 T2)', () => {
     const onChange = vi.fn();
     const ref = { current: null as HTMLSelectElement | null };
     render(
-      <EzSelect ref={ref} id="nat" name="status" data-testid="nat-select" label="Status" defaultValue="open" onChange={onChange}>
+      <EzSelect
+        ref={ref}
+        id="nat"
+        name="status"
+        data-testid="nat-select"
+        label="Status"
+        defaultValue="open"
+        onChange={onChange}
+      >
         {options}
       </EzSelect>,
     );
@@ -320,7 +361,9 @@ describe('EzSelect (DMTE-490 T2)', () => {
 
     expect(onChange).toHaveBeenCalledTimes(1);
     expect(native.value).toBe('done');
-    expect(screen.getByRole('combobox', { name: /status/i })).toHaveTextContent('Fechado');
+    expect(screen.getByRole('combobox', { name: /status/i })).toHaveTextContent(
+      'Fechado',
+    );
   });
 
   it('AC-11: lists options declared inside optgroup', async () => {
@@ -338,15 +381,34 @@ describe('EzSelect (DMTE-490 T2)', () => {
 
     await user.click(screen.getByRole('combobox', { name: /filtro/i }));
 
-    expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['Todos', 'Aberto']);
+    expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual([
+      'Todos',
+      'Aberto',
+    ]);
   });
 
   it('DMTE-500 AC-01: o rótulo mantém leading-none em todas as variantes', () => {
     render(
       <>
-        <EzSelect id="v-def" label="Padrão" defaultValue="open">{options}</EzSelect>
-        <EzSelect id="v-cla" label="Clássico" variant="classic" defaultValue="open">{options}</EzSelect>
-        <EzSelect id="v-com" label="Compacto" variant="compact" defaultValue="open">{options}</EzSelect>
+        <EzSelect id="v-def" label="Padrão" defaultValue="open">
+          {options}
+        </EzSelect>
+        <EzSelect
+          id="v-cla"
+          label="Clássico"
+          variant="classic"
+          defaultValue="open"
+        >
+          {options}
+        </EzSelect>
+        <EzSelect
+          id="v-com"
+          label="Compacto"
+          variant="compact"
+          defaultValue="open"
+        >
+          {options}
+        </EzSelect>
       </>,
     );
 
@@ -357,7 +419,9 @@ describe('EzSelect (DMTE-490 T2)', () => {
 
   it('DMTE-500 AC-02: a linha do rótulo e do asterisco tem leading-none', () => {
     render(
-      <EzSelect id="v-req" label="Mesa" required defaultValue="open">{options}</EzSelect>,
+      <EzSelect id="v-req" label="Mesa" required defaultValue="open">
+        {options}
+      </EzSelect>,
     );
 
     const star = screen.getByText('*');

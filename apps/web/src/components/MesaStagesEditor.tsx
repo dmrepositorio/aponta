@@ -31,13 +31,17 @@ export function MesaStagesEditor({ deskId }: { deskId: string }) {
   const { data: stages = [], isLoading } = useQuery({
     queryKey: ['service-desk-stages', deskId],
     queryFn: async () => {
-      const { data } = await api.get<DeskStage[]>(`/service-desks/${deskId}/stages`);
+      const { data } = await api.get<DeskStage[]>(
+        `/service-desks/${deskId}/stages`,
+      );
       return data;
     },
   });
 
   const invalidate = () =>
-    queryClient.invalidateQueries({ queryKey: ['service-desk-stages', deskId] });
+    queryClient.invalidateQueries({
+      queryKey: ['service-desk-stages', deskId],
+    });
 
   const createMutation = useMutation({
     mutationFn: async (name: string) => {
@@ -140,7 +144,11 @@ export function MesaStagesEditor({ deskId }: { deskId: string }) {
             onChange={(event) => setNewName(event.target.value)}
           />
         </div>
-        <EzButton type="submit" size="small" disabled={createMutation.isPending}>
+        <EzButton
+          type="submit"
+          size="small"
+          disabled={createMutation.isPending}
+        >
           + Estágio
         </EzButton>
       </form>
@@ -159,7 +167,9 @@ export function MesaStagesEditor({ deskId }: { deskId: string }) {
             value={editName}
             onChange={(event) => setEditName(event.target.value)}
           />
-          <p className="text-xs font-medium text-gray-700">Possíveis estágios</p>
+          <p className="text-xs font-medium text-gray-700">
+            Possíveis estágios
+          </p>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {stages
               .filter((stage) => stage.id !== editing.id)
@@ -188,7 +198,11 @@ export function MesaStagesEditor({ deskId }: { deskId: string }) {
             >
               Cancelar
             </EzButton>
-            <EzButton type="submit" size="small" disabled={updateMutation.isPending}>
+            <EzButton
+              type="submit"
+              size="small"
+              disabled={updateMutation.isPending}
+            >
               Salvar
             </EzButton>
           </div>

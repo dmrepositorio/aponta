@@ -35,7 +35,11 @@ const WEEKDAY_LABELS = [
 /** Conteúdo editável do expediente, para saber se o rascunho voltou ao que está salvo. */
 function signature({ businessHours, holidays }: BusinessHoursConfig): string {
   return JSON.stringify([
-    businessHours.map(({ weekday, startTime, endTime }) => [weekday, startTime, endTime]),
+    businessHours.map(({ weekday, startTime, endTime }) => [
+      weekday,
+      startTime,
+      endTime,
+    ]),
     holidays.map(({ date, name }) => [toDateInputValue(date), name]),
   ]);
 }
@@ -74,7 +78,11 @@ export function BusinessHoursEditor({
   const [draft, setDraft] = useState<BusinessHoursConfig | null>(null);
   const isDirty = draft !== null;
   const unchanged = (config: BusinessHoursConfig) =>
-    signature(config) === signature({ businessHours: data?.businessHours ?? [], holidays: data?.holidays ?? [] });
+    signature(config) ===
+    signature({
+      businessHours: data?.businessHours ?? [],
+      holidays: data?.holidays ?? [],
+    });
   const feedback = useMesaSave(isDirty && !(draft && unchanged(draft)));
   const windows = draft?.businessHours ?? data?.businessHours ?? [];
   const holidays = draft?.holidays ?? data?.holidays ?? [];
@@ -210,14 +218,14 @@ export function BusinessHoursEditor({
   };
 
   if (isLoading) {
-    return (
-      <p className="text-sm text-gray-500">Carregando expediente…</p>
-    );
+    return <p className="text-sm text-gray-500">Carregando expediente…</p>;
   }
 
   return (
     <div className="mt-2 space-y-3 border-t pt-2 border-gray-100 text-sm">
-      <span className="font-semibold text-gray-900">Expediente (SLA em horas úteis)</span>
+      <span className="font-semibold text-gray-900">
+        Expediente (SLA em horas úteis)
+      </span>
 
       {windows.length === 0 && holidays.length === 0 && (
         <p className="text-xs text-gray-500">

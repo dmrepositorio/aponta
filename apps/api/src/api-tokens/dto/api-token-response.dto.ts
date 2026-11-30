@@ -15,6 +15,9 @@ export class ApiTokenResponseDto {
 }
 
 export class ApiTokenCreatedResponseDto extends ApiTokenResponseDto {
-  @ApiProperty({ description: 'Valor puro do token — exibido apenas uma vez. Guarde-o em local seguro.' })
+  @ApiProperty({
+    description:
+      'Valor puro do token — exibido apenas uma vez. Guarde-o em local seguro.',
+  })
   token!: string;
 }

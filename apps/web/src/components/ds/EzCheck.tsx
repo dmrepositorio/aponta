@@ -1,8 +1,19 @@
-import { InputHTMLAttributes, forwardRef, ReactNode, useCallback, useEffect, useId, useRef } from 'react';
+import {
+  InputHTMLAttributes,
+  forwardRef,
+  ReactNode,
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+} from 'react';
 import { AlertCircle } from 'lucide-react';
 import { cn } from './utils';
 
-export interface EzCheckProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'size'> {
+export interface EzCheckProps extends Omit<
+  InputHTMLAttributes<HTMLInputElement>,
+  'type' | 'size'
+> {
   /**
    * Label directly next to the checkbox.
    */
@@ -47,13 +58,15 @@ export const EzCheck = forwardRef<HTMLInputElement, EzCheckProps>(
       'aria-describedby': describedByProp,
       ...props
     },
-    ref
+    ref,
   ) => {
     const generatedId = useId();
     const id = idProp ?? generatedId;
     const messageId = `${id}-message`;
     const describedBy =
-      [describedByProp, hasError && message ? messageId : undefined].filter(Boolean).join(' ') || undefined;
+      [describedByProp, hasError && message ? messageId : undefined]
+        .filter(Boolean)
+        .join(' ') || undefined;
 
     const inputRef = useRef<HTMLInputElement | null>(null);
     const setRefs = useCallback(
@@ -62,7 +75,7 @@ export const EzCheck = forwardRef<HTMLInputElement, EzCheckProps>(
         if (typeof ref === 'function') ref(node);
         else if (ref) ref.current = node;
       },
-      [ref]
+      [ref],
     );
     useEffect(() => {
       if (inputRef.current) inputRef.current.indeterminate = indeterminate;
@@ -73,7 +86,7 @@ export const EzCheck = forwardRef<HTMLInputElement, EzCheckProps>(
         className={cn(
           'inline-flex items-center gap-2 group cursor-pointer select-none',
           disabled && 'cursor-not-allowed opacity-60',
-          !message && className
+          !message && className,
         )}
         htmlFor={id}
       >
@@ -91,8 +104,10 @@ export const EzCheck = forwardRef<HTMLInputElement, EzCheckProps>(
               'peer appearance-none w-5 h-5 border-2 rounded transition-colors',
               'checked:bg-brand-600 checked:border-brand-600 ez-focus',
               indeterminate && 'bg-brand-600 border-brand-600',
-              hasError ? 'border-red-600' : 'border-gray-300 hover:border-gray-400',
-              disabled && 'border-gray-200 bg-gray-90'
+              hasError
+                ? 'border-red-600'
+                : 'border-gray-300 hover:border-gray-400',
+              disabled && 'border-gray-200 bg-gray-90',
             )}
           />
           {/* Custom mark drawn using SVG over the input: dash when mixed, check otherwise */}
@@ -100,15 +115,27 @@ export const EzCheck = forwardRef<HTMLInputElement, EzCheckProps>(
             aria-hidden="true"
             className={cn(
               'absolute w-3.5 h-3.5 pointer-events-none text-white stroke-current stroke-[3] fill-none stroke-linecap-round stroke-linejoin-round',
-              indeterminate ? 'opacity-100' : 'opacity-0 peer-checked:opacity-100'
+              indeterminate
+                ? 'opacity-100'
+                : 'opacity-0 peer-checked:opacity-100',
             )}
             viewBox="0 0 24 24"
           >
-            {indeterminate ? <line x1="5" y1="12" x2="19" y2="12"></line> : <polyline points="20 6 9 17 4 12"></polyline>}
+            {indeterminate ? (
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            ) : (
+              <polyline points="20 6 9 17 4 12"></polyline>
+            )}
           </svg>
         </div>
         {label && (
-          <span className={cn('text-[14px] font-medium text-gray-900', hasError && 'text-red-700', labelClassName)}>
+          <span
+            className={cn(
+              'text-[14px] font-medium text-gray-900',
+              hasError && 'text-red-700',
+              labelClassName,
+            )}
+          >
             {label}
           </span>
         )}
@@ -126,15 +153,17 @@ export const EzCheck = forwardRef<HTMLInputElement, EzCheckProps>(
           className={cn(
             'flex items-center gap-1.5 text-[12px] font-medium leading-none',
             hasError ? 'text-red-700' : 'text-gray-500',
-            disabled && 'text-gray-400'
+            disabled && 'text-gray-400',
           )}
         >
-          {hasError && <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />}
+          {hasError && (
+            <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+          )}
           <span>{message}</span>
         </div>
       </div>
     );
-  }
+  },
 );
 
 EzCheck.displayName = 'EzCheck';

@@ -31,7 +31,8 @@ describe('EzDesignTokens', () => {
 
 describe('escala de altura da barra de Tickets (DMTE-527 AC-01)', () => {
   const css = readFileSync(resolve(__dirname, '../../styles.css'), 'utf8');
-  const declared = (token: string) => css.match(new RegExp(`${token}:\\s*([0-9]+px)\\s*;`))?.[1];
+  const declared = (token: string) =>
+    css.match(new RegExp(`${token}:\\s*([0-9]+px)\\s*;`))?.[1];
 
   it('AC-01: styles.css defines --control-height-toolbar as 36px', () => {
     expect(declared('--control-height-toolbar')).toBe('36px');

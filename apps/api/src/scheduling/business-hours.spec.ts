@@ -25,7 +25,7 @@ describe('addBusinessHours', () => {
     expect(result.toISOString()).toBe('2026-01-05T12:00:00.000Z');
   });
 
-  it('rolls over to the next business day when exceeding today\'s window', () => {
+  it("rolls over to the next business day when exceeding today's window", () => {
     // Monday 16:00 + 4h of business time -> 2h left today (16-18), then
     // 2h more starting Tuesday 08:00 -> Tuesday 10:00.
     const start = new Date('2026-01-05T16:00:00.000Z');
@@ -79,25 +79,39 @@ describe('addBusinessHours', () => {
 
 describe('isWithinBusinessHours', () => {
   it('returns true when there is no configured expediente (24/7 fallback)', () => {
-    expect(isWithinBusinessHours(new Date('2026-01-05T23:00:00.000Z'), [], [])).toBe(true);
+    expect(
+      isWithinBusinessHours(new Date('2026-01-05T23:00:00.000Z'), [], []),
+    ).toBe(true);
   });
 
   it('returns true for a timestamp inside the configured window', () => {
     expect(
-      isWithinBusinessHours(new Date('2026-01-05T10:00:00.000Z'), MON_FRI_8_18, []),
+      isWithinBusinessHours(
+        new Date('2026-01-05T10:00:00.000Z'),
+        MON_FRI_8_18,
+        [],
+      ),
     ).toBe(true);
   });
 
   it('returns false for a timestamp outside the configured window', () => {
     expect(
-      isWithinBusinessHours(new Date('2026-01-05T20:00:00.000Z'), MON_FRI_8_18, []),
+      isWithinBusinessHours(
+        new Date('2026-01-05T20:00:00.000Z'),
+        MON_FRI_8_18,
+        [],
+      ),
     ).toBe(false);
   });
 
   it('returns false on a holiday even if within the normal weekday window', () => {
     const holidays: Hol[] = [{ date: new Date('2026-01-05T00:00:00.000Z') }];
     expect(
-      isWithinBusinessHours(new Date('2026-01-05T10:00:00.000Z'), MON_FRI_8_18, holidays),
+      isWithinBusinessHours(
+        new Date('2026-01-05T10:00:00.000Z'),
+        MON_FRI_8_18,
+        holidays,
+      ),
     ).toBe(false);
   });
 });

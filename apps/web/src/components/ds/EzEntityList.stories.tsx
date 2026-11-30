@@ -38,10 +38,16 @@ export const FiltragemLocal: Story = {
       const [items, setItems] = useState<EzEntityListItem[]>(baseItems);
       const toggle = (id: string) =>
         setItems((prev) =>
-          prev.map((item) => (item.id === id ? { ...item, checked: !item.checked } : item))
+          prev.map((item) =>
+            item.id === id ? { ...item, checked: !item.checked } : item,
+          ),
         );
       return (
-        <EzEntityList items={items} onToggle={toggle} searchPlaceholder="Buscar parceiro..." />
+        <EzEntityList
+          items={items}
+          onToggle={toggle}
+          searchPlaceholder="Buscar parceiro..."
+        />
       );
     }
     return <Demo />;
@@ -54,17 +60,23 @@ export const BuscaAssincrona: Story = {
       const [items, setItems] = useState<EzEntityListItem[]>(baseItems);
       const toggle = (id: string) =>
         setItems((prev) =>
-          prev.map((item) => (item.id === id ? { ...item, checked: !item.checked } : item))
+          prev.map((item) =>
+            item.id === id ? { ...item, checked: !item.checked } : item,
+          ),
         );
       const search = (text: string) => {
         if (!text) return;
         const alreadyExists = items.some(
-          (item) => item.label.toLowerCase() === text.toLowerCase()
+          (item) => item.label.toLowerCase() === text.toLowerCase(),
         );
         if (alreadyExists) return;
         setItems((prev) => [
           ...prev,
-          { id: `new-${prev.length + 1}`, label: `Resultado: ${text}`, checked: false },
+          {
+            id: `new-${prev.length + 1}`,
+            label: `Resultado: ${text}`,
+            checked: false,
+          },
         ]);
       };
       return (

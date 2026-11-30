@@ -60,23 +60,35 @@ const deskAccess = (userId: string): Prisma.ServiceDeskWhereInput[] => [
 ];
 
 export class ScopeResolver {
-  static getTicketWhere(user: ScopeUser, permissions: PermissionSet): Prisma.TicketWhereInput {
+  static getTicketWhere(
+    user: ScopeUser,
+    permissions: PermissionSet,
+  ): Prisma.TicketWhereInput {
     return resolve<Prisma.TicketWhereInput>(
       permissions,
       [
         [SCOPE_KEYS.TICKETS_ALL, () => ({})],
         [
           SCOPE_KEYS.TICKETS_ORGANIZATION,
-          () => (user.organizationId ? { requester: { organizationId: user.organizationId } } : null),
+          () =>
+            user.organizationId
+              ? { requester: { organizationId: user.organizationId } }
+              : null,
         ],
-        [SCOPE_KEYS.TICKETS_DESKS, () => ({ serviceDesk: { OR: deskAccess(user.id) } })],
+        [
+          SCOPE_KEYS.TICKETS_DESKS,
+          () => ({ serviceDesk: { OR: deskAccess(user.id) } }),
+        ],
         [SCOPE_KEYS.TICKETS_OWN, () => ({ requesterId: user.id })],
       ],
       { id: FAIL_CLOSED },
     );
   }
 
-  static getServiceDeskWhere(user: ScopeUser, permissions: PermissionSet): Prisma.ServiceDeskWhereInput {
+  static getServiceDeskWhere(
+    user: ScopeUser,
+    permissions: PermissionSet,
+  ): Prisma.ServiceDeskWhereInput {
     return resolve<Prisma.ServiceDeskWhereInput>(
       permissions,
       [
@@ -98,7 +110,10 @@ export class ScopeResolver {
             acceptingNewTickets: true,
             internalUse: false,
             OR: user.organizationId
-              ? [{ organizations: { none: {} } }, { organizations: { some: { id: user.organizationId } } }]
+              ? [
+                  { organizations: { none: {} } },
+                  { organizations: { some: { id: user.organizationId } } },
+                ]
               : [{ organizations: { none: {} } }],
           }),
         ],
@@ -107,7 +122,10 @@ export class ScopeResolver {
     );
   }
 
-  static getCredentialWhere(_user: ScopeUser, permissions: PermissionSet): Prisma.CredentialWhereInput {
+  static getCredentialWhere(
+    _user: ScopeUser,
+    permissions: PermissionSet,
+  ): Prisma.CredentialWhereInput {
     return resolve<Prisma.CredentialWhereInput>(
       permissions,
       [[SCOPE_KEYS.CREDENTIALS_ALL, () => ({})]],
@@ -115,25 +133,37 @@ export class ScopeResolver {
     );
   }
 
-  static getContractWhere(user: ScopeUser, permissions: PermissionSet): Prisma.ContractWhereInput {
+  static getContractWhere(
+    user: ScopeUser,
+    permissions: PermissionSet,
+  ): Prisma.ContractWhereInput {
     return resolve<Prisma.ContractWhereInput>(
       permissions,
       [
         [SCOPE_KEYS.CONTRACTS_ALL, () => ({})],
         [
           SCOPE_KEYS.CONTRACTS_ORGANIZATION,
-          () => (user.organizationId ? { organizationId: user.organizationId } : null),
+          () =>
+            user.organizationId
+              ? { organizationId: user.organizationId }
+              : null,
         ],
         [
           SCOPE_KEYS.CONTRACTS_DESKS,
-          () => ({ active: true, serviceDesks: { some: { OR: deskAccess(user.id) } } }),
+          () => ({
+            active: true,
+            serviceDesks: { some: { OR: deskAccess(user.id) } },
+          }),
         ],
       ],
       { id: FAIL_CLOSED },
     );
   }
 
-  static getAppointmentWhere(user: ScopeUser, permissions: PermissionSet): Prisma.AppointmentWhereInput {
+  static getAppointmentWhere(
+    user: ScopeUser,
+    permissions: PermissionSet,
+  ): Prisma.AppointmentWhereInput {
     return resolve<Prisma.AppointmentWhereInput>(
       permissions,
       [
@@ -142,7 +172,10 @@ export class ScopeResolver {
           SCOPE_KEYS.APPOINTMENTS_ORGANIZATION,
           () =>
             user.organizationId
-              ? { organizationId: user.organizationId, type: { not: AppointmentType.ABSENCE } }
+              ? {
+                  organizationId: user.organizationId,
+                  type: { not: AppointmentType.ABSENCE },
+                }
               : null,
         ],
         [SCOPE_KEYS.APPOINTMENTS_OWN, () => ({ userId: user.id })],

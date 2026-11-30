@@ -1,5 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { BadRequestException, ForbiddenException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 import { AppointmentType, Role } from '@prisma/client';
 import { AgendaService } from './agenda.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -114,7 +118,10 @@ describe('AgendaService', () => {
     });
 
     it('should return empty array if CLIENT_MASTER requests type ABSENCE', async () => {
-      const result = await service.findAll({ type: AppointmentType.ABSENCE }, clientMasterUser);
+      const result = await service.findAll(
+        { type: AppointmentType.ABSENCE },
+        clientMasterUser,
+      );
       expect(result).toEqual([]);
       expect(prisma.appointment.findMany).not.toHaveBeenCalled();
     });
@@ -213,7 +220,9 @@ describe('AgendaService', () => {
         endTime: '2026-10-16T14:00:00Z',
       };
 
-      await expect(service.create(dto, agentUser)).rejects.toThrow(BadRequestException);
+      await expect(service.create(dto, agentUser)).rejects.toThrow(
+        BadRequestException,
+      );
     });
 
     it('should throw ForbiddenException if CLIENT tries to create', async () => {
@@ -223,7 +232,9 @@ describe('AgendaService', () => {
         endTime: '2026-10-16T15:00:00Z',
       };
 
-      await expect(service.create(dto, clientUser)).rejects.toThrow(ForbiddenException);
+      await expect(service.create(dto, clientUser)).rejects.toThrow(
+        ForbiddenException,
+      );
     });
   });
 
@@ -299,34 +310,55 @@ describe('AgendaService', () => {
     };
 
     it('AC-12: sem a permissão de liberar apontamento, marcar o compromisso é recusado (criar e alterar)', async () => {
-      await expect(service.create(dto, agentUser)).rejects.toThrow(ForbiddenException);
-      await expect(service.update('app-1', { ...dto }, agentUser)).rejects.toThrow(ForbiddenException);
+      await expect(service.create(dto, agentUser)).rejects.toThrow(
+        ForbiddenException,
+      );
+      await expect(
+        service.update('app-1', { ...dto }, agentUser),
+      ).rejects.toThrow(ForbiddenException);
       expect(prisma.appointment.create).not.toHaveBeenCalled();
       expect(prisma.appointment.update).not.toHaveBeenCalled();
-      expect(permissions.hasPermission).toHaveBeenCalledWith('agent-1', 'RELEASE_WORKLOG_WITHOUT_SCHEDULE');
+      expect(permissions.hasPermission).toHaveBeenCalledWith(
+        'agent-1',
+        'RELEASE_WORKLOG_WITHOUT_SCHEDULE',
+      );
     });
 
     it('AC-12: com a permissão, o compromisso é gravado com a marca', async () => {
       permissions.hasPermission.mockResolvedValue(true);
       await service.create(dto, agentUser);
-      expect(prisma.appointment.create).toHaveBeenCalledWith(expect.objectContaining({
-        data: expect.objectContaining({ ignoresWorklogRule: true }),
-      }));
+      expect(prisma.appointment.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ ignoresWorklogRule: true }),
+        }),
+      );
     });
 
     it('AC-12: ADMIN também depende da permissão (sem desvio por role)', async () => {
-      await expect(service.create(dto, adminUser)).rejects.toThrow(ForbiddenException);
+      await expect(service.create(dto, adminUser)).rejects.toThrow(
+        ForbiddenException,
+      );
     });
 
     it('AC-12: sem a permissão, alterar ou desmarcar um compromisso já marcado é recusado', async () => {
-      prisma.appointment.findFirst.mockResolvedValue({ ...mockAppointment, ignoresWorklogRule: true });
-      await expect(service.update('app-1', { title: 'Outro título' }, agentUser)).rejects.toThrow(ForbiddenException);
-      await expect(service.update('app-1', { ignoresWorklogRule: false }, agentUser)).rejects.toThrow(ForbiddenException);
+      prisma.appointment.findFirst.mockResolvedValue({
+        ...mockAppointment,
+        ignoresWorklogRule: true,
+      });
+      await expect(
+        service.update('app-1', { title: 'Outro título' }, agentUser),
+      ).rejects.toThrow(ForbiddenException);
+      await expect(
+        service.update('app-1', { ignoresWorklogRule: false }, agentUser),
+      ).rejects.toThrow(ForbiddenException);
       expect(prisma.appointment.update).not.toHaveBeenCalled();
     });
 
     it('AC-12: compromisso comum não consulta a permissão', async () => {
-      await service.create({ title: 'Comum', startTime: dto.startTime, endTime: dto.endTime }, agentUser);
+      await service.create(
+        { title: 'Comum', startTime: dto.startTime, endTime: dto.endTime },
+        agentUser,
+      );
       expect(permissions.hasPermission).not.toHaveBeenCalled();
     });
   });

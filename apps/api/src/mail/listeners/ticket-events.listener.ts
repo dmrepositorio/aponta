@@ -4,19 +4,18 @@ import { MailService } from '../mail.service';
 import { ConfigService } from '@nestjs/config';
 
 interface TicketPayload {
-  ticket: any;  
+  ticket: any;
   requesterEmail?: string;
   agentEmail?: string;
 }
 
 interface CommentPayload extends TicketPayload {
-  comment: any;  
+  comment: any;
   authorEmail?: string;
 }
 
 @Injectable()
 export class TicketEventsListener {
-  
   private readonly appUrl: string;
   private readonly replyTo: string | undefined;
 
@@ -24,18 +23,21 @@ export class TicketEventsListener {
     private readonly mailService: MailService,
     private readonly configService: ConfigService,
   ) {
-    this.appUrl = this.configService.get<string>('WEB_ORIGIN') || 'http://localhost:3000';
-    this.replyTo = this.configService.get<string>('SMTP_REPLY_TO') || this.configService.get<string>('IMAP_USER');
+    this.appUrl =
+      this.configService.get<string>('WEB_ORIGIN') || 'http://localhost:3000';
+    this.replyTo =
+      this.configService.get<string>('SMTP_REPLY_TO') ||
+      this.configService.get<string>('IMAP_USER');
   }
 
   @OnEvent('ticket.created')
   async handleTicketCreatedEvent(payload: TicketPayload) {
     if (!payload.requesterEmail) return;
-    
+
     await this.mailService.sendEmail({
       to: payload.requesterEmail,
       replyTo: this.replyTo,
-        subject: `[Aponta] O Chamado ${payload.ticket.protocol} foi aberto com sucesso`,
+      subject: `[Aponta] O Chamado ${payload.ticket.protocol} foi aberto com sucesso`,
       text: `Olá!\n\nSeu chamado "${payload.ticket.title}" foi criado e está em nossa fila sob o protocolo ${payload.ticket.protocol}.\n\nAcompanhe o status aqui:\n${this.appUrl}/tickets/${payload.ticket.id}`,
     });
   }
@@ -47,7 +49,7 @@ export class TicketEventsListener {
     await this.mailService.sendEmail({
       to: payload.agentEmail,
       replyTo: this.replyTo,
-        subject: `[Aponta] Novo chamado atribuído a você: ${payload.ticket.protocol}`,
+      subject: `[Aponta] Novo chamado atribuído a você: ${payload.ticket.protocol}`,
       text: `Olá!\n\nO chamado "${payload.ticket.title}" foi atribuído a você.\n\nAcesse para atender:\n${this.appUrl}/tickets/${payload.ticket.id}`,
     });
   }
@@ -72,7 +74,7 @@ export class TicketEventsListener {
     await this.mailService.sendEmail({
       to: payload.requesterEmail,
       replyTo: this.replyTo,
-        subject: `[Aponta] Status do chamado ${payload.ticket.protocol} mudou para ${payload.ticket.status}`,
+      subject: `[Aponta] Status do chamado ${payload.ticket.protocol} mudou para ${payload.ticket.status}`,
       text: `Olá!\n\nO status do seu chamado "${payload.ticket.title}" mudou para ${payload.ticket.status}.\n\nVeja mais detalhes aqui:\n${this.appUrl}/tickets/${payload.ticket.id}`,
     });
   }
@@ -81,7 +83,10 @@ export class TicketEventsListener {
   async handleTicketCommentedEvent(payload: CommentPayload) {
     if (payload.comment.isInternal) return;
 
-    if (payload.authorEmail !== payload.requesterEmail && payload.requesterEmail) {
+    if (
+      payload.authorEmail !== payload.requesterEmail &&
+      payload.requesterEmail
+    ) {
       await this.mailService.sendEmail({
         to: payload.requesterEmail,
         replyTo: this.replyTo,

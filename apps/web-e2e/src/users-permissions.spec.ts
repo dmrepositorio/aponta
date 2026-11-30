@@ -32,7 +32,9 @@ test.describe('grupo de permissões concede MANAGE_USERS e a mudança reflete nu
     );
     const database = new URL(connectionString!);
     expect(['localhost', '127.0.0.1']).toContain(database.hostname);
-    const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString }) });
+    const prisma = new PrismaClient({
+      adapter: new PrismaPg({ connectionString }),
+    });
 
     const suffix = randomUUID().slice(0, 8);
     const targetEmail = `e2e-perm-target-${suffix}@aponta.com`;
@@ -54,8 +56,12 @@ test.describe('grupo de permissões concede MANAGE_USERS e a mudança reflete nu
       // Negative case from the SPEC example: no MANAGE_USERS -> the
       // "Usuários" submenu item is hidden (Minha conta always shows).
       await page.goto('/settings');
-      await expect(page.getByRole('link', { name: 'Minha conta' })).toBeVisible();
-      await expect(page.getByRole('link', { name: 'Usuários', exact: true })).toHaveCount(0);
+      await expect(
+        page.getByRole('link', { name: 'Minha conta' }),
+      ).toBeVisible();
+      await expect(
+        page.getByRole('link', { name: 'Usuários', exact: true }),
+      ).toHaveCount(0);
 
       await page.getByRole('button').filter({ hasText: targetEmail }).click();
       await page.getByRole('menuitem', { name: 'Sair' }).click();
@@ -78,26 +84,40 @@ test.describe('grupo de permissões concede MANAGE_USERS e a mudança reflete nu
       await page.getByRole('tab', { name: 'Permissões' }).click();
       await page.getByLabel('Gerenciar usuários', { exact: true }).check();
       const savedPermissions = page.waitForResponse(
-        (r) => r.url().includes('/permission-groups/') && r.url().endsWith('/permissions') && r.request().method() === 'PATCH',
+        (r) =>
+          r.url().includes('/permission-groups/') &&
+          r.url().endsWith('/permissions') &&
+          r.request().method() === 'PATCH',
       );
       await page.getByRole('button', { name: 'Salvar permissões' }).click();
       // F3-28 PG-01: o PATCH só sai depois de confirmar o resumo da alteração.
-      await page.getByRole('dialog').getByRole('button', { name: 'Confirmar' }).click();
+      await page
+        .getByRole('dialog')
+        .getByRole('button', { name: 'Confirmar' })
+        .click();
       expect((await savedPermissions).status()).toBe(200);
 
       await page.getByRole('tab', { name: 'Vínculos' }).click();
       // F4-07 PG-08: a lista de usuários traz só a primeira página; o alvo vem pela busca remota (nome ou e-mail).
-      await page.getByRole('searchbox', { name: 'Buscar em Usuários disponíveis' }).fill(targetEmail);
+      await page
+        .getByRole('searchbox', { name: 'Buscar em Usuários disponíveis' })
+        .fill(targetEmail);
       const availableRow = page
         .locator('div.flex.items-center.gap-2.mb-1')
         .filter({ hasText: targetEmail });
       const linkedUser = page.waitForResponse(
-        (r) => r.url().includes('/permission-groups/') && r.url().includes('/users/') && r.request().method() === 'POST',
+        (r) =>
+          r.url().includes('/permission-groups/') &&
+          r.url().includes('/users/') &&
+          r.request().method() === 'POST',
       );
       await availableRow.getByTitle('Adicionar').click();
       expect((await linkedUser).status()).toBe(201);
 
-      await page.getByRole('button').filter({ hasText: 'admin@aponta.com' }).click();
+      await page
+        .getByRole('button')
+        .filter({ hasText: 'admin@aponta.com' })
+        .click();
       await page.getByRole('menuitem', { name: 'Sair' }).click();
       await expect(page).toHaveURL('/login');
 
@@ -110,18 +130,23 @@ test.describe('grupo de permissões concede MANAGE_USERS e a mudança reflete nu
       await expect(page).toHaveURL('/');
 
       await page.goto('/settings');
-      await expect(page.getByRole('link', { name: 'Usuários', exact: true })).toBeVisible();
+      await expect(
+        page.getByRole('link', { name: 'Usuários', exact: true }),
+      ).toBeVisible();
       await page.getByRole('link', { name: 'Usuários', exact: true }).click();
       await expect(page).toHaveURL('/settings/users');
 
       // A busca fica sempre visível acima da grade (F3-26 USR-02).
-      await page.getByRole('textbox', { name: 'Buscar usuário' }).fill(targetName);
+      await page
+        .getByRole('textbox', { name: 'Buscar usuário' })
+        .fill(targetName);
       await page.getByRole('button', { name: targetName }).click();
 
       // MANAGE_USERS edita os dados do usuário: um Salvar só, resposta 200.
       await page.getByLabel('Ramal').fill('4321');
       const dataSaved = page.waitForResponse(
-        (r) => /\/users\/[^/]+$/.test(r.url()) && r.request().method() === 'PATCH',
+        (r) =>
+          /\/users\/[^/]+$/.test(r.url()) && r.request().method() === 'PATCH',
         { timeout: 30_000 },
       );
       await page.getByRole('button', { name: 'Salvar', exact: true }).click();
@@ -129,9 +154,13 @@ test.describe('grupo de permissões concede MANAGE_USERS e a mudança reflete nu
 
       // O grupo do teste tem só MANAGE_USERS: sem ACTIVATE_DEACTIVATE_USERS, a ação de inativar fica desabilitada.
       await page.getByRole('tab', { name: 'Segurança' }).click();
-      await expect(page.getByRole('button', { name: 'Inativar', exact: true })).toBeDisabled();
+      await expect(
+        page.getByRole('button', { name: 'Inativar', exact: true }),
+      ).toBeDisabled();
     } finally {
-      await prisma.permissionGroupUser.deleteMany({ where: { permissionGroup: { name: groupName } } });
+      await prisma.permissionGroupUser.deleteMany({
+        where: { permissionGroup: { name: groupName } },
+      });
       await prisma.permissionGroup.deleteMany({ where: { name: groupName } });
       await prisma.permissionGroupUser.deleteMany({
         where: { user: { email: targetEmail } },

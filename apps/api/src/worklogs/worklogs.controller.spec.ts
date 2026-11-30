@@ -80,7 +80,9 @@ describe('WorklogsController', () => {
     it('should delegate to service with ticketId, worklogId and user', async () => {
       service.delete.mockResolvedValue({ id: 'wl-1' });
 
-      const result = await controller.delete('t-1', 'wl-1', { user: agentUser });
+      const result = await controller.delete('t-1', 'wl-1', {
+        user: agentUser,
+      });
 
       expect(service.delete).toHaveBeenCalledWith('t-1', 'wl-1', agentUser);
       expect(result).toEqual({ id: 'wl-1' });
@@ -92,18 +94,32 @@ describe('WorklogsController', () => {
       const dto = { beginning: '2026-10-15T14:36:00.000Z' };
       service.createPreAppointment.mockResolvedValue({ id: 'pre-1', ...dto });
 
-      const result = await controller.createPreAppointment('t-1', dto, { user: agentUser });
+      const result = await controller.createPreAppointment('t-1', dto, {
+        user: agentUser,
+      });
 
-      expect(service.createPreAppointment).toHaveBeenCalledWith('t-1', dto, agentUser);
+      expect(service.createPreAppointment).toHaveBeenCalledWith(
+        't-1',
+        dto,
+        agentUser,
+      );
       expect(result).toEqual({ id: 'pre-1', ...dto });
     });
 
     it('should list pré-apontamentos', async () => {
-      service.findPreAppointments.mockResolvedValue([{ id: 'pre-1' }, { id: 'pre-2' }]);
+      service.findPreAppointments.mockResolvedValue([
+        { id: 'pre-1' },
+        { id: 'pre-2' },
+      ]);
 
-      const result = await controller.findPreAppointments('t-1', { user: agentUser });
+      const result = await controller.findPreAppointments('t-1', {
+        user: agentUser,
+      });
 
-      expect(service.findPreAppointments).toHaveBeenCalledWith('t-1', agentUser);
+      expect(service.findPreAppointments).toHaveBeenCalledWith(
+        't-1',
+        agentUser,
+      );
       expect(result).toHaveLength(2);
     });
 
@@ -111,26 +127,51 @@ describe('WorklogsController', () => {
       const dto = { ending: '2026-10-15T15:10:00.000Z' };
       service.stopPreAppointment.mockResolvedValue({ id: 'pre-1' });
 
-      await controller.stopPreAppointment('t-1', 'pre-1', dto, { user: agentUser });
+      await controller.stopPreAppointment('t-1', 'pre-1', dto, {
+        user: agentUser,
+      });
 
-      expect(service.stopPreAppointment).toHaveBeenCalledWith('t-1', 'pre-1', dto, agentUser);
+      expect(service.stopPreAppointment).toHaveBeenCalledWith(
+        't-1',
+        'pre-1',
+        dto,
+        agentUser,
+      );
     });
 
     it('should delete a pré-apontamento', async () => {
       service.deletePreAppointment.mockResolvedValue({ id: 'pre-1' });
 
-      await controller.deletePreAppointment('t-1', 'pre-1', { user: agentUser });
+      await controller.deletePreAppointment('t-1', 'pre-1', {
+        user: agentUser,
+      });
 
-      expect(service.deletePreAppointment).toHaveBeenCalledWith('t-1', 'pre-1', agentUser);
+      expect(service.deletePreAppointment).toHaveBeenCalledWith(
+        't-1',
+        'pre-1',
+        agentUser,
+      );
     });
   });
 
   describe('pausa e retomada (DMTE-462 T4)', () => {
     it('AC-17: pausar e retomar delegam ao serviço com o ticket, o cronômetro e o usuário', async () => {
-      await controller.pausePreAppointment('ticket-1', 'pre-1', { user: agentUser } as never);
-      await controller.resumePreAppointment('ticket-1', 'pre-1', { user: agentUser } as never);
-      expect(service.pausePreAppointment).toHaveBeenCalledWith('ticket-1', 'pre-1', agentUser);
-      expect(service.resumePreAppointment).toHaveBeenCalledWith('ticket-1', 'pre-1', agentUser);
+      await controller.pausePreAppointment('ticket-1', 'pre-1', {
+        user: agentUser,
+      } as never);
+      await controller.resumePreAppointment('ticket-1', 'pre-1', {
+        user: agentUser,
+      } as never);
+      expect(service.pausePreAppointment).toHaveBeenCalledWith(
+        'ticket-1',
+        'pre-1',
+        agentUser,
+      );
+      expect(service.resumePreAppointment).toHaveBeenCalledWith(
+        'ticket-1',
+        'pre-1',
+        agentUser,
+      );
     });
   });
 });

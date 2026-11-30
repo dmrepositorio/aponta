@@ -57,11 +57,17 @@ export const Interactive: Story = {
               fileName={file.name}
               fileSize={file.size}
               onDownload={() => undefined}
-              onRemove={() => setFiles((current) => current.filter((f) => f.name !== file.name))}
+              onRemove={() =>
+                setFiles((current) =>
+                  current.filter((f) => f.name !== file.name),
+                )
+              }
             />
           ))}
           {files.length === 0 && (
-            <span className="text-[13px] text-gray-500">Todos os anexos foram removidos.</span>
+            <span className="text-[13px] text-gray-500">
+              Todos os anexos foram removidos.
+            </span>
           )}
         </div>
       );

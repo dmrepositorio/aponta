@@ -37,7 +37,10 @@ export class ArticlesService {
     private readonly access: ArticleAccess,
   ) {}
 
-  async findAll(currentUser: CurrentUserPayload | undefined, query?: ArticleQueryDto) {
+  async findAll(
+    currentUser: CurrentUserPayload | undefined,
+    query?: ArticleQueryDto,
+  ) {
     const andClauses: Prisma.ArticleWhereInput[] = [];
 
     const visibilityOr = await this.buildVisibilityOr(currentUser);
@@ -48,8 +51,18 @@ export class ArticlesService {
     if (query?.search) {
       andClauses.push({
         OR: [
-          { title: { contains: escapeLikePattern(query.search), mode: 'insensitive' } },
-          { content: { contains: escapeLikePattern(query.search), mode: 'insensitive' } },
+          {
+            title: {
+              contains: escapeLikePattern(query.search),
+              mode: 'insensitive',
+            },
+          },
+          {
+            content: {
+              contains: escapeLikePattern(query.search),
+              mode: 'insensitive',
+            },
+          },
         ],
       });
     }
@@ -124,7 +137,9 @@ export class ArticlesService {
       include: {
         author: { select: { id: true, name: true } },
         folder: true,
-        allowedAgentGroups: { select: { id: true, name: true, organizationId: true } },
+        allowedAgentGroups: {
+          select: { id: true, name: true, organizationId: true },
+        },
         allowedOrganizations: { select: { id: true, name: true } },
         serviceCatalogItems: true,
       },
@@ -150,16 +165,24 @@ export class ArticlesService {
       return undefined;
     }
 
-    const or: Prisma.ArticleWhereInput[] = [{ visibility: ArticleVisibility.PUBLIC }];
+    const or: Prisma.ArticleWhereInput[] = [
+      { visibility: ArticleVisibility.PUBLIC },
+    ];
 
     if (currentUser) {
       const privateOr: Prisma.ArticleWhereInput[] = [
         { authorId: currentUser.id },
-        { allowedAgentGroups: { some: { members: { some: { id: currentUser.id } } } } },
+        {
+          allowedAgentGroups: {
+            some: { members: { some: { id: currentUser.id } } },
+          },
+        },
       ];
 
       if (currentUser.organizationId) {
-        privateOr.push({ allowedOrganizations: { some: { id: currentUser.organizationId } } });
+        privateOr.push({
+          allowedOrganizations: { some: { id: currentUser.organizationId } },
+        });
       }
 
       or.push({ visibility: ArticleVisibility.PRIVATE, OR: privateOr });
@@ -172,7 +195,9 @@ export class ArticlesService {
    * Mirrors the TiFlux knowledge panel's sort options (A-Z / Z-A / last
    * updated); defaults to last updated, matching its default.
    */
-  private resolveOrderBy(sort?: ArticleSort): Prisma.ArticleOrderByWithRelationInput {
+  private resolveOrderBy(
+    sort?: ArticleSort,
+  ): Prisma.ArticleOrderByWithRelationInput {
     switch (sort) {
       case 'title_asc':
         return { title: 'asc' };
@@ -184,7 +209,8 @@ export class ArticlesService {
   }
 
   create(dto: CreateArticleDto, currentUser: CurrentUserPayload) {
-    const { agentGroupIds, organizationIds, serviceCatalogItemIds, ...rest } = dto;
+    const { agentGroupIds, organizationIds, serviceCatalogItemIds, ...rest } =
+      dto;
 
     return this.prisma.article.create({
       data: {
@@ -195,13 +221,19 @@ export class ArticlesService {
         tags: rest.tags,
         authorId: currentUser.id,
         ...(agentGroupIds && {
-          allowedAgentGroups: { connect: agentGroupIds.map((gid) => ({ id: gid })) },
+          allowedAgentGroups: {
+            connect: agentGroupIds.map((gid) => ({ id: gid })),
+          },
         }),
         ...(organizationIds && {
-          allowedOrganizations: { connect: organizationIds.map((oid) => ({ id: oid })) },
+          allowedOrganizations: {
+            connect: organizationIds.map((oid) => ({ id: oid })),
+          },
         }),
         ...(serviceCatalogItemIds && {
-          serviceCatalogItems: { connect: serviceCatalogItemIds.map((cid) => ({ id: cid })) },
+          serviceCatalogItems: {
+            connect: serviceCatalogItemIds.map((cid) => ({ id: cid })),
+          },
         }),
       },
     });
@@ -220,7 +252,8 @@ export class ArticlesService {
 
     await this.assertCanEdit(article.authorId, currentUser);
 
-    const { agentGroupIds, organizationIds, serviceCatalogItemIds, ...rest } = dto;
+    const { agentGroupIds, organizationIds, serviceCatalogItemIds, ...rest } =
+      dto;
 
     return this.prisma.article.update({
       where: { id },
@@ -233,13 +266,19 @@ export class ArticlesService {
         // on the DTO; `set` replaces the whole list, matching a multi-select
         // edit UI (never appends).
         ...(agentGroupIds !== undefined && {
-          allowedAgentGroups: { set: agentGroupIds.map((gid) => ({ id: gid })) },
+          allowedAgentGroups: {
+            set: agentGroupIds.map((gid) => ({ id: gid })),
+          },
         }),
         ...(organizationIds !== undefined && {
-          allowedOrganizations: { set: organizationIds.map((oid) => ({ id: oid })) },
+          allowedOrganizations: {
+            set: organizationIds.map((oid) => ({ id: oid })),
+          },
         }),
         ...(serviceCatalogItemIds !== undefined && {
-          serviceCatalogItems: { set: serviceCatalogItemIds.map((cid) => ({ id: cid })) },
+          serviceCatalogItems: {
+            set: serviceCatalogItemIds.map((cid) => ({ id: cid })),
+          },
         }),
       },
     });
@@ -277,8 +316,14 @@ export class ArticlesService {
   }
 
   /** Editar: o autor, ou quem tem EDIT_ALL_KNOWLEDGE_ARTICLES (hoje so ADMIN). */
-  private async assertCanEdit(authorId: string, currentUser: CurrentUserPayload) {
-    if (authorId !== currentUser.id && !(await this.access.canEditOthers(currentUser))) {
+  private async assertCanEdit(
+    authorId: string,
+    currentUser: CurrentUserPayload,
+  ) {
+    if (
+      authorId !== currentUser.id &&
+      !(await this.access.canEditOthers(currentUser))
+    ) {
       throw new ForbiddenException(
         'Só o autor do artigo ou um ADMIN podem editá-lo/excluí-lo',
       );
@@ -286,8 +331,14 @@ export class ArticlesService {
   }
 
   /** Excluir: o autor, ou quem tem DELETE_KNOWLEDGE_ARTICLES (hoje so ADMIN). */
-  private async assertCanDelete(authorId: string, currentUser: CurrentUserPayload) {
-    if (authorId !== currentUser.id && !(await this.access.canDeleteOthers(currentUser))) {
+  private async assertCanDelete(
+    authorId: string,
+    currentUser: CurrentUserPayload,
+  ) {
+    if (
+      authorId !== currentUser.id &&
+      !(await this.access.canDeleteOthers(currentUser))
+    ) {
       throw new ForbiddenException(
         'Só o autor do artigo ou um ADMIN podem editá-lo/excluí-lo',
       );

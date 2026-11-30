@@ -27,7 +27,10 @@ export type EzAttachment = {
   url?: string;
 };
 
-export type EzAttachmentListProps = Omit<HTMLAttributes<HTMLDivElement>, 'onChange'> & {
+export type EzAttachmentListProps = Omit<
+  HTMLAttributes<HTMLDivElement>,
+  'onChange'
+> & {
   /** Attachments to render in the list. */
   attachments: EzAttachment[];
   /** Called with the attachment id when the "view" action is clicked. */
@@ -103,7 +106,10 @@ function getIconForFileName(name: string): LucideIcon {
  * Mirrors the visual behavior of Sankhya DS `snk-attach`, without any of its
  * SnkApplication/DataUnit/registerKey/entityName integration concerns.
  */
-export const EzAttachmentList = forwardRef<HTMLDivElement, EzAttachmentListProps>(
+export const EzAttachmentList = forwardRef<
+  HTMLDivElement,
+  EzAttachmentListProps
+>(
   (
     {
       attachments,
@@ -116,7 +122,7 @@ export const EzAttachmentList = forwardRef<HTMLDivElement, EzAttachmentListProps
       className,
       ...props
     },
-    ref
+    ref,
   ) => {
     const inputRef = useRef<HTMLInputElement>(null);
 
@@ -128,7 +134,11 @@ export const EzAttachmentList = forwardRef<HTMLDivElement, EzAttachmentListProps
     };
 
     return (
-      <div ref={ref} className={cn('flex w-full flex-col gap-2', className)} {...props}>
+      <div
+        ref={ref}
+        className={cn('flex w-full flex-col gap-2', className)}
+        {...props}
+      >
         {attachments.length === 0 && (
           <span className="text-[13px] text-gray-500">{emptyMessage}</span>
         )}
@@ -146,10 +156,17 @@ export const EzAttachmentList = forwardRef<HTMLDivElement, EzAttachmentListProps
                 <Icon className="h-4 w-4" />
               </div>
               <div className="flex min-w-0 flex-1 flex-col">
-                <span className="truncate text-[13px] font-medium text-gray-900" title={attachment.name}>
+                <span
+                  className="truncate text-[13px] font-medium text-gray-900"
+                  title={attachment.name}
+                >
                   {attachment.name}
                 </span>
-                {formattedSize && <span className="text-[11px] text-gray-500">{formattedSize}</span>}
+                {formattedSize && (
+                  <span className="text-[11px] text-gray-500">
+                    {formattedSize}
+                  </span>
+                )}
               </div>
 
               {onView && (
@@ -199,12 +216,14 @@ export const EzAttachmentList = forwardRef<HTMLDivElement, EzAttachmentListProps
               onChange={handleFileChange}
             />
             <CloudUpload className="h-6 w-6 text-gray-400" />
-            <span className="text-[13px] font-medium text-gray-600">{addLabel}</span>
+            <span className="text-[13px] font-medium text-gray-600">
+              {addLabel}
+            </span>
           </div>
         )}
       </div>
     );
-  }
+  },
 );
 
 EzAttachmentList.displayName = 'EzAttachmentList';

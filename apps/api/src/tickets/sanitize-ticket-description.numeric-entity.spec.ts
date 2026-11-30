@@ -13,32 +13,49 @@ import { ticketDescriptionFields } from './ticket-description-fields';
  * então só vale `&#x6A` seguido de caractere que não é dígito hexa.
  */
 describe('sanitizeTicketDescription: referência numérica sem ponto e vírgula (GH-390 item 3)', () => {
-  const DANGEROUS_RE = /javascript|vbscript|data:|<foo|<custom-el|<x-|alert|&#/i;
+  const DANGEROUS_RE =
+    /javascript|vbscript|data:|<foo|<custom-el|<x-|alert|&#/i;
 
   it.each([
     ['decimal sem ;', '<foo href="&#106avascript:alert(1)">x</foo>'],
     ['decimal sem ; e sem aspas', '<foo href=&#106avascript:alert(1)>x</foo>'],
     ['hexadecimal sem ;', '<foo href="&#x6A&#x61vascript:alert(1)">x</foo>'],
-    ['hexadecimal maiúsculo', '<foo href="&#X6A&#X61vascript:alert(1)">x</foo>'],
+    [
+      'hexadecimal maiúsculo',
+      '<foo href="&#X6A&#X61vascript:alert(1)">x</foo>',
+    ],
     ['zeros à esquerda', '<foo href="&#0000106avascript:alert(1)">x</foo>'],
-    ['dois pontos como &#58 sem ;', '<foo href="javascript&#58alert(1)">x</foo>'],
+    [
+      'dois pontos como &#58 sem ;',
+      '<foo href="javascript&#58alert(1)">x</foo>',
+    ],
     ['tab como &#9 sem ;', '<foo href="java&#9script:alert(1)">x</foo>'],
     ['vbscript', '<foo href="&#118bscript:msgbox(1)">x</foo>'],
     ['data', '<foo src="&#100ata:text/html,x">x</foo>'],
-    ['misturado com e sem ;', '<foo href="&#106;&#97vascript:alert(1)">x</foo>'],
+    [
+      'misturado com e sem ;',
+      '<foo href="&#106;&#97vascript:alert(1)">x</foo>',
+    ],
     ['custom element', '<x-btn href="&#106avascript:alert(1)">x</x-btn>'],
     ['atributo action', '<foo action="&#106avascript:alert(1)">x</foo>'],
-    ['após title com ">"', '<foo title=">" href="&#106avascript:alert(1)">x</foo>'],
+    [
+      'após title com ">"',
+      '<foo title=">" href="&#106avascript:alert(1)">x</foo>',
+    ],
   ])('%s: a tag e o esquema não são gravados', (_nome, input) => {
     expect(hasHtmlMarkup(input)).toBe(true);
     expect(sanitize(input)).not.toMatch(DANGEROUS_RE);
   });
 
   it('ticketDescriptionFields e htmlToSearchText ficam coerentes', () => {
-    const fields = ticketDescriptionFields('<foo href="&#106avascript:alert(1)">visível</foo>');
+    const fields = ticketDescriptionFields(
+      '<foo href="&#106avascript:alert(1)">visível</foo>',
+    );
     expect(fields.description).toBe('visível');
     expect(fields.descriptionText).toBe('visível');
-    expect(htmlToSearchText('<foo href=&#106avascript:alert(1)>visível')).toBe('visível');
+    expect(htmlToSearchText('<foo href=&#106avascript:alert(1)>visível')).toBe(
+      'visível',
+    );
   });
 
   it('é idempotente', () => {

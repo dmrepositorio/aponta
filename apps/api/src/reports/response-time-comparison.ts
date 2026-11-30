@@ -16,7 +16,9 @@ function median(values: number[]): number | null {
   if (values.length === 0) return null;
   const sorted = [...values].sort((a, b) => a - b);
   const mid = Math.floor(sorted.length / 2);
-  return sorted.length % 2 !== 0 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+  return sorted.length % 2 !== 0
+    ? sorted[mid]
+    : (sorted[mid - 1] + sorted[mid]) / 2;
 }
 
 /**
@@ -41,7 +43,9 @@ export function compareResponseTimes(
     absoluteChangeMinutes = currentMedianMinutes - previousMedianMinutes;
     percentChange =
       previousMedianMinutes === 0
-        ? currentMedianMinutes === 0 ? 0 : null
+        ? currentMedianMinutes === 0
+          ? 0
+          : null
         : (absoluteChangeMinutes / previousMedianMinutes) * 100;
 
     if (percentChange !== null) {

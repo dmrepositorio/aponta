@@ -17,7 +17,10 @@ describe('sanitizeTicketDescription: tag desconhecida com esquema perigoso (GH-3
   it.each([
     ['javascript: sem aspas', '<foo href=javascript:alert(1)>x</foo>'],
     ['javascript: com aspas duplas', '<foo href="javascript:alert(1)">x</foo>'],
-    ['javascript: com aspas simples', "<foo href='javascript:alert(1)'>x</foo>"],
+    [
+      'javascript: com aspas simples',
+      "<foo href='javascript:alert(1)'>x</foo>",
+    ],
     ['caixa mista', '<foo href="JaVaScRiPt:alert(1)">x</foo>'],
     ['quebra de linha no esquema', '<foo href="java\nscript:alert(1)">x</foo>'],
     ['tab no esquema', '<foo href="java\tscript:alert(1)">x</foo>'],
@@ -25,18 +28,30 @@ describe('sanitizeTicketDescription: tag desconhecida com esquema perigoso (GH-3
     ['entidade numérica', '<foo href="&#106;avascript:alert(1)">x</foo>'],
     ['entidade hexadecimal', '<foo href="&#x6A;avascript:alert(1)">x</foo>'],
     ['entidade &colon;', '<foo href="javascript&colon;alert(1)">x</foo>'],
-    ['entidade &Tab; no esquema', '<foo href="java&Tab;script:alert(1)">x</foo>'],
+    [
+      'entidade &Tab; no esquema',
+      '<foo href="java&Tab;script:alert(1)">x</foo>',
+    ],
     ['vbscript:', '<foo href="vbscript:msgbox(1)">x</foo>'],
     ['data:', '<foo src="data:text/html,<b>alert(1)</b>">x</foo>'],
     ['atributo src', '<foo src="javascript:alert(1)">x</foo>'],
     ['atributo action', '<foo action="javascript:alert(1)">x</foo>'],
     ['atributo formaction', '<foo formaction="javascript:alert(1)">x</foo>'],
     ['atributo xlink:href', '<foo xlink:href="javascript:alert(1)">x</foo>'],
-    ['nome de atributo em maiúsculas', '<foo HREF="javascript:alert(1)">x</foo>'],
+    [
+      'nome de atributo em maiúsculas',
+      '<foo HREF="javascript:alert(1)">x</foo>',
+    ],
     ['espaços em volta do =', '<foo href = "javascript:alert(1)">x</foo>'],
-    ['custom element com hífen', '<custom-el href="javascript:alert(1)">x</custom-el>'],
+    [
+      'custom element com hífen',
+      '<custom-el href="javascript:alert(1)">x</custom-el>',
+    ],
     ['custom element sem aspas', '<x-btn href=javascript:alert(1)>x</x-btn>'],
-    ['texto antes e depois', 'antes <foo href="javascript:alert(1)">x</foo> depois'],
+    [
+      'texto antes e depois',
+      'antes <foo href="javascript:alert(1)">x</foo> depois',
+    ],
     ['tag desconhecida sem fechamento', '<foo href="javascript:alert(1)">'],
   ])('%s: a tag e o esquema não são gravados', (_nome, input) => {
     expect(hasHtmlMarkup(input)).toBe(true);
@@ -98,7 +113,9 @@ describe('sanitizeTicketDescription: tag desconhecida com esquema perigoso (GH-3
 
   describe('coerência com descriptionText', () => {
     it('htmlToSearchText usa a mesma decisão e não devolve tag nem esquema', () => {
-      const out = htmlToSearchText('<foo href="javascript:alert(1)">visível</foo>');
+      const out = htmlToSearchText(
+        '<foo href="javascript:alert(1)">visível</foo>',
+      );
       expect(out).toBe('visível');
     });
 

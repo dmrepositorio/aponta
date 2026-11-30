@@ -26,7 +26,10 @@ const OTHER_KEY = 'outros';
  * O nome vem do cliente, então só tags HTML conhecidas viram chave; o resto e
  * o excedente de MAX_LOG_TAG_KEYS vão para `outros` (total preservado).
  */
-function removedTagCounts(before: string, after: string): Record<string, number> {
+function removedTagCounts(
+  before: string,
+  after: string,
+): Record<string, number> {
   const kept = countTags(after);
   const named: Array<[string, number]> = [];
   let others = 0;
@@ -38,7 +41,8 @@ function removedTagCounts(before: string, after: string): Record<string, number>
   }
   named.sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0]));
   const removed: Record<string, number> = {};
-  for (const [name, diff] of named.slice(0, MAX_LOG_TAG_KEYS)) removed[name] = diff;
+  for (const [name, diff] of named.slice(0, MAX_LOG_TAG_KEYS))
+    removed[name] = diff;
   for (const [, diff] of named.slice(MAX_LOG_TAG_KEYS)) others += diff;
   if (others > 0) removed[OTHER_KEY] = others;
   return removed;

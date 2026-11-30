@@ -10,10 +10,7 @@ import { AuthGuard } from '@nestjs/passport';
  */
 @Injectable()
 export class OptionalJwtOrTokenAuthGuard extends AuthGuard(['jwt', 'bearer']) {
-  override handleRequest<TUser = unknown>(
-    _err: unknown,
-    user: unknown,
-  ): TUser {
+  override handleRequest<TUser = unknown>(_err: unknown, user: unknown): TUser {
     return (user ?? undefined) as TUser;
   }
 

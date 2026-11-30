@@ -23,14 +23,16 @@ describe('EzSimpleFormConfig', () => {
         value={baseValue}
         tabs={['Geral', 'Contato']}
         onChange={() => undefined}
-      />
+      />,
     );
 
     expect(screen.getByText('Razão Social')).toBeInTheDocument();
     expect(screen.getByText('CNPJ')).toBeInTheDocument();
     expect(screen.getByText('E-mail')).toBeInTheDocument();
 
-    const razaoSocialCheck = screen.getByRole('checkbox', { name: /razão social/i });
+    const razaoSocialCheck = screen.getByRole('checkbox', {
+      name: /razão social/i,
+    });
     const cnpjCheck = screen.getByRole('checkbox', { name: /cnpj/i });
     const emailCheck = screen.getByRole('checkbox', { name: /e-mail/i });
 
@@ -47,7 +49,7 @@ describe('EzSimpleFormConfig', () => {
         value={baseValue}
         tabs={['Geral', 'Contato']}
         onChange={onChange}
-      />
+      />,
     );
 
     const cnpjCheck = screen.getByRole('checkbox', { name: /cnpj/i });
@@ -69,10 +71,12 @@ describe('EzSimpleFormConfig', () => {
         value={baseValue}
         tabs={['Geral', 'Contato']}
         onChange={onChange}
-      />
+      />,
     );
 
-    const razaoSocialTabSelect = screen.getByLabelText(/aba.*razão social/i, { selector: 'select' });
+    const razaoSocialTabSelect = screen.getByLabelText(/aba.*razão social/i, {
+      selector: 'select',
+    });
     await userEvent.selectOptions(razaoSocialTabSelect, 'Contato');
 
     expect(onChange).toHaveBeenCalledTimes(1);
@@ -92,7 +96,7 @@ describe('EzSimpleFormConfig', () => {
         tabs={['Geral', 'Contato']}
         onChange={() => undefined}
         onSave={onSave}
-      />
+      />,
     );
 
     await userEvent.click(screen.getByRole('button', { name: /salvar/i }));
@@ -108,7 +112,7 @@ describe('EzSimpleFormConfig', () => {
         tabs={['Geral', 'Contato']}
         onChange={() => undefined}
         onCancel={onCancel}
-      />
+      />,
     );
 
     await userEvent.click(screen.getByRole('button', { name: /cancelar/i }));
@@ -121,10 +125,12 @@ describe('EzSimpleFormConfig', () => {
         availableFields={availableFields}
         value={baseValue}
         onChange={() => undefined}
-      />
+      />,
     );
 
-    const razaoSocialTabSelect = screen.getByLabelText(/aba.*razão social/i, { selector: 'select' });
+    const razaoSocialTabSelect = screen.getByLabelText(/aba.*razão social/i, {
+      selector: 'select',
+    });
     expect(razaoSocialTabSelect).toHaveTextContent('Geral');
   });
 
@@ -136,13 +142,17 @@ describe('EzSimpleFormConfig', () => {
         value={baseValue}
         tabs={['Geral', 'Contato']}
         onChange={onChange}
-      />
+      />,
     );
 
     await userEvent.type(screen.getByLabelText(/nova aba/i), 'Financeiro');
-    await userEvent.click(screen.getByRole('button', { name: /adicionar aba/i }));
+    await userEvent.click(
+      screen.getByRole('button', { name: /adicionar aba/i }),
+    );
 
-    const cnpjTabSelect = screen.getByLabelText(/aba.*cnpj/i, { selector: 'select' });
+    const cnpjTabSelect = screen.getByLabelText(/aba.*cnpj/i, {
+      selector: 'select',
+    });
     await userEvent.selectOptions(cnpjTabSelect, 'Financeiro');
 
     expect(onChange).toHaveBeenLastCalledWith([
@@ -159,9 +169,13 @@ describe('EzSimpleFormConfig', () => {
         value={baseValue}
         tabs={['Geral', 'Contato']}
         onChange={() => undefined}
-      />
+      />,
     );
-    expect(screen.queryByRole('button', { name: /salvar/i })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /cancelar/i })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /salvar/i }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /cancelar/i }),
+    ).not.toBeInTheDocument();
   });
 });

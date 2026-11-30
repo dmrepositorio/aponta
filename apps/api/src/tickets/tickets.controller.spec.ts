@@ -25,7 +25,10 @@ const mockTicketsService = {
   remove: jest.fn(),
 };
 
-const mockPermissions = { hasPermission: jest.fn(), canDeleteTickets: jest.fn() };
+const mockPermissions = {
+  hasPermission: jest.fn(),
+  canDeleteTickets: jest.fn(),
+};
 
 describe('TicketsController', () => {
   let controller: TicketsController;
@@ -59,10 +62,7 @@ describe('TicketsController', () => {
 
       await controller.create(dto, req as never);
 
-      expect(mockTicketsService.create).toHaveBeenCalledWith(
-        dto,
-        req.user,
-      );
+      expect(mockTicketsService.create).toHaveBeenCalledWith(dto, req.user);
     });
   });
 
@@ -148,7 +148,6 @@ describe('TicketsController', () => {
     });
 
     function contextFor(
-
       handler: (...args: any[]) => unknown,
       user?: { id: string; role: Role },
     ): ExecutionContext {
@@ -164,8 +163,12 @@ describe('TicketsController', () => {
     it('blocks CLIENT without EDIT_TICKETS from update/assign/changeStatus', async () => {
       mockPermissionsService.hasPermission.mockResolvedValue(false);
       const client = { id: 'c-1', role: Role.CLIENT };
-      await expect(guard.canActivate(contextFor(controller.update, client))).resolves.toBe(false);
-      await expect(guard.canActivate(contextFor(controller.assign, client))).resolves.toBe(false);
+      await expect(
+        guard.canActivate(contextFor(controller.update, client)),
+      ).resolves.toBe(false);
+      await expect(
+        guard.canActivate(contextFor(controller.assign, client)),
+      ).resolves.toBe(false);
       await expect(
         guard.canActivate(contextFor(controller.changeStatus, client)),
       ).resolves.toBe(false);
@@ -173,8 +176,12 @@ describe('TicketsController', () => {
 
     it('allows ADMIN on update/assign/changeStatus without checking PermissionsService', async () => {
       const admin = { id: 'admin-1', role: Role.ADMIN };
-      await expect(guard.canActivate(contextFor(controller.update, admin))).resolves.toBe(true);
-      await expect(guard.canActivate(contextFor(controller.assign, admin))).resolves.toBe(true);
+      await expect(
+        guard.canActivate(contextFor(controller.update, admin)),
+      ).resolves.toBe(true);
+      await expect(
+        guard.canActivate(contextFor(controller.assign, admin)),
+      ).resolves.toBe(true);
       await expect(
         guard.canActivate(contextFor(controller.changeStatus, admin)),
       ).resolves.toBe(true);
@@ -184,8 +191,12 @@ describe('TicketsController', () => {
     it('allows AGENT holding EDIT_TICKETS on update/assign/changeStatus', async () => {
       mockPermissionsService.hasPermission.mockResolvedValue(true);
       const agent = { id: 'a-1', role: Role.AGENT };
-      await expect(guard.canActivate(contextFor(controller.update, agent))).resolves.toBe(true);
-      await expect(guard.canActivate(contextFor(controller.assign, agent))).resolves.toBe(true);
+      await expect(
+        guard.canActivate(contextFor(controller.update, agent)),
+      ).resolves.toBe(true);
+      await expect(
+        guard.canActivate(contextFor(controller.assign, agent)),
+      ).resolves.toBe(true);
       await expect(
         guard.canActivate(contextFor(controller.changeStatus, agent)),
       ).resolves.toBe(true);
@@ -193,23 +204,28 @@ describe('TicketsController', () => {
 
     it('allows any authenticated user on create/findAll/findOne', async () => {
       const client = { id: 'c-1', role: Role.CLIENT };
-      await expect(guard.canActivate(contextFor(controller.create, client))).resolves.toBe(true);
-      await expect(guard.canActivate(contextFor(controller.findAll, client))).resolves.toBe(true);
-      await expect(guard.canActivate(contextFor(controller.findOne, client))).resolves.toBe(true);
+      await expect(
+        guard.canActivate(contextFor(controller.create, client)),
+      ).resolves.toBe(true);
+      await expect(
+        guard.canActivate(contextFor(controller.findAll, client)),
+      ).resolves.toBe(true);
+      await expect(
+        guard.canActivate(contextFor(controller.findOne, client)),
+      ).resolves.toBe(true);
       expect(mockPermissionsService.hasPermission).not.toHaveBeenCalled();
     });
   });
 
   describe('@UseGuards registration', () => {
-
     function methodGuards(handler: (...args: any[]) => unknown): any[] {
       return Reflect.getMetadata(GUARDS_METADATA, handler) ?? [];
     }
 
     it('registers JwtOrTokenAuthGuard at the class level', () => {
-      expect(
-        Reflect.getMetadata(GUARDS_METADATA, TicketsController),
-      ).toContain(JwtOrTokenAuthGuard);
+      expect(Reflect.getMetadata(GUARDS_METADATA, TicketsController)).toContain(
+        JwtOrTokenAuthGuard,
+      );
     });
 
     it('registers PermissionsGuard on update/assign/changeStatus handlers', () => {
@@ -249,11 +265,10 @@ describe('TicketsController', () => {
 
       await controller.assign('t1', { agentId: 'agent-1' }, req as never);
 
-      expect(mockTicketsService.assign).toHaveBeenCalledWith(
-        't1',
-        'agent-1',
-        { id: 'agent-1', role: Role.AGENT },
-      );
+      expect(mockTicketsService.assign).toHaveBeenCalledWith('t1', 'agent-1', {
+        id: 'agent-1',
+        role: Role.AGENT,
+      });
     });
   });
 
@@ -325,17 +340,16 @@ describe('TicketsController', () => {
 
       await controller.addSlaHours('t1', { hours: 2 }, req as never);
 
-      expect(mockTicketsService.addSlaHours).toHaveBeenCalledWith(
-        't1',
-        2,
-        { id: 'agent-1', role: Role.AGENT },
-      );
+      expect(mockTicketsService.addSlaHours).toHaveBeenCalledWith('t1', 2, {
+        id: 'agent-1',
+        role: Role.AGENT,
+      });
     });
 
     it('requires ADD_SLA_TIME', () => {
-      expect(Reflect.getMetadata(PERMISSIONS_KEY, controller.addSlaHours)).toEqual([
-        'ADD_SLA_TIME',
-      ]);
+      expect(
+        Reflect.getMetadata(PERMISSIONS_KEY, controller.addSlaHours),
+      ).toEqual(['ADD_SLA_TIME']);
     });
   });
   describe('remove (DMTE-560 T1)', () => {
@@ -344,7 +358,9 @@ describe('TicketsController', () => {
     it('AC-05: sem DELETE_TICKETS no grupo responde 403, inclusive para ADMIN, e não chama o serviço', async () => {
       mockPermissions.canDeleteTickets.mockResolvedValue(false);
 
-      await expect(controller.remove('tk-1', req(Role.ADMIN))).rejects.toThrow(ForbiddenException);
+      await expect(controller.remove('tk-1', req(Role.ADMIN))).rejects.toThrow(
+        ForbiddenException,
+      );
       expect(mockPermissions.canDeleteTickets).toHaveBeenCalledWith('u-1');
       expect(mockTicketsService.remove).not.toHaveBeenCalled();
     });
@@ -355,12 +371,17 @@ describe('TicketsController', () => {
 
       const result = await controller.remove('tk-1', req(Role.AGENT));
 
-      expect(mockTicketsService.remove).toHaveBeenCalledWith('tk-1', { id: 'u-1', role: Role.AGENT });
+      expect(mockTicketsService.remove).toHaveBeenCalledWith('tk-1', {
+        id: 'u-1',
+        role: Role.AGENT,
+      });
       expect(result).toEqual({ id: 'tk-1' });
     });
 
     it('AC-05: a rota não usa @RequirePermission, que daria o bypass de ADMIN do PermissionsGuard', () => {
-      expect(Reflect.getMetadata(PERMISSIONS_KEY, controller.remove)).toBeUndefined();
+      expect(
+        Reflect.getMetadata(PERMISSIONS_KEY, controller.remove),
+      ).toBeUndefined();
     });
   });
 });

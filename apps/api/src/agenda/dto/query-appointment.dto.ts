@@ -3,12 +3,16 @@ import { ApiPropertyOptional } from '@nestjs/swagger';
 import { AppointmentType } from '@prisma/client';
 
 export class QueryAppointmentDto {
-  @ApiPropertyOptional({ description: 'Data de início mínima do intervalo de busca (ISO 8601)' })
+  @ApiPropertyOptional({
+    description: 'Data de início mínima do intervalo de busca (ISO 8601)',
+  })
   @IsOptional()
   @IsDateString()
   startTime?: string;
 
-  @ApiPropertyOptional({ description: 'Data de término máxima do intervalo de busca (ISO 8601)' })
+  @ApiPropertyOptional({
+    description: 'Data de término máxima do intervalo de busca (ISO 8601)',
+  })
   @IsOptional()
   @IsDateString()
   endTime?: string;
@@ -23,7 +27,10 @@ export class QueryAppointmentDto {
   @IsString()
   organizationId?: string;
 
-  @ApiPropertyOptional({ description: 'Filtrar por tipo de compromisso', enum: AppointmentType })
+  @ApiPropertyOptional({
+    description: 'Filtrar por tipo de compromisso',
+    enum: AppointmentType,
+  })
   @IsOptional()
   @IsEnum(AppointmentType)
   type?: AppointmentType;

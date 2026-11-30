@@ -24,8 +24,14 @@ import {
   EzTextInput,
 } from '../components/ds';
 import { applyDynamicFilters } from '../components/ds/EzDynamicFilter';
-import type { EzDynamicFilterField, EzDynamicFilterRule } from '../components/ds/EzDynamicFilter';
-import { useEffectivePermissions, useHasPermission } from '../hooks/usePermissions';
+import type {
+  EzDynamicFilterField,
+  EzDynamicFilterRule,
+} from '../components/ds/EzDynamicFilter';
+import {
+  useEffectivePermissions,
+  useHasPermission,
+} from '../hooks/usePermissions';
 import { usePermissionGroups } from '../hooks/usePermissionGroups';
 import { useTechnicalGroups } from '../hooks/useTechnicalGroups';
 import { useUserScreenConfig } from '../hooks/useUserScreenConfig';
@@ -72,12 +78,17 @@ const NO_FILTERS: Filters = {
 const FILTER_FIELDS: EzDynamicFilterField[] = [
   { id: 'name', label: 'Nome', getValue: (u: UserListItem) => u.name },
   { id: 'email', label: 'E-mail', getValue: (u: UserListItem) => u.email },
-  { id: 'technicalGroup', label: 'Grupo de atendentes', getValue: (u: UserListItem) => u.technicalGroup?.name },
+  {
+    id: 'technicalGroup',
+    label: 'Grupo de atendentes',
+    getValue: (u: UserListItem) => u.technicalGroup?.name,
+  },
 ];
 
 const SELECT_HINT = 'Marque usuários na grade para ativar ou inativar.';
 
-const statusOf = (u: UserListItem) => (!u.active ? 'Inativo' : u.pending ? 'Convite pendente' : 'Ativo');
+const statusOf = (u: UserListItem) =>
+  !u.active ? 'Inativo' : u.pending ? 'Convite pendente' : 'Ativo';
 
 function userColumns(onOpen: (id: string) => void): ColumnDef<UserListItem>[] {
   return [
@@ -97,7 +108,12 @@ function userColumns(onOpen: (id: string) => void): ColumnDef<UserListItem>[] {
           >
             {row.original.name}
           </button>
-          <div className="truncate text-xs text-gray-500" title={row.original.email}>{row.original.email}</div>
+          <div
+            className="truncate text-xs text-gray-500"
+            title={row.original.email}
+          >
+            {row.original.email}
+          </div>
         </div>
       ),
     },
@@ -106,7 +122,12 @@ function userColumns(onOpen: (id: string) => void): ColumnDef<UserListItem>[] {
       header: 'Status',
       size: 144,
       accessorFn: statusOf,
-      cell: ({ row }) => <ActiveTag active={row.original.active} pending={row.original.pending} />,
+      cell: ({ row }) => (
+        <ActiveTag
+          active={row.original.active}
+          pending={row.original.pending}
+        />
+      ),
     },
     {
       id: 'permissionGroups',
@@ -144,7 +165,12 @@ function userColumns(onOpen: (id: string) => void): ColumnDef<UserListItem>[] {
       size: 170,
       meta: { hideBelowSm: true },
       accessorFn: (u) => ROLE_LABELS[u.role] ?? u.role,
-      cell: ({ row }) => <EzTag label={ROLE_LABELS[row.original.role] ?? row.original.role} variant="gray" />,
+      cell: ({ row }) => (
+        <EzTag
+          label={ROLE_LABELS[row.original.role] ?? row.original.role}
+          variant="gray"
+        />
+      ),
     },
   ];
 }
@@ -172,7 +198,9 @@ function UsersPageContent() {
   const [page, setPage] = useState(1);
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
   const [isFilterOpen, setIsFilterOpen] = useState(false);
-  const [activeSavedFilterId, setActiveSavedFilterId] = useState<string | null>(null);
+  const [activeSavedFilterId, setActiveSavedFilterId] = useState<string | null>(
+    null,
+  );
   const [isConfigOpen, setIsConfigOpen] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
 
@@ -180,9 +208,21 @@ function UsersPageContent() {
   useEffect(() => {
     if (mode !== 'list') return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey || event.defaultPrevented) return;
+      if (
+        event.key !== '/' ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.altKey ||
+        event.defaultPrevented
+      )
+        return;
       const target = event.target as HTMLElement | null;
-      if (target?.closest('input, textarea, select, [contenteditable=""], [contenteditable="true"], [role="dialog"]')) return;
+      if (
+        target?.closest(
+          'input, textarea, select, [contenteditable=""], [contenteditable="true"], [role="dialog"]',
+        )
+      )
+        return;
       event.preventDefault();
       searchRef.current?.focus();
     };
@@ -193,14 +233,22 @@ function UsersPageContent() {
   // Alteração não salva pede confirmação antes de sair do formulário.
   const hasPending = useMesaPending();
   const [discardAction, setDiscardAction] = useState<(() => void) | null>(null);
-  const guard = (action: () => void) => (hasPending ? setDiscardAction(() => action) : action());
+  const guard = (action: () => void) =>
+    hasPending ? setDiscardAction(() => action) : action();
 
-  const { config, setColumnVisibility, setDensity, setFormLayout, saveFilter, deleteFilter, restoreDefaults } =
-    useUserScreenConfig('users', {
-      grid: { columnVisibility: {}, density: 'compact' },
-      form: { layout: 'CASCADE' },
-      viewMode: 'GRID',
-    });
+  const {
+    config,
+    setColumnVisibility,
+    setDensity,
+    setFormLayout,
+    saveFilter,
+    deleteFilter,
+    restoreDefaults,
+  } = useUserScreenConfig('users', {
+    grid: { columnVisibility: {}, density: 'compact' },
+    form: { layout: 'CASCADE' },
+    viewMode: 'GRID',
+  });
 
   const params: UsersListParams = {
     q: filters.search.trim() || undefined,
@@ -228,12 +276,24 @@ function UsersPageContent() {
     setActiveSavedFilterId(null);
   };
   const toggleRole = (role: string) =>
-    change({ roles: filters.roles.includes(role) ? filters.roles.filter((r) => r !== role) : [...filters.roles, role] });
+    change({
+      roles: filters.roles.includes(role)
+        ? filters.roles.filter((r) => r !== role)
+        : [...filters.roles, role],
+    });
 
   // Seleção da grade por posição de linha: a chave refaz a grade (e zera a seleção) quando os dados mudam de lugar.
   const [refresh, setRefresh] = useState(0);
-  const gridKey = JSON.stringify([params, filters.rules, config.grid.columnVisibility, refresh]);
-  const [selection, setSelection] = useState<{ key: string; rows: UserListItem[] }>({ key: '', rows: [] });
+  const gridKey = JSON.stringify([
+    params,
+    filters.rules,
+    config.grid.columnVisibility,
+    refresh,
+  ]);
+  const [selection, setSelection] = useState<{
+    key: string;
+    rows: UserListItem[];
+  }>({ key: '', rows: [] });
   const selected = selection.key === gridKey ? selection.rows : [];
 
   const [batch, setBatch] = useState<boolean | null>(null); // active a aplicar, quando há confirmação aberta
@@ -249,7 +309,10 @@ function UsersPageContent() {
     setBatchError(null);
     setUsersActive.mutate(
       { ids: selected.map((u) => u.id), active },
-      { onSuccess: () => setRefresh((n) => n + 1), onError: (error) => setBatchError(apiErrorMessage(error)) },
+      {
+        onSuccess: () => setRefresh((n) => n + 1),
+        onError: (error) => setBatchError(apiErrorMessage(error)),
+      },
     );
   };
 
@@ -273,12 +336,16 @@ function UsersPageContent() {
     isVisible: config.grid.columnVisibility[c.id ?? ''] !== false,
   }));
 
-  const hasActiveFilters = JSON.stringify(filters) !== JSON.stringify(NO_FILTERS);
+  const hasActiveFilters =
+    JSON.stringify(filters) !== JSON.stringify(NO_FILTERS);
   const total = meta?.total ?? 0;
   const first = (page - 1) * PAGE_SIZE;
   // Regra dinâmica ativa (com valor, ou vazio/não vazio) filtra só a página carregada: o total do servidor não vale.
   const hasDynamicRules = filters.rules.some(
-    (rule) => rule.operator === 'empty' || rule.operator === 'notEmpty' || rule.value.trim() !== '',
+    (rule) =>
+      rule.operator === 'empty' ||
+      rule.operator === 'notEmpty' ||
+      rule.value.trim() !== '',
   );
   const loadedCount = data?.data.length ?? 0;
   const recordCountText =
@@ -298,7 +365,9 @@ function UsersPageContent() {
     <EzPageLayout
       header={
         <EzPageHeader
-          title={mode === 'form' && !selectedUserId ? 'Novo usuário' : 'Usuários'}
+          title={
+            mode === 'form' && !selectedUserId ? 'Novo usuário' : 'Usuários'
+          }
           showBackButton={mode === 'form'}
           onBack={() => guard(backToList)}
         />
@@ -319,8 +388,12 @@ function UsersPageContent() {
           insertAriaLabel="Novo usuário"
           insertTooltip="Novo usuário"
           isFilterOpen={isFilterOpen}
-          onToggleFilter={mode === 'list' ? () => setIsFilterOpen((open) => !open) : undefined}
-          onRefresh={() => void queryClient.invalidateQueries({ queryKey: ['users'] })}
+          onToggleFilter={
+            mode === 'list' ? () => setIsFilterOpen((open) => !open) : undefined
+          }
+          onRefresh={() =>
+            void queryClient.invalidateQueries({ queryKey: ['users'] })
+          }
           onOpenGridConfig={() => setIsConfigOpen(true)}
           onOpenScreenConfig={() => setIsConfigOpen(true)}
           recordCountText={recordCountText}
@@ -331,7 +404,10 @@ function UsersPageContent() {
             {selectedUserId ? (
               <UserDetail key={selectedUserId} userId={selectedUserId} />
             ) : (
-              <UserForm key="new" onCreated={(created) => setSelectedUserId(created.id)} />
+              <UserForm
+                key="new"
+                onCreated={(created) => setSelectedUserId(created.id)}
+              />
             )}
           </div>
         )}
@@ -350,7 +426,8 @@ function UsersPageContent() {
               />
               {hasDynamicRules && (
                 <p className="mt-1.5 text-xs text-gray-700">
-                  Filtro por campo aplicado só a esta página ({users.length} de {loadedCount} usuários carregados).
+                  Filtro por campo aplicado só a esta página ({users.length} de{' '}
+                  {loadedCount} usuários carregados).
                 </p>
               )}
             </div>
@@ -362,7 +439,9 @@ function UsersPageContent() {
                   size="small"
                   label="Ativar"
                   disabled={selected.length === 0 || setUsersActive.isPending}
-                  disabledReason={selected.length === 0 ? SELECT_HINT : undefined}
+                  disabledReason={
+                    selected.length === 0 ? SELECT_HINT : undefined
+                  }
                   onClick={() => setBatch(true)}
                 />
                 <EzButton
@@ -371,7 +450,9 @@ function UsersPageContent() {
                   size="small"
                   label="Inativar"
                   disabled={selected.length === 0 || setUsersActive.isPending}
-                  disabledReason={selected.length === 0 ? SELECT_HINT : undefined}
+                  disabledReason={
+                    selected.length === 0 ? SELECT_HINT : undefined
+                  }
                   onClick={() => setBatch(false)}
                 />
                 <span aria-live="polite" className="text-xs text-gray-600">
@@ -408,7 +489,9 @@ function UsersPageContent() {
               >
                 <div className="space-y-4">
                   <fieldset className="space-y-1.5">
-                    <legend className="mb-1 text-xs font-medium text-gray-700">Tipo</legend>
+                    <legend className="mb-1 text-xs font-medium text-gray-700">
+                      Tipo
+                    </legend>
                     {Object.entries(ROLE_LABELS).map(([role, text]) => (
                       <div key={role}>
                         <EzCheck
@@ -426,7 +509,9 @@ function UsersPageContent() {
                     <EzComboBox
                       id="filter-status-select"
                       value={filters.status}
-                      onChange={(e) => change({ status: e.target.value as StatusFilter })}
+                      onChange={(e) =>
+                        change({ status: e.target.value as StatusFilter })
+                      }
                     >
                       {STATUS_OPTIONS.map((option) => (
                         <option key={option.value} value={option.value}>
@@ -441,7 +526,9 @@ function UsersPageContent() {
                     <EzComboBox
                       id="filter-technical-group"
                       value={filters.technicalGroupId}
-                      onChange={(e) => change({ technicalGroupId: e.target.value })}
+                      onChange={(e) =>
+                        change({ technicalGroupId: e.target.value })
+                      }
                     >
                       <option value="">Todos os grupos</option>
                       {(technicalGroups ?? []).map((group) => (
@@ -457,7 +544,9 @@ function UsersPageContent() {
                     <EzComboBox
                       id="filter-permission-group"
                       value={filters.permissionGroupId}
-                      onChange={(e) => change({ permissionGroupId: e.target.value })}
+                      onChange={(e) =>
+                        change({ permissionGroupId: e.target.value })
+                      }
                     >
                       <option value="">Todos os grupos</option>
                       {(permissionGroups ?? []).map((group) => (
@@ -469,7 +558,11 @@ function UsersPageContent() {
                   </div>
 
                   {/* shortcut: filtros dinâmicos valem só para a página carregada; os de cima vão ao servidor. */}
-                  <EzDynamicFilter fields={FILTER_FIELDS} rules={filters.rules} onChange={(rules) => change({ rules })} />
+                  <EzDynamicFilter
+                    fields={FILTER_FIELDS}
+                    rules={filters.rules}
+                    onChange={(rules) => change({ rules })}
+                  />
                 </div>
               </EzFilterDrawer>
 
@@ -485,7 +578,14 @@ function UsersPageContent() {
                   <div className="p-4">
                     <EzEmptyCard
                       title="Erro ao carregar usuários."
-                      action={<EzButton variant="secondary" size="small" label="Tentar de novo" onClick={() => void refetch()} />}
+                      action={
+                        <EzButton
+                          variant="secondary"
+                          size="small"
+                          label="Tentar de novo"
+                          onClick={() => void refetch()}
+                        />
+                      }
                     />
                   </div>
                 ) : users.length === 0 ? (
@@ -494,7 +594,12 @@ function UsersPageContent() {
                       <EzEmptyCard
                         title="Nenhum usuário encontrado com estes filtros"
                         action={
-                          <EzButton variant="secondary" size="small" label="Limpar filtros" onClick={() => change(NO_FILTERS)} />
+                          <EzButton
+                            variant="secondary"
+                            size="small"
+                            label="Limpar filtros"
+                            onClick={() => change(NO_FILTERS)}
+                          />
                         }
                       />
                     ) : (
@@ -502,7 +607,12 @@ function UsersPageContent() {
                         title="Nenhum usuário encontrado."
                         action={
                           canCreate ? (
-                            <EzButton variant="secondary" size="small" label="Novo usuário" onClick={() => guard(startNew)} />
+                            <EzButton
+                              variant="secondary"
+                              size="small"
+                              label="Novo usuário"
+                              onClick={() => guard(startNew)}
+                            />
                           ) : undefined
                         }
                       />
@@ -524,12 +634,20 @@ function UsersPageContent() {
                     showStatusBar={false}
                     density={config.grid.density}
                     initialColumnVisibility={config.grid.columnVisibility}
-                    onSelectionChange={(rows) => setSelection({ key: gridKey, rows })}
+                    onSelectionChange={(rows) =>
+                      setSelection({ key: gridKey, rows })
+                    }
                   />
                 )}
                 {meta && meta.totalPages > 1 && (
                   <div className="px-1 pt-3">
-                    <EzPagination currentPage={page} totalPages={meta.totalPages} totalItems={meta.total} pageSize={meta.pageSize} onChange={setPage} />
+                    <EzPagination
+                      currentPage={page}
+                      totalPages={meta.totalPages}
+                      totalItems={meta.total}
+                      pageSize={meta.pageSize}
+                      onChange={setPage}
+                    />
                   </div>
                 )}
               </div>
@@ -556,7 +674,9 @@ function UsersPageContent() {
         variant={batch ? 'info' : 'warning'}
         title={batch ? 'Ativar usuários?' : 'Inativar usuários?'}
         message={`${batch ? 'Ativar' : 'Inativar'} ${selected.length} ${selected.length === 1 ? 'usuário' : 'usuários'}. ${
-          batch ? 'Eles voltam a poder acessar o Aponta.' : 'Eles perdem o acesso ao Aponta na hora.'
+          batch
+            ? 'Eles voltam a poder acessar o Aponta.'
+            : 'Eles perdem o acesso ao Aponta na hora.'
         }`}
         onCancel={() => setBatch(null)}
         onConfirm={confirmBatch}
@@ -568,7 +688,8 @@ function UsersPageContent() {
         )}
         {batch === false && includesAdmin && (
           <EzAlert variant="warning" className="mt-3">
-            A seleção inclui administradores. O último administrador ativo não pode ser inativado.
+            A seleção inclui administradores. O último administrador ativo não
+            pode ser inativado.
           </EzAlert>
         )}
       </EzDialog>
@@ -576,7 +697,12 @@ function UsersPageContent() {
       {isConfigOpen && (
         <EzEntityScreenConfigModal
           columns={screenColumns}
-          onToggleColumn={(id) => setColumnVisibility((prev) => ({ ...prev, [id]: prev[id] === false }))}
+          onToggleColumn={(id) =>
+            setColumnVisibility((prev) => ({
+              ...prev,
+              [id]: prev[id] === false,
+            }))
+          }
           density={config.grid.density}
           onDensityChange={setDensity}
           formLayout={config.form.layout}
@@ -602,7 +728,14 @@ function UsersAccessGate({ children }: { children: ReactNode }) {
       <EzPageLayout header={<EzPageHeader title="Usuários" />}>
         <EzEmptyCard
           title="Não foi possível verificar suas permissões."
-          action={<EzButton variant="secondary" size="small" label="Tentar de novo" onClick={() => void refetch()} />}
+          action={
+            <EzButton
+              variant="secondary"
+              size="small"
+              label="Tentar de novo"
+              onClick={() => void refetch()}
+            />
+          }
         />
       </EzPageLayout>
     );
@@ -619,7 +752,10 @@ function UsersAccessGate({ children }: { children: ReactNode }) {
   if (!data.isAdmin && !data.permissions.includes('MANAGE_USERS')) {
     return (
       <EzPageLayout header={<EzPageHeader title="Usuários" />}>
-        <EzEmptyCard title="Acesso restrito" description="Você não tem permissão para gerenciar usuários." />
+        <EzEmptyCard
+          title="Acesso restrito"
+          description="Você não tem permissão para gerenciar usuários."
+        />
       </EzPageLayout>
     );
   }

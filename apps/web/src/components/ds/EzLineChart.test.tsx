@@ -4,15 +4,26 @@ import { describe, expect, it } from 'vitest';
 import { EzLineChart, pickAxisLabelIndexes } from './EzLineChart';
 
 const labels = ['01/11', '02/11', '03/11', '04/11'];
-const series = [{ name: 'Horas apontadas', color: 'brand-600', values: [0, 4, 8, 2] }];
+const series = [
+  { name: 'Horas apontadas', color: 'brand-600', values: [0, 4, 8, 2] },
+];
 const threeSeries = [
   { name: 'Criados', color: 'brand-600', values: [1, 4, 8, 2] },
   { name: 'Fechados', color: 'green-600', values: [0, 3, 5, 1] },
   { name: 'Cancelados', color: 'gray-500', values: [0, 1, 2, 0] },
 ];
 
-function renderChart(props: Partial<React.ComponentProps<typeof EzLineChart>> = {}) {
-  return render(<EzLineChart series={series} xLabels={labels} ariaLabel="Horas por dia" {...props} />);
+function renderChart(
+  props: Partial<React.ComponentProps<typeof EzLineChart>> = {},
+) {
+  return render(
+    <EzLineChart
+      series={series}
+      xLabels={labels}
+      ariaLabel="Horas por dia"
+      {...props}
+    />,
+  );
 }
 
 /** The single focusable element of the plot (the only tab stop of the chart). */
@@ -24,7 +35,10 @@ function plotOf(container: HTMLElement) {
 function firePointer(
   element: Element,
   type: 'pointermove' | 'pointerdown' | 'pointerout',
-  { clientX = 0, pointerType = 'mouse' }: { clientX?: number; pointerType?: string } = {},
+  {
+    clientX = 0,
+    pointerType = 'mouse',
+  }: { clientX?: number; pointerType?: string } = {},
 ) {
   const event = new MouseEvent(type, { bubbles: true, clientX });
   Object.defineProperty(event, 'pointerType', { value: pointerType });
@@ -38,7 +52,9 @@ describe('EzLineChart axis', () => {
   it('names the chart and draws the Y axis with 0, the middle value and the maximum', () => {
     renderChart();
 
-    expect(screen.getByRole('group', { name: 'Horas por dia' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('group', { name: 'Horas por dia' }),
+    ).toBeInTheDocument();
     expect(screen.getByText('0')).toBeInTheDocument();
     expect(screen.getByText('4')).toBeInTheDocument();
     expect(screen.getByText('8')).toBeInTheDocument();
@@ -47,7 +63,8 @@ describe('EzLineChart axis', () => {
   it('draws at least 5 Y axis labels', () => {
     renderChart();
 
-    for (const label of ['0', '2', '4', '6', '8']) expect(screen.getByText(label)).toBeInTheDocument();
+    for (const label of ['0', '2', '4', '6', '8'])
+      expect(screen.getByText(label)).toBeInTheDocument();
   });
 
   it('formats the Y axis ticks with formatValue', () => {
@@ -108,7 +125,10 @@ describe('EzLineChart keyboard', () => {
 
     await user.tab();
     await user.keyboard('{ArrowRight}{ArrowRight}');
-    expect(plotOf(container)).toHaveAttribute('aria-valuetext', expect.stringMatching(/03\/11.*Horas apontadas 8/));
+    expect(plotOf(container)).toHaveAttribute(
+      'aria-valuetext',
+      expect.stringMatching(/03\/11.*Horas apontadas 8/),
+    );
   });
 
   it('closes on Escape and keeps focus on the chart', async () => {
@@ -140,12 +160,17 @@ describe('EzLineChart tooltip', () => {
     const { container } = renderChart();
 
     expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
-    firePointer(plotOf(container), 'pointermove', { clientX: pointX(2), pointerType: 'mouse' });
+    firePointer(plotOf(container), 'pointermove', {
+      clientX: pointX(2),
+      pointerType: 'mouse',
+    });
     expect(screen.getByRole('tooltip')).toHaveTextContent('03/11');
     expect(screen.getByRole('tooltip')).toHaveTextContent('Horas apontadas');
     expect(screen.getByRole('tooltip')).toHaveTextContent('8');
 
-    firePointer(container.querySelector('svg') as SVGSVGElement, 'pointerout', { pointerType: 'mouse' });
+    firePointer(container.querySelector('svg') as SVGSVGElement, 'pointerout', {
+      pointerType: 'mouse',
+    });
     expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
   });
 
@@ -153,15 +178,25 @@ describe('EzLineChart tooltip', () => {
     const user = userEvent.setup();
     const { container } = render(
       <div>
-        <EzLineChart series={series} xLabels={labels} ariaLabel="Horas por dia" />
+        <EzLineChart
+          series={series}
+          xLabels={labels}
+          ariaLabel="Horas por dia"
+        />
         <p>fora</p>
       </div>,
     );
 
-    firePointer(plotOf(container), 'pointerdown', { clientX: pointX(1), pointerType: 'touch' });
+    firePointer(plotOf(container), 'pointerdown', {
+      clientX: pointX(1),
+      pointerType: 'touch',
+    });
     expect(screen.getByRole('tooltip')).toHaveTextContent('02/11');
 
-    await user.pointer([{ keys: '[TouchA>]', target: screen.getByText('fora') }, { keys: '[/TouchA]' }]);
+    await user.pointer([
+      { keys: '[TouchA>]', target: screen.getByText('fora') },
+      { keys: '[/TouchA]' },
+    ]);
     expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
   });
 });
@@ -170,7 +205,9 @@ describe('EzLineChart series patterns', () => {
   it('gives each series a distinct dash pattern and marker shape in the legend, besides color', () => {
     const { container } = renderChart({ series: threeSeries });
 
-    const samples = Array.from(container.querySelectorAll('[data-legend-sample]'));
+    const samples = Array.from(
+      container.querySelectorAll('[data-legend-sample]'),
+    );
     expect(samples).toHaveLength(3);
     const patterns = samples.map(
       (sample) =>
@@ -183,9 +220,9 @@ describe('EzLineChart series patterns', () => {
   it('draws the plotted lines with the same dash pattern as the legend', () => {
     const { container } = renderChart({ series: threeSeries });
 
-    const legend = Array.from(container.querySelectorAll('[data-legend-sample] line')).map(
-      (line) => line.getAttribute('stroke-dasharray') ?? '',
-    );
+    const legend = Array.from(
+      container.querySelectorAll('[data-legend-sample] line'),
+    ).map((line) => line.getAttribute('stroke-dasharray') ?? '');
     const plotted = Array.from(container.querySelectorAll('polyline')).map(
       (line) => line.getAttribute('stroke-dasharray') ?? '',
     );
@@ -198,7 +235,10 @@ describe('EzLineChart series patterns', () => {
     const { container } = renderChart();
 
     expect(container.querySelectorAll('[data-legend-sample]')).toHaveLength(0);
-    expect(container.querySelector('polyline')?.getAttribute('stroke-dasharray') ?? '').toBe('');
+    expect(
+      container.querySelector('polyline')?.getAttribute('stroke-dasharray') ??
+        '',
+    ).toBe('');
   });
 });
 
@@ -206,19 +246,34 @@ describe('EzLineChart partial last point', () => {
   it('draws every point as a line when the last one is complete', () => {
     const { container } = renderChart();
 
-    expect(container.querySelector('polyline')?.getAttribute('points')?.trim().split(' ')).toHaveLength(4);
+    expect(
+      container
+        .querySelector('polyline')
+        ?.getAttribute('points')
+        ?.trim()
+        .split(' '),
+    ).toHaveLength(4);
     expect(container.querySelector('[data-partial="true"]')).toBeNull();
   });
 
   it('marks the last point as partial (hollow) and draws no segment into it', () => {
     const { container } = renderChart({ partialLast: true });
 
-    expect(container.querySelector('polyline')?.getAttribute('points')?.trim().split(' ')).toHaveLength(3);
+    expect(
+      container
+        .querySelector('polyline')
+        ?.getAttribute('points')
+        ?.trim()
+        .split(' '),
+    ).toHaveLength(3);
     const marker = container.querySelector('[data-partial="true"]');
     expect(marker).not.toBeNull();
     expect(marker?.getAttribute('fill')).toBe('white');
 
-    firePointer(plotOf(container), 'pointermove', { clientX: pointX(3), pointerType: 'mouse' });
+    firePointer(plotOf(container), 'pointermove', {
+      clientX: pointX(3),
+      pointerType: 'mouse',
+    });
     expect(screen.getByRole('tooltip')).toHaveTextContent(/parcial/i);
   });
 });
@@ -229,8 +284,14 @@ describe('pickAxisLabelIndexes', () => {
 
   it('returns at most 4 indexes below sm and 7 from sm', () => {
     for (const count of [2, 7, 8, 30, 31]) {
-      for (const width of small) expect(pickAxisLabelIndexes(count, width).length).toBeLessThanOrEqual(4);
-      for (const width of large) expect(pickAxisLabelIndexes(count, width).length).toBeLessThanOrEqual(7);
+      for (const width of small)
+        expect(pickAxisLabelIndexes(count, width).length).toBeLessThanOrEqual(
+          4,
+        );
+      for (const width of large)
+        expect(pickAxisLabelIndexes(count, width).length).toBeLessThanOrEqual(
+          7,
+        );
     }
     expect(pickAxisLabelIndexes(30, 800)).toHaveLength(7);
     expect(pickAxisLabelIndexes(30, 390)).toHaveLength(4);
@@ -253,7 +314,9 @@ describe('pickAxisLabelIndexes', () => {
         const indexes = pickAxisLabelIndexes(count, width);
         for (let i = 1; i < indexes.length; i += 1) {
           const gapPx = ((indexes[i] - indexes[i - 1]) * width) / (count - 1);
-          expect(gapPx, `${count} points in ${width}px`).toBeGreaterThanOrEqual(64);
+          expect(gapPx, `${count} points in ${width}px`).toBeGreaterThanOrEqual(
+            64,
+          );
         }
       }
     }

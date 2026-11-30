@@ -77,7 +77,10 @@ export function useAppointments(filters: AppointmentFilters = {}) {
 
   const updateMutation = useMutation({
     mutationFn: async ({ id, ...patch }: UpdateAppointmentInput) => {
-      const { data } = await api.patch<Appointment>(`/appointments/${id}`, patch);
+      const { data } = await api.patch<Appointment>(
+        `/appointments/${id}`,
+        patch,
+      );
       return data;
     },
     onSuccess: () => {

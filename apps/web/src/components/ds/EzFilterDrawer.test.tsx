@@ -8,7 +8,7 @@ describe('EzFilterDrawer', () => {
     const { container } = render(
       <EzFilterDrawer isOpen={false} onClose={vi.fn()}>
         <div>Filtros</div>
-      </EzFilterDrawer>
+      </EzFilterDrawer>,
     );
 
     expect(container).toBeEmptyDOMElement();
@@ -17,9 +17,13 @@ describe('EzFilterDrawer', () => {
 
   it('renders title and children when isOpen is true', () => {
     render(
-      <EzFilterDrawer isOpen={true} onClose={vi.fn()} title="Filtros Personalizados">
+      <EzFilterDrawer
+        isOpen={true}
+        onClose={vi.fn()}
+        title="Filtros Personalizados"
+      >
         <div data-testid="filter-child">Conteúdo do Filtro</div>
-      </EzFilterDrawer>
+      </EzFilterDrawer>,
     );
 
     expect(screen.getByTestId('ez-filter-drawer')).toBeInTheDocument();
@@ -34,7 +38,7 @@ describe('EzFilterDrawer', () => {
     render(
       <EzFilterDrawer isOpen={true} onClose={onClose}>
         <div>Conteúdo</div>
-      </EzFilterDrawer>
+      </EzFilterDrawer>,
     );
 
     await user.click(screen.getByTestId('ez-filter-drawer-close'));
@@ -48,7 +52,7 @@ describe('EzFilterDrawer', () => {
     render(
       <EzFilterDrawer isOpen={true} onClose={vi.fn()} onClear={onClear}>
         <div>Conteúdo</div>
-      </EzFilterDrawer>
+      </EzFilterDrawer>,
     );
 
     await user.click(screen.getByTestId('ez-filter-drawer-clear'));
@@ -75,7 +79,7 @@ describe('EzFilterDrawer', () => {
         onDeleteSavedFilter={onDeleteSavedFilter}
       >
         <div>Campos de busca</div>
-      </EzFilterDrawer>
+      </EzFilterDrawer>,
     );
 
     // Apply saved filter
@@ -102,10 +106,16 @@ describe('EzFilterDrawer responsive placement (DMTE-541 AC-08)', () => {
     render(
       <EzFilterDrawer isOpen={true} onClose={vi.fn()}>
         <div>Conteúdo</div>
-      </EzFilterDrawer>
+      </EzFilterDrawer>,
     );
     const drawer = screen.getByTestId('ez-filter-drawer');
-    expect(drawer).toHaveClass('absolute', 'inset-y-0', 'left-0', 'z-20', 'shadow-xl');
+    expect(drawer).toHaveClass(
+      'absolute',
+      'inset-y-0',
+      'left-0',
+      'z-20',
+      'shadow-xl',
+    );
     expect(drawer).toHaveClass('xl:relative', 'xl:z-auto', 'xl:shadow-none');
     expect(drawer).toHaveClass('max-w-[85%]');
   });
@@ -116,7 +126,7 @@ describe('EzFilterDrawer responsive placement (DMTE-541 AC-08)', () => {
     render(
       <EzFilterDrawer isOpen={true} onClose={onClose}>
         <div>Conteúdo</div>
-      </EzFilterDrawer>
+      </EzFilterDrawer>,
     );
 
     await user.keyboard('{Escape}');
@@ -129,8 +139,10 @@ describe('EzFilterDrawer responsive placement (DMTE-541 AC-08)', () => {
     render(
       <EzFilterDrawer isOpen={true} onClose={vi.fn()}>
         <div>Conteúdo</div>
-      </EzFilterDrawer>
+      </EzFilterDrawer>,
     );
-    expect(screen.getByTestId('ez-filter-drawer')).toHaveClass('motion-reduce:animate-none');
+    expect(screen.getByTestId('ez-filter-drawer')).toHaveClass(
+      'motion-reduce:animate-none',
+    );
   });
 });

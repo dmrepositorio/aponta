@@ -24,7 +24,9 @@ describe('brasiliaTime', () => {
   });
 
   it('stores and reads wall-clock times without shifting hours', () => {
-    expect(wallClockToStoredIso('2026-10-14', '19:15')).toBe('2026-10-14T19:15:00Z');
+    expect(wallClockToStoredIso('2026-10-14', '19:15')).toBe(
+      '2026-10-14T19:15:00Z',
+    );
     expect(storedIsoToWallClock('2026-10-14T19:15:00.000Z')).toBe('19:15');
     expect(storedIsoToWallClock('2026-10-14T08:00:00Z')).toBe('08:00');
   });

@@ -23,7 +23,9 @@ describe('PublicCsatController', () => {
   });
 
   it('GET /public/csat/:token delegates to service.getSummary', async () => {
-    mockPublicCsatService.getSummary.mockResolvedValue({ protocol: '2026-0001' });
+    mockPublicCsatService.getSummary.mockResolvedValue({
+      protocol: '2026-0001',
+    });
 
     const result = await controller.getSummary('tok-1');
 

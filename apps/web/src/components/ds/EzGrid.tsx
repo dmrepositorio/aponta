@@ -47,7 +47,7 @@ export const EzGridWrapper = forwardRef<HTMLDivElement, EzGridProps>(
       alwaysShowHorizontalScrollbar = false,
       ...props
     },
-    ref
+    ref,
   ) => {
     const scrollRegionId = useId();
     const scrollContainerRef = useRef<HTMLDivElement>(null);
@@ -98,36 +98,49 @@ export const EzGridWrapper = forwardRef<HTMLDivElement, EzGridProps>(
       showHorizontalScrollbar && (hasOverflow || alwaysShowHorizontalScrollbar);
     const { scrollLeft, scrollWidth, clientWidth } = scrollMetrics;
     const trackWidth = trackRef.current?.clientWidth || clientWidth || 1;
-    const effectiveScrollWidth = scrollWidth > 0 ? scrollWidth : trackWidth * 1.5;
+    const effectiveScrollWidth =
+      scrollWidth > 0 ? scrollWidth : trackWidth * 1.5;
     const maxScroll = Math.max(0, effectiveScrollWidth - clientWidth);
 
     // Largura proporcional do thumb com largura mínima de 32px
     const calculatedThumbWidth =
-      effectiveScrollWidth > 0 ? (clientWidth / effectiveScrollWidth) * trackWidth : 32;
-    const thumbWidth = Math.max(32, Math.min(trackWidth, calculatedThumbWidth || 32));
+      effectiveScrollWidth > 0
+        ? (clientWidth / effectiveScrollWidth) * trackWidth
+        : 32;
+    const thumbWidth = Math.max(
+      32,
+      Math.min(trackWidth, calculatedThumbWidth || 32),
+    );
 
     const maxThumbLeft = Math.max(0, trackWidth - thumbWidth);
-    const thumbLeft = maxScroll > 0 ? (scrollLeft / maxScroll) * maxThumbLeft : 0;
+    const thumbLeft =
+      maxScroll > 0 ? (scrollLeft / maxScroll) * maxThumbLeft : 0;
 
     const handleThumbMouseDown = (e: React.MouseEvent) => {
       e.preventDefault();
       e.stopPropagation();
       isDraggingRef.current = true;
       dragStartXRef.current = e.clientX;
-      dragStartScrollLeftRef.current = scrollContainerRef.current?.scrollLeft ?? 0;
+      dragStartScrollLeftRef.current =
+        scrollContainerRef.current?.scrollLeft ?? 0;
 
       const handleMouseMove = (moveEvent: MouseEvent) => {
         if (!isDraggingRef.current || !scrollContainerRef.current) return;
         const deltaX = moveEvent.clientX - dragStartXRef.current;
         const currentTrackWidth =
-          trackRef.current?.clientWidth || scrollContainerRef.current.clientWidth || 1;
+          trackRef.current?.clientWidth ||
+          scrollContainerRef.current.clientWidth ||
+          1;
         const currentMaxThumbLeft = Math.max(1, currentTrackWidth - thumbWidth);
         const currentScrollableDistance =
-          scrollContainerRef.current.scrollWidth - scrollContainerRef.current.clientWidth;
+          scrollContainerRef.current.scrollWidth -
+          scrollContainerRef.current.clientWidth;
 
         if (currentScrollableDistance > 0 && currentMaxThumbLeft > 0) {
-          const scrollDelta = (deltaX / currentMaxThumbLeft) * currentScrollableDistance;
-          scrollContainerRef.current.scrollLeft = dragStartScrollLeftRef.current + scrollDelta;
+          const scrollDelta =
+            (deltaX / currentMaxThumbLeft) * currentScrollableDistance;
+          scrollContainerRef.current.scrollLeft =
+            dragStartScrollLeftRef.current + scrollDelta;
         }
       };
 
@@ -145,18 +158,21 @@ export const EzGridWrapper = forwardRef<HTMLDivElement, EzGridProps>(
       const startX = e.touches[0]?.clientX;
       if (startX === undefined) return;
       dragStartXRef.current = startX;
-      dragStartScrollLeftRef.current = scrollContainerRef.current?.scrollLeft ?? 0;
+      dragStartScrollLeftRef.current =
+        scrollContainerRef.current?.scrollLeft ?? 0;
 
       const handleTouchMove = (moveEvent: TouchEvent) => {
         const el = scrollContainerRef.current;
         const x = moveEvent.touches[0]?.clientX;
         if (!el || x === undefined) return;
-        const currentTrackWidth = trackRef.current?.clientWidth || el.clientWidth || 1;
+        const currentTrackWidth =
+          trackRef.current?.clientWidth || el.clientWidth || 1;
         const currentMaxThumbLeft = Math.max(1, currentTrackWidth - thumbWidth);
         const distance = el.scrollWidth - el.clientWidth;
         if (distance > 0) {
           el.scrollLeft =
-            dragStartScrollLeftRef.current + ((x - dragStartXRef.current) / currentMaxThumbLeft) * distance;
+            dragStartScrollLeftRef.current +
+            ((x - dragStartXRef.current) / currentMaxThumbLeft) * distance;
         }
       };
       const handleTouchEnd = () => {
@@ -176,11 +192,16 @@ export const EzGridWrapper = forwardRef<HTMLDivElement, EzGridProps>(
       const targetThumbLeft = clickX - thumbWidth / 2;
       const currentMaxThumbLeft = Math.max(1, trackRect.width - thumbWidth);
       const currentScrollableDistance =
-        scrollContainerRef.current.scrollWidth - scrollContainerRef.current.clientWidth;
+        scrollContainerRef.current.scrollWidth -
+        scrollContainerRef.current.clientWidth;
 
       if (currentScrollableDistance > 0 && currentMaxThumbLeft > 0) {
-        const ratio = Math.max(0, Math.min(1, targetThumbLeft / currentMaxThumbLeft));
-        scrollContainerRef.current.scrollLeft = ratio * currentScrollableDistance;
+        const ratio = Math.max(
+          0,
+          Math.min(1, targetThumbLeft / currentMaxThumbLeft),
+        );
+        scrollContainerRef.current.scrollLeft =
+          ratio * currentScrollableDistance;
       }
     };
 
@@ -189,7 +210,10 @@ export const EzGridWrapper = forwardRef<HTMLDivElement, EzGridProps>(
       const step = 40;
       if (e.key === 'ArrowLeft') {
         e.preventDefault();
-        scrollContainerRef.current.scrollLeft = Math.max(0, scrollContainerRef.current.scrollLeft - step);
+        scrollContainerRef.current.scrollLeft = Math.max(
+          0,
+          scrollContainerRef.current.scrollLeft - step,
+        );
       } else if (e.key === 'ArrowRight') {
         e.preventDefault();
         scrollContainerRef.current.scrollLeft += step;
@@ -201,7 +225,7 @@ export const EzGridWrapper = forwardRef<HTMLDivElement, EzGridProps>(
         ref={ref}
         className={cn(
           'w-full bg-white rounded-[12px] border border-gray-200 overflow-hidden flex flex-col',
-          className
+          className,
         )}
         {...props}
       >
@@ -258,6 +282,6 @@ export const EzGridWrapper = forwardRef<HTMLDivElement, EzGridProps>(
         )}
       </div>
     );
-  }
+  },
 );
 EzGridWrapper.displayName = 'EzGridWrapper';

@@ -18,7 +18,10 @@ describe('AuthService', () => {
     name: 'Jane Doe',
     email: 'jane@example.com',
     password: '',
-    role: Role.AGENT, phone: null, extension: null, active: true,
+    role: Role.AGENT,
+    phone: null,
+    extension: null,
+    active: true,
     createdAt: new Date(),
     updatedAt: new Date(),
   };
@@ -99,7 +102,10 @@ describe('AuthService', () => {
     });
 
     it('should throw ForbiddenException with a clear message when the user is inactive', async () => {
-      usersService.findByEmail.mockResolvedValue({ ...mockUser, active: false });
+      usersService.findByEmail.mockResolvedValue({
+        ...mockUser,
+        active: false,
+      });
 
       await expect(
         authService.validateUser('jane@example.com', 'correct-password'),

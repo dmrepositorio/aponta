@@ -58,7 +58,7 @@ export const EzSimpleBar = forwardRef<HTMLDivElement, EzSimpleBarProps>(
       children,
       ...props
     },
-    ref
+    ref,
   ) => {
     useEscapeLayer(() => onBack?.(), !!onBack, 'page');
     const rightSlot = actions ?? children;
@@ -69,12 +69,15 @@ export const EzSimpleBar = forwardRef<HTMLDivElement, EzSimpleBarProps>(
         className={cn(
           'flex flex-col w-full bg-white border-b border-gray-200 px-6 py-4 gap-2',
           sticky && 'sticky top-0 z-10',
-          className
+          className,
         )}
         {...props}
       >
         {breadcrumbItems && breadcrumbItems.length > 0 && (
-          <nav aria-label="Breadcrumb" className="flex items-center text-[13px]">
+          <nav
+            aria-label="Breadcrumb"
+            className="flex items-center text-[13px]"
+          >
             <ol className="flex items-center space-x-1.5">
               {breadcrumbItems.map((item, index) => {
                 const isLast = index === breadcrumbItems.length - 1;
@@ -96,7 +99,7 @@ export const EzSimpleBar = forwardRef<HTMLDivElement, EzSimpleBarProps>(
                         aria-current={isLast ? 'page' : undefined}
                         className={cn(
                           'font-medium',
-                          isLast ? 'text-brand-600' : 'text-gray-500'
+                          isLast ? 'text-brand-600' : 'text-gray-500',
                         )}
                       >
                         {item.label}
@@ -127,7 +130,9 @@ export const EzSimpleBar = forwardRef<HTMLDivElement, EzSimpleBarProps>(
                 {title}
               </h1>
               {subtitle && (
-                <span className="text-[13px] text-gray-500 truncate">{subtitle}</span>
+                <span className="text-[13px] text-gray-500 truncate">
+                  {subtitle}
+                </span>
               )}
             </div>
           </div>
@@ -138,7 +143,7 @@ export const EzSimpleBar = forwardRef<HTMLDivElement, EzSimpleBarProps>(
         </div>
       </div>
     );
-  }
+  },
 );
 
 EzSimpleBar.displayName = 'EzSimpleBar';

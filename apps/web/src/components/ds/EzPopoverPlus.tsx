@@ -3,7 +3,10 @@ import { cn } from './utils';
 import { useEscapeLayer } from '../../hooks/useEscapeLayer';
 import { X } from 'lucide-react';
 
-export interface EzPopoverPlusProps extends Omit<HTMLAttributes<HTMLDivElement>, 'title'> {
+export interface EzPopoverPlusProps extends Omit<
+  HTMLAttributes<HTMLDivElement>,
+  'title'
+> {
   /**
    * The element that triggers opening the popover when clicked.
    */
@@ -39,7 +42,20 @@ export interface EzPopoverPlusProps extends Omit<HTMLAttributes<HTMLDivElement>,
  * is controlled externally via `open`/`onClose`.
  */
 export const EzPopoverPlus = forwardRef<HTMLDivElement, EzPopoverPlusProps>(
-  ({ trigger, title, open, onClose, align = 'center', position = 'bottom', className, children, ...props }, ref) => {
+  (
+    {
+      trigger,
+      title,
+      open,
+      onClose,
+      align = 'center',
+      position = 'bottom',
+      className,
+      children,
+      ...props
+    },
+    ref,
+  ) => {
     useEscapeLayer(onClose, open);
     return (
       <div className="relative inline-block">
@@ -55,12 +71,14 @@ export const EzPopoverPlus = forwardRef<HTMLDivElement, EzPopoverPlusProps>(
               align === 'left' && 'left-0 origin-top-left',
               align === 'right' && 'right-0 origin-top-right',
               align === 'center' && 'left-1/2 -translate-x-1/2 origin-top',
-              className
+              className,
             )}
             {...props}
           >
             <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100">
-              <div className="text-[14px] font-semibold text-gray-900 pr-2">{title}</div>
+              <div className="text-[14px] font-semibold text-gray-900 pr-2">
+                {title}
+              </div>
               <button
                 onClick={onClose}
                 aria-label="Fechar"
@@ -69,12 +87,14 @@ export const EzPopoverPlus = forwardRef<HTMLDivElement, EzPopoverPlusProps>(
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <div className="p-4 text-[14px] text-gray-700 font-medium">{children}</div>
+            <div className="p-4 text-[14px] text-gray-700 font-medium">
+              {children}
+            </div>
           </div>
         )}
       </div>
     );
-  }
+  },
 );
 
 EzPopoverPlus.displayName = 'EzPopoverPlus';

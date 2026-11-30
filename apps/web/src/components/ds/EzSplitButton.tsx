@@ -1,4 +1,10 @@
-import { ButtonHTMLAttributes, forwardRef, useEffect, useRef, useState } from 'react';
+import {
+  ButtonHTMLAttributes,
+  forwardRef,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 import { cn } from './utils';
 import { ChevronDown } from 'lucide-react';
 
@@ -7,8 +13,10 @@ export interface EzSplitButtonAction {
   onClick: () => void;
 }
 
-export interface EzSplitButtonProps
-  extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'onClick'> {
+export interface EzSplitButtonProps extends Omit<
+  ButtonHTMLAttributes<HTMLButtonElement>,
+  'onClick'
+> {
   /**
    * Label of the main (primary) action button.
    */
@@ -35,12 +43,16 @@ export const EzSplitButton = forwardRef<HTMLButtonElement, EzSplitButtonProps>(
 
     useEffect(() => {
       const handleOutsideClick = (e: MouseEvent) => {
-        if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        if (
+          containerRef.current &&
+          !containerRef.current.contains(e.target as Node)
+        ) {
           setOpen(false);
         }
       };
       document.addEventListener('mousedown', handleOutsideClick);
-      return () => document.removeEventListener('mousedown', handleOutsideClick);
+      return () =>
+        document.removeEventListener('mousedown', handleOutsideClick);
     }, []);
 
     return (
@@ -54,7 +66,7 @@ export const EzSplitButton = forwardRef<HTMLButtonElement, EzSplitButtonProps>(
             className={cn(
               'flex items-center justify-center h-[42px] px-4 text-sm font-medium whitespace-nowrap',
               'bg-brand-500 text-gray-70 hover:bg-brand-700 transition-colors outline-none',
-              'disabled:bg-gray-400 disabled:text-gray-70 disabled:cursor-not-allowed'
+              'disabled:bg-gray-400 disabled:text-gray-70 disabled:cursor-not-allowed',
             )}
             {...props}
           >
@@ -70,10 +82,15 @@ export const EzSplitButton = forwardRef<HTMLButtonElement, EzSplitButtonProps>(
             className={cn(
               'flex items-center justify-center h-[42px] w-[36px] border-l border-brand-700/40',
               'bg-brand-500 text-gray-70 hover:bg-brand-700 transition-colors outline-none',
-              'disabled:bg-gray-400 disabled:cursor-not-allowed'
+              'disabled:bg-gray-400 disabled:cursor-not-allowed',
             )}
           >
-            <ChevronDown className={cn('w-4 h-4 transition-transform', open && 'rotate-180')} />
+            <ChevronDown
+              className={cn(
+                'w-4 h-4 transition-transform',
+                open && 'rotate-180',
+              )}
+            />
           </button>
         </div>
 
@@ -100,7 +117,7 @@ export const EzSplitButton = forwardRef<HTMLButtonElement, EzSplitButtonProps>(
         )}
       </div>
     );
-  }
+  },
 );
 
 EzSplitButton.displayName = 'EzSplitButton';

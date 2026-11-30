@@ -19,27 +19,46 @@ export class MaskAccess {
   ) {}
 
   canPostInternalNotes(user: CurrentUserPayload): Promise<boolean> {
-    return this.decide(user, 'POST_INTERNAL_NOTES', () => user.role !== Role.CLIENT);
+    return this.decide(
+      user,
+      'POST_INTERNAL_NOTES',
+      () => user.role !== Role.CLIENT,
+    );
   }
 
   /** Ler nota interna usa a chave que ja abre o controller de comentarios (ver e adicionar comunicacao interna). */
   canViewInternalNotes(user: CurrentUserPayload): Promise<boolean> {
-    return this.decide(user, 'VIEW_ADD_INTERNAL_COMMUNICATION', () => user.role !== Role.CLIENT);
+    return this.decide(
+      user,
+      'VIEW_ADD_INTERNAL_COMMUNICATION',
+      () => user.role !== Role.CLIENT,
+    );
   }
 
   canViewTeamMemberNames(user: CurrentUserPayload): Promise<boolean> {
-    return this.decide(user, 'VIEW_TEAM_MEMBER_NAMES', () => user.role !== Role.CLIENT);
+    return this.decide(
+      user,
+      'VIEW_TEAM_MEMBER_NAMES',
+      () => user.role !== Role.CLIENT,
+    );
   }
 
   canViewRequesterContact(user: CurrentUserPayload): Promise<boolean> {
     return this.decide(
       user,
       'VIEW_REQUESTER_CONTACT_INFO',
-      () => user.role === Role.ADMIN || user.role === Role.AGENT_MASTER || user.role === Role.AGENT,
+      () =>
+        user.role === Role.ADMIN ||
+        user.role === Role.AGENT_MASTER ||
+        user.role === Role.AGENT,
     );
   }
 
-  private async decide(user: CurrentUserPayload, key: string, byRole: () => boolean): Promise<boolean> {
+  private async decide(
+    user: CurrentUserPayload,
+    key: string,
+    byRole: () => boolean,
+  ): Promise<boolean> {
     if (!this.flags.isRbacPermissionOnly()) return byRole();
     return this.permissions.hasPermission(user.id, key);
   }

@@ -9,7 +9,8 @@ import { join, resolve } from 'path';
  * `data.description =` direto.
  */
 const REPO_ROOT = resolve(__dirname, '../../../..');
-const WRITE_CALL_RE = /ticket\s*\.\s*(create|update|upsert|createMany|updateMany)\s*\(/g;
+const WRITE_CALL_RE =
+  /ticket\s*\.\s*(create|update|upsert|createMany|updateMany)\s*\(/g;
 const DIRECT_ASSIGN_RE = /\bdata\s*\.\s*description(Text)?\s*=/g;
 const HELPER_SPREAD_RE = /\.\.\.\s*ticketDescriptionFields\s*\([^)]*\)/g;
 
@@ -50,7 +51,11 @@ function listTsFiles(dir: string): string[] {
     if (name === 'node_modules' || name === '__fixtures__') continue;
     const full = join(dir, name);
     if (statSync(full).isDirectory()) out.push(...listTsFiles(full));
-    else if (name.endsWith('.ts') && !name.endsWith('.spec.ts') && !name.endsWith('.d.ts')) {
+    else if (
+      name.endsWith('.ts') &&
+      !name.endsWith('.spec.ts') &&
+      !name.endsWith('.d.ts')
+    ) {
       out.push(full);
     }
   }
@@ -61,7 +66,9 @@ describe('varredura de escritores de Ticket.description (AC-07)', () => {
   describe('detector', () => {
     it('pega description cru em ticket.create', () => {
       expect(
-        findRawDescriptionWrites('await tx.ticket.create({ data: { title: t, description: x } })'),
+        findRawDescriptionWrites(
+          'await tx.ticket.create({ data: { title: t, description: x } })',
+        ),
       ).toHaveLength(1);
     });
 
@@ -71,7 +78,9 @@ describe('varredura de escritores de Ticket.description (AC-07)', () => {
           'this.prisma.ticket.update({ where: { id }, data: { description: dto.description } })',
         ),
       ).toHaveLength(1);
-      expect(findRawDescriptionWrites('data.description = dto.description;')).toHaveLength(1);
+      expect(
+        findRawDescriptionWrites('data.description = dto.description;'),
+      ).toHaveLength(1);
     });
 
     it('aceita o spread do helper', () => {
@@ -84,14 +93,18 @@ describe('varredura de escritores de Ticket.description (AC-07)', () => {
 
     it('GH-370 AC-04: pega descriptionText gravado fora do helper', () => {
       expect(
-        findRawDescriptionWrites('await tx.ticket.create({ data: { title: t, descriptionText: x } })'),
+        findRawDescriptionWrites(
+          'await tx.ticket.create({ data: { title: t, descriptionText: x } })',
+        ),
       ).toHaveLength(1);
       expect(
         findRawDescriptionWrites(
           'this.prisma.ticket.update({ where: { id }, data: { descriptionText: texto } })',
         ),
       ).toHaveLength(1);
-      expect(findRawDescriptionWrites('data.descriptionText = texto;')).toHaveLength(1);
+      expect(
+        findRawDescriptionWrites('data.descriptionText = texto;'),
+      ).toHaveLength(1);
     });
 
     it('GH-370 AC-04: o spread do helper continua aceito', () => {
@@ -125,14 +138,22 @@ describe('varredura de escritores de Ticket.description (AC-07)', () => {
     );
 
     const offenders = files.flatMap((file) =>
-      findRawDescriptionWrites(readFileSync(file, 'utf8')).map((o) => `${file}: ${o}`),
+      findRawDescriptionWrites(readFileSync(file, 'utf8')).map(
+        (o) => `${file}: ${o}`,
+      ),
     );
     expect(offenders).toEqual([]);
   });
 
   it('o serviço e o seed usam o helper', () => {
-    const service = readFileSync(join(REPO_ROOT, 'apps/api/src/tickets/tickets.service.ts'), 'utf8');
-    const seed = readFileSync(join(REPO_ROOT, 'apps/api/prisma/seed.ts'), 'utf8');
+    const service = readFileSync(
+      join(REPO_ROOT, 'apps/api/src/tickets/tickets.service.ts'),
+      'utf8',
+    );
+    const seed = readFileSync(
+      join(REPO_ROOT, 'apps/api/prisma/seed.ts'),
+      'utf8',
+    );
     expect(service).toContain('ticketDescriptionFields(');
     expect(seed).toContain('ticketDescriptionFields(');
   });

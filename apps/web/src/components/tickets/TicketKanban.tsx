@@ -1,6 +1,21 @@
-import { CSSProperties, ReactNode, useEffect, useId, useMemo, useRef, useState } from 'react';
+import {
+  CSSProperties,
+  ReactNode,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronDown, ChevronLeft, ChevronRight, Plus, SlidersHorizontal, ArrowUpDown } from 'lucide-react';
+import {
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Plus,
+  SlidersHorizontal,
+  ArrowUpDown,
+} from 'lucide-react';
 import {
   DragDropContext,
   Droppable,
@@ -16,7 +31,10 @@ import type { Ticket, TicketStatus, TicketsPage } from '../../hooks/useTickets';
 import type { DeskStage } from '../MesaStagesEditor';
 import { useEscapeLayer } from '../../hooks/useEscapeLayer';
 import { statusLabels, priorityLabels } from './TicketCard';
-import { TicketKanbanCard, type TicketKanbanCardVisibleFields } from './TicketKanbanCard';
+import {
+  TicketKanbanCard,
+  type TicketKanbanCardVisibleFields,
+} from './TicketKanbanCard';
 import { useAuthStore } from '../../stores/authStore';
 import { EzAlert, EzAvatar, EzSelect, EzSpinner, EzTag } from '../ds';
 import { cn } from '../ds/utils';
@@ -56,7 +74,9 @@ const stripRight = (collapsedIds: string[], id: string) =>
 const collapseButtonClass =
   '-my-1.5 -ml-1.5 flex h-8 w-8 cursor-pointer items-center justify-center rounded-md text-gray-400 hover:text-gray-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500';
 const boardStyle = (collapsedIds: string[]) =>
-  ({ '--strips-width': `${collapsedIds.length * STRIP_STEP_PX}px` }) as CSSProperties;
+  ({
+    '--strips-width': `${collapsedIds.length * STRIP_STEP_PX}px`,
+  }) as CSSProperties;
 const KANBAN_COLUMN_CLASS =
   'flex w-[80vw] max-w-[320px] shrink-0 snap-start sm:w-[260px] lg:w-auto lg:min-w-[220px] lg:max-w-none lg:flex-1';
 
@@ -82,23 +102,35 @@ const SORT_FIELDS: { id: string; label: string }[] = [
  * such field exists on Ticket today), which is a backend decision beyond
  * this correction round's scope.
  */
-const KANBAN_FIELDS: { id: keyof TicketKanbanCardVisibleFields; label: string; defaultVisible: boolean }[] = [
+const KANBAN_FIELDS: {
+  id: keyof TicketKanbanCardVisibleFields;
+  label: string;
+  defaultVisible: boolean;
+}[] = [
   { id: 'agent', label: 'Responsável', defaultVisible: true },
   { id: 'client', label: 'Cliente', defaultVisible: false },
   { id: 'sla', label: 'Cumprimento SLA', defaultVisible: true },
   { id: 'createdAt', label: 'Data de criação', defaultVisible: false },
-  { id: 'updatedAt', label: 'Data de última atualização', defaultVisible: false },
+  {
+    id: 'updatedAt',
+    label: 'Data de última atualização',
+    defaultVisible: false,
+  },
 ];
 
-const DEFAULT_KANBAN_FIELD_VISIBILITY = KANBAN_FIELDS.reduce<Record<string, boolean>>(
-  (acc, field) => {
-    acc[field.id] = field.defaultVisible;
-    return acc;
-  },
-  {},
-);
+const DEFAULT_KANBAN_FIELD_VISIBILITY = KANBAN_FIELDS.reduce<
+  Record<string, boolean>
+>((acc, field) => {
+  acc[field.id] = field.defaultVisible;
+  return acc;
+}, {});
 
-const PRIORITY_RANK: Record<string, number> = { LOW: 0, MEDIUM: 1, HIGH: 2, CRITICAL: 3 };
+const PRIORITY_RANK: Record<string, number> = {
+  LOW: 0,
+  MEDIUM: 1,
+  HIGH: 2,
+  CRITICAL: 3,
+};
 const STATUS_RANK: Record<string, number> = Object.fromEntries(
   statusColumns.map((status, index) => [status, index]),
 );
@@ -116,9 +148,13 @@ function sortValue(ticket: Ticket, field: string): string | number {
     case 'status':
       return STATUS_RANK[ticket.status] ?? 0;
     case 'resolveDeadline':
-      return ticket.resolveDeadline ? new Date(ticket.resolveDeadline).getTime() : 0;
+      return ticket.resolveDeadline
+        ? new Date(ticket.resolveDeadline).getTime()
+        : 0;
     case 'responseDeadline':
-      return ticket.responseDeadline ? new Date(ticket.responseDeadline).getTime() : 0;
+      return ticket.responseDeadline
+        ? new Date(ticket.responseDeadline).getTime()
+        : 0;
     case 'createdAt':
       return new Date(ticket.createdAt).getTime();
     case 'updatedAt':
@@ -129,7 +165,11 @@ function sortValue(ticket: Ticket, field: string): string | number {
 }
 
 /** Reorders cards within a column (D6b) — purely cosmetic, never re-fetches. */
-function applySort(list: Ticket[], field: string | null, dir: 'asc' | 'desc'): Ticket[] {
+function applySort(
+  list: Ticket[],
+  field: string | null,
+  dir: 'asc' | 'desc',
+): Ticket[] {
   if (!field) return list;
   const sorted = [...list].sort((a, b) => {
     const va = sortValue(a, field);
@@ -253,8 +293,15 @@ function CollapsedColumn({
         data-testid="expand-column"
         className="absolute inset-0 cursor-pointer rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
       />
-      <ChevronRight className="pointer-events-none h-3.5 w-3.5 text-gray-400 group-hover:text-gray-700" aria-hidden="true" />
-      <EzTag label={String(count)} variant="gray" className="pointer-events-none !px-1.5 !py-0.5" />
+      <ChevronRight
+        className="pointer-events-none h-3.5 w-3.5 text-gray-400 group-hover:text-gray-700"
+        aria-hidden="true"
+      />
+      <EzTag
+        label={String(count)}
+        variant="gray"
+        className="pointer-events-none !px-1.5 !py-0.5"
+      />
       <span className="pointer-events-none [writing-mode:vertical-rl] rotate-180 text-xs font-semibold text-gray-900 py-1 whitespace-nowrap">
         {label}
       </span>
@@ -323,7 +370,10 @@ function ToolbarMenu({
       >
         {icon}
         {label}
-        <ChevronDown className="h-4 w-4 shrink-0 text-gray-500" aria-hidden="true" />
+        <ChevronDown
+          className="h-4 w-4 shrink-0 text-gray-500"
+          aria-hidden="true"
+        />
       </button>
       {open && (
         <div
@@ -369,15 +419,22 @@ export function TicketKanban({
     setColumnCollapsed,
   } = useUserScreenConfig('tickets-kanban', {
     groupBy: 'stage',
-    grid: { columnVisibility: DEFAULT_KANBAN_FIELD_VISIBILITY, density: 'compact' },
+    grid: {
+      columnVisibility: DEFAULT_KANBAN_FIELD_VISIBILITY,
+      density: 'compact',
+    },
   });
   const groupBy = kanbanConfig.groupBy || 'stage';
-  const effectiveGroupBy = groupBy === 'stage' && !stageMode ? 'status' : groupBy;
-  const visibleCardFields: TicketKanbanCardVisibleFields = kanbanConfig.grid.columnVisibility;
+  const effectiveGroupBy =
+    groupBy === 'stage' && !stageMode ? 'status' : groupBy;
+  const visibleCardFields: TicketKanbanCardVisibleFields =
+    kanbanConfig.grid.columnVisibility;
 
   // D6a: fila de avatares dos agentes presentes no board inteiro (não só os
   // visíveis após outros filtros), clique alterna filtro por agente (multi).
-  const [selectedAgentIds, setSelectedAgentIds] = useState<Set<string>>(new Set());
+  const [selectedAgentIds, setSelectedAgentIds] = useState<Set<string>>(
+    new Set(),
+  );
   const presentAgents = useMemo(() => {
     const byId = new Map<string, { id: string; name: string }>();
     tickets.forEach((t) => {
@@ -407,7 +464,8 @@ export function TicketKanban({
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
   const [openMenu, setOpenMenu] = useState<'sort' | 'config' | null>(null);
   const setSortMenuOpen = (open: boolean) => setOpenMenu(open ? 'sort' : null);
-  const setConfigMenuOpen = (open: boolean) => setOpenMenu(open ? 'config' : null);
+  const setConfigMenuOpen = (open: boolean) =>
+    setOpenMenu(open ? 'config' : null);
   const handleSortFieldClick = (field: string) => {
     if (sortField === field) {
       setSortDir((prev) => (prev === 'asc' ? 'desc' : 'asc'));
@@ -616,7 +674,11 @@ export function TicketKanban({
 
   // D6a: fila de avatares (clique alterna filtro por agente, multi).
   const agentAvatarRow = presentAgents.length > 0 && (
-    <div className="flex flex-wrap items-center -space-x-1.5" role="group" aria-label="Filtrar por responsável">
+    <div
+      className="flex flex-wrap items-center -space-x-1.5"
+      role="group"
+      aria-label="Filtrar por responsável"
+    >
       {presentAgents.map((agent) => (
         <button
           key={agent.id}
@@ -654,7 +716,9 @@ export function TicketKanban({
           className="flex w-full items-center justify-between rounded-[6px] px-2 py-1.5 text-left text-[13px] text-gray-700 hover:bg-gray-80"
         >
           {field.label}
-          {sortField === field.id && <span>{sortDir === 'asc' ? '↑' : '↓'}</span>}
+          {sortField === field.id && (
+            <span>{sortDir === 'asc' ? '↑' : '↓'}</span>
+          )}
         </button>
       ))}
       <button
@@ -676,7 +740,10 @@ export function TicketKanban({
       open={openMenu === 'config'}
       onOpenChange={setConfigMenuOpen}
     >
-      <label htmlFor="kanban-group-by" className="px-1 text-[12px] font-semibold text-gray-500">
+      <label
+        htmlFor="kanban-group-by"
+        className="px-1 text-[12px] font-semibold text-gray-500"
+      >
         Agrupar por
       </label>
       <EzSelect
@@ -694,14 +761,22 @@ export function TicketKanban({
       </EzSelect>
 
       <div className="mt-3 border-t border-gray-100 pt-2">
-        <p className="px-1 text-[12px] font-semibold text-gray-500">Exibir campos</p>
+        <p className="px-1 text-[12px] font-semibold text-gray-500">
+          Exibir campos
+        </p>
         {KANBAN_FIELDS.map((field) => (
-          <label key={field.id} className="flex items-center gap-2 px-1 py-1 text-[13px]">
+          <label
+            key={field.id}
+            className="flex items-center gap-2 px-1 py-1 text-[13px]"
+          >
             <input
               type="checkbox"
               checked={kanbanConfig.grid.columnVisibility[field.id] !== false}
               onChange={(e) =>
-                setColumnVisibility((prev) => ({ ...prev, [field.id]: e.target.checked }))
+                setColumnVisibility((prev) => ({
+                  ...prev,
+                  [field.id]: e.target.checked,
+                }))
               }
             />
             {field.label}
@@ -786,7 +861,11 @@ export function TicketKanban({
       id: stage.id,
       label: stage.name,
       collapsedByDefault: stage.isFinal,
-      tickets: applySort(visibleTickets.filter((t) => t.stageId === stage.id), sortField, sortDir),
+      tickets: applySort(
+        visibleTickets.filter((t) => t.stageId === stage.id),
+        sortField,
+        sortDir,
+      ),
     }));
     stageColumns.push({
       id: NO_STAGE_COLUMN_ID,
@@ -818,7 +897,11 @@ export function TicketKanban({
           </EzAlert>
         )}
         <DragDropContext onDragStart={onDragStart} onDragEnd={onDragEnd}>
-          <div data-testid="kanban-board" className={draggableBoardClass} style={boardStyle(collapsedIds)}>
+          <div
+            data-testid="kanban-board"
+            className={draggableBoardClass}
+            style={boardStyle(collapsedIds)}
+          >
             {stageColumns.map((col) => {
               const isCollapsed = collapsedIds.includes(col.id);
               const isUnreachableWhileDragging =
@@ -904,7 +987,10 @@ export function TicketKanban({
                                     className={`${dragSnapshot.isDragging ? 'opacity-70 rotate-2 scale-105' : ''} transition-transform`}
                                     style={dragProvided.draggableProps.style}
                                   >
-                                    <TicketKanbanCard ticket={ticket} visibleFields={visibleCardFields} />
+                                    <TicketKanbanCard
+                                      ticket={ticket}
+                                      visibleFields={visibleCardFields}
+                                    />
                                   </div>
                                 )}
                               </Draggable>
@@ -926,113 +1012,125 @@ export function TicketKanban({
   }
 
   if (effectiveGroupBy === 'status') {
-  // Groups by the generic `status` enum (visão "todas as mesas", ou Status
-  // escolhido explicitamente em Configurações mesmo com uma Mesa ativa).
-  const grouped = statusColumns.reduce(
-    (acc, col) => {
-      acc[col] = applySort(visibleTickets.filter((t) => t.status === col), sortField, sortDir);
-      return acc;
-    },
-    {} as Record<TicketStatus, Ticket[]>,
-  );
+    // Groups by the generic `status` enum (visão "todas as mesas", ou Status
+    // escolhido explicitamente em Configurações mesmo com uma Mesa ativa).
+    const grouped = statusColumns.reduce(
+      (acc, col) => {
+        acc[col] = applySort(
+          visibleTickets.filter((t) => t.status === col),
+          sortField,
+          sortDir,
+        );
+        return acc;
+      },
+      {} as Record<TicketStatus, Ticket[]>,
+    );
 
-  const collapsedIds = statusColumns.filter((col) =>
-    isColumnCollapsed(col, FINAL_STATUSES.includes(col)),
-  );
+    const collapsedIds = statusColumns.filter((col) =>
+      isColumnCollapsed(col, FINAL_STATUSES.includes(col)),
+    );
 
-  return (
-    <div className="space-y-3">
-      {toolbar}
-      <DragDropContext onDragStart={onDragStart} onDragEnd={onDragEnd}>
-        <div data-testid="kanban-board" className={draggableBoardClass} style={boardStyle(collapsedIds)}>
-          {statusColumns.map((col) => {
-            const isCollapsed = collapsedIds.includes(col);
-            return (
-              <Droppable
-                key={col}
-                droppableId={col}
-                isDropDisabled={isClient || isCollapsed} // Clientes não podem mudar status arrastando (geralmente nem vêem o Kanban, mas só pra garantir)
-              >
-                {(provided, snapshot) =>
-                  isCollapsed ? (
-                    <CollapsedColumn
-                      label={statusLabels[col]}
-                      count={grouped[col].length}
-                      right={stripRight(collapsedIds, col)}
-                      onExpand={() => toggleColumnCollapsed(col, true)}
-                      droppableRef={provided.innerRef}
-                      droppableProps={provided.droppableProps}
-                      placeholder={provided.placeholder}
-                    />
-                  ) : (
-                    <div
-                      ref={provided.innerRef}
-                      {...provided.droppableProps}
-                      data-testid="kanban-column"
-                      className={`${KANBAN_COLUMN_CLASS} flex-col gap-3 rounded-lg border p-4 min-h-[500px] transition-colors ${
-                        snapshot.isDraggingOver
-                          ? 'border-brand-500 bg-brand-100/30 ring-1 ring-brand-200'
-                          : 'border-gray-200 bg-gray-80'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between">
-                        <button
-                          type="button"
-                          onClick={() => toggleColumnCollapsed(col, false)}
-                          className={collapseButtonClass}
-                          title="Recolher coluna"
-                          aria-label={`Recolher coluna ${statusLabels[col]}`}
-                          data-testid={`collapse-column-${col}`}
-                        >
-                          <ChevronLeft className="w-3.5 h-3.5" />
-                        </button>
-                        <h3 className="flex-1 text-sm font-semibold text-gray-900">
-                          {statusLabels[col]}
-                        </h3>
-                        <EzTag
-                          label={String(grouped[col].length)}
-                          variant="gray"
-                          className="!px-2 !py-0.5"
-                        />
-                      </div>
-
-                      <div className="flex flex-1 flex-col gap-3">
-                        {grouped[col].map((ticket, index) => (
-                          <Draggable
-                            key={ticket.id}
-                            draggableId={ticket.id}
-                            index={index}
-                            // Disable drag for clients or closed tickets if needed
-                            isDragDisabled={
-                              isClient || ticket.status === 'CLOSED'
-                            }
+    return (
+      <div className="space-y-3">
+        {toolbar}
+        <DragDropContext onDragStart={onDragStart} onDragEnd={onDragEnd}>
+          <div
+            data-testid="kanban-board"
+            className={draggableBoardClass}
+            style={boardStyle(collapsedIds)}
+          >
+            {statusColumns.map((col) => {
+              const isCollapsed = collapsedIds.includes(col);
+              return (
+                <Droppable
+                  key={col}
+                  droppableId={col}
+                  isDropDisabled={isClient || isCollapsed} // Clientes não podem mudar status arrastando (geralmente nem vêem o Kanban, mas só pra garantir)
+                >
+                  {(provided, snapshot) =>
+                    isCollapsed ? (
+                      <CollapsedColumn
+                        label={statusLabels[col]}
+                        count={grouped[col].length}
+                        right={stripRight(collapsedIds, col)}
+                        onExpand={() => toggleColumnCollapsed(col, true)}
+                        droppableRef={provided.innerRef}
+                        droppableProps={provided.droppableProps}
+                        placeholder={provided.placeholder}
+                      />
+                    ) : (
+                      <div
+                        ref={provided.innerRef}
+                        {...provided.droppableProps}
+                        data-testid="kanban-column"
+                        className={`${KANBAN_COLUMN_CLASS} flex-col gap-3 rounded-lg border p-4 min-h-[500px] transition-colors ${
+                          snapshot.isDraggingOver
+                            ? 'border-brand-500 bg-brand-100/30 ring-1 ring-brand-200'
+                            : 'border-gray-200 bg-gray-80'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between">
+                          <button
+                            type="button"
+                            onClick={() => toggleColumnCollapsed(col, false)}
+                            className={collapseButtonClass}
+                            title="Recolher coluna"
+                            aria-label={`Recolher coluna ${statusLabels[col]}`}
+                            data-testid={`collapse-column-${col}`}
                           >
-                            {(provided, dragSnapshot) => (
-                              <div
-                                ref={provided.innerRef}
-                                {...provided.draggableProps}
-                                {...provided.dragHandleProps}
-                                className={`${dragSnapshot.isDragging ? 'opacity-70 rotate-2 scale-105' : ''} transition-transform`}
-                                style={provided.draggableProps.style}
-                              >
-                                <TicketKanbanCard ticket={ticket} visibleFields={visibleCardFields} groupBy="status" />
-                              </div>
-                            )}
-                          </Draggable>
-                        ))}
-                        {provided.placeholder}
+                            <ChevronLeft className="w-3.5 h-3.5" />
+                          </button>
+                          <h3 className="flex-1 text-sm font-semibold text-gray-900">
+                            {statusLabels[col]}
+                          </h3>
+                          <EzTag
+                            label={String(grouped[col].length)}
+                            variant="gray"
+                            className="!px-2 !py-0.5"
+                          />
+                        </div>
+
+                        <div className="flex flex-1 flex-col gap-3">
+                          {grouped[col].map((ticket, index) => (
+                            <Draggable
+                              key={ticket.id}
+                              draggableId={ticket.id}
+                              index={index}
+                              // Disable drag for clients or closed tickets if needed
+                              isDragDisabled={
+                                isClient || ticket.status === 'CLOSED'
+                              }
+                            >
+                              {(provided, dragSnapshot) => (
+                                <div
+                                  ref={provided.innerRef}
+                                  {...provided.draggableProps}
+                                  {...provided.dragHandleProps}
+                                  className={`${dragSnapshot.isDragging ? 'opacity-70 rotate-2 scale-105' : ''} transition-transform`}
+                                  style={provided.draggableProps.style}
+                                >
+                                  <TicketKanbanCard
+                                    ticket={ticket}
+                                    visibleFields={visibleCardFields}
+                                    groupBy="status"
+                                  />
+                                </div>
+                              )}
+                            </Draggable>
+                          ))}
+                          {provided.placeholder}
+                        </div>
+                        {!isClient && <NewTicketButton />}
                       </div>
-                      {!isClient && <NewTicketButton />}
-                    </div>
-                  )
-                }
-              </Droppable>
-            );
-          })}
-        </div>
-      </DragDropContext>
-    </div>
-  );
+                    )
+                  }
+                </Droppable>
+              );
+            })}
+          </div>
+        </DragDropContext>
+      </div>
+    );
   }
 
   // D6c: Agrupar por Responsável ou Prioridade — visão somente leitura
@@ -1041,7 +1139,10 @@ export function TicketKanban({
   const dynamicColumns =
     effectiveGroupBy === 'agent'
       ? (() => {
-          const byAgent = new Map<string, { label: string; tickets: Ticket[] }>();
+          const byAgent = new Map<
+            string,
+            { label: string; tickets: Ticket[] }
+          >();
           visibleTickets.forEach((t) => {
             const key = t.agent?.id ?? '__unassigned__';
             const label = t.agent?.name ?? 'Não atribuído';
@@ -1049,11 +1150,13 @@ export function TicketKanban({
             bucket.tickets.push(t);
             byAgent.set(key, bucket);
           });
-          return Array.from(byAgent.entries()).map(([id, { label, tickets: colTickets }]) => ({
-            id,
-            label,
-            tickets: applySort(colTickets, sortField, sortDir),
-          }));
+          return Array.from(byAgent.entries()).map(
+            ([id, { label, tickets: colTickets }]) => ({
+              id,
+              label,
+              tickets: applySort(colTickets, sortField, sortDir),
+            }),
+          );
         })()
       : (['CRITICAL', 'HIGH', 'MEDIUM', 'LOW'] as const).map((priority) => ({
           id: priority,
@@ -1076,12 +1179,22 @@ export function TicketKanban({
             className={`${KANBAN_COLUMN_CLASS} flex-col gap-3 rounded-lg border border-gray-200 bg-gray-80 p-4 min-h-[500px]`}
           >
             <div className="flex items-center justify-between">
-              <h3 className="flex-1 text-sm font-semibold text-gray-900">{col.label}</h3>
-              <EzTag label={String(col.tickets.length)} variant="gray" className="!px-2 !py-0.5" />
+              <h3 className="flex-1 text-sm font-semibold text-gray-900">
+                {col.label}
+              </h3>
+              <EzTag
+                label={String(col.tickets.length)}
+                variant="gray"
+                className="!px-2 !py-0.5"
+              />
             </div>
             <div className="flex flex-1 flex-col gap-3">
               {col.tickets.map((ticket) => (
-                <TicketKanbanCard key={ticket.id} ticket={ticket} visibleFields={visibleCardFields} />
+                <TicketKanbanCard
+                  key={ticket.id}
+                  ticket={ticket}
+                  visibleFields={visibleCardFields}
+                />
               ))}
             </div>
           </div>

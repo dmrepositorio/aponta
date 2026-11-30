@@ -41,18 +41,29 @@ interface Option {
 function readOptions(children: ReactNode, found: Option[] = []): Option[] {
   Children.forEach(children, (child) => {
     if (!isValidElement(child)) return;
-    const element = child as ReactElement<{ children?: ReactNode; value?: unknown; disabled?: boolean }>;
+    const element = child as ReactElement<{
+      children?: ReactNode;
+      value?: unknown;
+      disabled?: boolean;
+    }>;
     if (element.type === Fragment || element.type === 'optgroup') {
       readOptions(element.props.children, found);
     } else if (element.type === 'option') {
       const label = Children.toArray(element.props.children).join('');
-      found.push({ value: String(element.props.value ?? label), label, disabled: Boolean(element.props.disabled) });
+      found.push({
+        value: String(element.props.value ?? label),
+        label,
+        disabled: Boolean(element.props.disabled),
+      });
     }
   });
   return found;
 }
 
-const NATIVE_VALUE_SETTER = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value')?.set;
+const NATIVE_VALUE_SETTER = Object.getOwnPropertyDescriptor(
+  HTMLSelectElement.prototype,
+  'value',
+)?.set;
 
 /**
  * Aponta DS Select: single choice with its own listbox (the browser's native
@@ -64,7 +75,22 @@ const NATIVE_VALUE_SETTER = Object.getOwnPropertyDescriptor(HTMLSelectElement.pr
  */
 export const EzSelect = forwardRef<HTMLSelectElement, EzSelectProps>(
   (
-    { label, message, hasError, variant = 'default', className, disabled, required, id, children, value, defaultValue, onChange, 'aria-describedby': describedBy, ...props },
+    {
+      label,
+      message,
+      hasError,
+      variant = 'default',
+      className,
+      disabled,
+      required,
+      id,
+      children,
+      value,
+      defaultValue,
+      onChange,
+      'aria-describedby': describedBy,
+      ...props
+    },
     ref,
   ) => {
     const generatedId = useId();
@@ -80,7 +106,9 @@ export const EzSelect = forwardRef<HTMLSelectElement, EzSelectProps>(
     useImperativeHandle(ref, () => nativeRef.current as HTMLSelectElement);
 
     const options = readOptions(children);
-    const [uncontrolled, setUncontrolled] = useState(String(defaultValue ?? options[0]?.value ?? ''));
+    const [uncontrolled, setUncontrolled] = useState(
+      String(defaultValue ?? options[0]?.value ?? ''),
+    );
     const current = value !== undefined ? String(value) : uncontrolled;
     const selected = options.find((o) => o.value === current);
 
@@ -96,16 +124,22 @@ export const EzSelect = forwardRef<HTMLSelectElement, EzSelectProps>(
         if (!anchorRef.current?.contains(event.target as Node)) setOpen(false);
       };
       document.addEventListener('mousedown', closeOnOutsideClick);
-      return () => document.removeEventListener('mousedown', closeOnOutsideClick);
+      return () =>
+        document.removeEventListener('mousedown', closeOnOutsideClick);
     }, [open]);
 
     // Lista longa: a opção ativa pelo teclado precisa continuar visível.
     useEffect(() => {
-      if (open) document.getElementById(`${listId}-${active}`)?.scrollIntoView?.({ block: 'nearest' });
+      if (open)
+        document
+          .getElementById(`${listId}-${active}`)
+          ?.scrollIntoView?.({ block: 'nearest' });
     }, [open, active, listId]);
 
     const openList = () => {
-      const index = options.findIndex((o) => o.value === current && !o.disabled);
+      const index = options.findIndex(
+        (o) => o.value === current && !o.disabled,
+      );
       setActive(index >= 0 ? index : options.findIndex((o) => !o.disabled));
       setOpen(true);
     };
@@ -120,7 +154,11 @@ export const EzSelect = forwardRef<HTMLSelectElement, EzSelectProps>(
     };
 
     const step = (direction: 1 | -1) => {
-      for (let i = active + direction; i >= 0 && i < options.length; i += direction) {
+      for (
+        let i = active + direction;
+        i >= 0 && i < options.length;
+        i += direction
+      ) {
         if (!options[i].disabled) return setActive(i);
       }
     };
@@ -129,11 +167,16 @@ export const EzSelect = forwardRef<HTMLSelectElement, EzSelectProps>(
     const typed = useRef({ text: '', at: 0 });
     const typeAhead = (char: string) => {
       const now = Date.now();
-      const text = now - typed.current.at < 600 ? typed.current.text + char : char;
+      const text =
+        now - typed.current.at < 600 ? typed.current.text + char : char;
       const find = (prefix: string, from: number) => {
         for (let i = 0; i < options.length; i += 1) {
           const index = (from + i) % options.length;
-          if (!options[index].disabled && options[index].label.toLowerCase().startsWith(prefix)) return index;
+          if (
+            !options[index].disabled &&
+            options[index].label.toLowerCase().startsWith(prefix)
+          )
+            return index;
         }
         return -1;
       };
@@ -148,10 +191,19 @@ export const EzSelect = forwardRef<HTMLSelectElement, EzSelectProps>(
     };
 
     const onKeyDown = (event: React.KeyboardEvent) => {
-      if (open && event.key.length === 1 && event.key !== ' ' && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      if (
+        open &&
+        event.key.length === 1 &&
+        event.key !== ' ' &&
+        !event.ctrlKey &&
+        !event.metaKey &&
+        !event.altKey
+      ) {
         return typeAhead(event.key.toLowerCase());
       }
-      const enabled = options.map((o, i) => (o.disabled ? -1 : i)).filter((i) => i >= 0);
+      const enabled = options
+        .map((o, i) => (o.disabled ? -1 : i))
+        .filter((i) => i >= 0);
       switch (event.key) {
         case 'ArrowDown':
         case 'ArrowUp':
@@ -163,7 +215,9 @@ export const EzSelect = forwardRef<HTMLSelectElement, EzSelectProps>(
         case 'End':
           if (!open) break;
           event.preventDefault();
-          setActive(event.key === 'Home' ? enabled[0] : enabled[enabled.length - 1]);
+          setActive(
+            event.key === 'Home' ? enabled[0] : enabled[enabled.length - 1],
+          );
           break;
         case 'Enter':
         case ' ':
@@ -186,7 +240,13 @@ export const EzSelect = forwardRef<HTMLSelectElement, EzSelectProps>(
     const labelSize = dense ? 'text-[13px]' : 'text-[14px]';
 
     return (
-      <div className={cn('flex flex-col w-full', dense ? 'gap-1' : 'gap-1.5', className)}>
+      <div
+        className={cn(
+          'flex flex-col w-full',
+          dense ? 'gap-1' : 'gap-1.5',
+          className,
+        )}
+      >
         {label && (
           <div className="flex items-center mb-0.5 leading-none">
             <label
@@ -209,7 +269,10 @@ export const EzSelect = forwardRef<HTMLSelectElement, EzSelectProps>(
               {label}
             </label>
             {required && (
-              <span aria-hidden="true" className={cn('ml-1 text-red-600', labelSize)}>
+              <span
+                aria-hidden="true"
+                className={cn('ml-1 text-red-600', labelSize)}
+              >
                 *
               </span>
             )}
@@ -220,14 +283,21 @@ export const EzSelect = forwardRef<HTMLSelectElement, EzSelectProps>(
           <div
             className={cn(
               'relative flex items-center w-full overflow-hidden transition-colors border bg-white',
-              classic ? 'rounded-none h-[34px]' : compact ? 'rounded-[8px] h-11 sm:h-[32px]' : 'rounded-[12px] h-[42px]',
+              classic
+                ? 'rounded-none h-[34px]'
+                : compact
+                  ? 'rounded-[8px] h-11 sm:h-[32px]'
+                  : 'rounded-[12px] h-[42px]',
               'focus-within:border-brand-600 focus-within:ring-1 focus-within:ring-brand-600',
               showError
                 ? 'border-red-600 ring-red-600'
                 : classic
                   ? 'border-gray-300 hover:border-gray-400'
                   : 'border-gray-200 hover:border-gray-300',
-              disabled && (dense ? 'bg-gray-80 border-gray-200 cursor-not-allowed' : 'bg-gray-80 border-gray-100 cursor-not-allowed'),
+              disabled &&
+                (dense
+                  ? 'bg-gray-80 border-gray-200 cursor-not-allowed'
+                  : 'bg-gray-80 border-gray-100 cursor-not-allowed'),
             )}
           >
             <select
@@ -276,7 +346,13 @@ export const EzSelect = forwardRef<HTMLSelectElement, EzSelectProps>(
               )}
             >
               <span className="truncate">{selected?.label}</span>
-              <ChevronDown className={cn('shrink-0 text-gray-500', dense ? 'w-3.5 h-3.5' : 'w-4 h-4')} aria-hidden="true" />
+              <ChevronDown
+                className={cn(
+                  'shrink-0 text-gray-500',
+                  dense ? 'w-3.5 h-3.5' : 'w-4 h-4',
+                )}
+                aria-hidden="true"
+              />
             </button>
           </div>
 
@@ -287,7 +363,11 @@ export const EzSelect = forwardRef<HTMLSelectElement, EzSelectProps>(
               aria-label={accessibleName}
               className={cn(
                 'absolute left-0 top-full z-30 mt-1 max-h-60 w-max min-w-full max-w-[24rem] overflow-auto border border-gray-200 bg-white py-1 shadow-popover',
-                classic ? 'rounded-none' : compact ? 'rounded-[8px]' : 'rounded-[12px]',
+                classic
+                  ? 'rounded-none'
+                  : compact
+                    ? 'rounded-[8px]'
+                    : 'rounded-[12px]',
               )}
             >
               {options.map((option, index) => (
@@ -302,13 +382,20 @@ export const EzSelect = forwardRef<HTMLSelectElement, EzSelectProps>(
                   onClick={() => choose(index)}
                   className={cn(
                     'flex items-center justify-between gap-2 px-3 py-1.5 text-[13px]',
-                    option.disabled ? 'cursor-not-allowed text-gray-400' : 'cursor-pointer text-gray-900',
+                    option.disabled
+                      ? 'cursor-not-allowed text-gray-400'
+                      : 'cursor-pointer text-gray-900',
                     index === active && !option.disabled && 'bg-brand-50',
                     option.value === current && 'font-medium text-brand-700',
                   )}
                 >
                   <span className="truncate">{option.label}</span>
-                  {option.value === current && <Check className="w-4 h-4 shrink-0 text-brand-600" aria-hidden="true" />}
+                  {option.value === current && (
+                    <Check
+                      className="w-4 h-4 shrink-0 text-brand-600"
+                      aria-hidden="true"
+                    />
+                  )}
                 </li>
               ))}
             </ul>
@@ -324,7 +411,9 @@ export const EzSelect = forwardRef<HTMLSelectElement, EzSelectProps>(
               disabled && 'text-gray-400',
             )}
           >
-            {hasError && <AlertCircle className={dense ? 'w-3 h-3' : 'w-3.5 h-3.5'} />}
+            {hasError && (
+              <AlertCircle className={dense ? 'w-3 h-3' : 'w-3.5 h-3.5'} />
+            )}
             <span>{message}</span>
           </div>
         )}

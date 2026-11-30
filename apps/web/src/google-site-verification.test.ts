@@ -7,7 +7,12 @@ import { describe, expect, it } from 'vitest';
 
 describe('google-site-verification (#398)', () => {
   it('serves the exact one-line token from public/', () => {
-    const raw = readFileSync(resolve(__dirname, '../public/google920dde4ab533fa62.html'), 'utf8');
-    expect(raw.replace(/\n$/, '')).toBe('google-site-verification: google920dde4ab533fa62.html');
+    const raw = readFileSync(
+      resolve(__dirname, '../public/google920dde4ab533fa62.html'),
+      'utf8',
+    );
+    expect(raw.replace(/\n$/, '')).toBe(
+      'google-site-verification: google920dde4ab533fa62.html',
+    );
   });
 });

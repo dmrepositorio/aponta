@@ -18,12 +18,16 @@ import { ScopeAccess } from './scope-access';
  * que cada um dos 9 services recebeu a dependencia nova.
  */
 describe('injecao do ScopeAccess e do DeskAccess no AppModule real', () => {
-  let moduleRef: Awaited<ReturnType<ReturnType<typeof Test.createTestingModule>['compile']>>;
+  let moduleRef: Awaited<
+    ReturnType<ReturnType<typeof Test.createTestingModule>['compile']>
+  >;
 
   const previous = process.env.JWT_SECRET;
   beforeAll(async () => {
     process.env.JWT_SECRET = 'valor-de-teste-sem-segredo-real';
-    moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
+    moduleRef = await Test.createTestingModule({
+      imports: [AppModule],
+    }).compile();
   });
   afterAll(async () => {
     await moduleRef?.close();
@@ -41,8 +45,14 @@ describe('injecao do ScopeAccess e do DeskAccess no AppModule real', () => {
     ['TicketsService', TicketsService, 'deskAccess', DeskAccess],
     ['CommentsService', CommentsService, 'deskAccess', DeskAccess],
     ['WorklogsService', WorklogsService, 'deskAccess', DeskAccess],
-  ] as const)('%s recebe a dependencia nova', (_name, token, field, expected) => {
-    const service = moduleRef.get(token as any, { strict: false }) as Record<string, unknown>;
-    expect(service[field]).toBeInstanceOf(expected);
-  });
+  ] as const)(
+    '%s recebe a dependencia nova',
+    (_name, token, field, expected) => {
+      const service = moduleRef.get(token as any, { strict: false }) as Record<
+        string,
+        unknown
+      >;
+      expect(service[field]).toBeInstanceOf(expected);
+    },
+  );
 });

@@ -1,9 +1,17 @@
-import { InputHTMLAttributes, KeyboardEvent, forwardRef, useId, useState } from 'react';
+import {
+  InputHTMLAttributes,
+  KeyboardEvent,
+  forwardRef,
+  useId,
+  useState,
+} from 'react';
 import { cn } from './utils';
 import { Pencil } from 'lucide-react';
 
-export interface EzTextEditProps
-  extends Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange' | 'size'> {
+export interface EzTextEditProps extends Omit<
+  InputHTMLAttributes<HTMLInputElement>,
+  'value' | 'onChange' | 'size'
+> {
   /**
    * The current text value.
    */
@@ -31,7 +39,20 @@ export interface EzTextEditProps
  * Clickable text that turns into an inline editable input; Enter or blur saves it.
  */
 export const EzTextEdit = forwardRef<HTMLInputElement, EzTextEditProps>(
-  ({ value, onChange, onSave, saving, error, className, disabled, placeholder, ...props }, ref) => {
+  (
+    {
+      value,
+      onChange,
+      onSave,
+      saving,
+      error,
+      className,
+      disabled,
+      placeholder,
+      ...props
+    },
+    ref,
+  ) => {
     const feedbackId = useId();
     const [editing, setEditing] = useState(false);
     const [draft, setDraft] = useState(value);
@@ -76,7 +97,7 @@ export const EzTextEdit = forwardRef<HTMLInputElement, EzTextEditProps>(
           className={cn(
             'px-2 py-1 text-[14px] text-gray-900 border border-brand-600 rounded-[8px] outline-none',
             'ring-1 ring-brand-600 bg-white',
-            className
+            className,
           )}
           {...props}
         />
@@ -95,7 +116,7 @@ export const EzTextEdit = forwardRef<HTMLInputElement, EzTextEditProps>(
           className={cn(
             'group inline-flex items-center gap-1.5 px-2 py-1 rounded-[8px] text-[14px] text-gray-900 text-left transition-colors',
             'hover:bg-gray-90 disabled:text-gray-400 disabled:cursor-not-allowed disabled:hover:bg-transparent',
-            className
+            className,
           )}
         >
           <span className={cn(!value && 'text-gray-400')}>
@@ -106,7 +127,9 @@ export const EzTextEdit = forwardRef<HTMLInputElement, EzTextEditProps>(
           )}
         </button>
         <span aria-live="polite" className="contents">
-          {saving && <span className="ml-1 text-xs text-gray-600">Salvando…</span>}
+          {saving && (
+            <span className="ml-1 text-xs text-gray-600">Salvando…</span>
+          )}
           {!saving && error && (
             <span id={feedbackId} className="ml-1 text-xs text-red-700">
               {error}
@@ -115,7 +138,7 @@ export const EzTextEdit = forwardRef<HTMLInputElement, EzTextEditProps>(
         </span>
       </>
     );
-  }
+  },
 );
 
 EzTextEdit.displayName = 'EzTextEdit';

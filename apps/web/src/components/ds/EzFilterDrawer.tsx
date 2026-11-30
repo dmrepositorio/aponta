@@ -1,5 +1,13 @@
 import { ReactNode, useState } from 'react';
-import { X, Filter, RotateCcw, Bookmark, Plus, Trash2, Check } from 'lucide-react';
+import {
+  X,
+  Filter,
+  RotateCcw,
+  Bookmark,
+  Plus,
+  Trash2,
+  Check,
+} from 'lucide-react';
 import { cn } from './utils';
 import { useEscapeLayer } from '../../hooks/useEscapeLayer';
 
@@ -67,7 +75,7 @@ export function EzFilterDrawer({
         'w-72 shrink-0 bg-white border-r border-gray-200 flex flex-col h-full animate-in slide-in-from-left duration-200 motion-reduce:animate-none',
         // Abaixo de xl vira sobreposição sobre a grade (o contêiner da página é `relative`); de xl em diante fica ao lado.
         'absolute inset-y-0 left-0 z-20 max-w-[85%] shadow-xl xl:relative xl:z-auto xl:max-w-none xl:shadow-none',
-        className
+        className,
       )}
     >
       {/* Header */}
@@ -163,7 +171,10 @@ export function EzFilterDrawer({
             )}
 
             {savedFilters.length > 0 && (
-              <div className="space-y-1 pt-1" data-testid="ez-filter-drawer-saved-list">
+              <div
+                className="space-y-1 pt-1"
+                data-testid="ez-filter-drawer-saved-list"
+              >
                 {savedFilters.map((sf) => (
                   <div
                     key={sf.id}
@@ -171,7 +182,7 @@ export function EzFilterDrawer({
                       'group flex items-center justify-between px-2 py-1 rounded-[5px] text-[12px] transition-colors',
                       activeSavedFilterId === sf.id
                         ? 'bg-brand-50 text-brand-700 font-medium'
-                        : 'text-gray-700 hover:bg-gray-50'
+                        : 'text-gray-700 hover:bg-gray-50',
                     )}
                   >
                     <button

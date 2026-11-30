@@ -38,7 +38,11 @@ export const ComFooter: Story = {
       'Deseja encerrar o chamado #4830? O cliente será notificado por e-mail e o chamado ficará disponível para reabertura por 7 dias.',
     footer: (
       <>
-        <EzButton variant="tertiary" label="Cancelar" onClick={() => undefined} />
+        <EzButton
+          variant="tertiary"
+          label="Cancelar"
+          onClick={() => undefined}
+        />
         <EzButton label="Encerrar chamado" onClick={() => undefined} />
       </>
     ),
@@ -59,8 +63,9 @@ export const ConteudoLongo: Story = {
       <div className="flex flex-col gap-4">
         {Array.from({ length: 12 }, (_, i) => (
           <p key={i}>
-            <strong>06/10/2026 {String(9 + i).padStart(2, '0')}:00</strong> — Interação {i + 1}:
-            retorno do analista de suporte sobre o chamado #4821 com orientações ao cliente.
+            <strong>06/10/2026 {String(9 + i).padStart(2, '0')}:00</strong> —
+            Interação {i + 1}: retorno do analista de suporte sobre o chamado
+            #4821 com orientações ao cliente.
           </p>
         ))}
       </div>

@@ -1,6 +1,11 @@
 import { JwtService } from '@nestjs/jwt';
 import request from 'supertest';
-import { buildHarness, Harness, ID, OLD_PASSWORD } from '../testing/users-http-harness';
+import {
+  buildHarness,
+  Harness,
+  ID,
+  OLD_PASSWORD,
+} from '../testing/users-http-harness';
 import { totpAt } from './totp';
 
 /**
@@ -18,18 +23,33 @@ describe('Desafio do segundo fator no login (DMTE-551)', () => {
     jest.spyOn(Date, 'now').mockImplementation(() => now);
     h = await buildHarness();
   });
-  afterEach(async () => { await h.close(); jest.restoreAllMocks(); });
+  afterEach(async () => {
+    await h.close();
+    jest.restoreAllMocks();
+  });
 
-  const pub = (url: string, ip = '203.0.113.1') => request(h.app.getHttpServer()).post(url).set('X-Forwarded-For', ip);
-  const login = (email = 'ana@aponta.test', password = OLD_PASSWORD, ip?: string) => pub('/auth/login', ip).send({ email, password });
-  const second = (challengeToken: string, code: string, ip?: string) => pub('/auth/login/2fa', ip).send({ challengeToken, code });
-  const claim = (token: string, name: string) => (h.app.get(JwtService).decode(token) as Record<string, unknown>)[name];
+  const pub = (url: string, ip = '203.0.113.1') =>
+    request(h.app.getHttpServer()).post(url).set('X-Forwarded-For', ip);
+  const login = (
+    email = 'ana@aponta.test',
+    password = OLD_PASSWORD,
+    ip?: string,
+  ) => pub('/auth/login', ip).send({ email, password });
+  const second = (challengeToken: string, code: string, ip?: string) =>
+    pub('/auth/login/2fa', ip).send({ challengeToken, code });
+  const claim = (token: string, name: string) =>
+    (h.app.get(JwtService).decode(token) as Record<string, unknown>)[name];
 
   /** Ativa o segundo fator da Ana (bypassando o limite do login) e devolve o segredo e os códigos de recuperação. */
   const activate = async () => {
     const { body } = await h.as('post', '/auth/2fa/setup', ID.ana);
-    const res = await h.as('post', '/auth/2fa/confirm', ID.ana).send({ code: totpAt(body.secret, now) });
-    return { secret: body.secret as string, codes: res.body.recoveryCodes as string[] };
+    const res = await h
+      .as('post', '/auth/2fa/confirm', ID.ana)
+      .send({ code: totpAt(body.secret, now) });
+    return {
+      secret: body.secret as string,
+      codes: res.body.recoveryCodes as string[],
+    };
   };
   const challenge = async () => (await login()).body.challengeToken as string;
 
@@ -121,14 +141,18 @@ describe('Desafio do segundo fator no login (DMTE-551)', () => {
 
     expect((await second(await challenge(), codes[0])).status).toBe(201);
     expect((await second(await challenge(), codes[0])).status).toBe(401);
-    expect((await second(await challenge(), codes[1].toLowerCase().replace('-', ''))).status).toBe(201); // sem traço e em minúsculas
+    expect(
+      (await second(await challenge(), codes[1].toLowerCase().replace('-', '')))
+        .status,
+    ).toBe(201); // sem traço e em minúsculas
   });
 
   it('AC-11: mais de 5 tentativas por minuto recebem 429', async () => {
     await activate();
     const token = await challenge();
     const statuses: number[] = [];
-    for (let i = 0; i < 8; i += 1) statuses.push((await second(token, '000000')).status);
+    for (let i = 0; i < 8; i += 1)
+      statuses.push((await second(token, '000000')).status);
 
     expect(statuses.slice(0, 5)).toEqual([401, 401, 401, 401, 401]);
     expect(statuses).toContain(429);
@@ -139,7 +163,8 @@ describe('Desafio do segundo fator no login (DMTE-551)', () => {
     const token = await challenge();
     now += 2 * STEP;
     const code = totpAt(secret, now); // calculado antes: o tempo não passa de 1 minuto entre as tentativas
-    for (let i = 0; i < 5; i += 1) await second(token, '000000', `198.51.100.${i + 1}`);
+    for (let i = 0; i < 5; i += 1)
+      await second(token, '000000', `198.51.100.${i + 1}`);
 
     const res = await second(token, code, '198.51.100.99');
 

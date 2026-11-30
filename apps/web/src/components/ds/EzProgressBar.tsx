@@ -26,7 +26,17 @@ export interface EzProgressBarProps extends HTMLAttributes<HTMLDivElement> {
  * Aponta DS Progress Bar
  */
 export const EzProgressBar = forwardRef<HTMLDivElement, EzProgressBarProps>(
-  ({ value, showLabel = false, sizeClass = 'h-2', colorClass = 'bg-brand-600', className, ...props }, ref) => {
+  (
+    {
+      value,
+      showLabel = false,
+      sizeClass = 'h-2',
+      colorClass = 'bg-brand-600',
+      className,
+      ...props
+    },
+    ref,
+  ) => {
     const clampedValue = Math.min(100, Math.max(0, value));
 
     return (
@@ -44,15 +54,23 @@ export const EzProgressBar = forwardRef<HTMLDivElement, EzProgressBarProps>(
             {Math.round(clampedValue)}%
           </div>
         )}
-        <div className={cn('w-full bg-gray-100 rounded-full overflow-hidden', sizeClass)}>
+        <div
+          className={cn(
+            'w-full bg-gray-100 rounded-full overflow-hidden',
+            sizeClass,
+          )}
+        >
           <div
-            className={cn('h-full transition-all duration-300 ease-in-out', colorClass)}
+            className={cn(
+              'h-full transition-all duration-300 ease-in-out',
+              colorClass,
+            )}
             style={{ width: `${clampedValue}%` }}
           />
         </div>
       </div>
     );
-  }
+  },
 );
 
 EzProgressBar.displayName = 'EzProgressBar';

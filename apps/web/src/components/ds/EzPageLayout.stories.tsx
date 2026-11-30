@@ -59,7 +59,11 @@ export const InteractiveListFormToggle: Story = {
               onModeChange={setMode}
               showBackButton={mode === 'form'}
               onBack={() => setMode('list')}
-              actions={mode === 'list' ? <EzButton label="Novo Cliente" size="small" /> : undefined}
+              actions={
+                mode === 'list' ? (
+                  <EzButton label="Novo Cliente" size="small" />
+                ) : undefined
+              }
             />
           }
         >

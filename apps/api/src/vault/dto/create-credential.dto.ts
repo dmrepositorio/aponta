@@ -7,7 +7,10 @@ export class CreateCredentialDto {
   @IsNotEmpty()
   name!: string;
 
-  @ApiPropertyOptional({ description: 'Pasta do cofre onde a credencial fica guardada. Omitido/null = raiz do cofre.' })
+  @ApiPropertyOptional({
+    description:
+      'Pasta do cofre onde a credencial fica guardada. Omitido/null = raiz do cofre.',
+  })
   @IsOptional()
   @IsUUID()
   folderId?: string;

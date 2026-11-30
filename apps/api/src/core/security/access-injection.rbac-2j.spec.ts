@@ -14,12 +14,16 @@ import { UsersService } from '../../users/users.service';
  * real e prova que cada dependencia chegou. (TicketTransitionAccess e AgendaAccess sao obrigatorias nos services.)
  */
 describe('injecao dos acessos do lote 2j no AppModule real', () => {
-  let moduleRef: Awaited<ReturnType<ReturnType<typeof Test.createTestingModule>['compile']>>;
+  let moduleRef: Awaited<
+    ReturnType<ReturnType<typeof Test.createTestingModule>['compile']>
+  >;
 
   const previous = process.env.JWT_SECRET;
   beforeAll(async () => {
     process.env.JWT_SECRET = 'valor-de-teste-sem-segredo-real';
-    moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
+    moduleRef = await Test.createTestingModule({
+      imports: [AppModule],
+    }).compile();
   });
   afterAll(async () => {
     await moduleRef?.close();
@@ -27,7 +31,8 @@ describe('injecao dos acessos do lote 2j no AppModule real', () => {
     else process.env.JWT_SECRET = previous;
   });
 
-  const get = (token: unknown) => moduleRef.get(token as any, { strict: false }) as Record<string, any>;
+  const get = (token: unknown) =>
+    moduleRef.get(token as any, { strict: false }) as Record<string, any>;
 
   it('UsersService recebe o UserAccess, e ele recebe o PermissionsService', () => {
     const users = get(UsersService);
@@ -38,7 +43,9 @@ describe('injecao dos acessos do lote 2j no AppModule real', () => {
   it('TicketsService recebe o TicketTransitionAccess com as permissoes', () => {
     const tickets = get(TicketsService);
     expect(tickets['transitionAccess']).toBeInstanceOf(TicketTransitionAccess);
-    expect(tickets['transitionAccess']['permissions']).toBeInstanceOf(PermissionsService);
+    expect(tickets['transitionAccess']['permissions']).toBeInstanceOf(
+      PermissionsService,
+    );
   });
 
   it('AgendaService recebe o AgendaAccess com as permissoes', () => {
@@ -48,7 +55,12 @@ describe('injecao dos acessos do lote 2j no AppModule real', () => {
   });
 
   it('o UserAccess do modulo de grupos tambem recebe o PermissionsService', () => {
-    const accesses = moduleRef.select(require('../../permission-groups/permission-groups.module').PermissionGroupsModule).get(UserAccess, { strict: false }) as Record<string, any>;
+    const accesses = moduleRef
+      .select(
+        require('../../permission-groups/permission-groups.module')
+          .PermissionGroupsModule,
+      )
+      .get(UserAccess, { strict: false }) as Record<string, any>;
     expect(accesses['permissions']).toBeInstanceOf(PermissionsService);
   });
 });

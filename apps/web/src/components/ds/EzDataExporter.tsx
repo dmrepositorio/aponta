@@ -76,12 +76,18 @@ export const EzDataExporter = forwardRef<HTMLDivElement, EzDataExporterProps>(
       totalCount,
       onExport,
     },
-    ref
+    ref,
   ) => {
-    const [selectedFormat, setSelectedFormat] = useState<string | undefined>(formats[0]);
-    const [selectedScope, setSelectedScope] = useState<string | undefined>(scopes[0]?.value);
+    const [selectedFormat, setSelectedFormat] = useState<string | undefined>(
+      formats[0],
+    );
+    const [selectedScope, setSelectedScope] = useState<string | undefined>(
+      scopes[0]?.value,
+    );
     const [status, setStatus] = useState<EzDataExporterStatus>('idle');
-    const [errorMessage, setErrorMessage] = useState<string | undefined>(undefined);
+    const [errorMessage, setErrorMessage] = useState<string | undefined>(
+      undefined,
+    );
 
     const format = selectedFormat ?? formats[0];
     const scope = selectedScope ?? scopes[0]?.value;
@@ -101,7 +107,9 @@ export const EzDataExporter = forwardRef<HTMLDivElement, EzDataExporterProps>(
         await onExport(format, scope);
         setStatus('success');
       } catch (err) {
-        setErrorMessage(err instanceof Error ? err.message : 'Erro desconhecido');
+        setErrorMessage(
+          err instanceof Error ? err.message : 'Erro desconhecido',
+        );
         setStatus('error');
       }
     };
@@ -121,16 +129,31 @@ export const EzDataExporter = forwardRef<HTMLDivElement, EzDataExporterProps>(
         maxWidth="sm"
         footer={
           <>
-            <EzButton variant="secondary" label="Cancelar" onClick={handleClose} disabled={isLoading} />
-            <EzButton label="Exportar" onClick={handleExport} disabled={isLoading} />
+            <EzButton
+              variant="secondary"
+              label="Cancelar"
+              onClick={handleClose}
+              disabled={isLoading}
+            />
+            <EzButton
+              label="Exportar"
+              onClick={handleExport}
+              disabled={isLoading}
+            />
           </>
         }
       >
         <div className="flex flex-col gap-5">
           {/* Format selection */}
           <div className="flex flex-col gap-2">
-            <span className="text-[13px] font-semibold text-gray-700">Formato</span>
-            <div role="radiogroup" aria-label="Formato" className="flex flex-wrap gap-2">
+            <span className="text-[13px] font-semibold text-gray-700">
+              Formato
+            </span>
+            <div
+              role="radiogroup"
+              aria-label="Formato"
+              className="flex flex-wrap gap-2"
+            >
               {formats.map((fmt) => {
                 const checked = fmt === format;
                 return (
@@ -140,7 +163,7 @@ export const EzDataExporter = forwardRef<HTMLDivElement, EzDataExporterProps>(
                       'flex items-center gap-2 px-3 py-2 rounded-[8px] border text-[13px] font-medium cursor-pointer transition-colors',
                       checked
                         ? 'border-brand-500 bg-brand-50 text-brand-800'
-                        : 'border-gray-200 text-gray-700 hover:border-gray-300'
+                        : 'border-gray-200 text-gray-700 hover:border-gray-300',
                     )}
                   >
                     <input
@@ -161,8 +184,14 @@ export const EzDataExporter = forwardRef<HTMLDivElement, EzDataExporterProps>(
 
           {/* Scope selection */}
           <div className="flex flex-col gap-2">
-            <span className="text-[13px] font-semibold text-gray-700">Escopo</span>
-            <div role="radiogroup" aria-label="Escopo" className="flex flex-col gap-2">
+            <span className="text-[13px] font-semibold text-gray-700">
+              Escopo
+            </span>
+            <div
+              role="radiogroup"
+              aria-label="Escopo"
+              className="flex flex-col gap-2"
+            >
               {scopes.map((scopeOption) => {
                 const checked = scopeOption.value === scope;
                 const count = countFor(scopeOption.value);
@@ -173,7 +202,7 @@ export const EzDataExporter = forwardRef<HTMLDivElement, EzDataExporterProps>(
                       'flex items-center justify-between gap-2 px-3 py-2 rounded-[8px] border text-[13px] font-medium cursor-pointer transition-colors',
                       checked
                         ? 'border-brand-500 bg-brand-50 text-brand-800'
-                        : 'border-gray-200 text-gray-700 hover:border-gray-300'
+                        : 'border-gray-200 text-gray-700 hover:border-gray-300',
                     )}
                   >
                     <span className="flex items-center gap-2">
@@ -213,13 +242,15 @@ export const EzDataExporter = forwardRef<HTMLDivElement, EzDataExporterProps>(
           {status === 'error' && (
             <div className="flex items-center gap-2 text-[13px] font-medium text-red-700">
               <AlertCircle className="w-4 h-4" />
-              <span>Erro ao exportar{errorMessage ? `: ${errorMessage}` : '.'}</span>
+              <span>
+                Erro ao exportar{errorMessage ? `: ${errorMessage}` : '.'}
+              </span>
             </div>
           )}
         </div>
       </EzModal>
     );
-  }
+  },
 );
 
 EzDataExporter.displayName = 'EzDataExporter';

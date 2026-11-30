@@ -23,12 +23,60 @@ type Ticket = {
 };
 
 const tickets: Ticket[] = [
-  { id: '#4821', title: 'Falha no servidor de produção', client: 'Social Tecnologia', priority: 'Crítica', status: 'Em andamento', createdAt: '09/01/2026', amount: 1250.9 },
-  { id: '#4822', title: 'Impressora não liga no setor financeiro', client: 'Metalúrgica Vale', priority: 'Baixa', status: 'Aberto', createdAt: '09/01/2026', amount: 320 },
-  { id: '#4823', title: 'Erro ao salvar chamado de manutenção', client: 'Construtora Horizonte', priority: 'Alta', status: 'Aberto', createdAt: '08/01/2026', amount: 980.5 },
-  { id: '#4824', title: 'Acesso ao sistema negado para novo usuário', client: 'Social Tecnologia', priority: 'Média', status: 'Resolvido', createdAt: '07/01/2026', amount: 150 },
-  { id: '#4825', title: 'Lentidão no módulo de faturamento', client: 'Comércio Rio Branco', priority: 'Alta', status: 'Em andamento', createdAt: '06/01/2026', amount: 2100 },
-  { id: '#4826', title: 'Solicitação de novo relatório gerencial', client: 'Metalúrgica Vale', priority: 'Baixa', status: 'Aberto', createdAt: '05/01/2026', amount: 60.3 },
+  {
+    id: '#4821',
+    title: 'Falha no servidor de produção',
+    client: 'Social Tecnologia',
+    priority: 'Crítica',
+    status: 'Em andamento',
+    createdAt: '09/01/2026',
+    amount: 1250.9,
+  },
+  {
+    id: '#4822',
+    title: 'Impressora não liga no setor financeiro',
+    client: 'Metalúrgica Vale',
+    priority: 'Baixa',
+    status: 'Aberto',
+    createdAt: '09/01/2026',
+    amount: 320,
+  },
+  {
+    id: '#4823',
+    title: 'Erro ao salvar chamado de manutenção',
+    client: 'Construtora Horizonte',
+    priority: 'Alta',
+    status: 'Aberto',
+    createdAt: '08/01/2026',
+    amount: 980.5,
+  },
+  {
+    id: '#4824',
+    title: 'Acesso ao sistema negado para novo usuário',
+    client: 'Social Tecnologia',
+    priority: 'Média',
+    status: 'Resolvido',
+    createdAt: '07/01/2026',
+    amount: 150,
+  },
+  {
+    id: '#4825',
+    title: 'Lentidão no módulo de faturamento',
+    client: 'Comércio Rio Branco',
+    priority: 'Alta',
+    status: 'Em andamento',
+    createdAt: '06/01/2026',
+    amount: 2100,
+  },
+  {
+    id: '#4826',
+    title: 'Solicitação de novo relatório gerencial',
+    client: 'Metalúrgica Vale',
+    priority: 'Baixa',
+    status: 'Aberto',
+    createdAt: '05/01/2026',
+    amount: 60.3,
+  },
 ];
 
 const columns: ColumnDef<Ticket>[] = [
@@ -39,13 +87,21 @@ const columns: ColumnDef<Ticket>[] = [
     accessorKey: 'priority',
     header: 'Prioridade',
     cell: ({ row }) => {
-      const colorByPriority: Record<Ticket['priority'], 'red' | 'yellow' | 'ocean' | 'gray'> = {
+      const colorByPriority: Record<
+        Ticket['priority'],
+        'red' | 'yellow' | 'ocean' | 'gray'
+      > = {
         Crítica: 'red',
         Alta: 'yellow',
         Média: 'ocean',
         Baixa: 'gray',
       };
-      return <EzTag label={row.original.priority} variant={colorByPriority[row.original.priority]} />;
+      return (
+        <EzTag
+          label={row.original.priority}
+          variant={colorByPriority[row.original.priority]}
+        />
+      );
     },
   },
   { accessorKey: 'status', header: 'Status' },
@@ -81,9 +137,28 @@ export const ComTaskbarESelecao: Story = {
 };
 
 const filtros: FilterDef[] = [
-  { id: 'status', label: 'Status', category: 'Chamado', value: 'Aberto', active: true },
-  { id: 'prioridade', label: 'Prioridade', category: 'Chamado', value: 'Alta', active: true, pinned: true },
-  { id: 'cliente', label: 'Cliente', category: 'Relacionamento', value: '', active: false },
+  {
+    id: 'status',
+    label: 'Status',
+    category: 'Chamado',
+    value: 'Aberto',
+    active: true,
+  },
+  {
+    id: 'prioridade',
+    label: 'Prioridade',
+    category: 'Chamado',
+    value: 'Alta',
+    active: true,
+    pinned: true,
+  },
+  {
+    id: 'cliente',
+    label: 'Cliente',
+    category: 'Relacionamento',
+    value: '',
+    active: false,
+  },
 ];
 
 /** `onRowDoubleClick` recebe a linha original: abre o detalhe ou a decisão sem botão extra. */
@@ -215,7 +290,10 @@ export const ContadorNaToolbarDoConsumidor: Story = {
     const [info, setInfo] = useState({ inicio: 0, fim: 0, total: 0 });
     return (
       <div className="flex flex-col gap-2">
-        <span data-testid="contador-toolbar" className="text-[13px] text-gray-500">
+        <span
+          data-testid="contador-toolbar"
+          className="text-[13px] text-gray-500"
+        >
           {info.inicio}-{info.fim} de {info.total}
         </span>
         <EzEntityGrid<Ticket> {...args} onPaginationInfoChange={setInfo} />
@@ -350,19 +428,76 @@ const partnerColumns: ColumnDef<Partner>[] = [
     header: 'Limite Crédito',
     cell: ({ getValue }) => {
       const val = Number(getValue());
-      return val.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+      return val.toLocaleString('pt-BR', {
+        style: 'currency',
+        currency: 'BRL',
+      });
     },
   },
   { accessorKey: 'active', header: 'Ativo' },
 ];
 
 const partners: Partner[] = [
-  { id: 1, name: 'Sankhya Gestão de Negócios S/A', tradeName: 'Sankhya', doc: '04.123.456/0001-01', type: 'J', city: 'Uberlândia - MG', creditLimit: 150000, active: 'Sim' },
-  { id: 2, name: 'DM Tecnologia da Informação Ltda', tradeName: 'DM Tecnologia', doc: '12.987.654/0001-88', type: 'J', city: 'Belo Horizonte - MG', creditLimit: 85000, active: 'Sim' },
-  { id: 3, name: 'Petrobras Distribuidora S/A', tradeName: 'Petrobras', doc: '33.000.167/0001-01', type: 'J', city: 'Rio de Janeiro - RJ', creditLimit: 500000, active: 'Sim' },
-  { id: 4, name: 'Ambev Brasil Bebidas Ltda', tradeName: 'Ambev', doc: '07.526.557/0001-00', type: 'J', city: 'São Paulo - SP', creditLimit: 250000, active: 'Sim' },
-  { id: 5, name: 'Alfredo Maia Consultoria', tradeName: 'Alfredo Maia', doc: '123.456.789-00', type: 'F', city: 'Uberlândia - MG', creditLimit: 20000, active: 'Sim' },
-  { id: 6, name: 'Tech Inovação Eireli', tradeName: 'Tech Inovação', doc: '28.111.222/0001-33', type: 'J', city: 'Curitiba - PR', creditLimit: 45000, active: 'Não' },
+  {
+    id: 1,
+    name: 'Sankhya Gestão de Negócios S/A',
+    tradeName: 'Sankhya',
+    doc: '04.123.456/0001-01',
+    type: 'J',
+    city: 'Uberlândia - MG',
+    creditLimit: 150000,
+    active: 'Sim',
+  },
+  {
+    id: 2,
+    name: 'DM Tecnologia da Informação Ltda',
+    tradeName: 'DM Tecnologia',
+    doc: '12.987.654/0001-88',
+    type: 'J',
+    city: 'Belo Horizonte - MG',
+    creditLimit: 85000,
+    active: 'Sim',
+  },
+  {
+    id: 3,
+    name: 'Petrobras Distribuidora S/A',
+    tradeName: 'Petrobras',
+    doc: '33.000.167/0001-01',
+    type: 'J',
+    city: 'Rio de Janeiro - RJ',
+    creditLimit: 500000,
+    active: 'Sim',
+  },
+  {
+    id: 4,
+    name: 'Ambev Brasil Bebidas Ltda',
+    tradeName: 'Ambev',
+    doc: '07.526.557/0001-00',
+    type: 'J',
+    city: 'São Paulo - SP',
+    creditLimit: 250000,
+    active: 'Sim',
+  },
+  {
+    id: 5,
+    name: 'Alfredo Maia Consultoria',
+    tradeName: 'Alfredo Maia',
+    doc: '123.456.789-00',
+    type: 'F',
+    city: 'Uberlândia - MG',
+    creditLimit: 20000,
+    active: 'Sim',
+  },
+  {
+    id: 6,
+    name: 'Tech Inovação Eireli',
+    tradeName: 'Tech Inovação',
+    doc: '28.111.222/0001-33',
+    type: 'J',
+    city: 'Curitiba - PR',
+    creditLimit: 45000,
+    active: 'Não',
+  },
 ];
 
 /**
@@ -379,7 +514,8 @@ const partners: Partner[] = [
  */
 export const CadastroDeParceirosSankhya: Story = {
   render: () => (
-    <EzEntityGrid tableLabel="Grade de exemplo"
+    <EzEntityGrid
+      tableLabel="Grade de exemplo"
       columns={partnerColumns as any}
       data={partners as any}
       showRowNumbers
@@ -397,11 +533,6 @@ export const CadastroDeParceirosSankhya: Story = {
   ),
 };
 
-
-
-
-
-
 /**
  * DMTE-541: `meta.truncate` deixa a coluna em uma linha com reticências (texto inteiro no `title`; o `size` da
  * coluna é a largura máxima), `meta.align: 'right'` alinha cabeçalho e células à direita com números tabulares, e
@@ -411,9 +542,19 @@ export const LinhaUnicaColunaNumericaECompacto: Story = {
   args: {
     columns: [
       { accessorKey: 'id', header: 'Chamado', size: 100 },
-      { accessorKey: 'title', header: 'Título', size: 180, meta: { truncate: true } },
+      {
+        accessorKey: 'title',
+        header: 'Título',
+        size: 180,
+        meta: { truncate: true },
+      },
       { accessorKey: 'client', header: 'Cliente', meta: { hideBelowSm: true } },
-      { accessorKey: 'amount', header: 'Valor (R$)', size: 110, meta: { align: 'right' } },
+      {
+        accessorKey: 'amount',
+        header: 'Valor (R$)',
+        size: 110,
+        meta: { align: 'right' },
+      },
     ],
     data: tickets,
     selectable: true,

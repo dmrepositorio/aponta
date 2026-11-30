@@ -37,7 +37,10 @@ export const Interactive: Story = {
       const [visible, setVisible] = useState(false);
       return (
         <div className="flex flex-col items-start gap-3">
-          <EzButton label="Abrir confirmação" onClick={() => setVisible(true)} />
+          <EzButton
+            label="Abrir confirmação"
+            onClick={() => setVisible(true)}
+          />
           <EzScrim visible={visible} onClick={() => setVisible(false)} />
           {visible && (
             <div className="fixed left-1/2 top-1/2 z-50 w-[360px] -translate-x-1/2 -translate-y-1/2 rounded-[16px] bg-white p-6 shadow-[0_4px_24px_rgba(0,0,0,0.12)]">

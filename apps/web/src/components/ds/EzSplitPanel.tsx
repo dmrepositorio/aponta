@@ -10,7 +10,10 @@ import {
 import { cn } from './utils';
 import { GripVertical } from 'lucide-react';
 
-export interface EzSplitPanelProps extends Omit<HTMLAttributes<HTMLDivElement>, 'children'> {
+export interface EzSplitPanelProps extends Omit<
+  HTMLAttributes<HTMLDivElement>,
+  'children'
+> {
   /**
    * Content rendered in the left/top panel.
    */
@@ -41,7 +44,18 @@ export interface EzSplitPanelProps extends Omit<HTMLAttributes<HTMLDivElement>, 
  * Two side-by-side panels separated by a draggable divider.
  */
 export const EzSplitPanel = forwardRef<HTMLDivElement, EzSplitPanelProps>(
-  ({ left, right, defaultSplit = 50, minSplit = 10, maxSplit = 90, className, ...props }, ref) => {
+  (
+    {
+      left,
+      right,
+      defaultSplit = 50,
+      minSplit = 10,
+      maxSplit = 90,
+      className,
+      ...props
+    },
+    ref,
+  ) => {
     const [split, setSplit] = useState(defaultSplit);
     const containerRef = useRef<HTMLDivElement>(null);
     const draggingRef = useRef(false);
@@ -57,7 +71,7 @@ export const EzSplitPanel = forwardRef<HTMLDivElement, EzSplitPanelProps>(
         pct = Math.min(maxSplit, Math.max(minSplit, pct));
         setSplit(pct);
       },
-      [minSplit, maxSplit]
+      [minSplit, maxSplit],
     );
 
     const stopDrag = useCallback(() => {
@@ -73,8 +87,16 @@ export const EzSplitPanel = forwardRef<HTMLDivElement, EzSplitPanelProps>(
     };
 
     return (
-      <div ref={containerRef} className={cn('flex w-full h-full relative', className)} {...props}>
-        <div data-testid="split-panel-left" style={{ width: `${split}%` }} className="overflow-auto min-w-0">
+      <div
+        ref={containerRef}
+        className={cn('flex w-full h-full relative', className)}
+        {...props}
+      >
+        <div
+          data-testid="split-panel-left"
+          style={{ width: `${split}%` }}
+          className="overflow-auto min-w-0"
+        >
           {left}
         </div>
         <div
@@ -84,17 +106,21 @@ export const EzSplitPanel = forwardRef<HTMLDivElement, EzSplitPanelProps>(
           onMouseDown={startDrag}
           className={cn(
             'flex items-center justify-center w-[6px] shrink-0 cursor-col-resize relative',
-            'bg-gray-90 hover:bg-brand-200 transition-colors group'
+            'bg-gray-90 hover:bg-brand-200 transition-colors group',
           )}
         >
           <GripVertical className="w-3 h-3 text-gray-400 group-hover:text-brand-600 absolute pointer-events-none" />
         </div>
-        <div data-testid="split-panel-right" style={{ width: `${100 - split}%` }} className="overflow-auto min-w-0">
+        <div
+          data-testid="split-panel-right"
+          style={{ width: `${100 - split}%` }}
+          className="overflow-auto min-w-0"
+        >
           {right}
         </div>
       </div>
     );
-  }
+  },
 );
 
 EzSplitPanel.displayName = 'EzSplitPanel';

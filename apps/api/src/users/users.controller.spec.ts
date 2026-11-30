@@ -94,9 +94,17 @@ describe('UsersController', () => {
       const mockUser = { id: 'user-1', active: false };
       service.setActive.mockResolvedValueOnce(mockUser);
 
-      const result = await controller.setActive({ user: { id: 'actor-1' } } as never, 'user-1', { active: false });
+      const result = await controller.setActive(
+        { user: { id: 'actor-1' } } as never,
+        'user-1',
+        { active: false },
+      );
 
-      expect(service.setActive).toHaveBeenCalledWith('user-1', false, 'actor-1');
+      expect(service.setActive).toHaveBeenCalledWith(
+        'user-1',
+        false,
+        'actor-1',
+      );
       expect(result).toEqual(mockUser);
     });
   });

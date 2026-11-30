@@ -8,21 +8,60 @@ import { useAuthStore } from '../stores/authStore';
 import { OrganizationsPage } from './OrganizationsPage';
 
 vi.mock('../lib/api', () => ({
-  api: { get: vi.fn(), put: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() },
+  api: {
+    get: vi.fn(),
+    put: vi.fn(),
+    post: vi.fn(),
+    patch: vi.fn(),
+    delete: vi.fn(),
+  },
 }));
 
 const orgDetail = {
-  id: 'org-1', name: 'Empresa A', legalName: 'Empresa A Ltda', cnpj: '19131243000197', cpf: null,
-  documentType: 'CNPJ', active: true, visibleToClients: true, quarterlyBilling: false,
+  id: 'org-1',
+  name: 'Empresa A',
+  legalName: 'Empresa A Ltda',
+  cnpj: '19131243000197',
+  cpf: null,
+  documentType: 'CNPJ',
+  active: true,
+  visibleToClients: true,
+  quarterlyBilling: false,
   users: [],
-  addresses: [{ id: 'addr-1', street: 'Av Paulista', city: 'Sao Paulo', state: 'SP', zipCode: '01310100', neighborhood: 'Bela Vista', complement: null }],
-  contacts: [{ id: 'contact-1', name: 'Jane Doe', email: 'jane@example.com', phone: '11999999999', type: 'Financeiro' }],
+  addresses: [
+    {
+      id: 'addr-1',
+      street: 'Av Paulista',
+      city: 'Sao Paulo',
+      state: 'SP',
+      zipCode: '01310100',
+      neighborhood: 'Bela Vista',
+      complement: null,
+    },
+  ],
+  contacts: [
+    {
+      id: 'contact-1',
+      name: 'Jane Doe',
+      email: 'jane@example.com',
+      phone: '11999999999',
+      type: 'Financeiro',
+    },
+  ],
   serviceDesks: [{ id: 'desk-1', name: 'Avulso' }],
-  agentGroups: [{ id: 'group-1', name: 'Grupo Suporte', active: true, members: [] }],
+  agentGroups: [
+    { id: 'group-1', name: 'Grupo Suporte', active: true, members: [] },
+  ],
 };
 
 const users = [
-  { id: 'u-1', name: 'Cliente Um', email: 'c1@example.com', role: 'CLIENT', organizationId: null },
+  {
+    id: 'u-1',
+    name: 'Cliente Um',
+    email: 'c1@example.com',
+    role: 'CLIENT',
+    organizationId: null,
+  },
 ];
 
 const API_MESSAGE = 'A API recusou a operação.';
@@ -30,9 +69,15 @@ const refusal = { response: { status: 422, data: { message: API_MESSAGE } } };
 
 function renderPage() {
   return render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+    <QueryClientProvider
+      client={
+        new QueryClient({ defaultOptions: { queries: { retry: false } } })
+      }
+    >
       <MemoryRouter initialEntries={['/organizations']}>
-        <Routes><Route path="/organizations" element={<OrganizationsPage />} /></Routes>
+        <Routes>
+          <Route path="/organizations" element={<OrganizationsPage />} />
+        </Routes>
       </MemoryRouter>
     </QueryClientProvider>,
   );
@@ -40,14 +85,21 @@ function renderPage() {
 
 async function openDetail(user: ReturnType<typeof userEvent.setup>) {
   renderPage();
-  await user.click(await screen.findByRole('button', { name: /abrir cadastro de empresa a/i }));
-  await waitFor(() => expect(screen.getByLabelText(/razão social/i, { selector: 'input' })).toHaveValue('Empresa A Ltda'));
+  await user.click(
+    await screen.findByRole('button', { name: /abrir cadastro de empresa a/i }),
+  );
+  await waitFor(() =>
+    expect(
+      screen.getByLabelText(/razão social/i, { selector: 'input' }),
+    ).toHaveValue('Empresa A Ltda'),
+  );
 }
 
 /** A remoção pode pedir confirmação (ORG-03); o teste de erro não depende de ela existir. */
 async function confirmIfAsked(user: ReturnType<typeof userEvent.setup>) {
   const dialog = screen.queryByRole('dialog');
-  if (dialog) await user.click(within(dialog).getByRole('button', { name: 'Confirmar' }));
+  if (dialog)
+    await user.click(within(dialog).getByRole('button', { name: 'Confirmar' }));
 }
 
 async function expectApiAlert() {
@@ -60,13 +112,27 @@ describe('OrganizationsPage: falha das mutações do detalhe do cliente (ORG-02)
   beforeEach(() => {
     vi.resetAllMocks();
     localStorage.clear();
-    useAuthStore.setState({ token: 'fake-token', user: { sub: 'u-1', email: 'u@aponta.com', role: 'ADMIN' } });
+    useAuthStore.setState({
+      token: 'fake-token',
+      user: { sub: 'u-1', email: 'u@aponta.com', role: 'ADMIN' },
+    });
     vi.mocked(api.get).mockImplementation((url: string) => {
-      if (url === '/me/screen-preferences/organizations') return Promise.resolve({ data: {} });
-      if (url === '/organizations') return Promise.resolve({ data: [{ id: 'org-1', name: 'Empresa A', _count: { users: 0 } }] });
+      if (url === '/me/screen-preferences/organizations')
+        return Promise.resolve({ data: {} });
+      if (url === '/organizations')
+        return Promise.resolve({
+          data: [{ id: 'org-1', name: 'Empresa A', _count: { users: 0 } }],
+        });
       if (url === '/users') return Promise.resolve({ data: users });
-      if (url === '/service-desks') return Promise.resolve({ data: [{ id: 'desk-1', name: 'Avulso' }, { id: 'desk-2', name: 'Contrato' }] });
-      if (url === '/organizations/org-1') return Promise.resolve({ data: orgDetail });
+      if (url === '/service-desks')
+        return Promise.resolve({
+          data: [
+            { id: 'desk-1', name: 'Avulso' },
+            { id: 'desk-2', name: 'Contrato' },
+          ],
+        });
+      if (url === '/organizations/org-1')
+        return Promise.resolve({ data: orgDetail });
       return Promise.reject(new Error(`Unexpected GET ${url}`));
     });
   });
@@ -77,7 +143,9 @@ describe('OrganizationsPage: falha das mutações do detalhe do cliente (ORG-02)
     await openDetail(user);
 
     await user.type(screen.getByLabelText('Logradouro'), 'Rua Nova');
-    await user.click(screen.getByRole('button', { name: /adicionar endereço/i }));
+    await user.click(
+      screen.getByRole('button', { name: /adicionar endereço/i }),
+    );
 
     await expectApiAlert();
     expect(screen.getByLabelText('Logradouro')).toHaveValue('Rua Nova');
@@ -89,7 +157,9 @@ describe('OrganizationsPage: falha das mutações do detalhe do cliente (ORG-02)
     await openDetail(user);
 
     await user.type(screen.getByLabelText(/^nome$/i), 'Maria Silva');
-    await user.click(screen.getByRole('button', { name: /adicionar contato/i }));
+    await user.click(
+      screen.getByRole('button', { name: /adicionar contato/i }),
+    );
 
     await expectApiAlert();
     expect(screen.getByLabelText(/^nome$/i)).toHaveValue('Maria Silva');
@@ -104,7 +174,11 @@ describe('OrganizationsPage: falha das mutações do detalhe do cliente (ORG-02)
     await user.click(within(row).getByRole('button'));
     await confirmIfAsked(user);
 
-    await waitFor(() => expect(api.delete).toHaveBeenCalledWith('/organizations/org-1/addresses/addr-1'));
+    await waitFor(() =>
+      expect(api.delete).toHaveBeenCalledWith(
+        '/organizations/org-1/addresses/addr-1',
+      ),
+    );
     await expectApiAlert();
   });
 
@@ -117,7 +191,11 @@ describe('OrganizationsPage: falha das mutações do detalhe do cliente (ORG-02)
     await user.click(within(row).getByRole('button'));
     await confirmIfAsked(user);
 
-    await waitFor(() => expect(api.delete).toHaveBeenCalledWith('/organizations/org-1/contacts/contact-1'));
+    await waitFor(() =>
+      expect(api.delete).toHaveBeenCalledWith(
+        '/organizations/org-1/contacts/contact-1',
+      ),
+    );
     await expectApiAlert();
   });
 
@@ -127,11 +205,20 @@ describe('OrganizationsPage: falha das mutações do detalhe do cliente (ORG-02)
     await openDetail(user);
     await user.click(screen.getByRole('tab', { name: /mesas e grupos/i }));
 
-    await user.selectOptions(screen.getByLabelText(/adicionar mesa de serviço/i, { selector: 'select' }), 'desk-2');
+    await user.selectOptions(
+      screen.getByLabelText(/adicionar mesa de serviço/i, {
+        selector: 'select',
+      }),
+      'desk-2',
+    );
     await user.click(screen.getByRole('button', { name: /^vincular$/i }));
 
     await expectApiAlert();
-    expect(screen.getByLabelText(/adicionar mesa de serviço/i, { selector: 'select' })).toHaveValue('desk-2');
+    expect(
+      screen.getByLabelText(/adicionar mesa de serviço/i, {
+        selector: 'select',
+      }),
+    ).toHaveValue('desk-2');
   });
 
   it('shows the API message when unlinking a desk fails', async () => {
@@ -140,9 +227,15 @@ describe('OrganizationsPage: falha das mutações do detalhe do cliente (ORG-02)
     await openDetail(user);
     await user.click(screen.getByRole('tab', { name: /mesas e grupos/i }));
 
-    await user.click(await screen.findByRole('button', { name: /desvincular/i }));
+    await user.click(
+      await screen.findByRole('button', { name: /desvincular/i }),
+    );
 
-    await waitFor(() => expect(api.delete).toHaveBeenCalledWith('/organizations/org-1/service-desks/desk-1'));
+    await waitFor(() =>
+      expect(api.delete).toHaveBeenCalledWith(
+        '/organizations/org-1/service-desks/desk-1',
+      ),
+    );
     await expectApiAlert();
   });
 
@@ -152,8 +245,13 @@ describe('OrganizationsPage: falha das mutações do detalhe do cliente (ORG-02)
     await openDetail(user);
     await user.click(screen.getByRole('tab', { name: /mesas e grupos/i }));
 
-    await user.type(await screen.findByLabelText(/nome do grupo/i), 'Grupo Vendas');
-    await user.click(screen.getByRole('button', { name: /adicionar grupo de atendentes/i }));
+    await user.type(
+      await screen.findByLabelText(/nome do grupo/i),
+      'Grupo Vendas',
+    );
+    await user.click(
+      screen.getByRole('button', { name: /adicionar grupo de atendentes/i }),
+    );
 
     await expectApiAlert();
     expect(screen.getByLabelText(/nome do grupo/i)).toHaveValue('Grupo Vendas');
@@ -165,11 +263,17 @@ describe('OrganizationsPage: falha das mutações do detalhe do cliente (ORG-02)
     await openDetail(user);
     await user.click(screen.getByRole('tab', { name: /mesas e grupos/i }));
 
-    const row = (await screen.findByText('Grupo Suporte')).closest('li') as HTMLElement;
+    const row = (await screen.findByText('Grupo Suporte')).closest(
+      'li',
+    ) as HTMLElement;
     await user.click(within(row).getByRole('button'));
     await confirmIfAsked(user);
 
-    await waitFor(() => expect(api.delete).toHaveBeenCalledWith('/organizations/org-1/agent-groups/group-1'));
+    await waitFor(() =>
+      expect(api.delete).toHaveBeenCalledWith(
+        '/organizations/org-1/agent-groups/group-1',
+      ),
+    );
     await expectApiAlert();
   });
 
@@ -181,7 +285,11 @@ describe('OrganizationsPage: falha das mutações do detalhe do cliente (ORG-02)
 
     await user.click(await screen.findByRole('button', { name: 'Adicionar' }));
 
-    await waitFor(() => expect(api.patch).toHaveBeenCalledWith('/users/u-1', { organizationId: 'org-1' }));
+    await waitFor(() =>
+      expect(api.patch).toHaveBeenCalledWith('/users/u-1', {
+        organizationId: 'org-1',
+      }),
+    );
     await expectApiAlert();
   });
 });

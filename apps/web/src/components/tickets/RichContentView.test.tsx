@@ -1,6 +1,10 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { isBlankRichText, isSafeMediaUrl, RichContentView } from './RichContentView';
+import {
+  isBlankRichText,
+  isSafeMediaUrl,
+  RichContentView,
+} from './RichContentView';
 
 describe('isBlankRichText', () => {
   it('treats empty and placeholder paragraph as blank', () => {
@@ -12,7 +16,9 @@ describe('isBlankRichText', () => {
 
   it('treats text or images as content', () => {
     expect(isBlankRichText('<p>Diagnóstico ok</p>')).toBe(false);
-    expect(isBlankRichText('<img src="/uploads/a.png" alt="tela">')).toBe(false);
+    expect(isBlankRichText('<img src="/uploads/a.png" alt="tela">')).toBe(
+      false,
+    );
   });
 });
 
@@ -36,13 +42,20 @@ describe('RichContentView', () => {
 
   it('renders markdown images centered and clickable', () => {
     render(
-      <RichContentView content={'Erro na tela:\n![evidencia.png](https://cdn.aponta.com/tela.png)'} />,
+      <RichContentView
+        content={
+          'Erro na tela:\n![evidencia.png](https://cdn.aponta.com/tela.png)'
+        }
+      />,
     );
 
     expect(screen.getByText('Erro na tela:')).toBeInTheDocument();
     const image = screen.getByAltText('evidencia.png');
     expect(image).toBeInTheDocument();
-    expect(image.closest('a')).toHaveAttribute('href', 'https://cdn.aponta.com/tela.png');
+    expect(image.closest('a')).toHaveAttribute(
+      'href',
+      'https://cdn.aponta.com/tela.png',
+    );
   });
 
   it('renders html images without exposing raw markup to the client', () => {
@@ -60,7 +73,11 @@ describe('RichContentView', () => {
 
   it('strips scripts and unsafe image sources', () => {
     render(
-      <RichContentView content={'<p>Ok</p><script>alert(1)</script><img src="javascript:alert(1)" alt="x">'} />,
+      <RichContentView
+        content={
+          '<p>Ok</p><script>alert(1)</script><img src="javascript:alert(1)" alt="x">'
+        }
+      />,
     );
 
     expect(screen.getByText('Ok')).toBeInTheDocument();
@@ -70,7 +87,11 @@ describe('RichContentView', () => {
 
   it('DET-20: imagem sem alt é decorativa (alt vazio), sem o rótulo genérico repetido', () => {
     const { container } = render(
-      <RichContentView content={'<p>Veja</p><img src="/uploads/a.png"><img src="/uploads/b.png" alt="">'} />,
+      <RichContentView
+        content={
+          '<p>Veja</p><img src="/uploads/a.png"><img src="/uploads/b.png" alt="">'
+        }
+      />,
     );
 
     const images = Array.from(container.querySelectorAll('img'));
@@ -80,7 +101,11 @@ describe('RichContentView', () => {
   });
 
   it('DET-20: markdown sem texto alternativo também fica com alt vazio', () => {
-    const { container } = render(<RichContentView content={'Erro:\n![](https://cdn.aponta.com/tela.png)'} />);
+    const { container } = render(
+      <RichContentView
+        content={'Erro:\n![](https://cdn.aponta.com/tela.png)'}
+      />,
+    );
 
     expect(container.querySelector('img')).toHaveAttribute('alt', '');
   });
@@ -90,8 +115,14 @@ describe('RichContentView', () => {
       <RichContentView content='<p>Veja <a href="https://aponta.dev">o portal</a></p><img src="/uploads/a.png" alt="Tela">' />,
     );
 
-    expect(screen.getByRole('link', { name: 'o portal' })).toHaveAttribute('title', 'Abre em nova aba');
-    expect(container.querySelector('img')?.closest('a')).toHaveAttribute('title', 'Abre em nova aba');
+    expect(screen.getByRole('link', { name: 'o portal' })).toHaveAttribute(
+      'title',
+      'Abre em nova aba',
+    );
+    expect(container.querySelector('img')?.closest('a')).toHaveAttribute(
+      'title',
+      'Abre em nova aba',
+    );
   });
 
   it('DET-20: continua removendo script, handlers e URLs perigosas', () => {
@@ -114,7 +145,10 @@ describe('RichContentView', () => {
       <RichContentView content='<p>Veja <a href="https://aponta.dev">o portal</a> e <unknown>texto</unknown></p>' />,
     );
 
-    expect(screen.getByRole('link', { name: 'o portal' })).toHaveAttribute('href', 'https://aponta.dev');
+    expect(screen.getByRole('link', { name: 'o portal' })).toHaveAttribute(
+      'href',
+      'https://aponta.dev',
+    );
     expect(screen.getByText('texto')).toBeInTheDocument();
   });
 });

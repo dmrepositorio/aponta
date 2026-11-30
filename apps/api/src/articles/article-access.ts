@@ -20,20 +20,36 @@ export class ArticleAccess {
   /** Sem filtro de visibilidade (le PUBLIC e PRIVATE). Anonimo nunca. Hoje so ADMIN. */
   canViewAll(user: CurrentUserPayload | undefined): Promise<boolean> {
     if (!user) return Promise.resolve(false);
-    return this.decide(user, 'VIEW_ALL_KNOWLEDGE_ARTICLES', () => user.role === Role.ADMIN);
+    return this.decide(
+      user,
+      'VIEW_ALL_KNOWLEDGE_ARTICLES',
+      () => user.role === Role.ADMIN,
+    );
   }
 
   /** Excluir artigo de outro autor. Hoje so ADMIN (pergunta aberta ao dono: preservado). */
   canDeleteOthers(user: CurrentUserPayload): Promise<boolean> {
-    return this.decide(user, 'DELETE_KNOWLEDGE_ARTICLES', () => user.role === Role.ADMIN);
+    return this.decide(
+      user,
+      'DELETE_KNOWLEDGE_ARTICLES',
+      () => user.role === Role.ADMIN,
+    );
   }
 
   /** Editar artigo de outro autor. Hoje so ADMIN (chave propria desde o lote 1g, #571). */
   canEditOthers(user: CurrentUserPayload): Promise<boolean> {
-    return this.decide(user, 'EDIT_ALL_KNOWLEDGE_ARTICLES', () => user.role === Role.ADMIN);
+    return this.decide(
+      user,
+      'EDIT_ALL_KNOWLEDGE_ARTICLES',
+      () => user.role === Role.ADMIN,
+    );
   }
 
-  private async decide(user: CurrentUserPayload, key: string, byRole: () => boolean): Promise<boolean> {
+  private async decide(
+    user: CurrentUserPayload,
+    key: string,
+    byRole: () => boolean,
+  ): Promise<boolean> {
     if (!this.flags.isRbacPermissionOnly()) return byRole();
     return this.permissions.hasPermission(user.id, key);
   }

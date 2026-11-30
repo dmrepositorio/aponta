@@ -1,7 +1,10 @@
 import { HTMLAttributes, forwardRef, ReactNode } from 'react';
 import { cn } from './utils';
 
-export interface EzTooltipProps extends Omit<HTMLAttributes<HTMLDivElement>, 'content'> {
+export interface EzTooltipProps extends Omit<
+  HTMLAttributes<HTMLDivElement>,
+  'content'
+> {
   /**
    * Text or content to show inside the tooltip bubble.
    */
@@ -24,7 +27,10 @@ export interface EzTooltipProps extends Omit<HTMLAttributes<HTMLDivElement>, 'co
  * Wraps around the trigger element.
  */
 export const EzTooltip = forwardRef<HTMLDivElement, EzTooltipProps>(
-  ({ content, position = 'top', delay = 200, className, children, ...props }, ref) => {
+  (
+    { content, position = 'top', delay = 200, className, children, ...props },
+    ref,
+  ) => {
     return (
       <div
         ref={ref}
@@ -32,7 +38,7 @@ export const EzTooltip = forwardRef<HTMLDivElement, EzTooltipProps>(
         {...props}
       >
         {children}
-        
+
         {/* Tooltip Bubble */}
         <div
           style={{ transitionDelay: `${delay}ms` }}
@@ -41,14 +47,18 @@ export const EzTooltip = forwardRef<HTMLDivElement, EzTooltipProps>(
             'opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap z-50',
             'px-2 py-1 text-xs font-medium text-white bg-gray-1000/90 rounded-[8px] shadow-lg shadow-gray-900/10',
             // Position classes
-            position === 'top' && 'bottom-full left-1/2 -translate-x-1/2 -translate-y-2',
-            position === 'bottom' && 'top-full left-1/2 -translate-x-1/2 translate-y-2',
-            position === 'left' && 'right-full top-1/2 -translate-y-1/2 -translate-x-2',
-            position === 'right' && 'left-full top-1/2 -translate-y-1/2 translate-x-2'
+            position === 'top' &&
+              'bottom-full left-1/2 -translate-x-1/2 -translate-y-2',
+            position === 'bottom' &&
+              'top-full left-1/2 -translate-x-1/2 translate-y-2',
+            position === 'left' &&
+              'right-full top-1/2 -translate-y-1/2 -translate-x-2',
+            position === 'right' &&
+              'left-full top-1/2 -translate-y-1/2 translate-x-2',
           )}
         >
           {content}
-          
+
           {/* Arrow pointing to element */}
           <div
             className={cn(
@@ -56,13 +66,13 @@ export const EzTooltip = forwardRef<HTMLDivElement, EzTooltipProps>(
               position === 'top' && 'bottom-[-4px] left-1/2 -translate-x-1/2',
               position === 'bottom' && 'top-[-4px] left-1/2 -translate-x-1/2',
               position === 'left' && 'right-[-4px] top-1/2 -translate-y-1/2',
-              position === 'right' && 'left-[-4px] top-1/2 -translate-y-1/2'
+              position === 'right' && 'left-[-4px] top-1/2 -translate-y-1/2',
             )}
           />
         </div>
       </div>
     );
-  }
+  },
 );
 
 EzTooltip.displayName = 'EzTooltip';

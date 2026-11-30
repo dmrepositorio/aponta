@@ -1,4 +1,15 @@
-import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, Query, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
 import { CatalogService } from './catalog.service';
 import { CreateCategoryDto } from './dto/create-category.dto';
 import { UpdateCategoryDto } from './dto/update-category.dto';
@@ -7,7 +18,10 @@ import { UpdateCatalogItemDto } from './dto/update-catalog-item.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { PermissionsGuard } from '../auth/guards/permissions.guard';
 import { RequirePermission } from '../auth/decorators/require-permission.decorator';
-import { CurrentUser, CurrentUserPayload } from '../tickets/decorators/current-user.decorator';
+import {
+  CurrentUser,
+  CurrentUserPayload,
+} from '../tickets/decorators/current-user.decorator';
 
 @Controller('catalog')
 @UseGuards(JwtAuthGuard)
@@ -18,7 +32,8 @@ export class CatalogController {
   @Get()
   async getActiveCatalog(
     @CurrentUser() user: CurrentUserPayload,
-    @Query('organizationId', new ParseUUIDPipe({ optional: true })) organizationId?: string,
+    @Query('organizationId', new ParseUUIDPipe({ optional: true }))
+    organizationId?: string,
   ) {
     return this.catalogService.findActiveCatalog(user, organizationId);
   }
@@ -41,7 +56,10 @@ export class CatalogController {
   @Patch('admin/categories/:id')
   @UseGuards(PermissionsGuard)
   @RequirePermission('MANAGE_SERVICE_CATALOGS')
-  async updateCategory(@Param('id') id: string, @Body() dto: UpdateCategoryDto) {
+  async updateCategory(
+    @Param('id') id: string,
+    @Body() dto: UpdateCategoryDto,
+  ) {
     return this.catalogService.updateCategory(id, dto);
   }
 

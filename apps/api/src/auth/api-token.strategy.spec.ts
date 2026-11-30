@@ -35,12 +35,16 @@ describe('ApiTokenStrategy', () => {
   });
 
   it('rejects tokens without the apta_ prefix', async () => {
-    await expect(strategy.validate('not-a-real-token')).rejects.toThrow(UnauthorizedException);
+    await expect(strategy.validate('not-a-real-token')).rejects.toThrow(
+      UnauthorizedException,
+    );
   });
 
   it('rejects when no ApiToken row matches the prefix', async () => {
     mockPrisma.apiToken.findFirst.mockResolvedValue(null);
-    await expect(strategy.validate(PLAIN_TOKEN)).rejects.toThrow(UnauthorizedException);
+    await expect(strategy.validate(PLAIN_TOKEN)).rejects.toThrow(
+      UnauthorizedException,
+    );
   });
 
   it('rejects when the bcrypt hash does not match (wrong/revoked token)', async () => {
@@ -50,7 +54,9 @@ describe('ApiTokenStrategy', () => {
       tokenHash: await bcrypt.hash('apta_' + 'b'.repeat(64), 10),
       userId: 'user-1',
     });
-    await expect(strategy.validate(PLAIN_TOKEN)).rejects.toThrow(UnauthorizedException);
+    await expect(strategy.validate(PLAIN_TOKEN)).rejects.toThrow(
+      UnauthorizedException,
+    );
   });
 
   it('resolves the FRESH user role/org from the DB, not a cached value on the token', async () => {
@@ -66,6 +72,8 @@ describe('ApiTokenStrategy', () => {
 
   it('rejects when the owning user no longer exists', async () => {
     mockUsersService.findById.mockResolvedValue(null);
-    await expect(strategy.validate(PLAIN_TOKEN)).rejects.toThrow(UnauthorizedException);
+    await expect(strategy.validate(PLAIN_TOKEN)).rejects.toThrow(
+      UnauthorizedException,
+    );
   });
 });

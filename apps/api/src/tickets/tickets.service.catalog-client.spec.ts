@@ -55,11 +55,21 @@ describe('TicketsService.create: não catalogado (DMTE-485)', () => {
   beforeEach(async () => {
     for (const key of Object.keys(desks)) delete desks[key];
     desks['desk-1'] = { ...baseDesk };
-    tx = { ticket: { findFirst: jest.fn().mockResolvedValue(null), create: jest.fn() } };
-    tx.ticket.create.mockImplementation(({ data }) => ({ id: 'ticket-1', ...data }));
+    tx = {
+      ticket: {
+        findFirst: jest.fn().mockResolvedValue(null),
+        create: jest.fn(),
+      },
+    };
+    tx.ticket.create.mockImplementation(({ data }) => ({
+      id: 'ticket-1',
+      ...data,
+    }));
     prisma = {
       serviceDesk: {
-        findUnique: jest.fn(({ where }) => Promise.resolve(desks[where.id] ?? null)),
+        findUnique: jest.fn(({ where }) =>
+          Promise.resolve(desks[where.id] ?? null),
+        ),
       },
       serviceCatalogItem: { findUnique: jest.fn().mockResolvedValue(null) },
       user: {
@@ -96,7 +106,9 @@ describe('TicketsService.create: não catalogado (DMTE-485)', () => {
 
   it('AC-11: sem semCatalogo e sem item a mesa com catálogo exigido continua recusando', async () => {
     desks['desk-1'] = { ...baseDesk, catalogRequiredOnOpen: true };
-    await expect(service.create(dto, agent)).rejects.toBeInstanceOf(BadRequestException);
+    await expect(service.create(dto, agent)).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
   });
 
   it('DMTE-485: o Cliente comercial do chamado é a organização do solicitante', async () => {
@@ -120,11 +132,15 @@ describe('TicketsService.create: não catalogado (DMTE-485)', () => {
     };
 
     it('AC-11: aceita semCatalogo booleano', async () => {
-      await expect(run({ ...ok, semCatalogo: true })).resolves.toMatchObject({ semCatalogo: true });
+      await expect(run({ ...ok, semCatalogo: true })).resolves.toMatchObject({
+        semCatalogo: true,
+      });
     });
 
     it('AC-11: recusa semCatalogo que não é booleano', async () => {
-      await expect(run({ ...ok, semCatalogo: 'sim' })).rejects.toBeInstanceOf(BadRequestException);
+      await expect(run({ ...ok, semCatalogo: 'sim' })).rejects.toBeInstanceOf(
+        BadRequestException,
+      );
     });
 
     it('DMTE-485: recusa organizationId, porque o Cliente do chamado é o do solicitante', async () => {

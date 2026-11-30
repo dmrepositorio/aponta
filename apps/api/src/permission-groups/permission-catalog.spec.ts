@@ -1,4 +1,8 @@
-import { PERMISSION_CATALOG, PERMISSION_KEYS, isValidPermissionKey } from './permission-catalog';
+import {
+  PERMISSION_CATALOG,
+  PERMISSION_KEYS,
+  isValidPermissionKey,
+} from './permission-catalog';
 
 describe('permission-catalog', () => {
   it('has no duplicate keys', () => {

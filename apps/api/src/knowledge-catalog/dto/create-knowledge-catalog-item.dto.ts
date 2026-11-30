@@ -8,7 +8,9 @@ export class CreateKnowledgeCatalogItemDto {
   @MaxLength(200)
   name!: string;
 
-  @ApiPropertyOptional({ description: 'Short description of the service catalog item' })
+  @ApiPropertyOptional({
+    description: 'Short description of the service catalog item',
+  })
   @IsOptional()
   @IsString()
   description?: string;

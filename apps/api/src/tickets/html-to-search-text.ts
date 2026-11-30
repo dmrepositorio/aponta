@@ -20,8 +20,27 @@ import { hasHtmlMarkup } from './sanitize-ticket-description';
 // D4 (blocos da SPEC) mais os blocos do sanitizador que o editor também gera
 // (h4-h6, pre, hr, tabela): sem espaço, células vizinhas colariam palavras.
 const BLOCK_TAGS = new Set([
-  'p', 'div', 'br', 'li', 'ul', 'ol', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
-  'blockquote', 'pre', 'hr', 'table', 'thead', 'tbody', 'tr', 'th', 'td',
+  'p',
+  'div',
+  'br',
+  'li',
+  'ul',
+  'ol',
+  'h1',
+  'h2',
+  'h3',
+  'h4',
+  'h5',
+  'h6',
+  'blockquote',
+  'pre',
+  'hr',
+  'table',
+  'thead',
+  'tbody',
+  'tr',
+  'th',
+  'td',
 ]);
 const DISCARDED_TAGS = new Set(['script', 'style']);
 

@@ -21,11 +21,11 @@ describe('EzTag', () => {
 
   it('renders left and right icons when provided', () => {
     render(
-      <EzTag 
-        label="Done" 
-        leftIcon={<Check data-testid="left-icon" />} 
-        rightIcon={<span data-testid="right-icon">X</span>} 
-      />
+      <EzTag
+        label="Done"
+        leftIcon={<Check data-testid="left-icon" />}
+        rightIcon={<span data-testid="right-icon">X</span>}
+      />,
     );
     expect(screen.getByText('Done')).toBeInTheDocument();
     expect(screen.getByTestId('left-icon')).toBeInTheDocument();
@@ -49,23 +49,32 @@ describe('EzTag', () => {
     ['green', 'success'],
     ['yellow', 'warning'],
     ['red', 'danger'],
-  ] as const)('variante %s mostra indicador de prefixo além da cor (WCAG 1.4.1)', (variant, kind) => {
-    render(<EzTag label="Status" variant={variant} />);
-    const indicator = screen.getByTestId('ez-tag-indicator');
-    expect(indicator).toHaveAttribute('data-indicator', kind);
-    expect(indicator).toHaveAttribute('aria-hidden', 'true');
-  });
+  ] as const)(
+    'variante %s mostra indicador de prefixo além da cor (WCAG 1.4.1)',
+    (variant, kind) => {
+      render(<EzTag label="Status" variant={variant} />);
+      const indicator = screen.getByTestId('ez-tag-indicator');
+      expect(indicator).toHaveAttribute('data-indicator', kind);
+      expect(indicator).toHaveAttribute('aria-hidden', 'true');
+    },
+  );
 
   it.each(['ocean', 'gray', 'petroleum', 'outline'] as const)(
     'variante neutra %s não mostra indicador de severidade',
     (variant) => {
       render(<EzTag label="Neutra" variant={variant} />);
       expect(screen.queryByTestId('ez-tag-indicator')).not.toBeInTheDocument();
-    }
+    },
   );
 
   it('leftIcon informado substitui o indicador de severidade', () => {
-    render(<EzTag label="Erro" variant="red" leftIcon={<Check data-testid="left-icon" />} />);
+    render(
+      <EzTag
+        label="Erro"
+        variant="red"
+        leftIcon={<Check data-testid="left-icon" />}
+      />,
+    );
     expect(screen.getByTestId('left-icon')).toBeInTheDocument();
     expect(screen.queryByTestId('ez-tag-indicator')).not.toBeInTheDocument();
   });

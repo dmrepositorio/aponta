@@ -32,14 +32,14 @@ export const EzScroller = forwardRef<HTMLDivElement, EzScrollerProps>(
           '[&::-webkit-scrollbar-thumb]:bg-gray-200',
           '[&::-webkit-scrollbar-thumb]:rounded-full',
           '[&::-webkit-scrollbar-thumb:hover]:bg-gray-300',
-          className
+          className,
         )}
         {...props}
       >
         {children}
       </div>
     );
-  }
+  },
 );
 
 EzScroller.displayName = 'EzScroller';

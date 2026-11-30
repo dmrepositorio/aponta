@@ -31,13 +31,21 @@ const columns: ColumnDef<Ticket>[] = [
     accessorKey: 'priority',
     header: 'Prioridade',
     cell: ({ row }) => {
-      const colorByPriority: Record<Ticket['priority'], 'red' | 'yellow' | 'ocean' | 'gray'> = {
+      const colorByPriority: Record<
+        Ticket['priority'],
+        'red' | 'yellow' | 'ocean' | 'gray'
+      > = {
         Crítica: 'red',
         Alta: 'yellow',
         Média: 'ocean',
         Baixa: 'gray',
       };
-      return <EzTag label={row.original.priority} variant={colorByPriority[row.original.priority]} />;
+      return (
+        <EzTag
+          label={row.original.priority}
+          variant={colorByPriority[row.original.priority]}
+        />
+      );
     },
   },
 ];
@@ -60,13 +68,33 @@ const fields: EzEntityFormField[] = [
 ];
 
 const initialTickets: Ticket[] = [
-  { id: '#4821', title: 'Falha no servidor de produção', client: 'Social Tecnologia', priority: 'Crítica' },
-  { id: '#4822', title: 'Impressora não liga no setor financeiro', client: 'Metalúrgica Vale', priority: 'Baixa' },
-  { id: '#4823', title: 'Erro ao salvar chamado de manutenção', client: 'Construtora Horizonte', priority: 'Alta' },
+  {
+    id: '#4821',
+    title: 'Falha no servidor de produção',
+    client: 'Social Tecnologia',
+    priority: 'Crítica',
+  },
+  {
+    id: '#4822',
+    title: 'Impressora não liga no setor financeiro',
+    client: 'Metalúrgica Vale',
+    priority: 'Baixa',
+  },
+  {
+    id: '#4823',
+    title: 'Erro ao salvar chamado de manutenção',
+    client: 'Construtora Horizonte',
+    priority: 'Alta',
+  },
 ];
 
 const getId = (item: Ticket) => item.id;
-const createEmptyItem = (): Ticket => ({ id: '', title: '', client: '', priority: 'Baixa' });
+const createEmptyItem = (): Ticket => ({
+  id: '',
+  title: '',
+  client: '',
+  priority: 'Baixa',
+});
 
 const meta: Meta<typeof EzSimpleCrud> = {
   title: 'DS/EzSimpleCrud',
@@ -81,7 +109,8 @@ function InMemoryDemo() {
   const [tickets, setTickets] = useState<Ticket[]>(initialTickets);
 
   return (
-    <EzSimpleCrud tableLabel="Grade de exemplo"
+    <EzSimpleCrud
+      tableLabel="Grade de exemplo"
       columns={columns}
       fields={fields}
       mode="IN_MEMORY"
@@ -105,7 +134,15 @@ function ServerDemo() {
 
   const onSave = (item: Ticket) =>
     new Promise<Ticket>((resolve) => {
-      setTimeout(() => resolve(item.id ? item : { ...item, id: `#${Math.floor(Math.random() * 9000 + 1000)}` }), 500);
+      setTimeout(
+        () =>
+          resolve(
+            item.id
+              ? item
+              : { ...item, id: `#${Math.floor(Math.random() * 9000 + 1000)}` },
+          ),
+        500,
+      );
     });
 
   const onDelete = (_id: string | number) =>
@@ -114,7 +151,8 @@ function ServerDemo() {
     });
 
   return (
-    <EzSimpleCrud tableLabel="Grade de exemplo"
+    <EzSimpleCrud
+      tableLabel="Grade de exemplo"
       columns={columns}
       fields={fields}
       mode="SERVER"
@@ -135,7 +173,8 @@ function ComConfiguradorDemo() {
   const [tickets, setTickets] = useState<Ticket[]>(initialTickets);
 
   return (
-    <EzSimpleCrud tableLabel="Grade de exemplo"
+    <EzSimpleCrud
+      tableLabel="Grade de exemplo"
       columns={columns}
       fields={fields}
       mode="IN_MEMORY"
@@ -143,7 +182,11 @@ function ComConfiguradorDemo() {
       onDataChange={setTickets}
       getId={getId}
       createEmptyItem={createEmptyItem}
-      onOpenConfigurator={() => window.alert('Abrir configurador de layout (fora do escopo deste componente)')}
+      onOpenConfigurator={() =>
+        window.alert(
+          'Abrir configurador de layout (fora do escopo deste componente)',
+        )
+      }
     />
   );
 }

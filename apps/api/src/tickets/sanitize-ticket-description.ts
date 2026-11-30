@@ -13,14 +13,58 @@ import { buildSanitizeOptions } from '../common/sanitize/sanitize-html-base';
 
 // Tags que o editor produz (EzRichText) mais div e span.
 const ALLOWED_TAGS = [
-  'p', 'br', 'strong', 'b', 'em', 'i', 'u', 's', 'strike', 'del', 'mark',
-  'code', 'pre', 'blockquote', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
-  'ul', 'ol', 'li', 'a', 'img', 'hr', 'sub', 'sup', 'div', 'span',
-  'table', 'colgroup', 'col', 'thead', 'tbody', 'tr', 'th', 'td',
+  'p',
+  'br',
+  'strong',
+  'b',
+  'em',
+  'i',
+  'u',
+  's',
+  'strike',
+  'del',
+  'mark',
+  'code',
+  'pre',
+  'blockquote',
+  'h1',
+  'h2',
+  'h3',
+  'h4',
+  'h5',
+  'h6',
+  'ul',
+  'ol',
+  'li',
+  'a',
+  'img',
+  'hr',
+  'sub',
+  'sup',
+  'div',
+  'span',
+  'table',
+  'colgroup',
+  'col',
+  'thead',
+  'tbody',
+  'tr',
+  'th',
+  'td',
 ];
 
 const STYLED_TAGS = [
-  'span', 'p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'blockquote', 'td', 'th',
+  'span',
+  'p',
+  'h1',
+  'h2',
+  'h3',
+  'h4',
+  'h5',
+  'h6',
+  'blockquote',
+  'td',
+  'th',
   'mark',
 ];
 
@@ -48,7 +92,10 @@ export const KNOWN_HTML_TAGS: ReadonlySet<string> = new Set(
   ).split(' '),
 );
 
-const KNOWN_TAG_RE = new RegExp(`<\/?(${[...KNOWN_HTML_TAGS].join('|')})(?![a-z0-9-])`, 'i');
+const KNOWN_TAG_RE = new RegExp(
+  `<\/?(${[...KNOWN_HTML_TAGS].join('|')})(?![a-z0-9-])`,
+  'i',
+);
 // Atributo on* dentro de uma tag, com espaço, quebra de linha, tab, `/` ou
 // aspas antes do nome.
 const EVENT_HANDLER_IN_TAG_RE = /<[a-z][^<>]*[\s/"'`]on[a-z]+\s*=/i;
@@ -64,7 +111,13 @@ const EVENT_HANDLER_IN_TAG_RE = /<[a-z][^<>]*[\s/"'`]on[a-z]+\s*=/i;
 const TAG_START_RE = /<[a-z]/i;
 const EVENT_ATTR_NAME_RE = /^on[a-z]+$/i;
 const URL_ATTRIBUTES: ReadonlySet<string> = new Set([
-  'href', 'src', 'action', 'formaction', 'xlink:href', 'poster', 'data',
+  'href',
+  'src',
+  'action',
+  'formaction',
+  'xlink:href',
+  'poster',
+  'data',
 ]);
 const DANGEROUS_SCHEME_RE = /^(?:javascript|vbscript|data):/i;
 
@@ -101,7 +154,8 @@ const OPTIONS: sanitizeHtml.IOptions = {
         const extras = (next.rel ?? '')
           .split(/\s+/)
           .filter(
-            (t) => /^[a-z]+$/i.test(t) && t !== 'noopener' && t !== 'noreferrer',
+            (t) =>
+              /^[a-z]+$/i.test(t) && t !== 'noopener' && t !== 'noreferrer',
           );
         const tokens = ['noopener', 'noreferrer', ...extras];
         next.rel = tokens.join(' ');

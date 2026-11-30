@@ -1,4 +1,11 @@
-import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException, Optional } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+  Optional,
+} from '@nestjs/common';
 import { CredentialAction } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateCredentialDto } from './dto/create-credential.dto';
@@ -27,7 +34,9 @@ export class VaultService {
 
   /** Throws ForbiddenException for roles fail-closed by TenantHelper.getCredentialWhere (CLIENT/CLIENT_MASTER). */
   private async assertVaultAccess(user: CurrentUserPayload) {
-    const where = this.scope ? await this.scope.credentialWhere(user) : TenantHelper.getCredentialWhere(user);
+    const where = this.scope
+      ? await this.scope.credentialWhere(user)
+      : TenantHelper.getCredentialWhere(user);
     if ((where as { id?: string }).id === DENIED_SENTINEL) {
       throw new ForbiddenException('Acesso negado ao Cofre de Senhas');
     }
@@ -43,18 +52,30 @@ export class VaultService {
    * (acceptance criterion #1), used by every method that hands a
    * Credential back to the caller (listing, create, update).
    */
-  private toSafeCredential<T extends { username?: string | null; password?: string | null }>(
+  private toSafeCredential<
+    T extends { username?: string | null; password?: string | null },
+  >(
     credential: T,
-  ): Omit<T, 'username' | 'password'> & { hasUsername: boolean; hasPassword: boolean } {
+  ): Omit<T, 'username' | 'password'> & {
+    hasUsername: boolean;
+    hasPassword: boolean;
+  } {
     const { username, password, ...rest } = credential;
-    return { ...rest, hasUsername: Boolean(username), hasPassword: Boolean(password) } as Omit<
-      T,
-      'username' | 'password'
-    > & { hasUsername: boolean; hasPassword: boolean };
+    return {
+      ...rest,
+      hasUsername: Boolean(username),
+      hasPassword: Boolean(password),
+    } as Omit<T, 'username' | 'password'> & {
+      hasUsername: boolean;
+      hasPassword: boolean;
+    };
   }
 
   private async resolveActorName(userId: string): Promise<string> {
-    const actor = await this.prisma.user.findUnique({ where: { id: userId }, select: { name: true } });
+    const actor = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { name: true },
+    });
     return actor?.name ?? userId;
   }
 
@@ -104,7 +125,11 @@ export class VaultService {
     }));
   }
 
-  async createFolder(dto: CreateFolderDto, user: CurrentUserPayload, ipAddress?: string) {
+  async createFolder(
+    dto: CreateFolderDto,
+    user: CurrentUserPayload,
+    ipAddress?: string,
+  ) {
     await this.access.assertCanManage(user);
 
     const org = await this.prisma.organization.findFirst();
@@ -129,10 +154,17 @@ export class VaultService {
   // Renaming a folder has no corresponding CredentialAction in the spec's
   // enum (only CREATE_FOLDER/DELETE_FOLDER are audited) — ipAddress is kept
   // in the signature for call-site symmetry with the other mutating methods.
-  async updateFolder(id: string, dto: UpdateFolderDto, user: CurrentUserPayload, _ipAddress?: string) {
+  async updateFolder(
+    id: string,
+    dto: UpdateFolderDto,
+    user: CurrentUserPayload,
+    _ipAddress?: string,
+  ) {
     await this.access.assertCanManage(user);
 
-    const folder = await this.prisma.credentialFolder.findUnique({ where: { id } });
+    const folder = await this.prisma.credentialFolder.findUnique({
+      where: { id },
+    });
     if (!folder) throw new NotFoundException('Pasta não encontrada');
 
     return this.prisma.credentialFolder.update({
@@ -151,7 +183,9 @@ export class VaultService {
     if (!folder) throw new NotFoundException('Pasta não encontrada');
 
     if (folder._count.credentials > 0) {
-      throw new ConflictException('Não é possível remover uma pasta que contém credenciais');
+      throw new ConflictException(
+        'Não é possível remover uma pasta que contém credenciais',
+      );
     }
 
     await this.prisma.credentialFolder.delete({ where: { id } });
@@ -176,7 +210,10 @@ export class VaultService {
     await this.assertVaultAccess(user);
 
     const page = Math.max(parseInt(query.page ?? '1', 10) || 1, 1);
-    const limit = Math.min(Math.max(parseInt(query.limit ?? '20', 10) || 20, 1), 100);
+    const limit = Math.min(
+      Math.max(parseInt(query.limit ?? '20', 10) || 20, 1),
+      100,
+    );
 
     const where: Record<string, unknown> = {};
     if (query.folderId === 'root') {
@@ -185,7 +222,10 @@ export class VaultService {
       where.folderId = query.folderId;
     }
     if (query.search) {
-      where.name = { contains: escapeLikePattern(query.search), mode: 'insensitive' };
+      where.name = {
+        contains: escapeLikePattern(query.search),
+        mode: 'insensitive',
+      };
     }
 
     const [total, credentials] = await Promise.all([
@@ -213,22 +253,35 @@ export class VaultService {
     // Acceptance criterion #1: the listing payload NEVER carries the raw
     // username/password — only booleans signalling whether a value exists.
     // The real values only ever leave the backend through POST /reveal.
-    const data = credentials.map((credential) => this.toSafeCredential(credential));
+    const data = credentials.map((credential) =>
+      this.toSafeCredential(credential),
+    );
 
     return {
       data,
-      meta: { total, page, limit, totalPages: Math.max(Math.ceil(total / limit), 1) },
+      meta: {
+        total,
+        page,
+        limit,
+        totalPages: Math.max(Math.ceil(total / limit), 1),
+      },
     };
   }
 
-  async createCredential(dto: CreateCredentialDto, user: CurrentUserPayload, ipAddress?: string) {
+  async createCredential(
+    dto: CreateCredentialDto,
+    user: CurrentUserPayload,
+    ipAddress?: string,
+  ) {
     await this.access.assertCanManage(user);
 
     const org = await this.prisma.organization.findFirst();
     if (!org) throw new NotFoundException('No organizations exist');
 
     if (dto.folderId) {
-      const folder = await this.prisma.credentialFolder.findUnique({ where: { id: dto.folderId } });
+      const folder = await this.prisma.credentialFolder.findUnique({
+        where: { id: dto.folderId },
+      });
       if (!folder) throw new NotFoundException('Pasta não encontrada');
     }
 
@@ -252,14 +305,23 @@ export class VaultService {
     return this.toSafeCredential(credential);
   }
 
-  async updateCredential(id: string, dto: UpdateCredentialDto, user: CurrentUserPayload, ipAddress?: string) {
+  async updateCredential(
+    id: string,
+    dto: UpdateCredentialDto,
+    user: CurrentUserPayload,
+    ipAddress?: string,
+  ) {
     await this.access.assertCanManage(user);
 
-    const credential = await this.prisma.credential.findUnique({ where: { id } });
+    const credential = await this.prisma.credential.findUnique({
+      where: { id },
+    });
     if (!credential) throw new NotFoundException('Credencial não encontrada');
 
     if (dto.folderId) {
-      const folder = await this.prisma.credentialFolder.findUnique({ where: { id: dto.folderId } });
+      const folder = await this.prisma.credentialFolder.findUnique({
+        where: { id: dto.folderId },
+      });
       if (!folder) throw new NotFoundException('Pasta não encontrada');
     }
 
@@ -281,10 +343,16 @@ export class VaultService {
     return this.toSafeCredential(updated);
   }
 
-  async removeCredential(id: string, user: CurrentUserPayload, ipAddress?: string) {
+  async removeCredential(
+    id: string,
+    user: CurrentUserPayload,
+    ipAddress?: string,
+  ) {
     await this.access.assertCanManage(user);
 
-    const credential = await this.prisma.credential.findFirst({ where: { id } });
+    const credential = await this.prisma.credential.findFirst({
+      where: { id },
+    });
     if (!credential) throw new NotFoundException('Credencial não encontrada');
 
     await this.prisma.credential.delete({ where: { id } });
@@ -306,17 +374,27 @@ export class VaultService {
   // Reveal / copy (acceptance criterion #2: every reveal/copy is audited)
   // ---------------------------------------------------------------------
 
-  async reveal(id: string, dto: RevealCredentialDto, user: CurrentUserPayload, ipAddress?: string) {
+  async reveal(
+    id: string,
+    dto: RevealCredentialDto,
+    user: CurrentUserPayload,
+    ipAddress?: string,
+  ) {
     await this.assertVaultAccess(user);
 
-    const credential = await this.prisma.credential.findFirst({ where: { id } });
+    const credential = await this.prisma.credential.findFirst({
+      where: { id },
+    });
     if (!credential) throw new NotFoundException('Credencial não encontrada');
 
     if (!['username', 'password'].includes(dto.field)) {
       throw new BadRequestException('Campo inválido');
     }
 
-    const value = dto.field === 'username' ? credential.username ?? null : credential.password ?? null;
+    const value =
+      dto.field === 'username'
+        ? (credential.username ?? null)
+        : (credential.password ?? null);
 
     const action: CredentialAction =
       dto.intent === 'reveal'
@@ -346,12 +424,19 @@ export class VaultService {
     await this.access.assertCanViewAudit(user);
 
     const page = Math.max(parseInt(query.page ?? '1', 10) || 1, 1);
-    const limit = Math.min(Math.max(parseInt(query.limit ?? '20', 10) || 20, 1), 100);
+    const limit = Math.min(
+      Math.max(parseInt(query.limit ?? '20', 10) || 20, 1),
+      100,
+    );
 
     const where: Record<string, unknown> = {};
     if (query.actorId) where.actorId = query.actorId;
     if (query.action) where.action = query.action;
-    if (query.query) where.targetName = { contains: escapeLikePattern(query.query), mode: 'insensitive' };
+    if (query.query)
+      where.targetName = {
+        contains: escapeLikePattern(query.query),
+        mode: 'insensitive',
+      };
     if (query.from || query.to) {
       where.createdAt = {
         ...(query.from ? { gte: new Date(query.from) } : {}),
@@ -371,7 +456,12 @@ export class VaultService {
 
     return {
       data: logs,
-      meta: { total, page, limit, totalPages: Math.max(Math.ceil(total / limit), 1) },
+      meta: {
+        total,
+        page,
+        limit,
+        totalPages: Math.max(Math.ceil(total / limit), 1),
+      },
     };
   }
 }

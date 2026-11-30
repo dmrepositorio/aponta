@@ -10,7 +10,12 @@ export interface WindowAppointment {
 }
 
 export type WindowDecision =
-  | { ok: true; appointmentId: string; limitMinutes: number | null; windowEndsAt?: Date }
+  | {
+      ok: true;
+      appointmentId: string;
+      limitMinutes: number | null;
+      windowEndsAt?: Date;
+    }
   | { ok: false; reason: 'NO_AGENDA' | 'ABSENCE' };
 
 export const WINDOW_LEAD_MS = 86_400_000;
@@ -26,25 +31,35 @@ export function evaluateWorklogWindow(
   at: Date,
 ): WindowDecision {
   const t = at.getTime();
-  const covers = (a: WindowAppointment) => a.startTime.getTime() <= t && t <= a.endTime.getTime();
-  if (appointments.some((a) => a.type !== AppointmentType.AGENDA && covers(a))) {
+  const covers = (a: WindowAppointment) =>
+    a.startTime.getTime() <= t && t <= a.endTime.getTime();
+  if (
+    appointments.some((a) => a.type !== AppointmentType.AGENDA && covers(a))
+  ) {
     return { ok: false, reason: 'ABSENCE' };
   }
   const [pick] = appointments
-    .filter((a) =>
-      a.type === AppointmentType.AGENDA &&
-      (a.ticketId === ticketId || a.ignoresWorklogRule) &&
-      a.startTime.getTime() - WINDOW_LEAD_MS <= t && t <= a.endTime.getTime())
+    .filter(
+      (a) =>
+        a.type === AppointmentType.AGENDA &&
+        (a.ticketId === ticketId || a.ignoresWorklogRule) &&
+        a.startTime.getTime() - WINDOW_LEAD_MS <= t &&
+        t <= a.endTime.getTime(),
+    )
     // A agenda do ticket vale antes do compromisso que ignora a regra (o limite continua valendo); depois, a que inclui o instante; depois, a que começa primeiro.
-    .sort((a, b) =>
-      Number(a.ticketId !== ticketId) - Number(b.ticketId !== ticketId) ||
-      Number(!covers(a)) - Number(!covers(b)) ||
-      a.startTime.getTime() - b.startTime.getTime());
+    .sort(
+      (a, b) =>
+        Number(a.ticketId !== ticketId) - Number(b.ticketId !== ticketId) ||
+        Number(!covers(a)) - Number(!covers(b)) ||
+        a.startTime.getTime() - b.startTime.getTime(),
+    );
   if (!pick) return { ok: false, reason: 'NO_AGENDA' };
   return {
     ok: true,
     appointmentId: pick.id,
-    limitMinutes: pick.ignoresWorklogRule ? null : Math.round((pick.endTime.getTime() - pick.startTime.getTime()) / 60000),
+    limitMinutes: pick.ignoresWorklogRule
+      ? null
+      : Math.round((pick.endTime.getTime() - pick.startTime.getTime()) / 60000),
     windowEndsAt: pick.endTime,
   };
 }

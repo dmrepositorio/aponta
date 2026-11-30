@@ -16,14 +16,23 @@ describe('sanitizeTicketDescription: HTML fora das listas reconhecida e perigosa
     ['marquee', '<marquee onstart=alert(1)>x</marquee>'],
     ['audio', '<audio src=x onerror=alert(1)>'],
     ['maiúsculas', '<VIDEO SRC=x ONERROR=alert(1)>'],
-    ['aspas ausentes e espaço em volta do =', '<video src=x onerror = alert(1)>'],
+    [
+      'aspas ausentes e espaço em volta do =',
+      '<video src=x onerror = alert(1)>',
+    ],
     ['aspas simples', "<details open ontoggle='alert(1)'>x</details>"],
-    ['quebra de linha antes do handler', '<details\nopen\nontoggle=alert(1)>x</details>'],
+    [
+      'quebra de linha antes do handler',
+      '<details\nopen\nontoggle=alert(1)>x</details>',
+    ],
     ['tab antes do handler', '<video\tsrc=x\tonerror=alert(1)>'],
     ['barra no lugar do espaço', '<video/onerror=alert(1)>'],
     ['svg com filho aninhado', '<svg><g onload=alert(1)></g></svg>'],
     ['math com filho aninhado', '<math><mi onclick=alert(1)>x</mi></math>'],
-    ['tag desconhecida com handler', '<custom-el onfocus=alert(1)>x</custom-el>'],
+    [
+      'tag desconhecida com handler',
+      '<custom-el onfocus=alert(1)>x</custom-el>',
+    ],
     ['texto antes e depois', 'antes <video src=x onerror=alert(1)> depois'],
   ])('%s: remove o handler', (_nome, input) => {
     const out = sanitize(input);
@@ -41,13 +50,16 @@ describe('sanitizeTicketDescription: HTML fora das listas reconhecida e perigosa
   });
 
   it('mantém o conteúdo legítimo ao redor', () => {
-    expect(sanitize('<p>ok</p><video src=x onerror=alert(1)></video><p>fim</p>')).toBe(
-      '<p>ok</p><p>fim</p>',
-    );
+    expect(
+      sanitize('<p>ok</p><video src=x onerror=alert(1)></video><p>fim</p>'),
+    ).toBe('<p>ok</p><p>fim</p>');
   });
 
   it('é idempotente nesses casos', () => {
-    for (const input of ['<video src=x onerror=alert(1)>', '<details\nopen\nontoggle=alert(1)>x</details>']) {
+    for (const input of [
+      '<video src=x onerror=alert(1)>',
+      '<details\nopen\nontoggle=alert(1)>x</details>',
+    ]) {
       const once = sanitize(input);
       expect(sanitize(once)).toBe(once);
     }

@@ -168,17 +168,25 @@ describe('ContractsPage', () => {
     });
     loginAs('ADMIN');
     renderPage();
-    fireEvent.click(await screen.findByRole('button', { name: 'Novo contrato' }));
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Novo contrato' }),
+    );
     await screen.findByRole('option', { name: 'Empresa A', hidden: true });
     fireEvent.change(screen.getByLabelText(/Nome do contrato/), {
       target: { value: 'Suporte' },
     });
-    fireEvent.change(await screen.findByLabelText(/Empresa/, { selector: 'select' }), {
-      target: { value: 'org-1' },
-    });
-    fireEvent.change(screen.getByLabelText('Modalidade', { selector: 'select' }), {
-      target: { value: 'MONTHLY_HOURS' },
-    });
+    fireEvent.change(
+      await screen.findByLabelText(/Empresa/, { selector: 'select' }),
+      {
+        target: { value: 'org-1' },
+      },
+    );
+    fireEvent.change(
+      screen.getByLabelText('Modalidade', { selector: 'select' }),
+      {
+        target: { value: 'MONTHLY_HOURS' },
+      },
+    );
     fireEvent.change(screen.getByLabelText('Franquia mensal (horas)'), {
       target: { value: '10.5' },
     });
@@ -217,7 +225,7 @@ describe('ContractsPage', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('opens a contract\'s detail as a full page (no dialog) and returns to the list via the back button', async () => {
+  it("opens a contract's detail as a full page (no dialog) and returns to the list via the back button", async () => {
     vi.mocked(api.get).mockImplementation(async (url) => ({
       data: url === '/contracts/c1' ? contracts[0] : contracts,
     }));
@@ -296,13 +304,17 @@ describe('ContractsPage', () => {
     fireEvent.click(insertButton);
 
     // Full-page form (Sankhya "Modo Formulário") — no modal/dialog anymore.
-    expect(await screen.findByLabelText('Nome do contrato')).toBeInTheDocument();
+    expect(
+      await screen.findByLabelText('Nome do contrato'),
+    ).toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(screen.getByTitle('Voltar')).toBeInTheDocument();
 
     fireEvent.click(screen.getByTitle('Voltar'));
     await waitFor(() => {
-      expect(screen.queryByLabelText('Nome do contrato')).not.toBeInTheDocument();
+      expect(
+        screen.queryByLabelText('Nome do contrato'),
+      ).not.toBeInTheDocument();
       expect(screen.getByText('Empresa A')).toBeInTheDocument();
     });
   });
@@ -326,7 +338,8 @@ describe('ContractsPage', () => {
     if (rowsToSelect === 'all') {
       await user.click(checkboxes[0]);
     } else {
-      for (let i = 1; i <= rowsToSelect; i += 1) await user.click(checkboxes[i]);
+      for (let i = 1; i <= rowsToSelect; i += 1)
+        await user.click(checkboxes[i]);
     }
     await user.click(screen.getByTestId('ez-toolbar-delete-button'));
     return screen.findByRole('dialog');
@@ -344,7 +357,9 @@ describe('ContractsPage', () => {
     const dialog = await openDeleteDialog(user, 1);
 
     expect(confirmSpy).not.toHaveBeenCalled();
-    expect(within(dialog).getByText('Contrato 1 · Empresa 1')).toBeInTheDocument();
+    expect(
+      within(dialog).getByText('Contrato 1 · Empresa 1'),
+    ).toBeInTheDocument();
     expect(api.delete).not.toHaveBeenCalled();
 
     await user.click(within(dialog).getByRole('button', { name: 'Excluir' }));
@@ -392,7 +407,9 @@ describe('ContractsPage', () => {
     vi.mocked(api.get).mockResolvedValue({ data: namedContracts(3) });
     vi.mocked(api.delete).mockImplementation(async (url: string) => {
       if (url === '/contracts/c1') return { data: {} };
-      throw { response: { data: { message: `Falha em ${url.split('/').pop()}` } } };
+      throw {
+        response: { data: { message: `Falha em ${url.split('/').pop()}` } },
+      };
     });
     loginAs('ADMIN');
     const user = userEvent.setup();
@@ -421,7 +438,11 @@ describe('ContractsPage', () => {
     vi.mocked(api.get).mockResolvedValue({ data: namedContracts(3) });
     vi.mocked(api.delete).mockImplementation(async (url: string) => {
       if (url === '/contracts/c1') return { data: {} };
-      throw { response: { data: { message: 'Contrato com apontamentos não pode ser excluído' } } };
+      throw {
+        response: {
+          data: { message: 'Contrato com apontamentos não pode ser excluído' },
+        },
+      };
     });
     loginAs('ADMIN');
     const user = userEvent.setup();
@@ -436,13 +457,17 @@ describe('ContractsPage', () => {
     expect(api.delete).toHaveBeenCalledTimes(3);
 
     vi.mocked(api.delete).mockResolvedValue({ data: {} });
-    await user.click(within(dialog).getByRole('button', { name: 'Tentar novamente' }));
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Tentar novamente' }),
+    );
 
     await waitFor(() => {
       expect(api.delete).toHaveBeenCalledTimes(5);
     });
     expect(
-      vi.mocked(api.delete).mock.calls.filter(([url]) => url === '/contracts/c1'),
+      vi
+        .mocked(api.delete)
+        .mock.calls.filter(([url]) => url === '/contracts/c1'),
     ).toHaveLength(1);
     await waitFor(() => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
@@ -453,7 +478,10 @@ describe('ContractsPage', () => {
     vi.mocked(api.get).mockResolvedValue({ data: namedContracts(2) });
     let finish: (value: unknown) => void = () => undefined;
     vi.mocked(api.delete).mockImplementation(
-      () => new Promise((resolve) => { finish = resolve; }),
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
     );
     loginAs('ADMIN');
     const user = userEvent.setup();
@@ -479,7 +507,12 @@ describe('ContractsPage', () => {
   it('disables the toolbar delete button while a contract form is open', async () => {
     const list = namedContracts(2);
     vi.mocked(api.get).mockImplementation(async (url: string) => ({
-      data: url === '/contracts/c1' ? list[0] : url === '/contracts/c2' ? list[1] : list,
+      data:
+        url === '/contracts/c1'
+          ? list[0]
+          : url === '/contracts/c2'
+            ? list[1]
+            : list,
     }));
     loginAs('ADMIN');
     const user = userEvent.setup();
@@ -489,9 +522,13 @@ describe('ContractsPage', () => {
     await user.click(screen.getAllByRole('checkbox')[1]);
     expect(screen.getByTestId('ez-toolbar-delete-button')).toBeEnabled();
 
-    await user.click(screen.getAllByRole('button', { name: /Ver detalhes/ })[0]);
+    await user.click(
+      screen.getAllByRole('button', { name: /Ver detalhes/ })[0],
+    );
     await waitFor(() => {
-      expect(screen.getByTestId('ez-toolbar-record-count')).toHaveTextContent('1 de 2');
+      expect(screen.getByTestId('ez-toolbar-record-count')).toHaveTextContent(
+        '1 de 2',
+      );
     });
     expect(screen.getByTestId('ez-toolbar-delete-button')).toBeDisabled();
   });
@@ -515,12 +552,18 @@ describe('ContractsPage', () => {
 
     await screen.findByText('Empresa A');
 
-    expect(screen.getByTestId('ez-toolbar-filter-panel-button')).toBeInTheDocument();
-    expect(screen.getByTestId('ez-toolbar-screen-config-button')).toBeInTheDocument();
+    expect(
+      screen.getByTestId('ez-toolbar-filter-panel-button'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByTestId('ez-toolbar-screen-config-button'),
+    ).toBeInTheDocument();
 
     await user.click(screen.getByTestId('ez-toolbar-filter-panel-button'));
     const drawer = screen.getByTestId('ez-filter-drawer');
-    expect(within(drawer).getByText('Filtros de Contratos')).toBeInTheDocument();
+    expect(
+      within(drawer).getByText('Filtros de Contratos'),
+    ).toBeInTheDocument();
     expect(
       within(drawer).getByLabelText(/buscar contrato\/empresa/i),
     ).toBeInTheDocument();
@@ -607,8 +650,14 @@ describe('ContractsPage', () => {
     await user.click(within(drawer).getByTestId('ez-dynamic-filter-add'));
 
     const rule = within(drawer).getByTestId('ez-dynamic-filter-rule');
-    await user.selectOptions(within(rule).getByLabelText('Campo', { selector: 'select' }), 'modality');
-    await user.selectOptions(within(rule).getByLabelText('Valor', { selector: 'select' }), 'Cobertura');
+    await user.selectOptions(
+      within(rule).getByLabelText('Campo', { selector: 'select' }),
+      'modality',
+    );
+    await user.selectOptions(
+      within(rule).getByLabelText('Valor', { selector: 'select' }),
+      'Cobertura',
+    );
 
     expect(screen.queryByText('Empresa A')).not.toBeInTheDocument();
     expect(screen.getByText('Empresa B')).toBeInTheDocument();
@@ -637,14 +686,18 @@ describe('ContractsPage', () => {
       within(drawer).getByTestId('ez-filter-drawer-name-input'),
       'Só Empresa A',
     );
-    await user.click(within(drawer).getByTestId('ez-filter-drawer-confirm-save'));
+    await user.click(
+      within(drawer).getByTestId('ez-filter-drawer-confirm-save'),
+    );
 
     const savedList = await within(drawer).findByTestId(
       'ez-filter-drawer-saved-list',
     );
     expect(within(savedList).getByText('Só Empresa A')).toBeInTheDocument();
 
-    await user.clear(within(drawer).getByLabelText(/buscar contrato\/empresa/i));
+    await user.clear(
+      within(drawer).getByLabelText(/buscar contrato\/empresa/i),
+    );
     expect(screen.getByText('Empresa B')).toBeInTheDocument();
 
     await user.click(within(savedList).getByText('Só Empresa A'));
@@ -656,7 +709,9 @@ describe('ContractsPage', () => {
     await user.click(
       within(savedList).getByLabelText(/excluir filtro só empresa a/i),
     );
-    expect(within(savedList).queryByText('Só Empresa A')).not.toBeInTheDocument();
+    expect(
+      within(savedList).queryByText('Só Empresa A'),
+    ).not.toBeInTheDocument();
   });
 
   it('edits via the update command without turning zero into missing money', async () => {
@@ -712,7 +767,9 @@ describe('ContractsPage', () => {
     }));
     loginAs('ADMIN');
     renderPage();
-    fireEvent.click(await screen.findByRole('button', { name: 'Novo contrato' }));
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Novo contrato' }),
+    );
     await screen.findByRole('option', { name: 'Empresa A', hidden: true });
     fireEvent.change(screen.getByLabelText(/Empresa/, { selector: 'select' }), {
       target: { value: 'org-1' },
@@ -735,7 +792,8 @@ describe('ContractsPage', () => {
 
 // Grade de Contratos (SPEC DMTE-536): ação visível, uma linha por célula, estado em tags e um vocabulário só.
 describe('ContractsPage grid (DMTE-536)', () => {
-  const longName = 'Suporte mensal Sankhya ERP — Matriz e filiais (inclui sobreaviso)';
+  const longName =
+    'Suporte mensal Sankhya ERP — Matriz e filiais (inclui sobreaviso)';
   const longCompany = 'Cooperativa Agroindustrial do Vale do Sul Ltda';
   const gridContracts = [
     {
@@ -792,10 +850,14 @@ describe('ContractsPage grid (DMTE-536)', () => {
     mockGrid();
     renderPage();
 
-    const open = await screen.findByRole('button', { name: `Ver detalhes ${longName}` });
+    const open = await screen.findByRole('button', {
+      name: `Ver detalhes ${longName}`,
+    });
     expect(open).toHaveTextContent(longName);
     expect(screen.queryByText('Ver detalhes')).not.toBeInTheDocument();
-    expect(screen.queryByRole('columnheader', { name: /Ações/ })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('columnheader', { name: /Ações/ }),
+    ).not.toBeInTheDocument();
 
     fireEvent.click(open);
     expect(await screen.findByText('Mesas cobertas')).toBeInTheDocument();
@@ -803,8 +865,18 @@ describe('ContractsPage grid (DMTE-536)', () => {
 
   it('CTR-08: o nome acessível do botão contém o texto visível e distingue linhas sem nome pela empresa', async () => {
     const unnamed = [
-      { ...gridContracts[1], id: 'u1', name: '', organization: { name: 'Acme' } },
-      { ...gridContracts[1], id: 'u2', name: '', organization: { name: 'Globex' } },
+      {
+        ...gridContracts[1],
+        id: 'u1',
+        name: '',
+        organization: { name: 'Acme' },
+      },
+      {
+        ...gridContracts[1],
+        id: 'u2',
+        name: '',
+        organization: { name: 'Globex' },
+      },
       { ...gridContracts[1], id: 'u3', name: '', organization: undefined },
     ];
     vi.mocked(api.get).mockResolvedValue({ data: unnamed });
@@ -814,27 +886,37 @@ describe('ContractsPage grid (DMTE-536)', () => {
     const acme = await screen.findByRole('button', { name: /Sem nome.*Acme/ });
     expect(acme).toHaveAccessibleName('Ver detalhes Sem nome, Acme');
     expect(acme).toHaveTextContent('Sem nome');
-    expect(screen.getByRole('button', { name: /Sem nome.*Globex/ })).not.toBe(acme);
+    expect(screen.getByRole('button', { name: /Sem nome.*Globex/ })).not.toBe(
+      acme,
+    );
     // sem empresa, o nome acessível ainda contém o texto visível
-    expect(screen.getByRole('button', { name: 'Ver detalhes Sem nome' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Ver detalhes Sem nome' }),
+    ).toBeInTheDocument();
   });
 
   it('opens the detail of the row on double click', async () => {
     mockGrid();
     renderPage();
 
-    const row = (await screen.findByRole('button', { name: 'Ver detalhes Horas avulsas' })).closest('tr');
+    const row = (
+      await screen.findByRole('button', { name: 'Ver detalhes Horas avulsas' })
+    ).closest('tr');
     fireEvent.doubleClick(row as HTMLElement);
 
     expect(await screen.findByText('Mesas cobertas')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Horas avulsas' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'Horas avulsas' }),
+    ).toBeInTheDocument();
   });
 
   it('keeps Contrato and Empresa on one line with the full text in the title, and fixed column widths', async () => {
     mockGrid();
     renderPage();
 
-    const name = await screen.findByRole('button', { name: `Ver detalhes ${longName}` });
+    const name = await screen.findByRole('button', {
+      name: `Ver detalhes ${longName}`,
+    });
     expect(name).toHaveClass('truncate');
     expect(name).toHaveAttribute('title', longName);
     const company = screen.getByText(longCompany);
@@ -843,13 +925,17 @@ describe('ContractsPage grid (DMTE-536)', () => {
 
     const headers = screen.getAllByRole('columnheader');
     const width = (label: string) =>
-      headers.find((header) => header.textContent?.includes(label))?.style.width;
+      headers.find((header) => header.textContent?.includes(label))?.style
+        .width;
     expect(width('Contrato')).toBe('180px');
     expect(width('Empresa')).toBe('166px');
     expect(width('Modalidade')).toBe('188px');
     expect(width('Situação')).toBe('300px');
     expect(width('Valor mensal')).toBe('156px');
-    const total = headers.reduce((sum, header) => sum + parseInt(header.style.width, 10), 0);
+    const total = headers.reduce(
+      (sum, header) => sum + parseInt(header.style.width, 10),
+      0,
+    );
     expect(total).toBeLessThanOrEqual(1076);
   });
 
@@ -858,7 +944,9 @@ describe('ContractsPage grid (DMTE-536)', () => {
     renderPage();
 
     await screen.findByRole('button', { name: `Ver detalhes ${longName}` });
-    const headers = screen.getAllByRole('columnheader').map((header) => header.textContent);
+    const headers = screen
+      .getAllByRole('columnheader')
+      .map((header) => header.textContent);
     expect(headers.some((text) => text?.includes('Situação'))).toBe(true);
 
     expect(screen.getAllByText('Ativo')).toHaveLength(2);
@@ -866,7 +954,12 @@ describe('ContractsPage grid (DMTE-536)', () => {
     expect(screen.getAllByText('Rascunho')).toHaveLength(1);
     expect(screen.getAllByText('Regularização pendente')).toHaveLength(1);
     for (const label of ['Inativo', 'Rascunho', 'Regularização pendente']) {
-      expect(screen.getByText(label).closest('[data-ez-tag]')?.querySelector('[data-glyph]')).not.toBeNull();
+      expect(
+        screen
+          .getByText(label)
+          .closest('[data-ez-tag]')
+          ?.querySelector('[data-glyph]'),
+      ).not.toBeNull();
     }
     expect(screen.queryByText('Pendente')).not.toBeInTheDocument();
   });
@@ -875,14 +968,22 @@ describe('ContractsPage grid (DMTE-536)', () => {
     mockGrid();
     renderPage();
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Ver detalhes Horas avulsas' }));
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Ver detalhes Horas avulsas' }),
+    );
     await screen.findByText('Mesas cobertas');
-    expect(screen.getByText('Aprovação').parentElement).toHaveTextContent('Rascunho');
+    expect(screen.getByText('Aprovação').parentElement).toHaveTextContent(
+      'Rascunho',
+    );
 
     fireEvent.click(screen.getByTitle('Voltar'));
-    fireEvent.click(await screen.findByRole('button', { name: 'Ver detalhes Pacote legado' }));
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Ver detalhes Pacote legado' }),
+    );
     await screen.findByText('Mesas cobertas');
-    expect(screen.getByText('Aprovação').parentElement).toHaveTextContent('Regularização pendente');
+    expect(screen.getByText('Aprovação').parentElement).toHaveTextContent(
+      'Regularização pendente',
+    );
   });
 
   it('filters by the same approval words, including Rascunho and Regularização pendente', async () => {
@@ -895,11 +996,22 @@ describe('ContractsPage grid (DMTE-536)', () => {
     const drawer = screen.getByTestId('ez-filter-drawer');
     await user.click(within(drawer).getByTestId('ez-dynamic-filter-add'));
     const rule = within(drawer).getByTestId('ez-dynamic-filter-rule');
-    await user.selectOptions(within(rule).getByLabelText('Campo', { selector: 'select' }), 'approved');
+    await user.selectOptions(
+      within(rule).getByLabelText('Campo', { selector: 'select' }),
+      'approved',
+    );
 
     const value = within(rule).getByLabelText('Valor', { selector: 'select' });
-    const options = within(value).getAllByRole('option', { hidden: true }).map((option) => option.textContent);
-    expect(options).toEqual(expect.arrayContaining(['Aprovado', 'Rascunho', 'Regularização pendente']));
+    const options = within(value)
+      .getAllByRole('option', { hidden: true })
+      .map((option) => option.textContent);
+    expect(options).toEqual(
+      expect.arrayContaining([
+        'Aprovado',
+        'Rascunho',
+        'Regularização pendente',
+      ]),
+    );
     expect(options).not.toContain('Pendente');
 
     await user.selectOptions(value, 'Regularização pendente');
@@ -917,29 +1029,52 @@ describe('ContractsPage grid (DMTE-536)', () => {
     renderPage();
 
     await screen.findByRole('button', { name: `Ver detalhes ${longName}` });
-    const headerText = () => screen.getAllByRole('columnheader').map((header) => header.textContent ?? '');
-    expect(headerText().some((text) => text.includes('Valor mensal'))).toBe(true);
-    expect(headerText().some((text) => text.includes('Hora excedente'))).toBe(false);
+    const headerText = () =>
+      screen
+        .getAllByRole('columnheader')
+        .map((header) => header.textContent ?? '');
+    expect(headerText().some((text) => text.includes('Valor mensal'))).toBe(
+      true,
+    );
+    expect(headerText().some((text) => text.includes('Hora excedente'))).toBe(
+      false,
+    );
     expect(headerText().some((text) => text.includes('Reajuste'))).toBe(false);
 
     await user.click(screen.getByTestId('ez-toolbar-screen-config-button'));
-    expect(screen.getByTestId('ez-screen-config-toggle-situation')).toBeInTheDocument();
-    expect(screen.getByTestId('ez-screen-config-toggle-monthlyValue')).toBeChecked();
-    expect(screen.getByTestId('ez-screen-config-toggle-excessHourlyRate')).not.toBeChecked();
-    expect(screen.getByTestId('ez-screen-config-toggle-adjustmentDate')).not.toBeChecked();
+    expect(
+      screen.getByTestId('ez-screen-config-toggle-situation'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByTestId('ez-screen-config-toggle-monthlyValue'),
+    ).toBeChecked();
+    expect(
+      screen.getByTestId('ez-screen-config-toggle-excessHourlyRate'),
+    ).not.toBeChecked();
+    expect(
+      screen.getByTestId('ez-screen-config-toggle-adjustmentDate'),
+    ).not.toBeChecked();
 
     // A grade lê a visibilidade só ao montar; o que o usuário liga fica salvo para a próxima abertura.
-    await user.click(screen.getByTestId('ez-screen-config-toggle-excessHourlyRate'));
+    await user.click(
+      screen.getByTestId('ez-screen-config-toggle-excessHourlyRate'),
+    );
     // DMTE-527 T2: a preferência é gravada no servidor (mockGrid devolve lista para qualquer GET: vira padrões).
     await waitFor(() =>
       expect(api.put).toHaveBeenCalledWith(
         '/me/screen-preferences/contracts',
         expect.objectContaining({
-          grid: expect.objectContaining({ columnVisibility: expect.objectContaining({ excessHourlyRate: true }) }),
+          grid: expect.objectContaining({
+            columnVisibility: expect.objectContaining({
+              excessHourlyRate: true,
+            }),
+          }),
         }),
       ),
     );
-    expect(localStorage.getItem('aponta_screen_config_u-1_contracts')).toBeNull();
+    expect(
+      localStorage.getItem('aponta_screen_config_u-1_contracts'),
+    ).toBeNull();
   });
 
   it('DMTE-541 AC-08: the filter panel sits in a positioned container so it can overlay the grid below xl', async () => {
@@ -969,12 +1104,15 @@ describe('ContractsPage form errors (DMTE-539)', () => {
 
   async function openNewForm() {
     vi.mocked(api.get).mockImplementation(async (url) => ({
-      data: url === '/organizations' ? [{ id: 'org-1', name: 'Empresa A' }] : [],
+      data:
+        url === '/organizations' ? [{ id: 'org-1', name: 'Empresa A' }] : [],
     }));
     loginAs('ADMIN');
     const user = userEvent.setup();
     renderPage();
-    await user.click(await screen.findByRole('button', { name: 'Novo contrato' }));
+    await user.click(
+      await screen.findByRole('button', { name: 'Novo contrato' }),
+    );
     await screen.findByRole('option', { name: 'Empresa A', hidden: true });
     return user;
   }
@@ -995,9 +1133,12 @@ describe('ContractsPage form errors (DMTE-539)', () => {
       response: { data: { message: 'Contrato duplicado.' } },
     });
     const user = await openNewForm();
-    fireEvent.change(await screen.findByLabelText(/Empresa/, { selector: 'select' }), {
-      target: { value: 'org-1' },
-    });
+    fireEvent.change(
+      await screen.findByLabelText(/Empresa/, { selector: 'select' }),
+      {
+        target: { value: 'org-1' },
+      },
+    );
 
     await user.click(screen.getByRole('button', { name: 'Salvar contrato' }));
 
@@ -1546,10 +1687,18 @@ describe('ContractsPage — auditoria de design P3-I (CTR-05, CTR-10, CTR-11)', 
 
     await user.click(screen.getByTestId('ez-toolbar-mode-menu-button'));
 
-    expect(screen.queryByTestId('ez-toolbar-open-grid-config')).not.toBeInTheDocument();
-    expect(screen.queryByRole('menuitem', { name: /configurar grade/i })).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId('ez-toolbar-open-grid-config'),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('menuitem', { name: /configurar grade/i }),
+    ).not.toBeInTheDocument();
     await user.click(screen.getByTestId('ez-toolbar-screen-config-button'));
-    expect(await screen.findByTestId('ez-entity-screen-config-modal', undefined, { timeout: 5000 })).toBeInTheDocument();
+    expect(
+      await screen.findByTestId('ez-entity-screen-config-modal', undefined, {
+        timeout: 5000,
+      }),
+    ).toBeInTheDocument();
   });
 
   it('CTR-10: o detalhe agrupa os dados em Identificação, Vigência e Financeiro para quem vê valores', async () => {
@@ -1559,9 +1708,13 @@ describe('ContractsPage — auditoria de design P3-I (CTR-05, CTR-10, CTR-11)', 
 
     const identificacao = screen.getByRole('group', { name: 'Identificação' });
     expect(within(identificacao).getByText('Empresa')).toBeInTheDocument();
-    expect(within(identificacao).getByText('Mesas cobertas')).toBeInTheDocument();
+    expect(
+      within(identificacao).getByText('Mesas cobertas'),
+    ).toBeInTheDocument();
     const vigencia = screen.getByRole('group', { name: 'Vigência' });
-    expect(within(vigencia).getByText('Início da vigência')).toBeInTheDocument();
+    expect(
+      within(vigencia).getByText('Início da vigência'),
+    ).toBeInTheDocument();
     const financeiro = screen.getByRole('group', { name: 'Financeiro' });
     expect(within(financeiro).getByText('Valor mensal')).toBeInTheDocument();
   });
@@ -1571,9 +1724,13 @@ describe('ContractsPage — auditoria de design P3-I (CTR-05, CTR-10, CTR-11)', 
     renderPage();
     await openFirstDetail();
 
-    expect(screen.getByRole('group', { name: 'Identificação' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('group', { name: 'Identificação' }),
+    ).toBeInTheDocument();
     expect(screen.getByRole('group', { name: 'Vigência' })).toBeInTheDocument();
-    expect(screen.queryByRole('group', { name: 'Financeiro' })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('group', { name: 'Financeiro' }),
+    ).not.toBeInTheDocument();
   });
 
   it('CTR-11: "Editar contrato" fica no cabeçalho da página, acima do detalhe, e abre o formulário', async () => {
@@ -1582,13 +1739,25 @@ describe('ContractsPage — auditoria de design P3-I (CTR-05, CTR-10, CTR-11)', 
     await openFirstDetail();
 
     const edit = screen.getByRole('button', { name: 'Editar contrato' });
-    const header = screen.getByRole('heading', { level: 1 }).closest('div.border-b') as HTMLElement;
-    expect(within(header).getByRole('button', { name: 'Editar contrato' })).toBe(edit);
-    expect(screen.getAllByRole('button', { name: 'Editar contrato' })).toHaveLength(1);
+    const header = screen
+      .getByRole('heading', { level: 1 })
+      .closest('div.border-b') as HTMLElement;
+    expect(
+      within(header).getByRole('button', { name: 'Editar contrato' }),
+    ).toBe(edit);
+    expect(
+      screen.getAllByRole('button', { name: 'Editar contrato' }),
+    ).toHaveLength(1);
 
     fireEvent.click(edit);
-    expect(await screen.findByLabelText('Nome do contrato', undefined, { timeout: 5000 })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Editar contrato' })).not.toBeInTheDocument();
+    expect(
+      await screen.findByLabelText('Nome do contrato', undefined, {
+        timeout: 5000,
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Editar contrato' }),
+    ).not.toBeInTheDocument();
   });
 
   it('CTR-11: AGENT não vê "Editar contrato" no cabeçalho', async () => {
@@ -1596,6 +1765,8 @@ describe('ContractsPage — auditoria de design P3-I (CTR-05, CTR-10, CTR-11)', 
     renderPage();
     await openFirstDetail();
 
-    expect(screen.queryByRole('button', { name: 'Editar contrato' })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Editar contrato' }),
+    ).not.toBeInTheDocument();
   });
 });

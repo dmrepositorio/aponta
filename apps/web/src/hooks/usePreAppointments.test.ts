@@ -33,11 +33,17 @@ describe('usePreAppointments', () => {
   });
 
   it('builds a stable query key per ticket', () => {
-    expect(preAppointmentsQueryKey('t-1')).toEqual(['tickets', 't-1', 'pre-appointments']);
+    expect(preAppointmentsQueryKey('t-1')).toEqual([
+      'tickets',
+      't-1',
+      'pre-appointments',
+    ]);
   });
 
   it('does not fetch when ticketId is missing', async () => {
-    const { result } = renderHook(() => usePreAppointments(undefined), { wrapper });
+    const { result } = renderHook(() => usePreAppointments(undefined), {
+      wrapper,
+    });
 
     await waitFor(() => expect(result.current.fetchStatus).toBe('idle'));
     expect(api.get).not.toHaveBeenCalled();
@@ -59,10 +65,15 @@ describe('usePreAppointments', () => {
     vi.mocked(api.post).mockResolvedValueOnce({ data: created });
     vi.mocked(api.get).mockResolvedValue({ data: [created] });
 
-    const { result } = renderHook(() => useCreatePreAppointment('t-1'), { wrapper });
+    const { result } = renderHook(() => useCreatePreAppointment('t-1'), {
+      wrapper,
+    });
 
     await act(async () => {
-      await result.current.mutateAsync({ beginning: '2026-10-14T22:00:00.000Z', initTime: '19:00' });
+      await result.current.mutateAsync({
+        beginning: '2026-10-14T22:00:00.000Z',
+        initTime: '19:00',
+      });
     });
 
     expect(api.post).toHaveBeenCalledWith('/tickets/t-1/pre-appointments', {
@@ -74,7 +85,9 @@ describe('usePreAppointments', () => {
   it('creates with an empty payload by default', async () => {
     vi.mocked(api.post).mockResolvedValueOnce({ data: { id: 'pre-3' } });
 
-    const { result } = renderHook(() => useCreatePreAppointment('t-1'), { wrapper });
+    const { result } = renderHook(() => useCreatePreAppointment('t-1'), {
+      wrapper,
+    });
 
     await act(async () => {
       await result.current.mutateAsync({});
@@ -84,9 +97,13 @@ describe('usePreAppointments', () => {
   });
 
   it('stops a pré-apontamento via PATCH', async () => {
-    vi.mocked(api.patch).mockResolvedValueOnce({ data: { id: 'pre-1', ending: '2026-10-14T23:00:00.000Z' } });
+    vi.mocked(api.patch).mockResolvedValueOnce({
+      data: { id: 'pre-1', ending: '2026-10-14T23:00:00.000Z' },
+    });
 
-    const { result } = renderHook(() => useStopPreAppointment('t-1'), { wrapper });
+    const { result } = renderHook(() => useStopPreAppointment('t-1'), {
+      wrapper,
+    });
 
     await act(async () => {
       await result.current.mutateAsync({
@@ -96,21 +113,28 @@ describe('usePreAppointments', () => {
       });
     });
 
-    expect(api.patch).toHaveBeenCalledWith('/tickets/t-1/pre-appointments/pre-1', {
-      ending: '2026-10-14T23:00:00.000Z',
-      endTime: '20:00',
-    });
+    expect(api.patch).toHaveBeenCalledWith(
+      '/tickets/t-1/pre-appointments/pre-1',
+      {
+        ending: '2026-10-14T23:00:00.000Z',
+        endTime: '20:00',
+      },
+    );
   });
 
   it('deletes a pré-apontamento', async () => {
     vi.mocked(api.delete).mockResolvedValueOnce({ data: { id: 'pre-1' } });
 
-    const { result } = renderHook(() => useDeletePreAppointment('t-1'), { wrapper });
+    const { result } = renderHook(() => useDeletePreAppointment('t-1'), {
+      wrapper,
+    });
 
     await act(async () => {
       await result.current.mutateAsync('pre-1');
     });
 
-    expect(api.delete).toHaveBeenCalledWith('/tickets/t-1/pre-appointments/pre-1');
+    expect(api.delete).toHaveBeenCalledWith(
+      '/tickets/t-1/pre-appointments/pre-1',
+    );
   });
 });

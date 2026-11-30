@@ -46,11 +46,17 @@ describe('ChecklistsController', () => {
   describe('createChecklist', () => {
     it('delegates to the service with ticket id and dto', async () => {
       const dto = { title: 'Steps' } as any;
-      mockChecklistsService.createChecklist.mockResolvedValue({ id: 'chk1', ...dto });
+      mockChecklistsService.createChecklist.mockResolvedValue({
+        id: 'chk1',
+        ...dto,
+      });
 
       const result = await controller.createChecklist('tkt1', dto);
 
-      expect(mockChecklistsService.createChecklist).toHaveBeenCalledWith('tkt1', dto);
+      expect(mockChecklistsService.createChecklist).toHaveBeenCalledWith(
+        'tkt1',
+        dto,
+      );
       expect(result).toEqual({ id: 'chk1', ...dto });
     });
   });
@@ -58,11 +64,18 @@ describe('ChecklistsController', () => {
   describe('addChecklistItem', () => {
     it('delegates to the service with ticket id, checklist id and dto', async () => {
       const dto = { text: 'Do X' } as any;
-      mockChecklistsService.addChecklistItem.mockResolvedValue({ id: 'item1', ...dto });
+      mockChecklistsService.addChecklistItem.mockResolvedValue({
+        id: 'item1',
+        ...dto,
+      });
 
       const result = await controller.addChecklistItem('tkt1', 'chk1', dto);
 
-      expect(mockChecklistsService.addChecklistItem).toHaveBeenCalledWith('tkt1', 'chk1', dto);
+      expect(mockChecklistsService.addChecklistItem).toHaveBeenCalledWith(
+        'tkt1',
+        'chk1',
+        dto,
+      );
       expect(result).toEqual({ id: 'item1', ...dto });
     });
   });
@@ -70,9 +83,17 @@ describe('ChecklistsController', () => {
   describe('updateChecklistItem', () => {
     it('delegates to the service with every id and the dto', async () => {
       const dto = { done: true } as any;
-      mockChecklistsService.updateChecklistItem.mockResolvedValue({ id: 'item1', ...dto });
+      mockChecklistsService.updateChecklistItem.mockResolvedValue({
+        id: 'item1',
+        ...dto,
+      });
 
-      const result = await controller.updateChecklistItem('tkt1', 'chk1', 'item1', dto);
+      const result = await controller.updateChecklistItem(
+        'tkt1',
+        'chk1',
+        'item1',
+        dto,
+      );
 
       expect(mockChecklistsService.updateChecklistItem).toHaveBeenCalledWith(
         'tkt1',
@@ -88,9 +109,17 @@ describe('ChecklistsController', () => {
     it('delegates to the service and returns { success: true }', async () => {
       mockChecklistsService.deleteChecklistItem.mockResolvedValue(undefined);
 
-      const result = await controller.deleteChecklistItem('tkt1', 'chk1', 'item1');
+      const result = await controller.deleteChecklistItem(
+        'tkt1',
+        'chk1',
+        'item1',
+      );
 
-      expect(mockChecklistsService.deleteChecklistItem).toHaveBeenCalledWith('tkt1', 'chk1', 'item1');
+      expect(mockChecklistsService.deleteChecklistItem).toHaveBeenCalledWith(
+        'tkt1',
+        'chk1',
+        'item1',
+      );
       expect(result).toEqual({ success: true });
     });
   });
@@ -101,7 +130,10 @@ describe('ChecklistsController', () => {
 
       const result = await controller.deleteChecklist('tkt1', 'chk1');
 
-      expect(mockChecklistsService.deleteChecklist).toHaveBeenCalledWith('tkt1', 'chk1');
+      expect(mockChecklistsService.deleteChecklist).toHaveBeenCalledWith(
+        'tkt1',
+        'chk1',
+      );
       expect(result).toEqual({ success: true });
     });
   });

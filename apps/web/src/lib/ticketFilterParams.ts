@@ -40,7 +40,8 @@ export function parseFiltersFromSearchParams(
   const stageId = params.get('stageId');
   if (stageId) filters.stageId = stageId;
   const dateField = params.get('dateField');
-  if (dateField) filters.dateField = dateField as TicketFiltersInput['dateField'];
+  if (dateField)
+    filters.dateField = dateField as TicketFiltersInput['dateField'];
   const dateFrom = params.get('dateFrom');
   if (dateFrom) filters.dateFrom = dateFrom;
   const dateTo = params.get('dateTo');
@@ -54,7 +55,8 @@ export function filtersToSearchParams(
 ): URLSearchParams {
   const params = new URLSearchParams();
   if (filters.serviceDeskId) params.set('serviceDeskId', filters.serviceDeskId);
-  if (filters.organizationId) params.set('organizationId', filters.organizationId);
+  if (filters.organizationId)
+    params.set('organizationId', filters.organizationId);
   if (filters.status) params.set('status', filters.status);
   if (filters.priority) params.set('priority', filters.priority);
   if (filters.search) params.set('search', filters.search);
@@ -68,7 +70,8 @@ export function filtersToSearchParams(
   if (filters.closedOnly) params.set('closedOnly', 'true');
   if (filters.number) params.set('number', filters.number);
   if (filters.titleContains) params.set('titleContains', filters.titleContains);
-  if (filters.requesterQuery) params.set('requesterQuery', filters.requesterQuery);
+  if (filters.requesterQuery)
+    params.set('requesterQuery', filters.requesterQuery);
   if (filters.agentId) params.set('agentId', filters.agentId);
   if (filters.stageId) params.set('stageId', filters.stageId);
   if (filters.dateField) params.set('dateField', filters.dateField);

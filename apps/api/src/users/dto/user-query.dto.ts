@@ -1,4 +1,12 @@
-import { IsArray, IsIn, IsOptional, IsString, IsUUID, MaxLength, ArrayMaxSize } from 'class-validator';
+import {
+  IsArray,
+  IsIn,
+  IsOptional,
+  IsString,
+  IsUUID,
+  MaxLength,
+  ArrayMaxSize,
+} from 'class-validator';
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import { Role } from '@prisma/client';
@@ -13,19 +21,31 @@ export class UserQueryDto {
   @MaxLength(200)
   q?: string;
 
-  @ApiPropertyOptional({ description: 'Filtra por grupo de atendentes (TechnicalGroup)' })
+  @ApiPropertyOptional({
+    description: 'Filtra por grupo de atendentes (TechnicalGroup)',
+  })
   @IsOptional()
   @IsUUID()
   technicalGroupId?: string;
 
-  @ApiPropertyOptional({ description: 'Filtra por grupo de permissões (PermissionGroup)' })
+  @ApiPropertyOptional({
+    description: 'Filtra por grupo de permissões (PermissionGroup)',
+  })
   @IsOptional()
   @IsUUID()
   permissionGroupId?: string;
 
-  @ApiPropertyOptional({ description: 'Tipos separados por vírgula, ex.: AGENT,ADMIN', example: 'AGENT,ADMIN' })
+  @ApiPropertyOptional({
+    description: 'Tipos separados por vírgula, ex.: AGENT,ADMIN',
+    example: 'AGENT,ADMIN',
+  })
   @Transform(({ value }) =>
-    typeof value === 'string' ? value.split(',').map((v) => v.trim()).filter(Boolean) : value,
+    typeof value === 'string'
+      ? value
+          .split(',')
+          .map((v) => v.trim())
+          .filter(Boolean)
+      : value,
   )
   @IsOptional()
   @IsArray({ message: 'roles inválido' })
@@ -34,7 +54,10 @@ export class UserQueryDto {
   @IsIn(Object.values(Role), { each: true, message: 'roles inválido' })
   roles?: Role[];
 
-  @ApiPropertyOptional({ description: 'Situação: ACTIVE, INACTIVE ou PENDING (convite pendente)', enum: USER_STATUSES })
+  @ApiPropertyOptional({
+    description: 'Situação: ACTIVE, INACTIVE ou PENDING (convite pendente)',
+    enum: USER_STATUSES,
+  })
   @IsOptional()
   @IsIn(USER_STATUSES, { message: 'status inválido' })
   status?: UserStatus;
@@ -44,7 +67,10 @@ export class UserQueryDto {
   @IsString()
   page?: string;
 
-  @ApiPropertyOptional({ description: 'Quantidade de itens por página', example: '20' })
+  @ApiPropertyOptional({
+    description: 'Quantidade de itens por página',
+    example: '20',
+  })
   @IsOptional()
   @IsString()
   pageSize?: string;

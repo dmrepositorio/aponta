@@ -86,8 +86,12 @@ describe('commercial result semantics', () => {
     ).toBeInTheDocument();
     expect(screen.queryByText(/Estimativa restante/)).not.toBeInTheDocument();
     expect(screen.queryByText(/Custo incompleto/)).not.toBeInTheDocument();
-    expect(screen.queryByText(/Saldo parcial do projeto/)).not.toBeInTheDocument();
-    expect(screen.queryByText('Resultado desconhecido')).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/Saldo parcial do projeto/),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText('Resultado desconhecido'),
+    ).not.toBeInTheDocument();
   });
 
   it('renders the project-month revenue unallocated flag', () => {
@@ -126,9 +130,7 @@ describe('commercial result semantics', () => {
 
   it('renders an empty state when there are no commercial rows', () => {
     render(<CommercialResultTable rows={[]} />);
-    expect(
-      screen.getByText('Nenhum contrato no período.'),
-    ).toBeInTheDocument();
+    expect(screen.getByText('Nenhum contrato no período.')).toBeInTheDocument();
   });
 });
 
@@ -259,7 +261,10 @@ describe('CommercialReport', () => {
     renderReport([{ id: 'contract-without-name' }]);
     await waitFor(() =>
       expect(
-        screen.getByRole('option', { name: 'contract-without-name', hidden: true }),
+        screen.getByRole('option', {
+          name: 'contract-without-name',
+          hidden: true,
+        }),
       ).toBeInTheDocument(),
     );
   });

@@ -1,24 +1,53 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
-import { EzAlert, EzButton, EzEmptyCard, EzModal, EzPageHeader, EzPageLayout, EzSpinner, EzTextArea } from '../components/ds';
+import {
+  EzAlert,
+  EzButton,
+  EzEmptyCard,
+  EzModal,
+  EzPageHeader,
+  EzPageLayout,
+  EzSpinner,
+  EzTextArea,
+} from '../components/ds';
 import { EzEntityGrid } from '../components/ds/EzEntityGrid';
 import { formatWorklogMinutes } from '../components/tickets/TicketWorklogs';
 import { useEffectivePermissions } from '../hooks/usePermissions';
-import { APPROVAL_TYPE_LABELS, WorklogApproval, useDecideWorklogApproval, useWorklogApprovals } from '../hooks/useWorklogApprovals';
+import {
+  APPROVAL_TYPE_LABELS,
+  WorklogApproval,
+  useDecideWorklogApproval,
+  useWorklogApprovals,
+} from '../hooks/useWorklogApprovals';
 import { formatDateTime } from '../lib/formatDateTime';
 
 const NOTE_REQUIRED = 'Informe o motivo da negação.';
 
 function errorMessage(error: unknown): string {
-  const message = (error as { response?: { data?: { message?: string | string[] } } })?.response?.data?.message;
-  return (Array.isArray(message) ? message.join(' ') : message) || 'Não foi possível concluir a decisão.';
+  const message = (
+    error as { response?: { data?: { message?: string | string[] } } }
+  )?.response?.data?.message;
+  return (
+    (Array.isArray(message) ? message.join(' ') : message) ||
+    'Não foi possível concluir a decisão.'
+  );
 }
 
-function buildColumns(onDetails: (row: WorklogApproval) => void): ColumnDef<WorklogApproval>[] {
+function buildColumns(
+  onDetails: (row: WorklogApproval) => void,
+): ColumnDef<WorklogApproval>[] {
   return [
     { id: 'author', header: 'Consultor', accessorFn: (row) => row.author.name },
-    { id: 'ticket', header: 'Ticket', accessorFn: (row) => row.ticket.protocol },
-    { id: 'type', header: 'Tipo', accessorFn: (row) => APPROVAL_TYPE_LABELS[row.approvalType] },
+    {
+      id: 'ticket',
+      header: 'Ticket',
+      accessorFn: (row) => row.ticket.protocol,
+    },
+    {
+      id: 'type',
+      header: 'Tipo',
+      accessorFn: (row) => APPROVAL_TYPE_LABELS[row.approvalType],
+    },
     {
       id: 'period',
       header: 'Período',
@@ -27,7 +56,9 @@ function buildColumns(onDetails: (row: WorklogApproval) => void): ColumnDef<Work
       cell: ({ row }) => (
         <div className="leading-snug">
           <div>{formatDateTime(row.original.startTime)}</div>
-          <div className="text-gray-500">{formatDateTime(row.original.endTime)}</div>
+          <div className="text-gray-500">
+            {formatDateTime(row.original.endTime)}
+          </div>
         </div>
       ),
     },
@@ -104,7 +135,11 @@ export function ReleasesPage() {
 
   const handleSelectionChange = (picked: WorklogApproval[]) => {
     setSelected(picked);
-    setSelectedIndex(picked.length === 1 ? rows.findIndex((row) => row.id === picked[0].id) : -1);
+    setSelectedIndex(
+      picked.length === 1
+        ? rows.findIndex((row) => row.id === picked[0].id)
+        : -1,
+    );
   };
 
   const close = () => {
@@ -120,7 +155,10 @@ export function ReleasesPage() {
     setNote('');
     setError(null);
   }, []);
-  const columns = useMemo(() => buildColumns((row) => openDecision(row, false)), [openDecision]);
+  const columns = useMemo(
+    () => buildColumns((row) => openDecision(row, false)),
+    [openDecision],
+  );
 
   // Ao abrir "Negar" o foco vai para o campo do motivo.
   useEffect(() => {
@@ -130,13 +168,19 @@ export function ReleasesPage() {
     setError(null);
     setPageError(null);
     setNotice(null);
-    decide.mutate({ id: row.id }, {
-      onSuccess: () => {
-        close();
-        setNotice('Liberação concedida');
+    decide.mutate(
+      { id: row.id },
+      {
+        onSuccess: () => {
+          close();
+          setNotice('Liberação concedida');
+        },
+        onError: (e) =>
+          fromDialog
+            ? setError(errorMessage(e))
+            : setPageError(errorMessage(e)),
       },
-      onError: (e) => (fromDialog ? setError(errorMessage(e)) : setPageError(errorMessage(e))),
-    });
+    );
   };
   const confirmReject = (row: WorklogApproval) => {
     if (!note.trim()) {
@@ -161,15 +205,31 @@ export function ReleasesPage() {
   return (
     <EzPageLayout header={<EzPageHeader title="Liberações" />}>
       {notice && (
-        <EzAlert variant="success" role="status" className="mb-3" onClose={() => setNotice(null)}>{notice}</EzAlert>
+        <EzAlert
+          variant="success"
+          role="status"
+          className="mb-3"
+          onClose={() => setNotice(null)}
+        >
+          {notice}
+        </EzAlert>
       )}
       {isLoading ? (
-        <div className="p-8"><EzSpinner label="Carregando liberações…" /></div>
+        <div className="p-8">
+          <EzSpinner label="Carregando liberações…" />
+        </div>
       ) : isError ? (
         <EzAlert
           variant="error"
           className="m-4"
-          action={<EzButton variant="secondary" size="small" label="Tentar novamente" onClick={() => void refetch()} />}
+          action={
+            <EzButton
+              variant="secondary"
+              size="small"
+              label="Tentar novamente"
+              onClick={() => void refetch()}
+            />
+          }
         >
           Erro ao carregar as liberações.
         </EzAlert>
@@ -178,13 +238,25 @@ export function ReleasesPage() {
       ) : (
         <div className="space-y-3">
           <div className="flex flex-wrap items-center gap-2">
-            <EzButton size="small" disabled={!only || decide.isPending} onClick={() => only && approve(only, false)}>
+            <EzButton
+              size="small"
+              disabled={!only || decide.isPending}
+              onClick={() => only && approve(only, false)}
+            >
               Liberar selecionado
             </EzButton>
-            <EzButton size="small" variant="secondary" disabled={!only || decide.isPending} onClick={() => only && openDecision(only, true)}>
+            <EzButton
+              size="small"
+              variant="secondary"
+              disabled={!only || decide.isPending}
+              onClick={() => only && openDecision(only, true)}
+            >
               Negar selecionado
             </EzButton>
-            <span className="text-[12px] text-gray-500">Selecione um registro para decidir, ou use Ver detalhes na linha para ler o motivo e decidir.</span>
+            <span className="text-[12px] text-gray-500">
+              Selecione um registro para decidir, ou use Ver detalhes na linha
+              para ler o motivo e decidir.
+            </span>
           </div>
           {pageError && <EzAlert variant="error">{pageError}</EzAlert>}
           <EzEntityGrid
@@ -209,21 +281,49 @@ export function ReleasesPage() {
           footer={
             rejecting ? (
               <>
-                <EzButton variant="secondary" onClick={() => setRejecting(false)}>Voltar</EzButton>
-                <EzButton disabled={decide.isPending} onClick={() => confirmReject(open)}>Confirmar negação</EzButton>
+                <EzButton
+                  variant="secondary"
+                  onClick={() => setRejecting(false)}
+                >
+                  Voltar
+                </EzButton>
+                <EzButton
+                  disabled={decide.isPending}
+                  onClick={() => confirmReject(open)}
+                >
+                  Confirmar negação
+                </EzButton>
               </>
             ) : (
               <>
-                <EzButton variant="secondary" onClick={() => setRejecting(true)}>Negar</EzButton>
-                <EzButton disabled={decide.isPending} onClick={() => approve(open, true)}>Liberar</EzButton>
+                <EzButton
+                  variant="secondary"
+                  onClick={() => setRejecting(true)}
+                >
+                  Negar
+                </EzButton>
+                <EzButton
+                  disabled={decide.isPending}
+                  onClick={() => approve(open, true)}
+                >
+                  Liberar
+                </EzButton>
               </>
             )
           }
         >
           <div className="space-y-3 text-[13px] text-gray-800">
-            <p><span className="font-semibold">{open.author.name}</span> no ticket {open.ticket.protocol} ({open.ticket.title})</p>
-            <p>{formatDateTime(open.startTime)} a {formatDateTime(open.endTime)} · {formatWorklogMinutes(open.minutes)}</p>
-            <p className="whitespace-pre-line rounded border border-gray-200 bg-gray-50 p-3">{open.approvalReason}</p>
+            <p>
+              <span className="font-semibold">{open.author.name}</span> no
+              ticket {open.ticket.protocol} ({open.ticket.title})
+            </p>
+            <p>
+              {formatDateTime(open.startTime)} a {formatDateTime(open.endTime)}{' '}
+              · {formatWorklogMinutes(open.minutes)}
+            </p>
+            <p className="whitespace-pre-line rounded border border-gray-200 bg-gray-50 p-3">
+              {open.approvalReason}
+            </p>
             {rejecting && (
               <EzTextArea
                 ref={noteRef}
@@ -233,10 +333,12 @@ export function ReleasesPage() {
                 onChange={(e) => setNote(e.target.value)}
                 rows={3}
                 hasError={missingNote}
-                message={missingNote ? error ?? undefined : undefined}
+                message={missingNote ? (error ?? undefined) : undefined}
               />
             )}
-            {error && !missingNote && <EzAlert variant="error">{error}</EzAlert>}
+            {error && !missingNote && (
+              <EzAlert variant="error">{error}</EzAlert>
+            )}
           </div>
         </EzModal>
       )}
@@ -247,11 +349,19 @@ export function ReleasesPage() {
 /** DMTE-462 T5: a rota só abre para quem tem permissão de liberar; a API confere de novo em cada chamada. */
 export function ReleasesRoute() {
   const { data, isLoading } = useEffectivePermissions();
-  if (isLoading) return <div className="p-8"><EzSpinner label="Carregando…" /></div>;
+  if (isLoading)
+    return (
+      <div className="p-8">
+        <EzSpinner label="Carregando…" />
+      </div>
+    );
   if (data?.canReleaseWorklogs !== true) {
     return (
       <EzPageLayout header={<EzPageHeader title="Liberações" />}>
-        <EzEmptyCard title="Sem permissão" description="Você não tem permissão para decidir liberações." />
+        <EzEmptyCard
+          title="Sem permissão"
+          description="Você não tem permissão para decidir liberações."
+        />
       </EzPageLayout>
     );
   }

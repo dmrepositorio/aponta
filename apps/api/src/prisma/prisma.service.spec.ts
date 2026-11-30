@@ -25,7 +25,9 @@ describe('PrismaService', () => {
         providers: [PrismaService],
       }).compile();
       const service = module.get<PrismaService>(PrismaService);
-      const connectSpy = jest.spyOn(service, '$connect').mockResolvedValue(undefined);
+      const connectSpy = jest
+        .spyOn(service, '$connect')
+        .mockResolvedValue(undefined);
 
       await service.onModuleInit();
 
@@ -39,7 +41,9 @@ describe('PrismaService', () => {
         providers: [PrismaService],
       }).compile();
       const service = module.get<PrismaService>(PrismaService);
-      const disconnectSpy = jest.spyOn(service, '$disconnect').mockResolvedValue(undefined);
+      const disconnectSpy = jest
+        .spyOn(service, '$disconnect')
+        .mockResolvedValue(undefined);
 
       await service.onModuleDestroy();
 
@@ -53,7 +57,9 @@ describe('PrismaService', () => {
         providers: [PrismaService],
       }).compile();
       const service = module.get<PrismaService>(PrismaService);
-      const onSpy = jest.spyOn(service, '$on').mockImplementation((() => undefined) as any);
+      const onSpy = jest
+        .spyOn(service, '$on')
+        .mockImplementation((() => undefined) as any);
       const fakeApp = { close: jest.fn().mockResolvedValue(undefined) } as any;
 
       service.enableShutdownHooks(fakeApp);

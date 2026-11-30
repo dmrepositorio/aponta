@@ -71,7 +71,11 @@ export const contractApproval = (c: Contract) =>
 
 // Larguras (px) das colunas de texto. A tabela da grade usa layout automático: sem um teto em px o texto
 // longo estica a coluna além do `size`. O teto é o `size` menos o padding horizontal da célula (32 px).
-const COLUMN_SIZE = { contract: 180, organization: 166, modality: 188 } as const;
+const COLUMN_SIZE = {
+  contract: 180,
+  organization: 166,
+  modality: 188,
+} as const;
 const sectionClass = 'grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2';
 const wideSectionClass = `${sectionClass} lg:grid-cols-3`;
 const legendClass = 'mb-3 text-sm font-semibold text-gray-900';
@@ -122,7 +126,9 @@ export function ContractList({
               type="button"
               title={label}
               aria-label={`Ver detalhes ${
-                c.name ? label : [label, c.organization?.name].filter(Boolean).join(', ')
+                c.name
+                  ? label
+                  : [label, c.organization?.name].filter(Boolean).join(', ')
               }`}
               onClick={() => onDetail(c.id)}
               style={textMaxWidth(COLUMN_SIZE.contract)}
@@ -138,20 +144,31 @@ export function ContractList({
         header: 'Empresa',
         size: COLUMN_SIZE.organization,
         accessorFn: (c) => c.organization?.name || '—',
-        cell: ({ getValue }) => <TruncatedText value={getValue<string>()} size={COLUMN_SIZE.organization} />,
+        cell: ({ getValue }) => (
+          <TruncatedText
+            value={getValue<string>()}
+            size={COLUMN_SIZE.organization}
+          />
+        ),
       },
       {
         id: 'modality',
         header: 'Modalidade',
         size: COLUMN_SIZE.modality,
         accessorFn: (c) => modality(c),
-        cell: ({ getValue }) => <TruncatedText value={getValue<string>()} size={COLUMN_SIZE.modality} />,
+        cell: ({ getValue }) => (
+          <TruncatedText
+            value={getValue<string>()}
+            size={COLUMN_SIZE.modality}
+          />
+        ),
       },
       {
         id: 'situation',
         header: 'Situação',
         size: 300,
-        accessorFn: (c) => `${c.active ? 'Ativo' : 'Inativo'} · ${contractApproval(c)}`,
+        accessorFn: (c) =>
+          `${c.active ? 'Ativo' : 'Inativo'} · ${contractApproval(c)}`,
         cell: ({ row }) => (
           <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
             <ActiveTag active={row.original.active} />
@@ -295,7 +312,9 @@ export function ContractDetail({
   const groups: Array<[string, string[][]]> = [
     ['Identificação', identification],
     ['Vigência', validity],
-    ...(showFinancial ? [['Financeiro', financial] as [string, string[][]]] : []),
+    ...(showFinancial
+      ? [['Financeiro', financial] as [string, string[][]]]
+      : []),
   ];
   return (
     <div className="space-y-4">
@@ -479,9 +498,7 @@ export function ContractForm({
           return;
         }
         if (startsAt && endsAt && startsAt > endsAt) {
-          fail(
-            'O fim da vigência deve ser igual ou posterior ao início.',
-          );
+          fail('O fim da vigência deve ser igual ou posterior ao início.');
           return;
         }
         if (
@@ -496,9 +513,16 @@ export function ContractForm({
         if (
           (type === 'HOURS_LIMIT' || type === 'MONTHLY_HOURS') &&
           (approved || type === 'HOURS_LIMIT' || hours !== '') &&
-          (minutes == null || minutes < 0 || (type === 'HOURS_LIMIT' && minutes === 0) || !Number.isSafeInteger(minutes))
+          (minutes == null ||
+            minutes < 0 ||
+            (type === 'HOURS_LIMIT' && minutes === 0) ||
+            !Number.isSafeInteger(minutes))
         ) {
-          fail(type === 'HOURS_LIMIT' ? 'Informe uma franquia mensal maior que zero.' : 'Informe uma franquia mensal não negativa.');
+          fail(
+            type === 'HOURS_LIMIT'
+              ? 'Informe uma franquia mensal maior que zero.'
+              : 'Informe uma franquia mensal não negativa.',
+          );
           return;
         }
         if (
@@ -731,7 +755,9 @@ export function ContractForm({
               onChange={setHourly}
             />
           )}
-          {['HOURS_LIMIT', 'FIXED_COVERAGE', 'MONTHLY_HOURS'].includes(type) && (
+          {['HOURS_LIMIT', 'FIXED_COVERAGE', 'MONTHLY_HOURS'].includes(
+            type,
+          ) && (
             <>
               <EzMoneyInput
                 id="contract-monthly"

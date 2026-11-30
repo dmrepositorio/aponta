@@ -20,14 +20,22 @@ describe('EzGuideNavigator', () => {
   it('calls onStepClick with the clicked index', async () => {
     const onStepClick = vi.fn();
     const user = userEvent.setup();
-    render(<EzGuideNavigator steps={steps} currentStep={0} onStepClick={onStepClick} />);
+    render(
+      <EzGuideNavigator
+        steps={steps}
+        currentStep={0}
+        onStepClick={onStepClick}
+      />,
+    );
 
     await user.click(screen.getByText('2'));
     expect(onStepClick).toHaveBeenCalledWith(1);
   });
 
   it('highlights the current step with brand-600 and marks completed steps with a check', () => {
-    const { container } = render(<EzGuideNavigator steps={steps} currentStep={1} />);
+    const { container } = render(
+      <EzGuideNavigator steps={steps} currentStep={1} />,
+    );
     const buttons = container.querySelectorAll('button');
     // Step 0 is completed -> brand-600 + check icon, no "1" text
     expect(buttons[0]).toHaveClass('bg-brand-600');

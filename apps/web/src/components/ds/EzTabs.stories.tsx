@@ -26,7 +26,13 @@ export const OrganizationDetailTabs: Story = {
   render: () => {
     function Demo() {
       const [active, setActive] = useState<string | number>('users');
-      return <EzTabs tabs={organizationDetailTabs} activeTab={active} onChange={setActive} />;
+      return (
+        <EzTabs
+          tabs={organizationDetailTabs}
+          activeTab={active}
+          onChange={setActive}
+        />
+      );
     }
     return <Demo />;
   },
@@ -61,7 +67,10 @@ export const WithPanelAndKeyboard: Story = {
       return (
         <div className="space-y-3">
           <EzTabs
-            tabs={[...organizationDetailTabs, { id: 'archived', label: 'Arquivados', disabled: true }]}
+            tabs={[
+              ...organizationDetailTabs,
+              { id: 'archived', label: 'Arquivados', disabled: true },
+            ]}
             activeTab={active}
             onChange={setActive}
             variant="pills"
@@ -73,7 +82,8 @@ export const WithPanelAndKeyboard: Story = {
             aria-labelledby={ezTabId('demo-tabs', active)}
             className="rounded-card border border-gray-200 p-4 text-[14px] text-gray-700"
           >
-            Painel da aba “{organizationDetailTabs.find((tab) => tab.id === active)?.label}”.
+            Painel da aba “
+            {organizationDetailTabs.find((tab) => tab.id === active)?.label}”.
           </div>
         </div>
       );
@@ -111,4 +121,3 @@ export const OverflowEmTelaEstreita: Story = {
     return <Demo />;
   },
 };
-

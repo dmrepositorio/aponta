@@ -2,8 +2,16 @@ import { existsSync, readdirSync, readFileSync } from 'fs';
 import { join } from 'path';
 import { Role } from '@prisma/client';
 import { DEFAULT_PERMISSION_GROUPS } from '../permission-groups/default-permission-groups';
-import { PERMISSION_CATALOG, PermissionCategory } from '../permission-groups/permission-catalog';
-import { buildHarness, Harness, ID, OLD_PASSWORD } from '../testing/users-http-harness';
+import {
+  PERMISSION_CATALOG,
+  PermissionCategory,
+} from '../permission-groups/permission-catalog';
+import {
+  buildHarness,
+  Harness,
+  ID,
+  OLD_PASSWORD,
+} from '../testing/users-http-harness';
 import { totpAt } from './totp';
 
 /**
@@ -20,12 +28,19 @@ describe('Desativar o segundo fator de outro usuário (DMTE-551)', () => {
     h = await buildHarness();
     // A Ana ativa o segundo fator pelo próprio fluxo.
     const { body } = await h.as('post', '/auth/2fa/setup', ID.ana);
-    await h.as('post', '/auth/2fa/confirm', ID.ana).send({ code: totpAt(body.secret, NOW) });
+    await h
+      .as('post', '/auth/2fa/confirm', ID.ana)
+      .send({ code: totpAt(body.secret, NOW) });
   });
-  afterEach(async () => { await h.close(); jest.restoreAllMocks(); });
+  afterEach(async () => {
+    await h.close();
+    jest.restoreAllMocks();
+  });
 
-  const disable = (id: string, userId = ID.admin) => h.as('post', `/users/${id}/two-factor/disable`, userId);
-  const has2fa = (id: string) => h.prisma.tables.userTwoFactor.some((r) => r.userId === id);
+  const disable = (id: string, userId = ID.admin) =>
+    h.as('post', `/users/${id}/two-factor/disable`, userId);
+  const has2fa = (id: string) =>
+    h.prisma.tables.userTwoFactor.some((r) => r.userId === id);
 
   it('AC-13: o ADMIN desativa o segundo fator da Ana, apaga os códigos e grava quem, quem foi afetado e quando', async () => {
     const res = await disable(ID.ana);
@@ -33,16 +48,25 @@ describe('Desativar o segundo fator de outro usuário (DMTE-551)', () => {
     expect([200, 201]).toContain(res.status);
     expect(res.body).toEqual({ ok: true });
     expect(has2fa(ID.ana)).toBe(false);
-    expect(h.prisma.tables.twoFactorRecoveryCode.filter((r) => r.userId === ID.ana)).toHaveLength(0);
+    expect(
+      h.prisma.tables.twoFactorRecoveryCode.filter((r) => r.userId === ID.ana),
+    ).toHaveLength(0);
     expect(h.prisma.tables.securityEvent).toEqual([
-      expect.objectContaining({ type: 'TWO_FACTOR_DISABLED_BY_ADMIN', actorId: ID.admin, subjectId: ID.ana, createdAt: expect.any(Date) }),
+      expect.objectContaining({
+        type: 'TWO_FACTOR_DISABLED_BY_ADMIN',
+        actorId: ID.admin,
+        subjectId: ID.ana,
+        createdAt: expect.any(Date),
+      }),
     ]);
   });
 
   it('AC-13: depois disso a Ana entra só com a senha, sem desafio', async () => {
     await disable(ID.ana);
 
-    const login = await h.as('post', '/auth/login', ID.ana).send({ email: 'ana@aponta.test', password: OLD_PASSWORD });
+    const login = await h
+      .as('post', '/auth/login', ID.ana)
+      .send({ email: 'ana@aponta.test', password: OLD_PASSWORD });
 
     expect(login.body.access_token).toBeDefined();
     expect(login.body.twoFactorRequired).toBeUndefined();
@@ -66,7 +90,10 @@ describe('Desativar o segundo fator de outro usuário (DMTE-551)', () => {
 
     expect([200, 201]).toContain((await disable(ID.ana, ID.gestor)).status);
     expect(has2fa(ID.ana)).toBe(false);
-    expect(h.prisma.tables.securityEvent[0]).toMatchObject({ actorId: ID.gestor, subjectId: ID.ana });
+    expect(h.prisma.tables.securityEvent[0]).toMatchObject({
+      actorId: ID.gestor,
+      subjectId: ID.ana,
+    });
   });
 
   it('AC-13: usuário sem segundo fator responde 409, usuário que não existe 404 e id inválido 400, sem gravar evento', async () => {
@@ -78,7 +105,9 @@ describe('Desativar o segundo fator de outro usuário (DMTE-551)', () => {
 
   it('AC-13: o administrador não desativa o próprio segundo fator por esta rota (isso exige senha e código em Minha Conta)', async () => {
     const { body } = await h.as('post', '/auth/2fa/setup', ID.fabio);
-    await h.as('post', '/auth/2fa/confirm', ID.fabio).send({ code: totpAt(body.secret, NOW) });
+    await h
+      .as('post', '/auth/2fa/confirm', ID.fabio)
+      .send({ code: totpAt(body.secret, NOW) });
 
     const res = await disable(ID.fabio, ID.fabio);
 
@@ -91,7 +120,11 @@ describe('Desativar o segundo fator de outro usuário (DMTE-551)', () => {
 describe('Permissão DISABLE_USER_TWO_FACTOR no catálogo (DMTE-551)', () => {
   it('AC-13: está no catálogo, na categoria gestão, uma vez só', () => {
     expect(PERMISSION_CATALOG.filter((p) => p.key === KEY)).toEqual([
-      { key: KEY, category: PermissionCategory.MANAGEMENT, label: 'Desativar o segundo fator de outro usuário' },
+      {
+        key: KEY,
+        category: PermissionCategory.MANAGEMENT,
+        label: 'Desativar o segundo fator de outro usuário',
+      },
     ]);
   });
 
@@ -105,7 +138,13 @@ describe('Permissão DISABLE_USER_TWO_FACTOR no catálogo (DMTE-551)', () => {
   it('AC-13: nenhuma migration a acrescenta a grupos existentes', () => {
     const dir = join(__dirname, '../../prisma/migrations');
     const offenders = existsSync(dir)
-      ? readdirSync(dir).filter((name: string) => existsSync(join(dir, name, 'migration.sql')) && readFileSync(join(dir, name, 'migration.sql'), 'utf8').includes(KEY))
+      ? readdirSync(dir).filter(
+          (name: string) =>
+            existsSync(join(dir, name, 'migration.sql')) &&
+            readFileSync(join(dir, name, 'migration.sql'), 'utf8').includes(
+              KEY,
+            ),
+        )
       : [];
     expect(offenders).toEqual([]);
   });

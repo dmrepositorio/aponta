@@ -9,18 +9,28 @@ export interface EzFileItemProps {
   className?: string;
 }
 
-export function EzFileItem({ fileName, fileSize, onRemove, onDownload, className }: EzFileItemProps) {
+export function EzFileItem({
+  fileName,
+  fileSize,
+  onRemove,
+  onDownload,
+  className,
+}: EzFileItemProps) {
   return (
     <div
       className={cn(
         'flex items-center gap-3 rounded-none border border-gray-200 bg-white px-3 py-2',
-        className
+        className,
       )}
     >
       <File className="h-4 w-4 shrink-0 text-brand-600" />
       <div className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate text-[13px] font-medium text-gray-900">{fileName}</span>
-        {fileSize && <span className="text-[11px] text-gray-500">{fileSize}</span>}
+        <span className="truncate text-[13px] font-medium text-gray-900">
+          {fileName}
+        </span>
+        {fileSize && (
+          <span className="text-[11px] text-gray-500">{fileSize}</span>
+        )}
       </div>
       {onDownload && (
         <button

@@ -97,7 +97,9 @@ export const Interactive: Story = {
             <option value="in_progress">Em andamento</option>
             <option value="closed">Encerrado</option>
           </EzComboBox>
-          <span className="text-[12px] text-gray-500">Selecionado: {value}</span>
+          <span className="text-[12px] text-gray-500">
+            Selecionado: {value}
+          </span>
         </div>
       );
     }

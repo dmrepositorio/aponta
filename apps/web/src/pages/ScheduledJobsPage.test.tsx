@@ -19,14 +19,30 @@ const JOBS = [
     lastRunAt: '2026-11-11T12:00:00.000Z',
     failures: 1,
     runs: [
-      { id: 'r-2', status: 'FAILED', attempt: 2, startedAt: '2026-11-11T12:00:00.000Z', finishedAt: '2026-11-11T12:00:01.000Z', error: 'Tempo esgotado' },
-      { id: 'r-1', status: 'SUCCESS', attempt: 1, startedAt: '2026-11-11T11:59:00.000Z', finishedAt: '2026-11-11T11:59:01.000Z', error: null },
+      {
+        id: 'r-2',
+        status: 'FAILED',
+        attempt: 2,
+        startedAt: '2026-11-11T12:00:00.000Z',
+        finishedAt: '2026-11-11T12:00:01.000Z',
+        error: 'Tempo esgotado',
+      },
+      {
+        id: 'r-1',
+        status: 'SUCCESS',
+        attempt: 1,
+        startedAt: '2026-11-11T11:59:00.000Z',
+        finishedAt: '2026-11-11T11:59:01.000Z',
+        error: null,
+      },
     ],
   },
 ];
 
 function renderPage() {
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
   return {
     queryClient,
     ...render(
@@ -42,7 +58,8 @@ function renderPage() {
 const LABEL = 'Verificação do agendador';
 /** EzAlert de erro: fundo vermelho do DS e ícone (a severidade não depende só da cor). */
 const isErrorAlert = (element: HTMLElement) =>
-  element.className.includes('bg-red-100') && element.querySelector('svg') !== null;
+  element.className.includes('bg-red-100') &&
+  element.querySelector('svg') !== null;
 
 describe('ScheduledJobsPage (DMTE-462 T3)', () => {
   beforeEach(() => {
@@ -53,17 +70,25 @@ describe('ScheduledJobsPage (DMTE-462 T3)', () => {
 
   it('AC-16: lista a tarefa com o cron atual, a próxima e a última execução', async () => {
     renderPage();
-    expect(await screen.findByText('Verificação do agendador')).toBeInTheDocument();
-    expect(screen.getByLabelText('Cron de Verificação do agendador')).toHaveValue('* * * * *');
+    expect(
+      await screen.findByText('Verificação do agendador'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByLabelText('Cron de Verificação do agendador'),
+    ).toHaveValue('* * * * *');
     expect(screen.getByText(/próxima execução/i)).toBeInTheDocument();
     expect(screen.getByText(/última execução/i)).toBeInTheDocument();
     expect(api.get).toHaveBeenCalledWith('/scheduled-jobs');
   });
 
   it('AC-18: a tarefa do fechamento automático aparece com nome em português', async () => {
-    vi.mocked(api.get).mockResolvedValue({ data: [{ ...JOBS[0], type: 'WORKLOG_AUTOCLOSE', runs: [] }] });
+    vi.mocked(api.get).mockResolvedValue({
+      data: [{ ...JOBS[0], type: 'WORKLOG_AUTOCLOSE', runs: [] }],
+    });
     renderPage();
-    expect(await screen.findByText('Fechamento automático de cronômetros')).toBeInTheDocument();
+    expect(
+      await screen.findByText('Fechamento automático de cronômetros'),
+    ).toBeInTheDocument();
     expect(screen.queryByText('WORKLOG_AUTOCLOSE')).not.toBeInTheDocument();
   });
 
@@ -73,7 +98,9 @@ describe('ScheduledJobsPage (DMTE-462 T3)', () => {
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent(/erro ao carregar/i);
     expect(isErrorAlert(alert)).toBe(true);
-    expect(screen.queryByText('Nenhuma tarefa agendada.')).not.toBeInTheDocument();
+    expect(
+      screen.queryByText('Nenhuma tarefa agendada.'),
+    ).not.toBeInTheDocument();
   });
 
   it('AC-16: mostra as execuções recentes com estado, tentativa e erro', async () => {
@@ -87,22 +114,40 @@ describe('ScheduledJobsPage (DMTE-462 T3)', () => {
   it('AC-15: editar o cron e salvar envia só o cron daquele tipo', async () => {
     const user = userEvent.setup();
     renderPage();
-    const input = await screen.findByLabelText('Cron de Verificação do agendador');
+    const input = await screen.findByLabelText(
+      'Cron de Verificação do agendador',
+    );
     await user.clear(input);
     await user.type(input, '*/5 * * * *');
-    await user.click(screen.getByRole('button', { name: 'Salvar cron de Verificação do agendador' }));
-    await waitFor(() => expect(api.patch).toHaveBeenCalledWith('/scheduled-jobs/HEARTBEAT', { cron: '*/5 * * * *' }));
+    await user.click(
+      screen.getByRole('button', {
+        name: 'Salvar cron de Verificação do agendador',
+      }),
+    );
+    await waitFor(() =>
+      expect(api.patch).toHaveBeenCalledWith('/scheduled-jobs/HEARTBEAT', {
+        cron: '*/5 * * * *',
+      }),
+    );
   });
 
   it('AC-15 / JOB-03: cron recusado pelo servidor mostra a mensagem dele em EzAlert de erro', async () => {
-    vi.mocked(api.patch).mockRejectedValue({ response: { data: { message: 'Expressão cron inválida' } } });
+    vi.mocked(api.patch).mockRejectedValue({
+      response: { data: { message: 'Expressão cron inválida' } },
+    });
     const user = userEvent.setup();
     renderPage();
-    const input = await screen.findByLabelText('Cron de Verificação do agendador');
+    const input = await screen.findByLabelText(
+      'Cron de Verificação do agendador',
+    );
     await user.clear(input);
     // 31 de fevereiro passa na checagem local (5 campos válidos) e só o servidor recusa.
     await user.type(input, '0 0 31 2 *');
-    await user.click(screen.getByRole('button', { name: 'Salvar cron de Verificação do agendador' }));
+    await user.click(
+      screen.getByRole('button', {
+        name: 'Salvar cron de Verificação do agendador',
+      }),
+    );
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent('Expressão cron inválida');
     expect(isErrorAlert(alert)).toBe(true);
@@ -111,7 +156,11 @@ describe('ScheduledJobsPage (DMTE-462 T3)', () => {
   describe('JOB-01: ativar e desativar', () => {
     const toggle = () => screen.findByLabelText(`Ativa: ${LABEL}`);
     const confirm = async () =>
-      userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Confirmar' }));
+      userEvent.click(
+        within(await screen.findByRole('dialog')).getByRole('button', {
+          name: 'Confirmar',
+        }),
+      );
 
     it('desmarcar Ativa só chama o PATCH depois de confirmar, e a confirmação nomeia a tarefa', async () => {
       const user = userEvent.setup();
@@ -120,8 +169,14 @@ describe('ScheduledJobsPage (DMTE-462 T3)', () => {
       const dialog = await screen.findByRole('dialog');
       expect(dialog).toHaveTextContent(LABEL);
       expect(api.patch).not.toHaveBeenCalled();
-      await user.click(within(dialog).getByRole('button', { name: 'Confirmar' }));
-      await waitFor(() => expect(api.patch).toHaveBeenCalledWith('/scheduled-jobs/HEARTBEAT', { enabled: false }));
+      await user.click(
+        within(dialog).getByRole('button', { name: 'Confirmar' }),
+      );
+      await waitFor(() =>
+        expect(api.patch).toHaveBeenCalledWith('/scheduled-jobs/HEARTBEAT', {
+          enabled: false,
+        }),
+      );
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
 
@@ -129,18 +184,28 @@ describe('ScheduledJobsPage (DMTE-462 T3)', () => {
       const user = userEvent.setup();
       renderPage();
       await user.click(await toggle());
-      await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Cancelar' }));
+      await user.click(
+        within(await screen.findByRole('dialog')).getByRole('button', {
+          name: 'Cancelar',
+        }),
+      );
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
       expect(api.patch).not.toHaveBeenCalled();
       expect(await toggle()).toBeChecked();
     });
 
     it('ativar uma tarefa desativada segue direto, sem confirmação', async () => {
-      vi.mocked(api.get).mockResolvedValue({ data: [{ ...JOBS[0], enabled: false }] });
+      vi.mocked(api.get).mockResolvedValue({
+        data: [{ ...JOBS[0], enabled: false }],
+      });
       const user = userEvent.setup();
       renderPage();
       await user.click(await toggle());
-      await waitFor(() => expect(api.patch).toHaveBeenCalledWith('/scheduled-jobs/HEARTBEAT', { enabled: true }));
+      await waitFor(() =>
+        expect(api.patch).toHaveBeenCalledWith('/scheduled-jobs/HEARTBEAT', {
+          enabled: true,
+        }),
+      );
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
 
@@ -150,7 +215,9 @@ describe('ScheduledJobsPage (DMTE-462 T3)', () => {
       renderPage();
       await user.click(await toggle());
       await confirm();
-      await waitFor(() => expect(screen.getByLabelText(`Ativa: ${LABEL}`)).toBeDisabled());
+      await waitFor(() =>
+        expect(screen.getByLabelText(`Ativa: ${LABEL}`)).toBeDisabled(),
+      );
     });
 
     it('sucesso mostra um aviso (toast) de que a tarefa foi desativada', async () => {
@@ -158,11 +225,15 @@ describe('ScheduledJobsPage (DMTE-462 T3)', () => {
       renderPage();
       await user.click(await toggle());
       await confirm();
-      expect(await screen.findByRole('status')).toHaveTextContent(/tarefa desativada/i);
+      expect(await screen.findByRole('status')).toHaveTextContent(
+        /tarefa desativada/i,
+      );
     });
 
     it('erro ao gravar aparece em EzAlert e o checkbox continua com o valor do servidor', async () => {
-      vi.mocked(api.patch).mockRejectedValue({ response: { data: { message: 'Sem permissão' } } });
+      vi.mocked(api.patch).mockRejectedValue({
+        response: { data: { message: 'Sem permissão' } },
+      });
       const user = userEvent.setup();
       renderPage();
       await user.click(await toggle());
@@ -176,7 +247,8 @@ describe('ScheduledJobsPage (DMTE-462 T3)', () => {
 
   describe('JOB-02: campo cron', () => {
     const input = () => screen.findByLabelText(`Cron de ${LABEL}`);
-    const save = () => screen.getByRole('button', { name: `Salvar cron de ${LABEL}` });
+    const save = () =>
+      screen.getByRole('button', { name: `Salvar cron de ${LABEL}` });
 
     it('cron inválido mostra o erro no campo e desabilita Salvar', async () => {
       const user = userEvent.setup();
@@ -195,7 +267,9 @@ describe('ScheduledJobsPage (DMTE-462 T3)', () => {
       renderPage();
       await input();
       expect(save()).toBeDisabled();
-      expect(screen.queryByText(/alterações não salvas/i)).not.toBeInTheDocument();
+      expect(
+        screen.queryByText(/alterações não salvas/i),
+      ).not.toBeInTheDocument();
     });
 
     it('editar para um cron válido sinaliza "Alterações não salvas" e habilita Salvar', async () => {
@@ -208,7 +282,9 @@ describe('ScheduledJobsPage (DMTE-462 T3)', () => {
       expect(save()).toBeEnabled();
       await user.clear(field);
       await user.type(field, '* * * * *');
-      expect(screen.queryByText(/alterações não salvas/i)).not.toBeInTheDocument();
+      expect(
+        screen.queryByText(/alterações não salvas/i),
+      ).not.toBeInTheDocument();
       expect(save()).toBeDisabled();
     });
 
@@ -219,20 +295,29 @@ describe('ScheduledJobsPage (DMTE-462 T3)', () => {
       await user.clear(field);
       await user.type(field, '*/5 * * * *');
       await user.click(save());
-      expect(await screen.findByRole('status')).toHaveTextContent(/cron salvo/i);
+      expect(await screen.findByRole('status')).toHaveTextContent(
+        /cron salvo/i,
+      );
     });
 
     it('ressincroniza o campo quando o cron do servidor muda', async () => {
       const { queryClient } = renderPage();
       expect(await input()).toHaveValue('* * * * *');
-      vi.mocked(api.get).mockResolvedValue({ data: [{ ...JOBS[0], cron: '0 3 * * *' }] });
+      vi.mocked(api.get).mockResolvedValue({
+        data: [{ ...JOBS[0], cron: '0 3 * * *' }],
+      });
       await queryClient.invalidateQueries({ queryKey: ['scheduled-jobs'] });
-      await waitFor(() => expect(screen.getByLabelText(`Cron de ${LABEL}`)).toHaveValue('0 3 * * *'));
+      await waitFor(() =>
+        expect(screen.getByLabelText(`Cron de ${LABEL}`)).toHaveValue(
+          '0 3 * * *',
+        ),
+      );
     });
   });
 
   describe('JOB-04: histórico de execuções', () => {
-    const tagOf = (text: string) => screen.getByText(text).closest('[data-ez-tag]') as HTMLElement;
+    const tagOf = (text: string) =>
+      screen.getByText(text).closest('[data-ez-tag]') as HTMLElement;
 
     it('o estado da execução aparece em tag com destaque: Falhou em vermelho, Sucesso em verde', async () => {
       renderPage();
@@ -244,16 +329,22 @@ describe('ScheduledJobsPage (DMTE-462 T3)', () => {
     it('a tabela tem caption com o limite e cabeçalhos com scope=col', async () => {
       renderPage();
       await screen.findByText(LABEL);
-      const table = screen.getByRole('table', { name: /últimas 2 execuções de verificação do agendador/i });
+      const table = screen.getByRole('table', {
+        name: /últimas 2 execuções de verificação do agendador/i,
+      });
       const headers = within(table).getAllByRole('columnheader');
       expect(headers).toHaveLength(4);
-      headers.forEach((header) => expect(header).toHaveAttribute('scope', 'col'));
+      headers.forEach((header) =>
+        expect(header).toHaveAttribute('scope', 'col'),
+      );
     });
 
     it('erro longo é truncado na célula e o texto completo fica no title', async () => {
       const longError = 'Falha ao fechar o cronômetro: '.repeat(10).trim();
       vi.mocked(api.get).mockResolvedValue({
-        data: [{ ...JOBS[0], runs: [{ ...JOBS[0].runs[0], error: longError }] }],
+        data: [
+          { ...JOBS[0], runs: [{ ...JOBS[0].runs[0], error: longError }] },
+        ],
       });
       renderPage();
       await screen.findByText(LABEL);
@@ -264,30 +355,50 @@ describe('ScheduledJobsPage (DMTE-462 T3)', () => {
   });
 
   it('JOB-05: tarefa desativada mostra "Desativada" no lugar da próxima execução', async () => {
-    vi.mocked(api.get).mockResolvedValue({ data: [{ ...JOBS[0], enabled: false }] });
+    vi.mocked(api.get).mockResolvedValue({
+      data: [{ ...JOBS[0], enabled: false }],
+    });
     renderPage();
     await screen.findByText(LABEL, {}, { timeout: 5000 });
-    expect(screen.getByText(/próxima execução: desativada/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/próxima execução: desativada/i),
+    ).toBeInTheDocument();
   });
 
   it('JOB-05: sem última execução mostra "Nunca executada"', async () => {
-    vi.mocked(api.get).mockResolvedValue({ data: [{ ...JOBS[0], lastRunAt: null, runs: [] }] });
+    vi.mocked(api.get).mockResolvedValue({
+      data: [{ ...JOBS[0], lastRunAt: null, runs: [] }],
+    });
     renderPage();
     await screen.findByText(LABEL, {}, { timeout: 5000 });
-    expect(screen.getByText(/última execução: nunca executada/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/última execução: nunca executada/i),
+    ).toBeInTheDocument();
   });
 
   it('JOB-05: as datas indicam o fuso (horário de Brasília)', async () => {
     renderPage();
     await screen.findByText(LABEL, {}, { timeout: 5000 });
-    expect(screen.getByText(/próxima execução: .*brasília/i)).toBeInTheDocument();
-    expect(screen.getByRole('columnheader', { name: /início.*brasília/i })).toBeInTheDocument();
+    expect(
+      screen.getByText(/próxima execução: .*brasília/i),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('columnheader', { name: /início.*brasília/i }),
+    ).toBeInTheDocument();
   });
 
   it('JOB-08: a lista vazia explica a origem das tarefas', async () => {
     vi.mocked(api.get).mockResolvedValue({ data: [] });
     renderPage();
-    expect(await screen.findByText('Nenhuma tarefa agendada.', {}, { timeout: 5000 })).toBeInTheDocument();
-    expect(screen.getByText('As tarefas são criadas pelo sistema.')).toBeInTheDocument();
+    expect(
+      await screen.findByText(
+        'Nenhuma tarefa agendada.',
+        {},
+        { timeout: 5000 },
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('As tarefas são criadas pelo sistema.'),
+    ).toBeInTheDocument();
   });
 });

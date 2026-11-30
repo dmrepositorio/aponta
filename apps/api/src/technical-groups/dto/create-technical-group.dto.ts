@@ -20,7 +20,10 @@ export class CreateTechnicalGroupDto {
   @IsBoolean()
   dailyWorklogEmailEnabled?: boolean;
 
-  @ApiPropertyOptional({ description: 'Enable the schedule/agenda feature', default: true })
+  @ApiPropertyOptional({
+    description: 'Enable the schedule/agenda feature',
+    default: true,
+  })
   @IsOptional()
   @IsBoolean()
   scheduleEnabled?: boolean;

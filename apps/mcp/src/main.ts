@@ -29,10 +29,15 @@ async function main() {
   const transport = new StdioServerTransport();
   await server.connect(transport);
 
-  console.error('Aponta MCP server rodando (stdio). Tools disponíveis conforme o RBAC do token configurado.');
+  console.error(
+    'Aponta MCP server rodando (stdio). Tools disponíveis conforme o RBAC do token configurado.',
+  );
 }
 
 main().catch((error) => {
-  console.error('Falha ao iniciar o Aponta MCP server:', error instanceof Error ? error.message : error);
+  console.error(
+    'Falha ao iniciar o Aponta MCP server:',
+    error instanceof Error ? error.message : error,
+  );
   process.exit(1);
 });

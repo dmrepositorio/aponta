@@ -36,9 +36,21 @@ export function TicketsHeader({
   // (aí é texto) ou combinada com Ctrl/Meta/Alt (atalho do navegador ou do sistema) ou com um diálogo aberto.
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey || event.defaultPrevented) return;
+      if (
+        event.key !== '/' ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.altKey ||
+        event.defaultPrevented
+      )
+        return;
       const target = event.target as HTMLElement | null;
-      if (target?.closest('input, textarea, select, [contenteditable=""], [contenteditable="true"], [role="dialog"]')) return;
+      if (
+        target?.closest(
+          'input, textarea, select, [contenteditable=""], [contenteditable="true"], [role="dialog"]',
+        )
+      )
+        return;
       event.preventDefault();
       searchInputRef.current?.focus();
     };
@@ -63,7 +75,9 @@ export function TicketsHeader({
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 sm:gap-4">
       <div className="flex shrink-0 items-center gap-4">
-        <h1 className="flex items-center text-[20px] font-semibold text-gray-900 sm:h-[var(--control-height-toolbar)]">Tickets</h1>
+        <h1 className="flex items-center text-[20px] font-semibold text-gray-900 sm:h-[var(--control-height-toolbar)]">
+          Tickets
+        </h1>
         {!isClient && (
           <EzSegmented
             size="toolbar"

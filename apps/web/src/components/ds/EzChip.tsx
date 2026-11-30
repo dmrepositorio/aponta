@@ -28,8 +28,15 @@ export interface EzChipProps extends HTMLAttributes<HTMLDivElement> {
  */
 export const EzChip = forwardRef<HTMLDivElement, EzChipProps>(
   (
-    { label, onRemove, colorClass = 'bg-brand-100/50 text-brand-700 border-brand-200', disabled, className, ...props },
-    ref
+    {
+      label,
+      onRemove,
+      colorClass = 'bg-brand-100/50 text-brand-700 border-brand-200',
+      disabled,
+      className,
+      ...props
+    },
+    ref,
   ) => {
     return (
       <div
@@ -39,7 +46,7 @@ export const EzChip = forwardRef<HTMLDivElement, EzChipProps>(
           'text-[12px] font-medium leading-none select-none transition-colors',
           colorClass,
           disabled && 'opacity-50',
-          className
+          className,
         )}
         {...props}
       >
@@ -53,7 +60,7 @@ export const EzChip = forwardRef<HTMLDivElement, EzChipProps>(
             className={cn(
               'flex items-center justify-center rounded-full -mr-0.5 h-4 w-4 transition-colors',
               'hover:bg-black/10 ez-focus',
-              disabled && 'cursor-not-allowed pointer-events-none'
+              disabled && 'cursor-not-allowed pointer-events-none',
             )}
           >
             <X className="w-3 h-3" />
@@ -61,7 +68,7 @@ export const EzChip = forwardRef<HTMLDivElement, EzChipProps>(
         )}
       </div>
     );
-  }
+  },
 );
 
 EzChip.displayName = 'EzChip';

@@ -32,8 +32,13 @@ describe('preparePastedImage', () => {
   });
 
   it('returns the original file when decode fails', async () => {
-    vi.stubGlobal('createImageBitmap', vi.fn().mockRejectedValue(new Error('decode')));
-    const original = new File(['not-an-image'], 'image.png', { type: 'image/png' });
+    vi.stubGlobal(
+      'createImageBitmap',
+      vi.fn().mockRejectedValue(new Error('decode')),
+    );
+    const original = new File(['not-an-image'], 'image.png', {
+      type: 'image/png',
+    });
     await expect(preparePastedImage(original)).resolves.toBe(original);
   });
 
@@ -43,12 +48,16 @@ describe('preparePastedImage', () => {
       vi.fn().mockResolvedValue({ width: 3200, height: 1800, close: vi.fn() }),
     );
     const drawImage = vi.fn();
-    HTMLCanvasElement.prototype.getContext = vi.fn(() => ({ drawImage })) as never;
+    HTMLCanvasElement.prototype.getContext = vi.fn(() => ({
+      drawImage,
+    })) as never;
     HTMLCanvasElement.prototype.toBlob = function (cb: BlobCallback) {
       cb(new Blob([new Uint8Array(120)], { type: 'image/jpeg' }));
     };
 
-    const original = new File([new Uint8Array(400_000)], 'image.png', { type: 'image/png' });
+    const original = new File([new Uint8Array(400_000)], 'image.png', {
+      type: 'image/png',
+    });
     const prepared = await preparePastedImage(original);
 
     expect(prepared).not.toBe(original);
@@ -64,7 +73,9 @@ describe('preparePastedImage', () => {
       'createImageBitmap',
       vi.fn().mockResolvedValue({ width: 800, height: 600, close: vi.fn() }),
     );
-    const original = new File([new Uint8Array(12_000)], 'shot.jpg', { type: 'image/jpeg' });
+    const original = new File([new Uint8Array(12_000)], 'shot.jpg', {
+      type: 'image/jpeg',
+    });
     await expect(preparePastedImage(original)).resolves.toBe(original);
   });
 });

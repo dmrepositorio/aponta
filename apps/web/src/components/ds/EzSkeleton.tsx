@@ -31,7 +31,7 @@ export const EzSkeleton = forwardRef<HTMLDivElement, EzSkeletonProps>(
           variant === 'text' && 'rounded-md h-4 my-1 w-full',
           variant === 'circular' && 'rounded-full h-10 w-10 shrink-0',
           variant === 'rectangular' && 'rounded-xl h-24 w-full',
-          className
+          className,
         )}
         style={{
           width: width ?? style?.width,
@@ -41,7 +41,7 @@ export const EzSkeleton = forwardRef<HTMLDivElement, EzSkeletonProps>(
         {...props}
       />
     );
-  }
+  },
 );
 
 EzSkeleton.displayName = 'EzSkeleton';

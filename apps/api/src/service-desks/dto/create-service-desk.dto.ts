@@ -76,19 +76,28 @@ export class CreateServiceDeskDto {
   @IsString()
   description?: string;
 
-  @ApiPropertyOptional({ type: [String], description: 'IDs dos agentes vinculados.' })
+  @ApiPropertyOptional({
+    type: [String],
+    description: 'IDs dos agentes vinculados.',
+  })
   @IsOptional()
   @IsArray()
   @IsString({ each: true })
   agentIds?: string[];
 
-  @ApiPropertyOptional({ type: [String], description: 'IDs dos clientes (N:N). Vazio = mesa global.' })
+  @ApiPropertyOptional({
+    type: [String],
+    description: 'IDs dos clientes (N:N). Vazio = mesa global.',
+  })
   @IsOptional()
   @IsArray()
   @IsString({ each: true })
   organizationIds?: string[];
 
-  @ApiPropertyOptional({ type: [String], description: 'IDs dos grupos de atendentes.' })
+  @ApiPropertyOptional({
+    type: [String],
+    description: 'IDs dos grupos de atendentes.',
+  })
   @IsOptional()
   @IsArray()
   @IsString({ each: true })

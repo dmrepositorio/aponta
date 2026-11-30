@@ -58,13 +58,15 @@ export const Interativo: Story = {
   render: () => {
     function Demo() {
       const [value, setValue] = useState(
-        'Cliente relatou indisponibilidade do sistema desde 09h00.'
+        'Cliente relatou indisponibilidade do sistema desde 09h00.',
       );
       return (
         <EzTextArea
           label="Descrição do chamado"
           value={value}
-          onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setValue(e.target.value)}
+          onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) =>
+            setValue(e.target.value)
+          }
           message="Visível para o cliente e para a equipe de suporte."
         />
       );

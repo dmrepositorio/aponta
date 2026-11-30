@@ -47,7 +47,9 @@ function renderBar(ticket: Ticket) {
 }
 
 function fill() {
-  return screen.getByRole('progressbar').querySelector('[style]') as HTMLElement;
+  return screen
+    .getByRole('progressbar')
+    .querySelector('[style]') as HTMLElement;
 }
 
 describe('SlaProgress', () => {
@@ -96,7 +98,9 @@ describe('SlaProgress', () => {
         resolveSlaStatus: 'BREACHED',
       });
 
-      expect(screen.getByText('Pausado · Aguardando Sankhya')).toBeInTheDocument();
+      expect(
+        screen.getByText('Pausado · Aguardando Sankhya'),
+      ).toBeInTheDocument();
       expect(screen.getByText('vencido há 2h 0m')).toHaveClass('text-gray-500');
       expect(fill()).toHaveClass('bg-gray-400');
       expect(container.querySelector('.text-red-600')).toBeNull();
@@ -120,12 +124,16 @@ describe('SlaProgress', () => {
     it('AC-03: o valor da barra fica congelado entre dois relógios durante a pausa', () => {
       vi.useFakeTimers({ toFake: ['Date'], now: NOW });
       const { unmount } = renderBar(pausedTicket);
-      const first = screen.getByRole('progressbar').getAttribute('aria-valuenow');
+      const first = screen
+        .getByRole('progressbar')
+        .getAttribute('aria-valuenow');
       unmount();
 
       vi.setSystemTime(new Date(NOW.getTime() + 3 * H));
       renderBar(pausedTicket);
-      const second = screen.getByRole('progressbar').getAttribute('aria-valuenow');
+      const second = screen
+        .getByRole('progressbar')
+        .getAttribute('aria-valuenow');
 
       expect(first).toBe('44');
       expect(second).toBe(first);
@@ -138,7 +146,10 @@ describe('SlaProgress', () => {
       const bar = screen.getByRole('progressbar', {
         name: 'Progresso do SLA (Resolução)',
       });
-      expect(bar).toHaveAttribute('aria-valuetext', 'Pausado · Aguardando Sankhya');
+      expect(bar).toHaveAttribute(
+        'aria-valuetext',
+        'Pausado · Aguardando Sankhya',
+      );
     });
   });
 

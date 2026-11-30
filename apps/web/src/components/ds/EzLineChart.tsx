@@ -1,4 +1,11 @@
-import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent,
+  type PointerEvent,
+} from 'react';
 import { cn } from './utils';
 
 export interface EzLineSeries {
@@ -43,7 +50,8 @@ const SERIES_PATTERNS: { dash?: string; shape: MarkerShape }[] = [
   { dash: '6 4', shape: 'square' },
   { dash: '2 4', shape: 'diamond' },
 ];
-const patternOf = (index: number) => SERIES_PATTERNS[index % SERIES_PATTERNS.length];
+const patternOf = (index: number) =>
+  SERIES_PATTERNS[index % SERIES_PATTERNS.length];
 
 interface MarkerProps {
   shape: MarkerShape;
@@ -60,11 +68,26 @@ interface MarkerProps {
 /** Marker with the shape of the series; `r` is the radius of the circle it fits in. */
 function Marker({ shape, cx, cy, r, ...rest }: MarkerProps) {
   if (shape === 'square') {
-    return <rect data-shape={shape} x={cx - r} y={cy - r} width={2 * r} height={2 * r} {...rest} />;
+    return (
+      <rect
+        data-shape={shape}
+        x={cx - r}
+        y={cy - r}
+        width={2 * r}
+        height={2 * r}
+        {...rest}
+      />
+    );
   }
   if (shape === 'diamond') {
     const d = r * 1.3;
-    return <polygon data-shape={shape} points={`${cx},${cy - d} ${cx + d},${cy} ${cx},${cy + d} ${cx - d},${cy}`} {...rest} />;
+    return (
+      <polygon
+        data-shape={shape}
+        points={`${cx},${cy - d} ${cx + d},${cy} ${cx},${cy + d} ${cx - d},${cy}`}
+        {...rest}
+      />
+    );
   }
   return <circle data-shape={shape} cx={cx} cy={cy} r={r} {...rest} />;
 }
@@ -76,11 +99,15 @@ export function pickAxisLabelIndexes(count: number, width: number): number[] {
   const fit = Math.max(2, Math.floor(width / LABEL_SLOT));
   const shown = Math.min(max, fit, count);
   const last = count - 1;
-  return Array.from({ length: shown }, (_, i) => Math.round((i * last) / (shown - 1)));
+  return Array.from({ length: shown }, (_, i) =>
+    Math.round((i * last) / (shown - 1)),
+  );
 }
 
 function defaultFormat(value: number) {
-  return Number.isInteger(value) ? String(value) : value.toFixed(1).replace('.', ',');
+  return Number.isInteger(value)
+    ? String(value)
+    : value.toFixed(1).replace('.', ',');
 }
 
 /**
@@ -121,7 +148,8 @@ export function EzLineChart({
       if (!plotRef.current?.contains(event.target as Node)) setActive(null);
     };
     document.addEventListener('pointerdown', closeOnOutsidePointer);
-    return () => document.removeEventListener('pointerdown', closeOnOutsidePointer);
+    return () =>
+      document.removeEventListener('pointerdown', closeOnOutsidePointer);
   }, [active]);
 
   const count = xLabels.length;
@@ -131,13 +159,17 @@ export function EzLineChart({
   const maxValue = Math.max(1, ...series.flatMap((s) => s.values));
   const lastIndex = count - 1;
 
-  const x = (index: number) => PAD.left + (count > 1 ? (index / lastIndex) * plotWidth : plotWidth / 2);
-  const y = (value: number) => PAD.top + plotHeight - (value / maxValue) * plotHeight;
+  const x = (index: number) =>
+    PAD.left + (count > 1 ? (index / lastIndex) * plotWidth : plotWidth / 2);
+  const y = (value: number) =>
+    PAD.top + plotHeight - (value / maxValue) * plotHeight;
   const stroke = (color: string) => ({ stroke: `var(--color-${color})` });
   const indexAt = (clientX: number) => {
     if (count <= 1) return 0;
     const left = svgRef.current?.getBoundingClientRect().left ?? 0;
-    const index = Math.round(((clientX - left - PAD.left) / plotWidth) * lastIndex);
+    const index = Math.round(
+      ((clientX - left - PAD.left) / plotWidth) * lastIndex,
+    );
     return Math.min(lastIndex, Math.max(0, index));
   };
   const moveWithKey = (event: KeyboardEvent<SVGRectElement>) => {
@@ -155,7 +187,8 @@ export function EzLineChart({
       setActive(next[event.key]);
     }
   };
-  const onPlotPointer = (event: PointerEvent<SVGRectElement>) => setActive(indexAt(event.clientX));
+  const onPlotPointer = (event: PointerEvent<SVGRectElement>) =>
+    setActive(indexAt(event.clientX));
   const isPartial = (index: number) => partialLast && index === lastIndex;
 
   const describe = (index: number) =>
@@ -163,18 +196,46 @@ export function EzLineChart({
       isPartial(index) ? ' (parcial)' : ''
     }`;
 
-  const ticks = Array.from({ length: TICK_COUNT }, (_, i) => (maxValue * i) / (TICK_COUNT - 1));
+  const ticks = Array.from(
+    { length: TICK_COUNT },
+    (_, i) => (maxValue * i) / (TICK_COUNT - 1),
+  );
   const shownLabels = pickAxisLabelIndexes(count, plotWidth);
 
   return (
-    <div role="group" aria-label={ariaLabel} className={cn('w-full', className)}>
+    <div
+      role="group"
+      aria-label={ariaLabel}
+      className={cn('w-full', className)}
+    >
       {series.length > 1 && (
         <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] font-medium text-gray-500">
           {series.map((s, index) => (
             <span key={s.name} className="flex items-center gap-1.5">
-              <svg data-legend-sample width={24} height={10} aria-hidden="true" className="shrink-0">
-                <line x1={1} x2={23} y1={5} y2={5} strokeWidth={2} strokeLinecap="round" strokeDasharray={patternOf(index).dash} style={stroke(s.color)} />
-                <Marker shape={patternOf(index).shape} cx={12} cy={5} r={3} style={{ fill: `var(--color-${s.color})` }} />
+              <svg
+                data-legend-sample
+                width={24}
+                height={10}
+                aria-hidden="true"
+                className="shrink-0"
+              >
+                <line
+                  x1={1}
+                  x2={23}
+                  y1={5}
+                  y2={5}
+                  strokeWidth={2}
+                  strokeLinecap="round"
+                  strokeDasharray={patternOf(index).dash}
+                  style={stroke(s.color)}
+                />
+                <Marker
+                  shape={patternOf(index).shape}
+                  cx={12}
+                  cy={5}
+                  r={3}
+                  style={{ fill: `var(--color-${s.color})` }}
+                />
               </svg>
               {s.name}
             </span>
@@ -183,29 +244,66 @@ export function EzLineChart({
       )}
       <p className="sr-only">
         {series
-          .map((s) => `${s.name}: de ${xLabels[0]} a ${xLabels[lastIndex]}, máximo ${formatValue(Math.max(0, ...s.values))}.`)
+          .map(
+            (s) =>
+              `${s.name}: de ${xLabels[0]} a ${xLabels[lastIndex]}, máximo ${formatValue(Math.max(0, ...s.values))}.`,
+          )
           .join(' ')}
       </p>
 
       <div ref={plotRef} className="relative">
-        <svg ref={svgRef} width={width} height={height} className="block" onPointerLeave={(event) => event.pointerType === 'mouse' && setActive(null)}>
+        <svg
+          ref={svgRef}
+          width={width}
+          height={height}
+          className="block"
+          onPointerLeave={(event) =>
+            event.pointerType === 'mouse' && setActive(null)
+          }
+        >
           {ticks.map((tick) => (
             <g key={tick}>
-              <line x1={PAD.left} x2={width - PAD.right} y1={y(tick)} y2={y(tick)} className="stroke-gray-90" strokeWidth={1} />
-              <text x={PAD.left - 6} y={y(tick)} textAnchor="end" dominantBaseline="middle" className="fill-gray-500 text-[11px] tabular-nums">
+              <line
+                x1={PAD.left}
+                x2={width - PAD.right}
+                y1={y(tick)}
+                y2={y(tick)}
+                className="stroke-gray-90"
+                strokeWidth={1}
+              />
+              <text
+                x={PAD.left - 6}
+                y={y(tick)}
+                textAnchor="end"
+                dominantBaseline="middle"
+                className="fill-gray-500 text-[11px] tabular-nums"
+              >
                 {formatValue(tick)}
               </text>
             </g>
           ))}
 
           {shownLabels.map((index) => (
-            <text key={index} x={x(index)} y={height - 8} textAnchor="middle" className="fill-gray-500 text-[11px] tabular-nums">
+            <text
+              key={index}
+              x={x(index)}
+              y={height - 8}
+              textAnchor="middle"
+              className="fill-gray-500 text-[11px] tabular-nums"
+            >
               {xLabels[index]}
             </text>
           ))}
 
           {active !== null && (
-            <line x1={x(active)} x2={x(active)} y1={PAD.top} y2={PAD.top + plotHeight} className="stroke-gray-200" strokeWidth={1} />
+            <line
+              x1={x(active)}
+              x2={x(active)}
+              y1={PAD.top}
+              y2={PAD.top + plotHeight}
+              className="stroke-gray-200"
+              strokeWidth={1}
+            />
           )}
 
           {series.map((s, seriesIndex) => {
@@ -215,7 +313,9 @@ export function EzLineChart({
               <g key={s.name}>
                 {drawn.length > 1 && (
                   <polyline
-                    points={drawn.map((value, index) => `${x(index)},${y(value)}`).join(' ')}
+                    points={drawn
+                      .map((value, index) => `${x(index)},${y(value)}`)
+                      .join(' ')}
                     fill="none"
                     strokeWidth={2}
                     strokeLinejoin="round"
@@ -225,10 +325,27 @@ export function EzLineChart({
                   />
                 )}
                 {partialLast && count > 0 && (
-                  <Marker data-partial="true" shape={shape} cx={x(lastIndex)} cy={y(s.values[lastIndex] ?? 0)} r={4} fill="white" strokeWidth={2} style={stroke(s.color)} />
+                  <Marker
+                    data-partial="true"
+                    shape={shape}
+                    cx={x(lastIndex)}
+                    cy={y(s.values[lastIndex] ?? 0)}
+                    r={4}
+                    fill="white"
+                    strokeWidth={2}
+                    style={stroke(s.color)}
+                  />
                 )}
                 {active !== null && (
-                  <Marker shape={shape} cx={x(active)} cy={y(s.values[active] ?? 0)} r={4} className="stroke-white" strokeWidth={2} style={{ fill: `var(--color-${s.color})` }} />
+                  <Marker
+                    shape={shape}
+                    cx={x(active)}
+                    cy={y(s.values[active] ?? 0)}
+                    r={4}
+                    className="stroke-white"
+                    strokeWidth={2}
+                    style={{ fill: `var(--color-${s.color})` }}
+                  />
                 )}
               </g>
             );
@@ -250,7 +367,9 @@ export function EzLineChart({
             fill="transparent"
             className="outline-none focus-visible:stroke-brand-600"
             strokeWidth={2}
-            onPointerMove={(event) => event.pointerType === 'mouse' && onPlotPointer(event)}
+            onPointerMove={(event) =>
+              event.pointerType === 'mouse' && onPlotPointer(event)
+            }
             onPointerDown={onPlotPointer}
             onFocus={() => setActive((previous) => previous ?? 0)}
             onBlur={() => setActive(null)}
@@ -262,17 +381,29 @@ export function EzLineChart({
           <div
             role="tooltip"
             className="pointer-events-none absolute top-0 z-10 w-max max-w-[220px] -translate-x-1/2 rounded-md bg-gray-600 px-2.5 py-1.5 text-[12px] text-white shadow-lg"
-            style={{ left: Math.min(Math.max(x(active), TOOLTIP_HALF_WIDTH), width - TOOLTIP_HALF_WIDTH) }}
+            style={{
+              left: Math.min(
+                Math.max(x(active), TOOLTIP_HALF_WIDTH),
+                width - TOOLTIP_HALF_WIDTH,
+              ),
+            }}
           >
             <p className="font-bold tabular-nums">
               {xLabels[active]}
-              {isPartial(active) && <span className="ml-1 font-normal">(parcial)</span>}
+              {isPartial(active) && (
+                <span className="ml-1 font-normal">(parcial)</span>
+              )}
             </p>
             {series.map((s) => (
               <p key={s.name} className="flex items-center gap-1.5">
-                <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: `var(--color-${s.color})` }} />
+                <span
+                  className="h-2 w-2 shrink-0 rounded-full"
+                  style={{ backgroundColor: `var(--color-${s.color})` }}
+                />
                 <span>{s.name}</span>
-                <span className="ml-auto pl-2 font-bold tabular-nums">{formatValue(s.values[active] ?? 0)}</span>
+                <span className="ml-auto pl-2 font-bold tabular-nums">
+                  {formatValue(s.values[active] ?? 0)}
+                </span>
               </p>
             ))}
           </div>

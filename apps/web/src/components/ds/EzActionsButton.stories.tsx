@@ -31,10 +31,27 @@ export const ComIcones: Story = {
   args: {
     label: 'Ações',
     actions: [
-      { label: 'Ver chamado', icon: <Eye className="w-4 h-4" />, onClick: () => undefined },
-      { label: 'Editar chamado', icon: <Pencil className="w-4 h-4" />, onClick: () => undefined },
-      { label: 'Duplicar chamado', icon: <Copy className="w-4 h-4" />, onClick: () => undefined },
-      { label: 'Excluir chamado', icon: <Trash2 className="w-4 h-4" />, danger: true, onClick: () => undefined },
+      {
+        label: 'Ver chamado',
+        icon: <Eye className="w-4 h-4" />,
+        onClick: () => undefined,
+      },
+      {
+        label: 'Editar chamado',
+        icon: <Pencil className="w-4 h-4" />,
+        onClick: () => undefined,
+      },
+      {
+        label: 'Duplicar chamado',
+        icon: <Copy className="w-4 h-4" />,
+        onClick: () => undefined,
+      },
+      {
+        label: 'Excluir chamado',
+        icon: <Trash2 className="w-4 h-4" />,
+        danger: true,
+        onClick: () => undefined,
+      },
     ],
   },
 };
@@ -78,11 +95,24 @@ export const FechaComEsc: Story = {
   args: {
     label: 'Ações',
     actions: [
-      { label: 'Novas Férias', icon: <Eye className="w-4 h-4" />, onClick: () => undefined },
-      { label: 'Nova Ausência', icon: <Pencil className="w-4 h-4" />, onClick: () => undefined },
+      {
+        label: 'Novas Férias',
+        icon: <Eye className="w-4 h-4" />,
+        onClick: () => undefined,
+      },
+      {
+        label: 'Nova Ausência',
+        icon: <Pencil className="w-4 h-4" />,
+        onClick: () => undefined,
+      },
     ],
   },
   parameters: {
-    docs: { description: { story: 'Abra com Enter ou Espaço e feche com Esc: o foco volta ao botão Ações.' } },
+    docs: {
+      description: {
+        story:
+          'Abra com Enter ou Espaço e feche com Esc: o foco volta ao botão Ações.',
+      },
+    },
   },
 };

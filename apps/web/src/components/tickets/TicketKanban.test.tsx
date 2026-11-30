@@ -19,7 +19,11 @@ import type { DeskStage } from '../MesaStagesEditor';
 import { useAuthStore } from '../../stores/authStore';
 import { api } from '../../lib/api';
 import { TicketKanban } from './TicketKanban';
-import { classTokens, classesUpTo, heightContractProblems } from '../../test-utils/controlHeight';
+import {
+  classTokens,
+  classesUpTo,
+  heightContractProblems,
+} from '../../test-utils/controlHeight';
 
 vi.mock('../../lib/api', () => ({
   api: {
@@ -183,7 +187,8 @@ async function renderKanban(props: {
 
 const mesaCombobox = () => screen.getByRole('combobox', { name: 'Mesa' });
 const sortButton = () => screen.getByRole('button', { name: 'Ordenar' });
-const configButton = () => screen.getByRole('button', { name: 'Configurações' });
+const configButton = () =>
+  screen.getByRole('button', { name: 'Configurações' });
 const board = () => screen.getByTestId('kanban-board');
 /** Linha da barra: o primeiro ancestral do seletor de Mesa que também traz o Ordenar. */
 const toolbarRow = () => {
@@ -218,7 +223,11 @@ describe('TicketKanban', () => {
 
   describe('fallback por status (nenhuma mesa selecionada)', () => {
     it('DMTE-458: board is a snap-scroll container and columns are fluid (no fixed 290px)', async () => {
-      await renderKanban({ tickets: [baseTicket], isLoading: false, isError: false });
+      await renderKanban({
+        tickets: [baseTicket],
+        isLoading: false,
+        isError: false,
+      });
 
       const board = screen.getByTestId('kanban-board');
       expect(board.className).toContain('overflow-x-auto');
@@ -281,7 +290,14 @@ describe('TicketKanban', () => {
 
     it('DMTE-490 AC-05: has an Aguardando Sankhya column right after Aguardando Terceiros and groups its tickets there', async () => {
       await renderKanban({
-        tickets: [{ ...baseTicket, id: 't9', protocol: 'AP-2026-0009', status: 'PENDING_SANKHYA' }],
+        tickets: [
+          {
+            ...baseTicket,
+            id: 't9',
+            protocol: 'AP-2026-0009',
+            status: 'PENDING_SANKHYA',
+          },
+        ],
         isLoading: false,
         isError: false,
       });
@@ -296,7 +312,8 @@ describe('TicketKanban', () => {
       const sankhyaHeading = screen
         .getAllByText('Aguardando Sankhya')
         .find((el) => el.tagName === 'H3')!;
-      const column = sankhyaHeading.closest('div')?.parentElement as HTMLElement;
+      const column = sankhyaHeading.closest('div')
+        ?.parentElement as HTMLElement;
       expect(column).toHaveTextContent('1');
       expect(screen.getByText(/AP-2026-0009/)).toBeInTheDocument();
     });
@@ -313,7 +330,11 @@ describe('TicketKanban', () => {
     });
 
     it('does nothing when a card is dropped outside any column (no destination)', async () => {
-      await renderKanban({ tickets: [baseTicket], isLoading: false, isError: false });
+      await renderKanban({
+        tickets: [baseTicket],
+        isLoading: false,
+        isError: false,
+      });
 
       capturedOnDragEnd!({
         destination: null,
@@ -329,7 +350,11 @@ describe('TicketKanban', () => {
     });
 
     it('does nothing when a card is dropped back in the same column', async () => {
-      await renderKanban({ tickets: [baseTicket], isLoading: false, isError: false });
+      await renderKanban({
+        tickets: [baseTicket],
+        isLoading: false,
+        isError: false,
+      });
 
       capturedOnDragEnd!({
         destination: { droppableId: 'OPEN', index: 1 },
@@ -348,7 +373,11 @@ describe('TicketKanban', () => {
       vi.mocked(api.patch).mockResolvedValue({
         data: { ...baseTicket, status: 'IN_PROGRESS' },
       });
-      await renderKanban({ tickets: [baseTicket], isLoading: false, isError: false });
+      await renderKanban({
+        tickets: [baseTicket],
+        isLoading: false,
+        isError: false,
+      });
 
       capturedOnDragEnd!({
         destination: { droppableId: 'IN_PROGRESS', index: 0 },
@@ -369,7 +398,11 @@ describe('TicketKanban', () => {
 
     it('rolls back the optimistic update when the status-update API call fails', async () => {
       vi.mocked(api.patch).mockRejectedValue(new Error('network error'));
-      await renderKanban({ tickets: [baseTicket], isLoading: false, isError: false });
+      await renderKanban({
+        tickets: [baseTicket],
+        isLoading: false,
+        isError: false,
+      });
 
       capturedOnDragEnd!({
         destination: { droppableId: 'IN_PROGRESS', index: 0 },
@@ -398,7 +431,11 @@ describe('TicketKanban', () => {
           organizationId: null,
         },
       });
-      await renderKanban({ tickets: [baseTicket], isLoading: false, isError: false });
+      await renderKanban({
+        tickets: [baseTicket],
+        isLoading: false,
+        isError: false,
+      });
 
       // Component still renders normally for clients; isDropDisabled/isDragDisabled
       // are passed down to the (mocked) Droppable/Draggable render props, which we
@@ -409,7 +446,11 @@ describe('TicketKanban', () => {
 
     it('does not fetch mesa stages when no mesa is selected (fetches only the Mesa dropdown list)', async () => {
       mockApiGet();
-      await renderKanban({ tickets: [baseTicket], isLoading: false, isError: false });
+      await renderKanban({
+        tickets: [baseTicket],
+        isLoading: false,
+        isError: false,
+      });
 
       await waitFor(() => {
         expect(api.get).toHaveBeenCalledWith('/service-desks');
@@ -420,7 +461,11 @@ describe('TicketKanban', () => {
 
   describe('colapsar colunas e abrir novo ticket (TiFlux parity)', () => {
     it('shows a collapse toggle and an "Abrir novo ticket" link on every expanded column (fallback por status; Resolvido e Fechado abrem recolhidos, DMTE-527 AC-07)', async () => {
-      await renderKanban({ tickets: [baseTicket], isLoading: false, isError: false });
+      await renderKanban({
+        tickets: [baseTicket],
+        isLoading: false,
+        isError: false,
+      });
 
       expect(screen.getAllByTestId(/^collapse-column-/)).toHaveLength(7);
       const newTicketLinks = screen.getAllByRole('link', {
@@ -431,7 +476,11 @@ describe('TicketKanban', () => {
     });
 
     it('collapsing a status column hides its ticket list and disables it as a drop target; expanding restores it', async () => {
-      await renderKanban({ tickets: [baseTicket], isLoading: false, isError: false });
+      await renderKanban({
+        tickets: [baseTicket],
+        isLoading: false,
+        isError: false,
+      });
 
       fireEvent.click(screen.getByTestId('collapse-column-OPEN'));
 
@@ -447,13 +496,21 @@ describe('TicketKanban', () => {
     });
 
     it('DMTE-496 AC-01: a coluna recolhida tem a altura mínima da expandida e acompanha o quadro, por status e por estágio', async () => {
-      await renderKanban({ tickets: [baseTicket], isLoading: false, isError: false });
+      await renderKanban({
+        tickets: [baseTicket],
+        isLoading: false,
+        isError: false,
+      });
 
       const expandedClass = screen.getAllByTestId('kanban-column')[0].className;
       expect(expandedClass).toContain('min-h-[500px]');
       fireEvent.click(screen.getByTestId('collapse-column-OPEN'));
-      const collapsedByStatus = classTokens(classesUpTo(stripButton(/Aberto/), board()));
-      expect(collapsedByStatus).toEqual(expect.arrayContaining(['min-h-[500px]', 'self-stretch']));
+      const collapsedByStatus = classTokens(
+        classesUpTo(stripButton(/Aberto/), board()),
+      );
+      expect(collapsedByStatus).toEqual(
+        expect.arrayContaining(['min-h-[500px]', 'self-stretch']),
+      );
 
       cleanup();
       mockApiGet();
@@ -467,8 +524,12 @@ describe('TicketKanban', () => {
         expect(screen.getByText('N1')).toBeInTheDocument();
       });
       fireEvent.click(screen.getByTestId('collapse-column-s-n1'));
-      const collapsedByStage = classTokens(classesUpTo(stripButton(/N1/), board()));
-      expect(collapsedByStage).toEqual(expect.arrayContaining(['min-h-[500px]', 'self-stretch']));
+      const collapsedByStage = classTokens(
+        classesUpTo(stripButton(/N1/), board()),
+      );
+      expect(collapsedByStage).toEqual(
+        expect.arrayContaining(['min-h-[500px]', 'self-stretch']),
+      );
     });
 
     it('does not show "Abrir novo ticket" for CLIENT role users', async () => {
@@ -523,7 +584,10 @@ describe('TicketKanban', () => {
       // yet and silently ignores the change.
       await waitFor(() => {
         expect(
-          screen.getByRole('option', { name: 'Mesa: Suporte N1', hidden: true }),
+          screen.getByRole('option', {
+            name: 'Mesa: Suporte N1',
+            hidden: true,
+          }),
         ).toBeInTheDocument();
       });
       expect(screen.getByTestId('kanban-mesa-select')).toHaveValue('');
@@ -917,14 +981,39 @@ describe('TicketKanban', () => {
 
   describe('avatares, Ordenar e Configurações (D6/T8)', () => {
     const ticketsWithAgents = [
-      { ...baseTicket, id: 't1', protocol: 'AP-2026-0001', title: 'B ticket', agentId: 'agent-1', agent: { id: 'agent-1', name: 'Ana Costa' } },
-      { ...baseTicket, id: 't2', protocol: 'AP-2026-0002', title: 'A ticket', status: 'IN_PROGRESS' as const, agentId: 'agent-2', agent: { id: 'agent-2', name: 'Bruno Dias' } },
-      { ...baseTicket, id: 't3', protocol: 'AP-2026-0003', title: 'C ticket', agentId: null },
+      {
+        ...baseTicket,
+        id: 't1',
+        protocol: 'AP-2026-0001',
+        title: 'B ticket',
+        agentId: 'agent-1',
+        agent: { id: 'agent-1', name: 'Ana Costa' },
+      },
+      {
+        ...baseTicket,
+        id: 't2',
+        protocol: 'AP-2026-0002',
+        title: 'A ticket',
+        status: 'IN_PROGRESS' as const,
+        agentId: 'agent-2',
+        agent: { id: 'agent-2', name: 'Bruno Dias' },
+      },
+      {
+        ...baseTicket,
+        id: 't3',
+        protocol: 'AP-2026-0003',
+        title: 'C ticket',
+        agentId: null,
+      },
     ];
 
     it('AC-04: keeps Mesa, responsáveis, Ordenar and Configurações in one toolbar row, in that order', async () => {
       mockApiGet();
-      await renderKanban({ tickets: ticketsWithAgents, isLoading: false, isError: false });
+      await renderKanban({
+        tickets: ticketsWithAgents,
+        isLoading: false,
+        isError: false,
+      });
 
       const controls = [
         screen.getByTestId('kanban-mesa-select'),
@@ -934,50 +1023,78 @@ describe('TicketKanban', () => {
       ];
       // Mesa, avatares, Ordenar e Configurações dividem o mesmo contêiner (a barra pode quebrar em linhas, DMTE-527 AC-03).
       let row: Element = controls[0];
-      while (!controls.every((control) => row.contains(control))) row = row.parentElement as Element;
+      while (!controls.every((control) => row.contains(control)))
+        row = row.parentElement as Element;
       controls.forEach((control) => expect(row).toContainElement(control));
       controls.slice(1).forEach((control, index) => {
         expect(
-          controls[index].compareDocumentPosition(control) & Node.DOCUMENT_POSITION_FOLLOWING,
+          controls[index].compareDocumentPosition(control) &
+            Node.DOCUMENT_POSITION_FOLLOWING,
         ).toBeTruthy();
       });
     });
 
     it('Limpar ordenação is not red', async () => {
       mockApiGet();
-      await renderKanban({ tickets: ticketsWithAgents, isLoading: false, isError: false });
+      await renderKanban({
+        tickets: ticketsWithAgents,
+        isLoading: false,
+        isError: false,
+      });
       fireEvent.click(screen.getByRole('button', { name: 'Ordenar' }));
-      expect(screen.getByRole('button', { name: 'Limpar ordenação' }).className).not.toMatch(/red-/);
+      expect(
+        screen.getByRole('button', { name: 'Limpar ordenação' }).className,
+      ).not.toMatch(/red-/);
     });
 
     it('renders one avatar per distinct agent present in the tickets', async () => {
       mockApiGet();
-      await renderKanban({ tickets: ticketsWithAgents, isLoading: false, isError: false });
+      await renderKanban({
+        tickets: ticketsWithAgents,
+        isLoading: false,
+        isError: false,
+      });
 
-      expect(screen.getByRole('button', { name: /filtrar por ana costa/i })).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: /filtrar por bruno dias/i })).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: /filtrar por ana costa/i }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: /filtrar por bruno dias/i }),
+      ).toBeInTheDocument();
     });
 
-    it('clicking an avatar filters the board to that agent\'s tickets (toggle, multi-select)', async () => {
+    it("clicking an avatar filters the board to that agent's tickets (toggle, multi-select)", async () => {
       mockApiGet();
-      await renderKanban({ tickets: ticketsWithAgents, isLoading: false, isError: false });
+      await renderKanban({
+        tickets: ticketsWithAgents,
+        isLoading: false,
+        isError: false,
+      });
 
       expect(screen.getByText(/AP-2026-0001/)).toBeInTheDocument();
       expect(screen.getByText(/AP-2026-0002/)).toBeInTheDocument();
 
-      fireEvent.click(screen.getByRole('button', { name: /filtrar por ana costa/i }));
+      fireEvent.click(
+        screen.getByRole('button', { name: /filtrar por ana costa/i }),
+      );
 
       expect(screen.getByText(/AP-2026-0001/)).toBeInTheDocument();
       expect(screen.queryByText(/AP-2026-0002/)).not.toBeInTheDocument();
 
       // Toggling back off restores the full board.
-      fireEvent.click(screen.getByRole('button', { name: /filtrar por ana costa/i }));
+      fireEvent.click(
+        screen.getByRole('button', { name: /filtrar por ana costa/i }),
+      );
       expect(screen.getByText(/AP-2026-0002/)).toBeInTheDocument();
     });
 
     it('opens "Ordenar", sorts cards by Título asc/desc, and "Limpar" restores the original order', async () => {
       mockApiGet();
-      await renderKanban({ tickets: ticketsWithAgents, isLoading: false, isError: false });
+      await renderKanban({
+        tickets: ticketsWithAgents,
+        isLoading: false,
+        isError: false,
+      });
 
       function openColumnContainer(): HTMLElement {
         const heading = screen.getByRole('heading', { name: 'Aberto' });
@@ -987,7 +1104,9 @@ describe('TicketKanban', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Ordenar' }));
       fireEvent.click(screen.getByRole('button', { name: /^Título/ }));
 
-      const titlesAsc = within(openColumnContainer()).getAllByText(/^[A-Z] ticket$/).map((el) => el.textContent);
+      const titlesAsc = within(openColumnContainer())
+        .getAllByText(/^[A-Z] ticket$/)
+        .map((el) => el.textContent);
       expect(titlesAsc).toEqual(['B ticket', 'C ticket']);
 
       fireEvent.click(screen.getByRole('button', { name: /^Título/ }));
@@ -1005,24 +1124,46 @@ describe('TicketKanban', () => {
 
     it('"Configurações" lets the user group by Responsável instead of Status/Estágio', async () => {
       mockApiGet();
-      await renderKanban({ tickets: ticketsWithAgents, isLoading: false, isError: false });
+      await renderKanban({
+        tickets: ticketsWithAgents,
+        isLoading: false,
+        isError: false,
+      });
 
       fireEvent.click(screen.getByRole('button', { name: 'Configurações' }));
-      fireEvent.change(screen.getByLabelText(/agrupar por/i, { selector: 'select' }), { target: { value: 'agent' } });
+      fireEvent.change(
+        screen.getByLabelText(/agrupar por/i, { selector: 'select' }),
+        { target: { value: 'agent' } },
+      );
 
-      expect(screen.getByRole('heading', { name: 'Ana Costa' })).toBeInTheDocument();
-      expect(screen.getByRole('heading', { name: 'Bruno Dias' })).toBeInTheDocument();
-      expect(screen.getByRole('heading', { name: 'Não atribuído' })).toBeInTheDocument();
+      expect(
+        screen.getByRole('heading', { name: 'Ana Costa' }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole('heading', { name: 'Bruno Dias' }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole('heading', { name: 'Não atribuído' }),
+      ).toBeInTheDocument();
       // No drag-and-drop in this read-only grouping — no "Aberto" column heading.
-      expect(screen.queryByRole('heading', { name: 'Aberto' })).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole('heading', { name: 'Aberto' }),
+      ).not.toBeInTheDocument();
     });
 
     it('"Configurações" lets the user group by Prioridade', async () => {
       mockApiGet();
-      await renderKanban({ tickets: ticketsWithAgents, isLoading: false, isError: false });
+      await renderKanban({
+        tickets: ticketsWithAgents,
+        isLoading: false,
+        isError: false,
+      });
 
       fireEvent.click(screen.getByRole('button', { name: 'Configurações' }));
-      fireEvent.change(screen.getByLabelText(/agrupar por/i, { selector: 'select' }), { target: { value: 'priority' } });
+      fireEvent.change(
+        screen.getByLabelText(/agrupar por/i, { selector: 'select' }),
+        { target: { value: 'priority' } },
+      );
 
       expect(screen.getByRole('heading', { name: 'Alta' })).toBeInTheDocument();
     });
@@ -1031,9 +1172,19 @@ describe('TicketKanban', () => {
       mockApiGet();
       const ticketsWithOrg = ticketsWithAgents.map((t) => ({
         ...t,
-        requester: { id: 'r1', name: 'Maria', email: 'maria@x.com', organizationId: 'org-1', organization: { id: 'org-1', name: 'Acme Corp' } },
+        requester: {
+          id: 'r1',
+          name: 'Maria',
+          email: 'maria@x.com',
+          organizationId: 'org-1',
+          organization: { id: 'org-1', name: 'Acme Corp' },
+        },
       }));
-      await renderKanban({ tickets: ticketsWithOrg, isLoading: false, isError: false });
+      await renderKanban({
+        tickets: ticketsWithOrg,
+        isLoading: false,
+        isError: false,
+      });
 
       // Responsável (agent) is visible by default: one "Ana Costa" avatar in
       // the D6a filter row, another on her ticket's card.
@@ -1059,7 +1210,8 @@ describe('TicketKanban', () => {
     const sortPanel = () => screen.queryByText('Ordenar os cards por');
     const configPanel = () => screen.queryByText('Exibir campos');
     const sortButton = () => screen.getByRole('button', { name: 'Ordenar' });
-    const configButton = () => screen.getByRole('button', { name: 'Configurações' });
+    const configButton = () =>
+      screen.getByRole('button', { name: 'Configurações' });
     const pressEscape = (target: Element = document.body) =>
       fireEvent.keyDown(target, { key: 'Escape' });
 
@@ -1137,10 +1289,14 @@ describe('TicketKanban', () => {
       fireEvent.click(configButton());
       const groupBy = screen.getByRole('combobox', { name: 'Agrupar por' });
       fireEvent.click(groupBy);
-      expect(screen.getByRole('listbox', { name: 'Agrupar por' })).toBeInTheDocument();
+      expect(
+        screen.getByRole('listbox', { name: 'Agrupar por' }),
+      ).toBeInTheDocument();
 
       pressEscape(groupBy);
-      expect(screen.queryByRole('listbox', { name: 'Agrupar por' })).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole('listbox', { name: 'Agrupar por' }),
+      ).not.toBeInTheDocument();
       expect(configPanel()).toBeInTheDocument();
 
       pressEscape(groupBy);
@@ -1158,7 +1314,9 @@ describe('TicketKanban', () => {
 
         fireEvent.click(trigger());
         expect(trigger()).toHaveAttribute('aria-expanded', 'true');
-        const panel = document.getElementById(trigger().getAttribute('aria-controls') ?? '');
+        const panel = document.getElementById(
+          trigger().getAttribute('aria-controls') ?? '',
+        );
         expect(panel).not.toBeNull();
         expect(panel).toHaveTextContent(panelText);
         expect(panel?.className).toContain('z-30');
@@ -1169,7 +1327,12 @@ describe('TicketKanban', () => {
 });
 
 describe('DMTE-527 ticket 1: tela de Tickets proporcional e responsiva (Kanban)', () => {
-  const openTicket: Ticket = { ...baseTicket, id: 't1', protocol: 'AP-2026-0001', title: 'Aberto um' };
+  const openTicket: Ticket = {
+    ...baseTicket,
+    id: 't1',
+    protocol: 'AP-2026-0001',
+    title: 'Aberto um',
+  };
   const resolvedTicket: Ticket = {
     ...baseTicket,
     id: 't2',
@@ -1196,7 +1359,9 @@ describe('DMTE-527 ticket 1: tela de Tickets proporcional e responsiva (Kanban)'
 
   const css = readFileSync(resolve(__dirname, '../../styles.css'), 'utf8');
   const hex = (token: string) => {
-    const match = css.match(new RegExp(`--color-${token}:\\s*#([0-9a-f]{6})`, 'i'));
+    const match = css.match(
+      new RegExp(`--color-${token}:\\s*#([0-9a-f]{6})`, 'i'),
+    );
     if (!match) throw new Error('token not found: ' + token);
     return match[1];
   };
@@ -1213,19 +1378,25 @@ describe('DMTE-527 ticket 1: tela de Tickets proporcional e responsiva (Kanban)'
   /** O item da Mesa na linha: o ancestral do seletor cujo pai é a linha. */
   const mesaItem = () => {
     let node: Element = mesaCombobox();
-    while (node.parentElement && node.parentElement !== toolbarRow()) node = node.parentElement;
+    while (node.parentElement && node.parentElement !== toolbarRow())
+      node = node.parentElement;
     return node;
   };
   const mesaClasses = () => classesUpTo(mesaCombobox(), toolbarRow());
-  const stripClasses = (name: RegExp) => classesUpTo(stripButton(name), board());
+  const stripClasses = (name: RegExp) =>
+    classesUpTo(stripButton(name), board());
 
   beforeEach(() => {
     localStorage.clear();
     useAuthStore.setState({ token: null, user: null });
     capturedOnDragStart = null;
     capturedOnDragEnd = null;
-    Object.keys(capturedDroppables).forEach((key) => delete capturedDroppables[key]);
-    Object.keys(capturedDraggables).forEach((key) => delete capturedDraggables[key]);
+    Object.keys(capturedDroppables).forEach(
+      (key) => delete capturedDroppables[key],
+    );
+    Object.keys(capturedDraggables).forEach(
+      (key) => delete capturedDraggables[key],
+    );
     vi.mocked(api.patch).mockReset();
     vi.mocked(api.get).mockReset();
     vi.mocked(api.put).mockReset();
@@ -1234,7 +1405,11 @@ describe('DMTE-527 ticket 1: tela de Tickets proporcional e responsiva (Kanban)'
 
   describe('AC-01: altura por faixa na barra do Kanban', () => {
     beforeEach(async () => {
-      await renderKanban({ tickets: statusTickets, isLoading: false, isError: false });
+      await renderKanban({
+        tickets: statusTickets,
+        isLoading: false,
+        isError: false,
+      });
     });
 
     it('AC-01: Mesa usa 36 px a partir de sm e no mínimo 44 px abaixo', () => {
@@ -1242,20 +1417,29 @@ describe('DMTE-527 ticket 1: tela de Tickets proporcional e responsiva (Kanban)'
     });
 
     it('AC-01: Ordenar e Configurações usam 36 px a partir de sm e no mínimo 44 px abaixo', () => {
-      expect(heightContractProblems(sortButton().className, 'toolbar')).toEqual([]);
-      expect(heightContractProblems(configButton().className, 'toolbar')).toEqual([]);
+      expect(heightContractProblems(sortButton().className, 'toolbar')).toEqual(
+        [],
+      );
+      expect(
+        heightContractProblems(configButton().className, 'toolbar'),
+      ).toEqual([]);
     });
 
     it('AC-01: "Agrupar por" (Configurações) usa 32 px a partir de sm e no mínimo 44 px abaixo', () => {
       fireEvent.click(configButton());
-      const box = screen.getByRole('combobox', { name: 'Agrupar por' }).parentElement as HTMLElement;
+      const box = screen.getByRole('combobox', { name: 'Agrupar por' })
+        .parentElement as HTMLElement;
       expect(heightContractProblems(box.className, 'compact')).toEqual([]);
     });
   });
 
   describe('AC-03: a barra do Kanban quebra em linhas inteiras', () => {
     beforeEach(async () => {
-      await renderKanban({ tickets: statusTickets, isLoading: false, isError: false });
+      await renderKanban({
+        tickets: statusTickets,
+        isLoading: false,
+        isError: false,
+      });
     });
 
     it('AC-03: abaixo de 640 px a Mesa ocupa a largura total (w-full, sem max-w-xs fixo)', () => {
@@ -1274,31 +1458,57 @@ describe('DMTE-527 ticket 1: tela de Tickets proporcional e responsiva (Kanban)'
 
   describe('AC-04: seletor de Mesa em contorno', () => {
     beforeEach(async () => {
-      await renderKanban({ tickets: statusTickets, isLoading: false, isError: false });
+      await renderKanban({
+        tickets: statusTickets,
+        isLoading: false,
+        isError: false,
+      });
     });
 
     it('AC-04: a Mesa não usa bg-brand-500 (nem fundo cheio da marca em repouso)', () => {
-      const solid = classTokens(mesaClasses()).filter((token) => /(^|:)bg-brand-(500|600|700)$/.test(token) && !token.includes('hover:'));
+      const solid = classTokens(mesaClasses()).filter(
+        (token) =>
+          /(^|:)bg-brand-(500|600|700)$/.test(token) &&
+          !token.includes('hover:'),
+      );
       expect(solid).toEqual([]);
     });
 
     it('AC-04: a Mesa tem fundo branco e borda brand-500', () => {
       expect(mesaCombobox().parentElement?.className).toContain('bg-white');
       const tokens = classTokens(mesaClasses());
-      expect(tokens.some((token) => token.endsWith('border-brand-500') && !token.includes('hover:'))).toBe(true);
+      expect(
+        tokens.some(
+          (token) =>
+            token.endsWith('border-brand-500') && !token.includes('hover:'),
+        ),
+      ).toBe(true);
     });
 
     it('AC-04: texto e seta da Mesa em brand-700, com contraste mínimo de 4,5:1 sobre o branco (tokens de styles.css)', () => {
       const tokens = classTokens(mesaClasses());
-      expect(tokens.some((token) => token.endsWith('text-brand-700') && !token.includes('hover:'))).toBe(true);
-      expect(tokens.filter((token) => token.endsWith('text-gray-70'))).toEqual([]);
+      expect(
+        tokens.some(
+          (token) =>
+            token.endsWith('text-brand-700') && !token.includes('hover:'),
+        ),
+      ).toBe(true);
+      expect(tokens.filter((token) => token.endsWith('text-gray-70'))).toEqual(
+        [],
+      );
       expect(contrast(hex('brand-700'), 'ffffff')).toBeGreaterThanOrEqual(4.5);
     });
 
     it('AC-04: hover com fundo claro da marca e foco visível', () => {
       const tokens = classTokens(mesaClasses());
-      expect(tokens.some((token) => /hover:bg-brand-(50|100)(\/\d+)?$/.test(token))).toBe(true);
-      expect(tokens.some((token) => /focus-within:ring|focus-visible:ring/.test(token))).toBe(true);
+      expect(
+        tokens.some((token) => /hover:bg-brand-(50|100)(\/\d+)?$/.test(token)),
+      ).toBe(true);
+      expect(
+        tokens.some((token) =>
+          /focus-within:ring|focus-visible:ring/.test(token),
+        ),
+      ).toBe(true);
     });
 
     it('AC-04: nenhum outro controle da barra é preenchido (Ordenar, Configurações)', () => {
@@ -1310,10 +1520,15 @@ describe('DMTE-527 ticket 1: tela de Tickets proporcional e responsiva (Kanban)'
   });
 
   describe('AC-05: cartão sem a tag de status quando agrupado por Status', () => {
-    const statusTags = (container: HTMLElement) => container.querySelectorAll('[data-ticket-tag="status"]');
+    const statusTags = (container: HTMLElement) =>
+      container.querySelectorAll('[data-ticket-tag="status"]');
 
     it('AC-05: sem Mesa (agrupamento efetivo Status) nenhum cartão do quadro mostra a tag de status', async () => {
-      const { container } = await renderKanban({ tickets: statusTickets, isLoading: false, isError: false });
+      const { container } = await renderKanban({
+        tickets: statusTickets,
+        isLoading: false,
+        isError: false,
+      });
       expect(screen.getByText(/AP-2026-0001/)).toBeInTheDocument();
       expect(statusTags(container)).toHaveLength(0);
     });
@@ -1327,8 +1542,13 @@ describe('DMTE-527 ticket 1: tela de Tickets proporcional e responsiva (Kanban)'
       });
       await waitFor(() => expect(screen.getByText('N1')).toBeInTheDocument());
       fireEvent.click(configButton());
-      fireEvent.change(screen.getByLabelText(/agrupar por/i, { selector: 'select' }), { target: { value: 'status' } });
-      expect(screen.getByRole('heading', { name: 'Aberto' })).toBeInTheDocument();
+      fireEvent.change(
+        screen.getByLabelText(/agrupar por/i, { selector: 'select' }),
+        { target: { value: 'status' } },
+      );
+      expect(
+        screen.getByRole('heading', { name: 'Aberto' }),
+      ).toBeInTheDocument();
       expect(statusTags(container)).toHaveLength(0);
     });
 
@@ -1343,25 +1563,47 @@ describe('DMTE-527 ticket 1: tela de Tickets proporcional e responsiva (Kanban)'
       expect(statusTags(container)).toHaveLength(1);
     });
 
-    it.each(['agent', 'priority'] as const)('AC-05: agrupado por %s o cartão mantém a tag de status', async (groupBy) => {
-      const { container } = await renderKanban({ tickets: [openTicket], isLoading: false, isError: false });
-      fireEvent.click(configButton());
-      fireEvent.change(screen.getByLabelText(/agrupar por/i, { selector: 'select' }), { target: { value: groupBy } });
-      expect(statusTags(container)).toHaveLength(1);
-    });
+    it.each(['agent', 'priority'] as const)(
+      'AC-05: agrupado por %s o cartão mantém a tag de status',
+      async (groupBy) => {
+        const { container } = await renderKanban({
+          tickets: [openTicket],
+          isLoading: false,
+          isError: false,
+        });
+        fireEvent.click(configButton());
+        fireEvent.change(
+          screen.getByLabelText(/agrupar por/i, { selector: 'select' }),
+          { target: { value: groupBy } },
+        );
+        expect(statusTags(container)).toHaveLength(1);
+      },
+    );
   });
 
   describe('AC-07: colunas finais abrem recolhidas', () => {
     it('AC-07: por status, Resolvido e Fechado abrem recolhidos, com botão de nome acessível que contém o rótulo', async () => {
-      await renderKanban({ tickets: statusTickets, isLoading: false, isError: false });
-      expect(screen.queryByRole('button', { name: /Resolvido/ })).toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: /Fechado/ })).toBeInTheDocument();
+      await renderKanban({
+        tickets: statusTickets,
+        isLoading: false,
+        isError: false,
+      });
+      expect(
+        screen.queryByRole('button', { name: /Resolvido/ }),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole('button', { name: /Fechado/ }),
+      ).toBeInTheDocument();
       expect(screen.queryByText(/AP-2026-0002/)).not.toBeInTheDocument();
       expect(screen.queryByText(/AP-2026-0003/)).not.toBeInTheDocument();
     });
 
     it('AC-07: por status, as outras sete colunas abrem expandidas e aceitando soltar', async () => {
-      await renderKanban({ tickets: statusTickets, isLoading: false, isError: false });
+      await renderKanban({
+        tickets: statusTickets,
+        isLoading: false,
+        isError: false,
+      });
       expect(screen.getAllByTestId('kanban-column')).toHaveLength(7);
       expect(screen.getByText(/AP-2026-0001/)).toBeInTheDocument();
       expect(capturedDroppables['OPEN'].isDropDisabled).toBe(false);
@@ -1369,13 +1611,21 @@ describe('DMTE-527 ticket 1: tela de Tickets proporcional e responsiva (Kanban)'
     });
 
     it('AC-07: a coluna recolhida (Resolvido e Fechado) não aceita soltar cartão', async () => {
-      await renderKanban({ tickets: statusTickets, isLoading: false, isError: false });
+      await renderKanban({
+        tickets: statusTickets,
+        isLoading: false,
+        isError: false,
+      });
       expect(capturedDroppables['RESOLVED'].isDropDisabled).toBe(true);
       expect(capturedDroppables['CLOSED'].isDropDisabled).toBe(true);
     });
 
     it('AC-07: um clique no botão expande a coluna e outro recolhe', async () => {
-      await renderKanban({ tickets: statusTickets, isLoading: false, isError: false });
+      await renderKanban({
+        tickets: statusTickets,
+        isLoading: false,
+        isError: false,
+      });
 
       fireEvent.click(stripButton(/Resolvido/));
       expect(screen.getByText(/AP-2026-0002/)).toBeInTheDocument();
@@ -1389,7 +1639,11 @@ describe('DMTE-527 ticket 1: tela de Tickets proporcional e responsiva (Kanban)'
     });
 
     it('AC-07: a escolha do usuário prevalece: Resolvido expandido segue expandido ao reordenar o quadro', async () => {
-      await renderKanban({ tickets: statusTickets, isLoading: false, isError: false });
+      await renderKanban({
+        tickets: statusTickets,
+        isLoading: false,
+        isError: false,
+      });
       fireEvent.click(stripButton(/Resolvido/));
       fireEvent.click(sortButton());
       fireEvent.click(screen.getByRole('button', { name: 'Título' }));
@@ -1398,12 +1652,21 @@ describe('DMTE-527 ticket 1: tela de Tickets proporcional e responsiva (Kanban)'
     });
 
     it('AC-07: com Mesa selecionada, abrem recolhidos só os estágios com isFinal', async () => {
-      await renderKanban({ tickets: stageTickets, isLoading: false, isError: false, initialServiceDeskId: 'desk-1' });
+      await renderKanban({
+        tickets: stageTickets,
+        isLoading: false,
+        isError: false,
+        initialServiceDeskId: 'desk-1',
+      });
       await waitFor(() => expect(screen.getByText('N1')).toBeInTheDocument());
 
-      expect(screen.queryByRole('button', { name: /Aguardando Cliente/ })).toBeInTheDocument();
+      expect(
+        screen.queryByRole('button', { name: /Aguardando Cliente/ }),
+      ).toBeInTheDocument();
       expect(screen.queryByText(/AP-2026-0004/)).not.toBeInTheDocument();
-      expect(capturedDroppables['s-aguardando-cliente'].isDropDisabled).toBe(true);
+      expect(capturedDroppables['s-aguardando-cliente'].isDropDisabled).toBe(
+        true,
+      );
 
       expect(screen.getByTestId('collapse-column-s-n1')).toBeInTheDocument();
       expect(screen.getByTestId('collapse-column-s-n2')).toBeInTheDocument();
@@ -1411,30 +1674,49 @@ describe('DMTE-527 ticket 1: tela de Tickets proporcional e responsiva (Kanban)'
     });
 
     it('AC-07: com Mesa selecionada, um clique expande o estágio final e outro recolhe', async () => {
-      await renderKanban({ tickets: stageTickets, isLoading: false, isError: false, initialServiceDeskId: 'desk-1' });
+      await renderKanban({
+        tickets: stageTickets,
+        isLoading: false,
+        isError: false,
+        initialServiceDeskId: 'desk-1',
+      });
       await waitFor(() => expect(screen.getByText('N1')).toBeInTheDocument());
 
       fireEvent.click(stripButton(/Aguardando Cliente/));
       expect(screen.getByText(/AP-2026-0004/)).toBeInTheDocument();
-      fireEvent.click(screen.getByTestId('collapse-column-s-aguardando-cliente'));
+      fireEvent.click(
+        screen.getByTestId('collapse-column-s-aguardando-cliente'),
+      );
       expect(screen.queryByText(/AP-2026-0004/)).not.toBeInTheDocument();
-      expect(capturedDroppables['s-aguardando-cliente'].isDropDisabled).toBe(true);
+      expect(capturedDroppables['s-aguardando-cliente'].isDropDisabled).toBe(
+        true,
+      );
     });
   });
 
   describe('AC-08: faixas fixas, encaixe e colunas de 80vw', () => {
     it('AC-08: o quadro usa scroll-snap proximity (não mandatory) e scroll-padding para as faixas', async () => {
-      await renderKanban({ tickets: statusTickets, isLoading: false, isError: false });
+      await renderKanban({
+        tickets: statusTickets,
+        isLoading: false,
+        isError: false,
+      });
       const tokens = classTokens(board().className);
       expect(tokens).toContain('snap-x');
       expect(tokens).toContain('snap-proximity');
       expect(tokens).not.toContain('snap-mandatory');
       expect(tokens).not.toContain('lg:snap-none');
-      expect(tokens.some((token) => /(^|:)scroll-p[rxlt]?-/.test(token))).toBe(true);
+      expect(tokens.some((token) => /(^|:)scroll-p[rxlt]?-/.test(token))).toBe(
+        true,
+      );
     });
 
     it('AC-08: a partir de lg as faixas recolhidas ficam fixas na borda direita (sticky e inset direito)', async () => {
-      await renderKanban({ tickets: statusTickets, isLoading: false, isError: false });
+      await renderKanban({
+        tickets: statusTickets,
+        isLoading: false,
+        isError: false,
+      });
       for (const name of [/Resolvido/, /Fechado/]) {
         const tokens = classTokens(stripClasses(name));
         expect(tokens).toContain('lg:sticky');
@@ -1443,16 +1725,29 @@ describe('DMTE-527 ticket 1: tela de Tickets proporcional e responsiva (Kanban)'
     });
 
     it('AC-08: abaixo de lg as faixas não fixam (sticky só com o prefixo lg:)', async () => {
-      await renderKanban({ tickets: statusTickets, isLoading: false, isError: false });
+      await renderKanban({
+        tickets: statusTickets,
+        isLoading: false,
+        isError: false,
+      });
       for (const name of [/Resolvido/, /Fechado/]) {
         const tokens = classTokens(stripClasses(name));
-        expect(tokens.filter((token) => /(^|:)sticky$/.test(token) && !token.startsWith('lg:'))).toEqual([]);
+        expect(
+          tokens.filter(
+            (token) => /(^|:)sticky$/.test(token) && !token.startsWith('lg:'),
+          ),
+        ).toEqual([]);
         expect(tokens).toContain('lg:sticky');
       }
     });
 
     it('AC-08: com Mesa selecionada, a faixa do estágio final também fixa a partir de lg', async () => {
-      await renderKanban({ tickets: stageTickets, isLoading: false, isError: false, initialServiceDeskId: 'desk-1' });
+      await renderKanban({
+        tickets: stageTickets,
+        isLoading: false,
+        isError: false,
+        initialServiceDeskId: 'desk-1',
+      });
       await waitFor(() => expect(screen.getByText('N1')).toBeInTheDocument());
       const tokens = classTokens(stripClasses(/Aguardando Cliente/));
       expect(tokens).toContain('lg:sticky');
@@ -1460,7 +1755,11 @@ describe('DMTE-527 ticket 1: tela de Tickets proporcional e responsiva (Kanban)'
     });
 
     it('AC-08: as colunas expandidas não fixam e seguem com 80vw (máximo 320 px) abaixo de lg', async () => {
-      await renderKanban({ tickets: statusTickets, isLoading: false, isError: false });
+      await renderKanban({
+        tickets: statusTickets,
+        isLoading: false,
+        isError: false,
+      });
       for (const column of screen.getAllByTestId('kanban-column')) {
         const tokens = classTokens(column.className);
         expect(tokens.filter((token) => token.includes('sticky'))).toEqual([]);
@@ -1474,8 +1773,20 @@ describe('DMTE-527 ticket 1: tela de Tickets proporcional e responsiva (Kanban)'
 
 describe('DMTE-528: alvos, foco e nomes dos botões do Kanban', () => {
   const agentTickets = [
-    { ...baseTicket, id: 't1', protocol: 'AP-2026-0001', agentId: 'agent-1', agent: { id: 'agent-1', name: 'Ana Costa' } },
-    { ...baseTicket, id: 't2', protocol: 'AP-2026-0002', agentId: 'agent-2', agent: { id: 'agent-2', name: 'Bruno Dias' } },
+    {
+      ...baseTicket,
+      id: 't1',
+      protocol: 'AP-2026-0001',
+      agentId: 'agent-1',
+      agent: { id: 'agent-1', name: 'Ana Costa' },
+    },
+    {
+      ...baseTicket,
+      id: 't2',
+      protocol: 'AP-2026-0002',
+      agentId: 'agent-2',
+      agent: { id: 'agent-2', name: 'Bruno Dias' },
+    },
   ];
 
   beforeEach(() => {
@@ -1483,8 +1794,12 @@ describe('DMTE-528: alvos, foco e nomes dos botões do Kanban', () => {
     useAuthStore.setState({ token: null, user: null });
     capturedOnDragStart = null;
     capturedOnDragEnd = null;
-    Object.keys(capturedDroppables).forEach((key) => delete capturedDroppables[key]);
-    Object.keys(capturedDraggables).forEach((key) => delete capturedDraggables[key]);
+    Object.keys(capturedDroppables).forEach(
+      (key) => delete capturedDroppables[key],
+    );
+    Object.keys(capturedDraggables).forEach(
+      (key) => delete capturedDraggables[key],
+    );
     vi.mocked(api.patch).mockReset();
     vi.mocked(api.get).mockReset();
     vi.mocked(api.put).mockReset();
@@ -1493,12 +1808,21 @@ describe('DMTE-528: alvos, foco e nomes dos botões do Kanban', () => {
 
   const expectTargetAndFocus = (button: HTMLElement) => {
     expect(button).toHaveClass('h-8', 'w-8');
-    expect(button).toHaveClass('focus-visible:ring-2', 'focus-visible:ring-brand-500');
+    expect(button).toHaveClass(
+      'focus-visible:ring-2',
+      'focus-visible:ring-brand-500',
+    );
   };
 
   it('AC-02: por status, cada coluna expandida tem o botão "Recolher coluna <nome>" com alvo de 32 px e anel de foco', async () => {
-    await renderKanban({ tickets: [baseTicket], isLoading: false, isError: false });
-    expect(screen.queryAllByRole('button', { name: /^Recolher coluna / })).toHaveLength(7);
+    await renderKanban({
+      tickets: [baseTicket],
+      isLoading: false,
+      isError: false,
+    });
+    expect(
+      screen.queryAllByRole('button', { name: /^Recolher coluna / }),
+    ).toHaveLength(7);
     expectTargetAndFocus(stripButton(/^Recolher coluna Aberto$/));
   });
 
@@ -1516,19 +1840,35 @@ describe('DMTE-528: alvos, foco e nomes dos botões do Kanban', () => {
   });
 
   it('AC-02: por teclado, Enter no botão recolhe a coluna e o "Expandir coluna Aberto" aparece', async () => {
-    await renderKanban({ tickets: [baseTicket], isLoading: false, isError: false });
+    await renderKanban({
+      tickets: [baseTicket],
+      isLoading: false,
+      isError: false,
+    });
     stripButton(/^Recolher coluna Aberto$/).focus();
     await userEvent.keyboard('{Enter}');
-    expect(screen.queryByRole('button', { name: 'Recolher coluna Aberto' })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Recolher coluna Aberto' }),
+    ).not.toBeInTheDocument();
     stripButton(/^Expandir coluna Aberto$/);
   });
 
   it('AC-03: o botão de avatar do filtro tem anel de foco visível, vai para a frente ao focar e mantém nome e aria-pressed', async () => {
-    await renderKanban({ tickets: agentTickets, isLoading: false, isError: false });
+    await renderKanban({
+      tickets: agentTickets,
+      isLoading: false,
+      isError: false,
+    });
     for (const name of ['Ana Costa', 'Bruno Dias']) {
-      const button = screen.getByRole('button', { name: `Filtrar por ${name}` });
+      const button = screen.getByRole('button', {
+        name: `Filtrar por ${name}`,
+      });
       expect(button).toHaveAttribute('aria-pressed', 'false');
-      expect(button).toHaveClass('focus-visible:outline-none', 'focus-visible:z-10', 'focus-visible:ring-brand-600');
+      expect(button).toHaveClass(
+        'focus-visible:outline-none',
+        'focus-visible:z-10',
+        'focus-visible:ring-brand-600',
+      );
     }
   });
 });

@@ -30,7 +30,12 @@ describe('EzChip', () => {
   });
 
   it('applies a custom colorClass when provided', () => {
-    const { container } = render(<EzChip label="Erro" colorClass="bg-red-100 text-red-800 border-red-200" />);
+    const { container } = render(
+      <EzChip
+        label="Erro"
+        colorClass="bg-red-100 text-red-800 border-red-200"
+      />,
+    );
     expect(container.firstChild).toHaveClass('bg-red-100');
     expect(container.firstChild).toHaveClass('text-red-800');
   });

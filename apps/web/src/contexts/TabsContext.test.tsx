@@ -30,7 +30,11 @@ function TabsProbe() {
       {tabs.map((tab) => (
         <li key={tab.id} data-testid={`tab-${tab.path}`}>
           {tab.title}
-          <button type="button" onClick={() => closeTab(tab.path)} aria-label={`Fechar ${tab.title}`}>
+          <button
+            type="button"
+            onClick={() => closeTab(tab.path)}
+            aria-label={`Fechar ${tab.title}`}
+          >
             x
           </button>
         </li>
@@ -46,7 +50,10 @@ function renderApp(initialEntries: string[] = ['/']) {
         <LocationProbe />
         <SearchProbe />
         <TabsProbe />
-        <OpenButton path="/tickets/search?priority=HIGH" title="Busca avançada" />
+        <OpenButton
+          path="/tickets/search?priority=HIGH"
+          title="Busca avançada"
+        />
         <OpenButton path="/tickets/t1" title="#AP-0001 - Impressora" />
         <OpenButton path="/tickets/t2" title="#AP-0002 - VPN" />
         <Routes>
@@ -82,7 +89,11 @@ describe('TabsContext', () => {
         'aponta_tabs',
         JSON.stringify([
           { id: '/', path: '/', title: 'Tickets' },
-          { id: '/tickets/t1', path: '/tickets/t1', title: '#AP-0001 - Impressora' },
+          {
+            id: '/tickets/t1',
+            path: '/tickets/t1',
+            title: '#AP-0001 - Impressora',
+          },
         ]),
       );
     });
@@ -94,7 +105,9 @@ describe('TabsContext', () => {
       await user.click(screen.getByLabelText('Fechar Tickets'));
 
       expect(screen.queryByTestId('tab-/')).not.toBeInTheDocument();
-      expect(screen.getByTestId('location-probe')).toHaveTextContent('/tickets/t1');
+      expect(screen.getByTestId('location-probe')).toHaveTextContent(
+        '/tickets/t1',
+      );
     });
 
     it('DMTE-501 AC-02: closing "Tickets" while another tab is active keeps the current route', async () => {
@@ -104,7 +117,9 @@ describe('TabsContext', () => {
       await user.click(screen.getByLabelText('Fechar Tickets'));
 
       expect(screen.queryByTestId('tab-/')).not.toBeInTheDocument();
-      expect(screen.getByTestId('location-probe')).toHaveTextContent('/tickets/t1');
+      expect(screen.getByTestId('location-probe')).toHaveTextContent(
+        '/tickets/t1',
+      );
     });
   });
 
@@ -117,7 +132,9 @@ describe('TabsContext', () => {
     expect(screen.getByTestId('tab-/tickets/t1')).toHaveTextContent(
       '#AP-0001 - Impressora',
     );
-    expect(screen.getByTestId('location-probe')).toHaveTextContent('/tickets/t1');
+    expect(screen.getByTestId('location-probe')).toHaveTextContent(
+      '/tickets/t1',
+    );
   });
 
   it('F3-15 ADV-04: abrir um caminho com query guarda a aba pelo pathname e navega com a query', async () => {
@@ -126,9 +143,15 @@ describe('TabsContext', () => {
 
     await user.click(screen.getByText('Open Busca avançada'));
 
-    expect(screen.getByTestId('tab-/tickets/search')).toHaveTextContent('Busca avançada');
-    expect(screen.getByTestId('location-probe')).toHaveTextContent('/tickets/search');
-    expect(screen.getByTestId('search-probe')).toHaveTextContent('?priority=HIGH');
+    expect(screen.getByTestId('tab-/tickets/search')).toHaveTextContent(
+      'Busca avançada',
+    );
+    expect(screen.getByTestId('location-probe')).toHaveTextContent(
+      '/tickets/search',
+    );
+    expect(screen.getByTestId('search-probe')).toHaveTextContent(
+      '?priority=HIGH',
+    );
   });
 
   it('reopening an already-open path activates it instead of duplicating the tab', async () => {
@@ -140,7 +163,9 @@ describe('TabsContext', () => {
     await user.click(screen.getByText('Open #AP-0001 - Impressora'));
 
     expect(screen.getAllByTestId('tab-/tickets/t1')).toHaveLength(1);
-    expect(screen.getByTestId('location-probe')).toHaveTextContent('/tickets/t1');
+    expect(screen.getByTestId('location-probe')).toHaveTextContent(
+      '/tickets/t1',
+    );
   });
 
   it('closing the active tab activates the previous neighbor', async () => {
@@ -153,7 +178,9 @@ describe('TabsContext', () => {
     await user.click(screen.getByLabelText('Fechar #AP-0002 - VPN'));
 
     expect(screen.queryByTestId('tab-/tickets/t2')).not.toBeInTheDocument();
-    expect(screen.getByTestId('location-probe')).toHaveTextContent('/tickets/t1');
+    expect(screen.getByTestId('location-probe')).toHaveTextContent(
+      '/tickets/t1',
+    );
   });
 
   it('closing a non-active tab does not change the current location', async () => {
@@ -166,7 +193,9 @@ describe('TabsContext', () => {
     await user.click(screen.getByLabelText('Fechar #AP-0001 - Impressora'));
 
     expect(screen.queryByTestId('tab-/tickets/t1')).not.toBeInTheDocument();
-    expect(screen.getByTestId('location-probe')).toHaveTextContent('/tickets/t2');
+    expect(screen.getByTestId('location-probe')).toHaveTextContent(
+      '/tickets/t2',
+    );
   });
 
   it('persists open tabs in sessionStorage and restores them on remount (survives refresh)', async () => {

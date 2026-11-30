@@ -10,7 +10,9 @@ import { EzButton, EzTextInput } from '../ds';
 export function TicketParentChild({ ticket }: { ticket: Ticket }) {
   const queryClient = useQueryClient();
   const user = useAuthStore((state) => state.user);
-  const isAgentOrAdmin = ['AGENT', 'AGENT_MASTER', 'ADMIN'].includes(user?.role as string);
+  const isAgentOrAdmin = ['AGENT', 'AGENT_MASTER', 'ADMIN'].includes(
+    user?.role as string,
+  );
 
   const [parentProtocol, setParentProtocol] = useState('');
   const [isEditing, setIsEditing] = useState(false);
@@ -34,7 +36,11 @@ export function TicketParentChild({ ticket }: { ticket: Ticket }) {
     <section className="mt-4 space-y-3 rounded-lg border border-gray-200 bg-gray-80 p-4">
       <div className="flex items-center justify-between">
         <h2 className="flex items-center gap-2 text-sm font-semibold text-gray-900">
-          {hasChildren ? <GitFork className="h-4 w-4" /> : <Link2 className="h-4 w-4" />}
+          {hasChildren ? (
+            <GitFork className="h-4 w-4" />
+          ) : (
+            <Link2 className="h-4 w-4" />
+          )}
           Agrupamento de Chamados
         </h2>
       </div>
@@ -101,14 +107,18 @@ export function TicketParentChild({ ticket }: { ticket: Ticket }) {
               />
             </div>
             {mutation.isError && (
-              <AlertCircle className="h-5 w-5 text-red-500" aria-label="Erro ao vincular" />
+              <AlertCircle
+                className="h-5 w-5 text-red-500"
+                aria-label="Erro ao vincular"
+              />
             )}
           </form>
 
           {hasChildren && (
             <div className="mt-4">
               <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-gray-500">
-                Este é o Chamado Pai de {ticket.subTickets?.length || 0} Solicitações:
+                Este é o Chamado Pai de {ticket.subTickets?.length || 0}{' '}
+                Solicitações:
               </h3>
               <ul className="space-y-2">
                 {ticket.subTickets?.map((sub) => (

@@ -24,9 +24,27 @@ export default meta;
 type Story = StoryObj<typeof EzGridWrapper>;
 
 const orgs = [
-  { name: 'Refrigeração Mota', legalName: 'Mota Refrigeração Ltda', cnpj: '12.345.678/0001-90', active: true, clients: 1 },
-  { name: 'SOCIAL DISTRIBUIDORA', legalName: 'Social Distribuidora Peças S.A.', cnpj: '98.765.432/0001-10', active: true, clients: 0 },
-  { name: 'Cliente Inativo Ltda', legalName: 'Cliente Inativo Ltda', cnpj: '11.111.111/0001-11', active: false, clients: 0 },
+  {
+    name: 'Refrigeração Mota',
+    legalName: 'Mota Refrigeração Ltda',
+    cnpj: '12.345.678/0001-90',
+    active: true,
+    clients: 1,
+  },
+  {
+    name: 'SOCIAL DISTRIBUIDORA',
+    legalName: 'Social Distribuidora Peças S.A.',
+    cnpj: '98.765.432/0001-10',
+    active: true,
+    clients: 0,
+  },
+  {
+    name: 'Cliente Inativo Ltda',
+    legalName: 'Cliente Inativo Ltda',
+    cnpj: '11.111.111/0001-11',
+    active: false,
+    clients: 0,
+  },
 ];
 
 /**
@@ -39,8 +57,12 @@ export const OrganizationsListReference: Story = {
     <EzGridWrapper tableLabel="Grade de exemplo">
       <thead className="bg-gray-90">
         <tr>
-          <th className="px-4 py-3 font-semibold text-gray-700">Nome Fantasia</th>
-          <th className="px-4 py-3 font-semibold text-gray-700">Razão Social</th>
+          <th className="px-4 py-3 font-semibold text-gray-700">
+            Nome Fantasia
+          </th>
+          <th className="px-4 py-3 font-semibold text-gray-700">
+            Razão Social
+          </th>
           <th className="px-4 py-3 font-semibold text-gray-700">CNPJ</th>
           <th className="px-4 py-3 font-semibold text-gray-700">Status</th>
           <th className="px-4 py-3 font-semibold text-gray-700">Clientes</th>
@@ -53,7 +75,10 @@ export const OrganizationsListReference: Story = {
             <td className="px-4 py-3 text-gray-700">{org.legalName}</td>
             <td className="px-4 py-3 text-gray-700">{org.cnpj}</td>
             <td className="px-4 py-3">
-              <EzTag label={org.active ? 'Ativo' : 'Inativo'} variant={org.active ? 'green' : 'gray'} />
+              <EzTag
+                label={org.active ? 'Ativo' : 'Inativo'}
+                variant={org.active ? 'green' : 'gray'}
+              />
             </td>
             <td className="px-4 py-3 text-gray-700">{org.clients}</td>
           </tr>
@@ -68,12 +93,16 @@ export const Empty: Story = {
     <EzGridWrapper tableLabel="Grade de exemplo">
       <thead className="bg-gray-90">
         <tr>
-          <th className="px-4 py-3 font-semibold text-gray-700">Nome Fantasia</th>
+          <th className="px-4 py-3 font-semibold text-gray-700">
+            Nome Fantasia
+          </th>
         </tr>
       </thead>
       <tbody>
         <tr>
-          <td className="px-4 py-6 text-center text-gray-500">Nenhum registro encontrado.</td>
+          <td className="px-4 py-6 text-center text-gray-500">
+            Nenhum registro encontrado.
+          </td>
         </tr>
       </tbody>
     </EzGridWrapper>
@@ -85,13 +114,27 @@ export const ComScrollbarHorizontal: Story = {
     <EzGridWrapper tableLabel="Grade de exemplo" alwaysShowHorizontalScrollbar>
       <thead className="bg-gray-90">
         <tr>
-          <th className="px-4 py-3 font-semibold text-gray-700 min-w-[200px]">Nome Fantasia</th>
-          <th className="px-4 py-3 font-semibold text-gray-700 min-w-[250px]">Razão Social</th>
-          <th className="px-4 py-3 font-semibold text-gray-700 min-w-[200px]">CNPJ</th>
-          <th className="px-4 py-3 font-semibold text-gray-700 min-w-[150px]">Status</th>
-          <th className="px-4 py-3 font-semibold text-gray-700 min-w-[150px]">Clientes</th>
-          <th className="px-4 py-3 font-semibold text-gray-700 min-w-[200px]">Data Criação</th>
-          <th className="px-4 py-3 font-semibold text-gray-700 min-w-[200px]">Responsável</th>
+          <th className="px-4 py-3 font-semibold text-gray-700 min-w-[200px]">
+            Nome Fantasia
+          </th>
+          <th className="px-4 py-3 font-semibold text-gray-700 min-w-[250px]">
+            Razão Social
+          </th>
+          <th className="px-4 py-3 font-semibold text-gray-700 min-w-[200px]">
+            CNPJ
+          </th>
+          <th className="px-4 py-3 font-semibold text-gray-700 min-w-[150px]">
+            Status
+          </th>
+          <th className="px-4 py-3 font-semibold text-gray-700 min-w-[150px]">
+            Clientes
+          </th>
+          <th className="px-4 py-3 font-semibold text-gray-700 min-w-[200px]">
+            Data Criação
+          </th>
+          <th className="px-4 py-3 font-semibold text-gray-700 min-w-[200px]">
+            Responsável
+          </th>
         </tr>
       </thead>
       <tbody className="divide-y divide-gray-100">
@@ -101,7 +144,10 @@ export const ComScrollbarHorizontal: Story = {
             <td className="px-4 py-3 text-gray-700">{org.legalName}</td>
             <td className="px-4 py-3 text-gray-700">{org.cnpj}</td>
             <td className="px-4 py-3">
-              <EzTag label={org.active ? 'Ativo' : 'Inativo'} variant={org.active ? 'green' : 'gray'} />
+              <EzTag
+                label={org.active ? 'Ativo' : 'Inativo'}
+                variant={org.active ? 'green' : 'gray'}
+              />
             </td>
             <td className="px-4 py-3 text-gray-700">{org.clients}</td>
             <td className="px-4 py-3 text-gray-700">01/01/2026</td>
@@ -113,7 +159,6 @@ export const ComScrollbarHorizontal: Story = {
   ),
 };
 
-
 /**
  * DMTE-455: grid em largura de celular (390px). Rolagem horizontal por toque
  * (`touch-pan-x`), barra com trilho/thumb maiores em ponteiro grosso e
@@ -122,10 +167,15 @@ export const ComScrollbarHorizontal: Story = {
 export const Mobile390: Story = {
   render: () => (
     <div style={{ width: 390 }}>
-      <EzGridWrapper tableLabel="Grade de exemplo" alwaysShowHorizontalScrollbar>
+      <EzGridWrapper
+        tableLabel="Grade de exemplo"
+        alwaysShowHorizontalScrollbar
+      >
         <thead className="bg-gray-90">
           <tr>
-            <th className="px-4 py-3 font-semibold text-gray-700">Nome Fantasia</th>
+            <th className="px-4 py-3 font-semibold text-gray-700">
+              Nome Fantasia
+            </th>
             <th className="px-4 py-3 font-semibold text-gray-700">CNPJ</th>
             <th className="px-4 py-3 font-semibold text-gray-700">Status</th>
           </tr>

@@ -34,7 +34,13 @@ describe('EzSearch', () => {
 
   it('selects an option and updates value', async () => {
     const handleChange = vi.fn();
-    render(<EzSearch options={mockOptions} placeholder="Search..." onChange={handleChange} />);
+    render(
+      <EzSearch
+        options={mockOptions}
+        placeholder="Search..."
+        onChange={handleChange}
+      />,
+    );
     const input = screen.getByPlaceholderText('Search...');
     await userEvent.click(input);
     await userEvent.click(screen.getByText('Apple'));
@@ -44,7 +50,14 @@ describe('EzSearch', () => {
   it('clears selection when clear button is clicked', async () => {
     const handleChange = vi.fn();
     // Passing value means it's selected
-    render(<EzSearch options={mockOptions} value="cherry" onChange={handleChange} placeholder="Search..." />);
+    render(
+      <EzSearch
+        options={mockOptions}
+        value="cherry"
+        onChange={handleChange}
+        placeholder="Search..."
+      />,
+    );
     // Clear button only appears when value != null and not disabled
     const clearBtn = screen.getByTitle('Limpar seleção');
     await userEvent.click(clearBtn);
@@ -53,7 +66,13 @@ describe('EzSearch', () => {
 
   it('calls onSearchChange when typing', async () => {
     const handleSearchChange = vi.fn();
-    render(<EzSearch options={mockOptions} onSearchChange={handleSearchChange} placeholder="Search..." />);
+    render(
+      <EzSearch
+        options={mockOptions}
+        onSearchChange={handleSearchChange}
+        placeholder="Search..."
+      />,
+    );
     const input = screen.getByPlaceholderText('Search...');
     await userEvent.type(input, 'a');
     expect(handleSearchChange).toHaveBeenCalledWith('a');
@@ -66,7 +85,13 @@ describe('EzSearch', () => {
   });
 
   it('renders error message and state', () => {
-    render(<EzSearch hasError message="This field is required" placeholder="Search..." />);
+    render(
+      <EzSearch
+        hasError
+        message="This field is required"
+        placeholder="Search..."
+      />,
+    );
     expect(screen.getByText('This field is required')).toBeInTheDocument();
   });
 });

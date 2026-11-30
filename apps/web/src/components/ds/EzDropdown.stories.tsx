@@ -20,7 +20,9 @@ type Story = StoryObj<typeof EzDropdown>;
 
 export const Default: Story = {
   args: {
-    trigger: <EzButton variant="secondary" label="Ações" rightIcon={ChevronDown} />,
+    trigger: (
+      <EzButton variant="secondary" label="Ações" rightIcon={ChevronDown} />
+    ),
     options: [
       { label: 'Editar chamado', onClick: () => undefined },
       { label: 'Atribuir responsável', onClick: () => undefined },
@@ -31,18 +33,39 @@ export const Default: Story = {
 
 export const ComIcones: Story = {
   args: {
-    trigger: <EzButton variant="secondary" label="Chamado #4821" rightIcon={ChevronDown} />,
+    trigger: (
+      <EzButton
+        variant="secondary"
+        label="Chamado #4821"
+        rightIcon={ChevronDown}
+      />
+    ),
     options: [
       { label: 'Editar', icon: <Pencil size={16} />, onClick: () => undefined },
-      { label: 'Atribuir a outro analista', icon: <UserPlus size={16} />, onClick: () => undefined },
-      { label: 'Excluir', icon: <Trash2 size={16} />, onClick: () => undefined, danger: true },
+      {
+        label: 'Atribuir a outro analista',
+        icon: <UserPlus size={16} />,
+        onClick: () => undefined,
+      },
+      {
+        label: 'Excluir',
+        icon: <Trash2 size={16} />,
+        onClick: () => undefined,
+        danger: true,
+      },
     ],
   },
 };
 
 export const ComOpcaoDesabilitada: Story = {
   args: {
-    trigger: <EzButton variant="secondary" label="Organização" rightIcon={ChevronDown} />,
+    trigger: (
+      <EzButton
+        variant="secondary"
+        label="Organização"
+        rightIcon={ChevronDown}
+      />
+    ),
     options: [
       { label: 'Ver detalhes', onClick: () => undefined },
       { label: 'Editar contrato', onClick: () => undefined, disabled: true },
@@ -53,7 +76,13 @@ export const ComOpcaoDesabilitada: Story = {
 
 export const AlinhadoADireita: Story = {
   args: {
-    trigger: <EzButton variant="tertiary" label="Mais opções" rightIcon={ChevronDown} />,
+    trigger: (
+      <EzButton
+        variant="tertiary"
+        label="Mais opções"
+        rightIcon={ChevronDown}
+      />
+    ),
     align: 'right',
     options: [
       { label: 'Exportar chamados', onClick: () => undefined },
@@ -64,7 +93,13 @@ export const AlinhadoADireita: Story = {
 
 export const Desabilitado: Story = {
   args: {
-    trigger: <EzButton variant="secondary" label="Sem permissão" rightIcon={ChevronDown} />,
+    trigger: (
+      <EzButton
+        variant="secondary"
+        label="Sem permissão"
+        rightIcon={ChevronDown}
+      />
+    ),
     disabled: true,
     options: [{ label: 'Encerrar chamado', onClick: () => undefined }],
   },

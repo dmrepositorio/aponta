@@ -18,9 +18,14 @@ export function registerArticleTools(server: McpServer, api: AxiosInstance) {
     async (params) => {
       try {
         const { data } = await api.get('/articles', { params });
-        return { content: [{ type: 'text', text: JSON.stringify(data, null, 2) }] };
+        return {
+          content: [{ type: 'text', text: JSON.stringify(data, null, 2) }],
+        };
       } catch (error) {
-        return { content: [{ type: 'text', text: describeApiError(error) }], isError: true };
+        return {
+          content: [{ type: 'text', text: describeApiError(error) }],
+          isError: true,
+        };
       }
     },
   );
@@ -29,23 +34,31 @@ export function registerArticleTools(server: McpServer, api: AxiosInstance) {
     'create_article',
     {
       title: 'Criar Artigo na Base de Conhecimento',
-      description: 'Cria um novo artigo. Requer papel AGENT, AGENT_MASTER ou ADMIN no token.',
+      description:
+        'Cria um novo artigo. Requer papel AGENT, AGENT_MASTER ou ADMIN no token.',
       inputSchema: {
         title: z.string(),
         content: z.string(),
         visibility: z
           .enum(['PUBLIC', 'PRIVATE'])
           .optional()
-          .describe('PUBLIC = visível para todos, incl. clientes sem login; PRIVATE = restrito ao autor e aos grupos/clientes compartilhados. Default: PUBLIC.'),
+          .describe(
+            'PUBLIC = visível para todos, incl. clientes sem login; PRIVATE = restrito ao autor e aos grupos/clientes compartilhados. Default: PUBLIC.',
+          ),
         tags: z.array(z.string()).optional(),
       },
     },
     async (params) => {
       try {
         const { data } = await api.post('/articles', params);
-        return { content: [{ type: 'text', text: JSON.stringify(data, null, 2) }] };
+        return {
+          content: [{ type: 'text', text: JSON.stringify(data, null, 2) }],
+        };
       } catch (error) {
-        return { content: [{ type: 'text', text: describeApiError(error) }], isError: true };
+        return {
+          content: [{ type: 'text', text: describeApiError(error) }],
+          isError: true,
+        };
       }
     },
   );

@@ -41,11 +41,10 @@ describe('CommentsController', () => {
 
       await controller.create('ticket-1', dto, req as never);
 
-      expect(mockCommentsService.create).toHaveBeenCalledWith(
-        'ticket-1',
-        dto,
-        { id: 'client-1', role: Role.CLIENT },
-      );
+      expect(mockCommentsService.create).toHaveBeenCalledWith('ticket-1', dto, {
+        id: 'client-1',
+        role: Role.CLIENT,
+      });
     });
   });
 

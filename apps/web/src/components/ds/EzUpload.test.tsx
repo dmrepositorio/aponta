@@ -6,7 +6,9 @@ import { EzUpload, EzFileItem } from './EzUpload';
 describe('EzUpload', () => {
   it('renders default label', () => {
     render(<EzUpload onChange={vi.fn()} />);
-    expect(screen.getByText(/Arraste e solte arquivos aqui/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Arraste e solte arquivos aqui/i),
+    ).toBeInTheDocument();
   });
 
   it('renders error state and message', () => {
@@ -21,11 +23,13 @@ describe('EzUpload', () => {
     render(<EzUpload onChange={mockOnChange} data-testid="upload" />);
 
     // In EzUpload, the input is hidden, so we select it via its type
-    const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+    const input = document.querySelector(
+      'input[type="file"]',
+    ) as HTMLInputElement;
     const file = new File(['hello'], 'hello.png', { type: 'image/png' });
-    
+
     await user.upload(input, file);
-    
+
     expect(mockOnChange).toHaveBeenCalledTimes(1);
     const uploadedFiles = mockOnChange.mock.calls[0][0];
     expect(uploadedFiles).toHaveLength(1);
@@ -35,9 +39,11 @@ describe('EzUpload', () => {
   describe('EzFileItem', () => {
     it('renders file name and size in KB', () => {
       // 2048 bytes = 2.0 KB
-      const file = new File(['x'.repeat(2048)], 'document.pdf', { type: 'application/pdf' });
+      const file = new File(['x'.repeat(2048)], 'document.pdf', {
+        type: 'application/pdf',
+      });
       render(<EzFileItem file={file} />);
-      
+
       expect(screen.getByText('document.pdf')).toBeInTheDocument();
       expect(screen.getByText('2.0 KB')).toBeInTheDocument();
     });
@@ -46,13 +52,13 @@ describe('EzUpload', () => {
       const user = userEvent.setup();
       const mockOnRemove = vi.fn();
       const file = new File(['data'], 'data.csv');
-      
+
       render(<EzFileItem file={file} onRemove={mockOnRemove} />);
-      
+
       // Accessibility title "Remover arquivo" is present on the button
       const removeBtn = screen.getByTitle('Remover arquivo');
       await user.click(removeBtn);
-      
+
       expect(mockOnRemove).toHaveBeenCalledTimes(1);
     });
 

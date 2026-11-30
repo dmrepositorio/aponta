@@ -11,15 +11,18 @@ const cases: Array<[string, string]> = [
 ];
 
 describe('KnowledgeCatalogService busca: curingas do ILIKE literais', () => {
-  it.each(cases)('search %s casa literalmente em nome e descrição', async (term, escaped) => {
-    const $queryRaw = jest.fn().mockResolvedValue([]);
-    const service = new KnowledgeCatalogService({ $queryRaw } as any);
-    await service.findAll({ search: term });
-    const [fragments, ...values] = $queryRaw.mock.calls[0];
-    const sql = fragments.join('?');
-    // Os dois ILIKE usam o termo escapado; as quatro similaridades, o bruto.
-    expect(sql.match(/ILIKE '%' \|\| \? \|\| '%'/g)).toHaveLength(2);
-    expect(values.slice(0, 2)).toEqual([escaped, escaped]);
-    expect(values.slice(2)).toEqual([term, term, term, term]);
-  });
+  it.each(cases)(
+    'search %s casa literalmente em nome e descrição',
+    async (term, escaped) => {
+      const $queryRaw = jest.fn().mockResolvedValue([]);
+      const service = new KnowledgeCatalogService({ $queryRaw } as any);
+      await service.findAll({ search: term });
+      const [fragments, ...values] = $queryRaw.mock.calls[0];
+      const sql = fragments.join('?');
+      // Os dois ILIKE usam o termo escapado; as quatro similaridades, o bruto.
+      expect(sql.match(/ILIKE '%' \|\| \? \|\| '%'/g)).toHaveLength(2);
+      expect(values.slice(0, 2)).toEqual([escaped, escaped]);
+      expect(values.slice(2)).toEqual([term, term, term, term]);
+    },
+  );
 });

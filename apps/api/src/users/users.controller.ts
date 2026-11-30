@@ -1,4 +1,17 @@
-import { BadRequestException, Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Query, Req, UseGuards, ValidationPipe } from '@nestjs/common';
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Query,
+  Req,
+  UseGuards,
+  ValidationPipe,
+} from '@nestjs/common';
 import { Role } from '@prisma/client';
 import { UsersService } from './users.service';
 import { PasswordFlowService } from './password-flow.service';
@@ -27,7 +40,8 @@ const userQueryPipe = new ValidationPipe({
   forbidNonWhitelisted: true,
   transform: true,
   expectedType: UserQueryDto,
-  exceptionFactory: () => new BadRequestException('Parâmetros de busca inválidos.'),
+  exceptionFactory: () =>
+    new BadRequestException('Parâmetros de busca inválidos.'),
 });
 
 @UseGuards(JwtAuthGuard, PermissionsGuard)
@@ -65,7 +79,10 @@ export class UsersController {
   // Declarada antes de ':id' para "active" não ser lido como id.
   @Patch('active')
   @RequirePermission('ACTIVATE_DEACTIVATE_USERS')
-  async setActiveMany(@Req() req: AuthenticatedRequest, @Body() dto: UpdateUsersActiveDto) {
+  async setActiveMany(
+    @Req() req: AuthenticatedRequest,
+    @Body() dto: UpdateUsersActiveDto,
+  ) {
     return this.usersService.setActiveMany(dto.ids, dto.active, req.user.id);
   }
 
@@ -77,23 +94,36 @@ export class UsersController {
 
   @Patch(':id')
   @RequirePermission('MANAGE_USERS')
-  async update(@Req() req: AuthenticatedRequest, @Param('id') id: string, @Body() dto: UpdateUserDto) {
+  async update(
+    @Req() req: AuthenticatedRequest,
+    @Param('id') id: string,
+    @Body() dto: UpdateUserDto,
+  ) {
     // Trocar o tipo exige também CHANGE_USER_ROLE; ADMIN tem o bypass do guard.
     const canChangeRole =
-      dto.role === undefined || req.user.role === Role.ADMIN || (await this.permissions.hasPermission(req.user.id, 'CHANGE_USER_ROLE'));
+      dto.role === undefined ||
+      req.user.role === Role.ADMIN ||
+      (await this.permissions.hasPermission(req.user.id, 'CHANGE_USER_ROLE'));
     return this.usersService.update(id, dto, canChangeRole);
   }
 
   @Patch(':id/active')
   @RequirePermission('ACTIVATE_DEACTIVATE_USERS')
-  async setActive(@Req() req: AuthenticatedRequest, @Param('id') id: string, @Body() dto: UpdateUserActiveDto) {
+  async setActive(
+    @Req() req: AuthenticatedRequest,
+    @Param('id') id: string,
+    @Body() dto: UpdateUserActiveDto,
+  ) {
     return this.usersService.setActive(id, dto.active, req.user.id);
   }
 
   @Post(':id/invite')
   @UseGuards(PasswordFlowFlagGuard)
   @RequirePermission('SEND_USER_INVITES_AND_RESETS')
-  async invite(@Req() req: AuthenticatedRequest, @Param('id', ParseUUIDPipe) id: string) {
+  async invite(
+    @Req() req: AuthenticatedRequest,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
     await this.passwordFlow.sendInvite(id, req.user.id);
     return { ok: true };
   }
@@ -101,14 +131,20 @@ export class UsersController {
   @Post(':id/password-reset')
   @UseGuards(PasswordFlowFlagGuard)
   @RequirePermission('SEND_USER_INVITES_AND_RESETS')
-  async passwordReset(@Req() req: AuthenticatedRequest, @Param('id', ParseUUIDPipe) id: string) {
+  async passwordReset(
+    @Req() req: AuthenticatedRequest,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
     await this.passwordFlow.sendReset(id, req.user.id);
     return { ok: true };
   }
 
   @Post(':id/two-factor/disable')
   @RequirePermission('DISABLE_USER_TWO_FACTOR')
-  async disableTwoFactor(@Req() req: AuthenticatedRequest, @Param('id', ParseUUIDPipe) id: string) {
+  async disableTwoFactor(
+    @Req() req: AuthenticatedRequest,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
     await this.twoFactor.disableByAdmin(req.user.id, id);
     return { ok: true };
   }

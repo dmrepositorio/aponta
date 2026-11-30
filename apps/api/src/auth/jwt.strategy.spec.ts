@@ -23,13 +23,33 @@ describe('AC-12: JwtStrategy recusa usuário inativo (DMTE-550)', () => {
   beforeEach(async () => {
     prisma = createFakePrisma(seedTables());
     const moduleRef = await Test.createTestingModule({
-      imports: [PassportModule, JwtModule.register({ secret: 'test-secret', signOptions: { expiresIn: '1d' } })],
+      imports: [
+        PassportModule,
+        JwtModule.register({
+          secret: 'test-secret',
+          signOptions: { expiresIn: '1d' },
+        }),
+      ],
       controllers: [AuthController],
       providers: [
-        AuthService, JwtStrategy, UsersService,
+        AuthService,
+        JwtStrategy,
+        UsersService,
         { provide: PrismaService, useValue: prisma },
-        { provide: ConfigService, useValue: { get: (key: string) => (key === 'JWT_SECRET' ? 'test-secret' : undefined) } },
-        { provide: TwoFactorService, useValue: { challengeFor: jest.fn().mockResolvedValue(null), completeChallenge: jest.fn() } },
+        {
+          provide: ConfigService,
+          useValue: {
+            get: (key: string) =>
+              key === 'JWT_SECRET' ? 'test-secret' : undefined,
+          },
+        },
+        {
+          provide: TwoFactorService,
+          useValue: {
+            challengeFor: jest.fn().mockResolvedValue(null),
+            completeChallenge: jest.fn(),
+          },
+        },
         {
           provide: PermissionsService,
           useValue: {
@@ -45,11 +65,18 @@ describe('AC-12: JwtStrategy recusa usuário inativo (DMTE-550)', () => {
     }).compile();
     app = moduleRef.createNestApplication();
     await app.init();
-    token = moduleRef.get(JwtService).sign({ sub: ID.ana, email: 'ana@aponta.test', role: 'AGENT' });
+    token = moduleRef
+      .get(JwtService)
+      .sign({ sub: ID.ana, email: 'ana@aponta.test', role: 'AGENT' });
   });
-  afterEach(async () => { await app.close(); });
+  afterEach(async () => {
+    await app.close();
+  });
 
-  const me = () => request(app.getHttpServer()).get('/auth/me').set('Authorization', `Bearer ${token}`);
+  const me = () =>
+    request(app.getHttpServer())
+      .get('/auth/me')
+      .set('Authorization', `Bearer ${token}`);
 
   it('AC-12: usuário ativo com token válido entra', async () => {
     const res = await me();

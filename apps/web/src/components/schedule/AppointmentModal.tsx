@@ -1,13 +1,28 @@
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../../lib/api';
-import { Appointment, AppointmentType, CreateAppointmentInput, UpdateAppointmentInput } from '../../hooks/useAppointments';
+import {
+  Appointment,
+  AppointmentType,
+  CreateAppointmentInput,
+  UpdateAppointmentInput,
+} from '../../hooks/useAppointments';
 import { Ticket } from '../../hooks/useTickets';
 import { useAuthStore } from '../../stores/authStore';
 import { useCanReleaseWorklogWithoutSchedule } from '../../hooks/usePermissions';
 import { TicketSearchModal } from './TicketSearchModal';
 import { richTextToPlainText } from '../tickets/richTextToPlainText';
-import { EzButton, EzCheck, EzModal, EzSelect, EzTextInput, EzBadge, EzSearch, EzDateInput, EzTimeInput } from '../ds';
+import {
+  EzButton,
+  EzCheck,
+  EzModal,
+  EzSelect,
+  EzTextInput,
+  EzBadge,
+  EzSearch,
+  EzDateInput,
+  EzTimeInput,
+} from '../ds';
 import { Search, Trash2, Unlink, User as UserIcon } from 'lucide-react';
 
 interface OrganizationOption {
@@ -21,7 +36,9 @@ interface AppointmentModalProps {
   appointment?: Appointment | null;
   initialDate?: string | null;
   initialType?: AppointmentType;
-  onSave: (data: CreateAppointmentInput | UpdateAppointmentInput) => Promise<void>;
+  onSave: (
+    data: CreateAppointmentInput | UpdateAppointmentInput,
+  ) => Promise<void>;
   onDelete?: (id: string) => Promise<void>;
   canEdit?: boolean;
 }
@@ -74,7 +91,9 @@ export function AppointmentModal({
     },
     enabled: isOpen && !linkedTicket,
   });
-  const organizationOptions = (Array.isArray(organizationsQuery.data) ? organizationsQuery.data : []).map((org) => ({
+  const organizationOptions = (
+    Array.isArray(organizationsQuery.data) ? organizationsQuery.data : []
+  ).map((org) => ({
     label: org.name,
     value: org.id,
   }));
@@ -123,7 +142,11 @@ export function AppointmentModal({
   }, [appointment, initialDate, initialType, isOpen]);
 
   const handleSelectTicket = (ticket: Ticket) => {
-    setLinkedTicket({ id: ticket.id, protocol: ticket.protocol, title: ticket.title });
+    setLinkedTicket({
+      id: ticket.id,
+      protocol: ticket.protocol,
+      title: ticket.title,
+    });
     // Título e organização são derivados do chamado no backend; refletimos
     // o título aqui de imediato para feedback visual antes de salvar.
     setTitle(ticket.title);
@@ -174,7 +197,8 @@ export function AppointmentModal({
       }
       onClose();
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Falha ao salvar o compromisso';
+      const msg =
+        err instanceof Error ? err.message : 'Falha ao salvar o compromisso';
       setError(msg);
     } finally {
       setIsSubmitting(false);
@@ -206,7 +230,8 @@ export function AppointmentModal({
           <span>{appointment ? 'Editar Compromisso' : 'Novo Agendamento'}</span>
           {appointment && (
             <EzBadge size="small" colorClass="bg-blue-100 text-blue-800">
-              {TYPE_OPTIONS.find((t) => t.value === appointment.type)?.label ?? appointment.type}
+              {TYPE_OPTIONS.find((t) => t.value === appointment.type)?.label ??
+                appointment.type}
             </EzBadge>
           )}
         </div>
@@ -250,21 +275,31 @@ export function AppointmentModal({
     >
       <form onSubmit={handleSubmit} className="flex flex-col gap-4 py-2">
         {error && (
-          <div role="alert" className="p-3 text-sm text-red-700 bg-red-50 border border-red-200 rounded-md">
+          <div
+            role="alert"
+            className="p-3 text-sm text-red-700 bg-red-50 border border-red-200 rounded-md"
+          >
             {error}
           </div>
         )}
 
         <div>
-          <label className="block text-xs font-semibold text-gray-700 mb-1">Chamado vinculado (Opcional)</label>
+          <label className="block text-xs font-semibold text-gray-700 mb-1">
+            Chamado vinculado (Opcional)
+          </label>
           {linkedTicket ? (
             <div className="flex items-center justify-between gap-2 p-2.5 border border-brand-200 bg-brand-50 rounded-[8px]">
               <div className="min-w-0">
-                <span className="text-xs font-bold text-brand-700">#{linkedTicket.protocol}</span>
-                <p className="text-sm text-gray-800 truncate">{linkedTicket.title}</p>
+                <span className="text-xs font-bold text-brand-700">
+                  #{linkedTicket.protocol}
+                </span>
+                <p className="text-sm text-gray-800 truncate">
+                  {linkedTicket.title}
+                </p>
                 {linkedTicket.requesterName && (
                   <p className="flex items-center gap-1 text-[11px] text-gray-500 mt-0.5">
-                    <UserIcon className="w-3 h-3" /> {linkedTicket.requesterName}
+                    <UserIcon className="w-3 h-3" />{' '}
+                    {linkedTicket.requesterName}
                   </p>
                 )}
               </div>
@@ -299,7 +334,9 @@ export function AppointmentModal({
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           disabled={!canEdit || isSubmitting || !!linkedTicket}
-          message={linkedTicket ? 'Derivado do título do chamado vinculado' : undefined}
+          message={
+            linkedTicket ? 'Derivado do título do chamado vinculado' : undefined
+          }
           required
         />
 
@@ -310,17 +347,19 @@ export function AppointmentModal({
             onChange={(e) => setType(e.target.value as AppointmentType)}
             disabled={!canEdit || isSubmitting}
           >
-              {TYPE_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.label}
-                </option>
-              ))}
-            </EzSelect>
+            {TYPE_OPTIONS.map((opt) => (
+              <option key={opt.value} value={opt.value}>
+                {opt.label}
+              </option>
+            ))}
+          </EzSelect>
 
           {linkedTicket ? (
             <EzTextInput
               label="Organização"
-              value={organizationName || 'Definida automaticamente pelo chamado'}
+              value={
+                organizationName || 'Definida automaticamente pelo chamado'
+              }
               disabled
               message="Derivada do solicitante do chamado vinculado"
             />
@@ -330,7 +369,9 @@ export function AppointmentModal({
               placeholder="Buscar cliente..."
               options={organizationOptions}
               value={organizationId || null}
-              onChange={(value) => setOrganizationId(value ? String(value) : '')}
+              onChange={(value) =>
+                setOrganizationId(value ? String(value) : '')
+              }
               disabled={!canEdit || isSubmitting}
             />
           )}
@@ -347,7 +388,9 @@ export function AppointmentModal({
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           <div>
-            <label className="block text-xs font-semibold text-gray-700 mb-1">Início</label>
+            <label className="block text-xs font-semibold text-gray-700 mb-1">
+              Início
+            </label>
             <div className="flex flex-col gap-2">
               <EzDateInput
                 value={startDate}
@@ -365,7 +408,9 @@ export function AppointmentModal({
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-gray-700 mb-1">Término</label>
+            <label className="block text-xs font-semibold text-gray-700 mb-1">
+              Término
+            </label>
             <div className="flex flex-col gap-2">
               <EzDateInput
                 value={endDate}
@@ -384,7 +429,9 @@ export function AppointmentModal({
         </div>
 
         <div>
-          <label className="block text-xs font-semibold text-gray-700 mb-1">Descrição</label>
+          <label className="block text-xs font-semibold text-gray-700 mb-1">
+            Descrição
+          </label>
           <textarea
             rows={3}
             value={description}

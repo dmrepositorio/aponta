@@ -1,4 +1,10 @@
-import { InputHTMLAttributes, forwardRef, useEffect, useRef, useState } from 'react';
+import {
+  InputHTMLAttributes,
+  forwardRef,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 import { cn } from './utils';
 import { AlertCircle, Check, ChevronDown, Search, X } from 'lucide-react';
 
@@ -7,7 +13,10 @@ export interface EzSearchOption {
   value: string | number;
 }
 
-export interface EzSearchProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange' | 'size'> {
+export interface EzSearchProps extends Omit<
+  InputHTMLAttributes<HTMLInputElement>,
+  'value' | 'onChange' | 'size'
+> {
   label?: string;
   message?: string;
   hasError?: boolean;
@@ -39,15 +48,17 @@ export const EzSearch = forwardRef<HTMLInputElement, EzSearchProps>(
       required,
       ...props
     },
-    ref
+    ref,
   ) => {
     const [isOpen, setIsOpen] = useState(false);
     const [searchTerm, setSearchTerm] = useState('');
     const containerRef = useRef<HTMLDivElement>(null);
 
     // Sync selected value with search term display when closed
-    const selectedOption = options.find((opt) => String(opt.value) === String(value));
-    
+    const selectedOption = options.find(
+      (opt) => String(opt.value) === String(value),
+    );
+
     useEffect(() => {
       if (!isOpen) {
         setSearchTerm(selectedOption ? selectedOption.label : '');
@@ -57,12 +68,16 @@ export const EzSearch = forwardRef<HTMLInputElement, EzSearchProps>(
     // Handle outside clicks to close the dropdown
     useEffect(() => {
       const handleOutsideClick = (e: MouseEvent) => {
-        if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        if (
+          containerRef.current &&
+          !containerRef.current.contains(e.target as Node)
+        ) {
           setIsOpen(false);
         }
       };
       document.addEventListener('mousedown', handleOutsideClick);
-      return () => document.removeEventListener('mousedown', handleOutsideClick);
+      return () =>
+        document.removeEventListener('mousedown', handleOutsideClick);
     }, []);
 
     const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -91,26 +106,31 @@ export const EzSearch = forwardRef<HTMLInputElement, EzSearchProps>(
     const visibleOptions = onSearchChange
       ? options
       : options.filter((opt) =>
-          opt.label.toLowerCase().includes(searchTerm.toLowerCase())
+          opt.label.toLowerCase().includes(searchTerm.toLowerCase()),
         );
 
     const wrapperClasses = cn(
       'relative flex items-center w-full overflow-hidden transition-colors border',
       'rounded-[12px] bg-white group h-[42px]',
-      isOpen || hasError ? 'border-brand-600 ring-1 ring-brand-600' : 'border-gray-200 hover:border-gray-300',
+      isOpen || hasError
+        ? 'border-brand-600 ring-1 ring-brand-600'
+        : 'border-gray-200 hover:border-gray-300',
       hasError && !isOpen && 'border-red-600 ring-red-600',
-      disabled && 'bg-gray-80 border-gray-100 cursor-not-allowed'
+      disabled && 'bg-gray-80 border-gray-100 cursor-not-allowed',
     );
 
     return (
-      <div className={cn('flex flex-col w-full gap-1.5 relative', className)} ref={containerRef}>
+      <div
+        className={cn('flex flex-col w-full gap-1.5 relative', className)}
+        ref={containerRef}
+      >
         {label && (
           <label
             htmlFor={id}
             className={cn(
               'text-[14px] font-medium leading-none mb-0.5 select-none',
               disabled ? 'text-gray-400' : 'text-gray-900',
-              hasError && 'text-red-700'
+              hasError && 'text-red-700',
             )}
           >
             {label}
@@ -139,7 +159,7 @@ export const EzSearch = forwardRef<HTMLInputElement, EzSearchProps>(
             placeholder={placeholder}
             className={cn(
               'flex-1 w-full bg-transparent border-none outline-none text-[14px] text-gray-900 placeholder:text-gray-400 h-full',
-              disabled && 'text-gray-400 cursor-not-allowed'
+              disabled && 'text-gray-400 cursor-not-allowed',
             )}
             autoComplete="off"
             {...props}
@@ -156,7 +176,12 @@ export const EzSearch = forwardRef<HTMLInputElement, EzSearchProps>(
                 <X className="w-3.5 h-3.5" />
               </button>
             )}
-            <ChevronDown className={cn("w-4 h-4 transition-transform", isOpen && "rotate-180")} />
+            <ChevronDown
+              className={cn(
+                'w-4 h-4 transition-transform',
+                isOpen && 'rotate-180',
+              )}
+            />
           </div>
         </div>
 
@@ -176,11 +201,15 @@ export const EzSearch = forwardRef<HTMLInputElement, EzSearchProps>(
                     onClick={() => handleSelectOption(opt)}
                     className={cn(
                       'flex items-center justify-between px-3 py-2 text-sm cursor-pointer mx-1 rounded-[4px] transition-colors',
-                      isSelected ? 'bg-brand-50 text-brand-700 font-medium' : 'text-gray-900 hover:bg-gray-90'
+                      isSelected
+                        ? 'bg-brand-50 text-brand-700 font-medium'
+                        : 'text-gray-900 hover:bg-gray-90',
                     )}
                   >
                     <span className="truncate">{opt.label}</span>
-                    {isSelected && <Check className="w-4 h-4 text-brand-600 shrink-0 ml-2" />}
+                    {isSelected && (
+                      <Check className="w-4 h-4 text-brand-600 shrink-0 ml-2" />
+                    )}
                   </div>
                 );
               })
@@ -193,7 +222,7 @@ export const EzSearch = forwardRef<HTMLInputElement, EzSearchProps>(
             className={cn(
               'flex items-center gap-1.5 text-[12px] font-medium leading-none mt-0.5',
               hasError ? 'text-red-700' : 'text-gray-500',
-              disabled && 'text-gray-400'
+              disabled && 'text-gray-400',
             )}
           >
             {hasError && <AlertCircle className="w-3.5 h-3.5" />}
@@ -202,7 +231,7 @@ export const EzSearch = forwardRef<HTMLInputElement, EzSearchProps>(
         )}
       </div>
     );
-  }
+  },
 );
 
 EzSearch.displayName = 'EzSearch';

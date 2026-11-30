@@ -11,13 +11,30 @@ vi.mock('../lib/api', () => ({ api: { get: vi.fn(), post: vi.fn() } }));
 describe('LoginPage: logos nos botões de Google e GitHub', () => {
   it('AC-25: cada botão traz o seu logo, decorativo para leitor de tela, e o nome acessível continua "Entrar com <provedor>"', async () => {
     vi.mocked(api.get).mockImplementation((url: string) =>
-      Promise.resolve({ data: url === '/auth/social/providers' ? { providers: ['google', 'github'] } : {} }),
+      Promise.resolve({
+        data:
+          url === '/auth/social/providers'
+            ? { providers: ['google', 'github'] }
+            : {},
+      }),
     );
-    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    render(<QueryClientProvider client={client}><MemoryRouter><LoginPage /></MemoryRouter></QueryClientProvider>);
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    render(
+      <QueryClientProvider client={client}>
+        <MemoryRouter>
+          <LoginPage />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
 
-    const google = await screen.findByRole('link', { name: 'Entrar com Google' });
-    const github = await screen.findByRole('link', { name: 'Entrar com GitHub' });
+    const google = await screen.findByRole('link', {
+      name: 'Entrar com Google',
+    });
+    const github = await screen.findByRole('link', {
+      name: 'Entrar com GitHub',
+    });
 
     const logos = [google, github].map((link) => link.querySelectorAll('svg'));
     expect(logos.map((found) => found.length)).toEqual([1, 1]);

@@ -10,7 +10,10 @@ const productionFiles = (dir: string): string[] =>
   readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const path = join(dir, entry.name);
     if (entry.isDirectory()) return productionFiles(path);
-    return /\.tsx?$/.test(entry.name) && !/\.(test|stories)\.tsx?$/.test(entry.name) ? [path] : [];
+    return /\.tsx?$/.test(entry.name) &&
+      !/\.(test|stories)\.tsx?$/.test(entry.name)
+      ? [path]
+      : [];
   });
 
 describe('focus ring token (DMTE-540)', () => {

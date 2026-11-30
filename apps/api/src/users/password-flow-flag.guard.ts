@@ -1,4 +1,9 @@
-import { CanActivate, Injectable, NotFoundException, Optional } from '@nestjs/common';
+import {
+  CanActivate,
+  Injectable,
+  NotFoundException,
+  Optional,
+} from '@nestjs/common';
 import { FeatureFlagsService } from '../feature-flags/feature-flags.service';
 import { PASSWORD_FLOW_FLAG } from './password-flow.service';
 
@@ -9,7 +14,8 @@ export class PasswordFlowFlagGuard implements CanActivate {
   constructor(@Optional() private readonly flags?: FeatureFlagsService) {}
 
   canActivate(): boolean {
-    if (!this.flags?.isEnabled(PASSWORD_FLOW_FLAG)) throw new NotFoundException();
+    if (!this.flags?.isEnabled(PASSWORD_FLOW_FLAG))
+      throw new NotFoundException();
     return true;
   }
 }

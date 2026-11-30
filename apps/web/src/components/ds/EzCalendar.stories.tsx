@@ -38,7 +38,10 @@ export const Interactive: Story = {
       const [selected, setSelected] = useState<Date>(new Date(2026, 9, 6));
       return (
         <div className="flex flex-col gap-3">
-          <EzCalendar value={selected} onSelectDate={(date) => setSelected(date)} />
+          <EzCalendar
+            value={selected}
+            onSelectDate={(date) => setSelected(date)}
+          />
           <p className="text-[13px] text-gray-700">
             Visita técnica agendada para: {selected.toLocaleDateString('pt-BR')}
           </p>

@@ -1,4 +1,8 @@
-import { BadRequestException, ExecutionContext, Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  ExecutionContext,
+  Injectable,
+} from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
@@ -14,9 +18,14 @@ export class LocalAuthGuard extends AuthGuard('local') {
     const req = context.switchToHttp().getRequest();
     const body: unknown = req.body;
     const invalid = new BadRequestException('Dados de login inválidos.');
-    if (typeof body !== 'object' || body === null || Array.isArray(body)) throw invalid;
+    if (typeof body !== 'object' || body === null || Array.isArray(body))
+      throw invalid;
     const dto = plainToInstance(LoginDto, body);
-    if ((await validate(dto, { whitelist: true, forbidNonWhitelisted: true })).length) throw invalid;
+    if (
+      (await validate(dto, { whitelist: true, forbidNonWhitelisted: true }))
+        .length
+    )
+      throw invalid;
     req.body = dto; // e-mail já em minúsculas
     return (await super.canActivate(context)) as boolean;
   }

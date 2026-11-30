@@ -43,15 +43,25 @@ const ALL_VALUES: Record<string, unknown> = {
 
 describe('EzEntityForm', () => {
   it('renders a field for each type declared in the schema', () => {
-    render(<EzEntityForm fields={ALL_FIELDS} values={ALL_VALUES} onChange={() => undefined} />);
+    render(
+      <EzEntityForm
+        fields={ALL_FIELDS}
+        values={ALL_VALUES}
+        onChange={() => undefined}
+      />,
+    );
 
     expect(screen.getByLabelText('Nome')).toBeInTheDocument();
     expect(screen.getByLabelText('Idade')).toBeInTheDocument();
     expect(screen.getByRole('spinbutton')).toBeInTheDocument();
     expect(screen.getByLabelText('Nascimento')).toBeInTheDocument();
     expect(screen.getByLabelText('Criado em')).toBeInTheDocument();
-    expect(screen.getByLabelText('Status', { selector: 'select' })).toBeInTheDocument();
-    expect(screen.getByText('Ativo', { selector: 'option' })).toBeInTheDocument();
+    expect(
+      screen.getByLabelText('Status', { selector: 'select' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('Ativo', { selector: 'option' }),
+    ).toBeInTheDocument();
     expect(screen.getByLabelText('Observações')).toBeInTheDocument();
     expect(screen.getByText('Ativo', { selector: 'span' })).toBeInTheDocument();
     expect(screen.getByText('Gênero')).toBeInTheDocument();
@@ -66,7 +76,7 @@ describe('EzEntityForm', () => {
         fields={[{ name: 'nome', label: 'Nome', type: 'text' }]}
         values={{ nome: '' }}
         onChange={onChange}
-      />
+      />,
     );
 
     await userEvent.type(screen.getByLabelText('Nome'), 'x');
@@ -80,7 +90,7 @@ describe('EzEntityForm', () => {
         fields={[{ name: 'ativo', label: 'Ativo', type: 'checkbox' }]}
         values={{ ativo: false }}
         onChange={onChange}
-      />
+      />,
     );
 
     await userEvent.click(screen.getByRole('checkbox'));
@@ -104,10 +114,13 @@ describe('EzEntityForm', () => {
         ]}
         values={{ status: 'ATIVO' }}
         onChange={onChange}
-      />
+      />,
     );
 
-    await userEvent.selectOptions(screen.getByLabelText('Status', { selector: 'select' }), 'INATIVO');
+    await userEvent.selectOptions(
+      screen.getByLabelText('Status', { selector: 'select' }),
+      'INATIVO',
+    );
     expect(onChange).toHaveBeenCalledWith('status', 'INATIVO');
   });
 
@@ -128,7 +141,7 @@ describe('EzEntityForm', () => {
         ]}
         values={{ genero: '' }}
         onChange={onChange}
-      />
+      />,
     );
 
     await userEvent.click(screen.getByLabelText('Feminino'));
@@ -142,7 +155,7 @@ describe('EzEntityForm', () => {
         values={{ nome: '' }}
         onChange={() => undefined}
         errors={{ nome: 'Campo obrigatório' }}
-      />
+      />,
     );
 
     expect(screen.getByText('Campo obrigatório')).toBeInTheDocument();
@@ -155,7 +168,7 @@ describe('EzEntityForm', () => {
         values={{ idade: 0 }}
         onChange={() => undefined}
         errors={{ idade: 'Valor inválido' }}
-      />
+      />,
     );
 
     expect(screen.getByText('Valor inválido')).toBeInTheDocument();
@@ -167,7 +180,7 @@ describe('EzEntityForm', () => {
         fields={[{ name: 'nome', label: 'Nome', type: 'text', required: true }]}
         values={{ nome: '' }}
         onChange={() => undefined}
-      />
+      />,
     );
 
     expect(screen.getByText('*')).toBeInTheDocument();
@@ -179,7 +192,7 @@ describe('EzEntityForm', () => {
         fields={[{ name: 'nome', label: 'Nome', type: 'text' }]}
         values={{ nome: '' }}
         onChange={() => undefined}
-      />
+      />,
     );
 
     expect(container.firstChild).toHaveClass('grid-cols-1');
@@ -195,11 +208,13 @@ describe('EzEntityForm', () => {
         ]}
         values={{ nome: '', idade: 0 }}
         onChange={() => undefined}
-      />
+      />,
     );
 
     expect(container.firstChild).toHaveClass('grid-cols-2');
-    const nomeWrapper = screen.getByLabelText('Nome').closest('[data-field-name="nome"]');
+    const nomeWrapper = screen
+      .getByLabelText('Nome')
+      .closest('[data-field-name="nome"]');
     expect(nomeWrapper).toHaveClass('col-span-2');
   });
 });

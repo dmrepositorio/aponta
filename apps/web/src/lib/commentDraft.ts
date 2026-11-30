@@ -3,9 +3,13 @@
 // logout apaga todos (clearCommentDrafts). Storage indisponível nunca quebra a tela.
 const PREFIX = 'aponta:comment-draft:';
 
-const keyFor = (userId: string, ticketId: string) => `${PREFIX}${userId}:${ticketId}`;
+const keyFor = (userId: string, ticketId: string) =>
+  `${PREFIX}${userId}:${ticketId}`;
 
-export function readCommentDraft(userId: string | undefined, ticketId: string): string {
+export function readCommentDraft(
+  userId: string | undefined,
+  ticketId: string,
+): string {
   if (!userId) return '';
   try {
     return window.sessionStorage.getItem(keyFor(userId, ticketId)) ?? '';
@@ -14,10 +18,15 @@ export function readCommentDraft(userId: string | undefined, ticketId: string): 
   }
 }
 
-export function writeCommentDraft(userId: string | undefined, ticketId: string, content: string) {
+export function writeCommentDraft(
+  userId: string | undefined,
+  ticketId: string,
+  content: string,
+) {
   if (!userId) return;
   try {
-    if (content) window.sessionStorage.setItem(keyFor(userId, ticketId), content);
+    if (content)
+      window.sessionStorage.setItem(keyFor(userId, ticketId), content);
     else window.sessionStorage.removeItem(keyFor(userId, ticketId));
   } catch {
     // sem storage: o rascunho só não é preservado.

@@ -20,7 +20,7 @@ describe('MailInboundListener', () => {
       },
       user: {
         findUnique: jest.fn(),
-      }
+      },
     };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -70,10 +70,15 @@ describe('MailInboundListener', () => {
     expect(commentsService.create).toHaveBeenCalledWith(
       'tkt1',
       { content: 'Este é meu email reply', isInternal: false },
-      { id: 'usr1', role: Role.CLIENT, email: 'user@test.com', organizationId: null }
+      {
+        id: 'usr1',
+        role: Role.CLIENT,
+        email: 'user@test.com',
+        organizationId: null,
+      },
     );
   });
-  
+
   it('should trim reply signatures from the email', async () => {
     (prismaService.user.findUnique as jest.Mock).mockResolvedValue({
       id: 'usr1',
@@ -89,14 +94,15 @@ describe('MailInboundListener', () => {
 
     await listener.handleInboundEmail({
       subject: 'Re: [Aponta] Nova resposta no chamado AP-2026-0000001',
-      textBody: 'Este é o novo comentário\n\nOn Sun, 4 Oct 2026 at 10:00, suporte@aponta.com escreveu:\n> Isto é texto antigo.',
+      textBody:
+        'Este é o novo comentário\n\nOn Sun, 4 Oct 2026 at 10:00, suporte@aponta.com escreveu:\n> Isto é texto antigo.',
       fromAddress: 'user@test.com',
     });
 
     expect(commentsService.create).toHaveBeenCalledWith(
       'tkt1',
       { content: 'Este é o novo comentário', isInternal: false },
-      expect.any(Object)
+      expect.any(Object),
     );
   });
 });

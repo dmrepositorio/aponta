@@ -18,9 +18,12 @@ describe('AC-4: Esc cancela a edição de verdade', () => {
         <input
           aria-label="Razão Social"
           defaultValue={original}
-          onBlur={(e) => { if (e.target.value !== original) mutate({ legalName: e.target.value }); }}
+          onBlur={(e) => {
+            if (e.target.value !== original)
+              mutate({ legalName: e.target.value });
+          }}
         />
-      </>
+      </>,
     );
     const field = screen.getByLabelText('Razão Social');
     await user.click(field);
@@ -36,10 +39,20 @@ describe('AC-4: Esc cancela a edição de verdade', () => {
     const onClose = vi.fn();
     function Form() {
       const [v, setV] = useState('original');
-      return <input aria-label="nome" value={v} onChange={(e) => setV(e.target.value)} />;
+      return (
+        <input
+          aria-label="nome"
+          value={v}
+          onChange={(e) => setV(e.target.value)}
+        />
+      );
     }
     const user = userEvent.setup();
-    render(<EzModal isOpen onClose={onClose}><Form /></EzModal>);
+    render(
+      <EzModal isOpen onClose={onClose}>
+        <Form />
+      </EzModal>,
+    );
     const field = screen.getByLabelText('nome');
     await user.click(field);
     await user.type(field, '123');
@@ -52,7 +65,11 @@ describe('AC-4: Esc cancela a edição de verdade', () => {
 
   it('textarea volta ao valor original', async () => {
     const user = userEvent.setup();
-    render(<EzModal isOpen onClose={vi.fn()}><textarea aria-label="obs" defaultValue="abc" /></EzModal>);
+    render(
+      <EzModal isOpen onClose={vi.fn()}>
+        <textarea aria-label="obs" defaultValue="abc" />
+      </EzModal>,
+    );
     const field = screen.getByLabelText('obs');
     await user.click(field);
     await user.type(field, 'def');
@@ -63,7 +80,11 @@ describe('AC-4: Esc cancela a edição de verdade', () => {
   it('campo sem alteração não dispara onChange ao sair com Esc', async () => {
     const onChange = vi.fn();
     const user = userEvent.setup();
-    render(<EzModal isOpen onClose={vi.fn()}><input aria-label="x" defaultValue="a" onChange={onChange} /></EzModal>);
+    render(
+      <EzModal isOpen onClose={vi.fn()}>
+        <input aria-label="x" defaultValue="a" onChange={onChange} />
+      </EzModal>,
+    );
     await user.click(screen.getByLabelText('x'));
     await user.keyboard('{Escape}');
     expect(onChange).not.toHaveBeenCalled();

@@ -44,8 +44,20 @@ const listaKanban = [
 export const Tamanhos: Story = {
   render: () => (
     <div className="flex items-center gap-4">
-      <EzSegmented aria-label="Visualização padrão" size="default" value="list" onChange={() => undefined} options={listaKanban} />
-      <EzSegmented aria-label="Visualização da barra" size="toolbar" value="list" onChange={() => undefined} options={listaKanban} />
+      <EzSegmented
+        aria-label="Visualização padrão"
+        size="default"
+        value="list"
+        onChange={() => undefined}
+        options={listaKanban}
+      />
+      <EzSegmented
+        aria-label="Visualização da barra"
+        size="toolbar"
+        value="list"
+        onChange={() => undefined}
+        options={listaKanban}
+      />
     </div>
   ),
 };

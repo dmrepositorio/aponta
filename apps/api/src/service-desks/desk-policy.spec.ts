@@ -189,51 +189,78 @@ describe('assertDeskAllowsOpen', () => {
 
 describe('isUserListedOnDesk', () => {
   it('matches direct agents and group members', () => {
-    expect(isUserListedOnDesk({ agents: [{ id: 'a' }], agentGroups: [] }, 'a')).toBe(true);
+    expect(
+      isUserListedOnDesk({ agents: [{ id: 'a' }], agentGroups: [] }, 'a'),
+    ).toBe(true);
     expect(
       isUserListedOnDesk(
         { agents: [], agentGroups: [{ members: [{ id: 'b' }] }] },
         'b',
       ),
     ).toBe(true);
-    expect(isUserListedOnDesk({ agents: [], agentGroups: [] }, 'c')).toBe(false);
+    expect(isUserListedOnDesk({ agents: [], agentGroups: [] }, 'c')).toBe(
+      false,
+    );
   });
 });
 
 describe('isTicketBilled', () => {
   it('treats billable or manual valued worklogs as billed', () => {
-    expect(isTicketBilled([{ billable: true, valuationType: 'CONTRACT', value: null }])).toBe(true);
-    expect(isTicketBilled([{ billable: false, valuationType: 'MANUAL', value: 10 }])).toBe(true);
-    expect(isTicketBilled([{ billable: false, valuationType: 'GUARANTEE', value: 0 }])).toBe(false);
+    expect(
+      isTicketBilled([
+        { billable: true, valuationType: 'CONTRACT', value: null },
+      ]),
+    ).toBe(true);
+    expect(
+      isTicketBilled([{ billable: false, valuationType: 'MANUAL', value: 10 }]),
+    ).toBe(true);
+    expect(
+      isTicketBilled([
+        { billable: false, valuationType: 'GUARANTEE', value: 0 },
+      ]),
+    ).toBe(false);
   });
 });
 
 describe('assertDeskAllowsCancel', () => {
   it('allows cancel when the flag is true', () => {
-    expect(() => assertDeskAllowsCancel({ allowCancelTicket: true })).not.toThrow();
+    expect(() =>
+      assertDeskAllowsCancel({ allowCancelTicket: true }),
+    ).not.toThrow();
   });
 
   it('forbids cancel when the flag is false', () => {
-    expect(() => assertDeskAllowsCancel({ allowCancelTicket: false })).toThrow(ForbiddenException);
+    expect(() => assertDeskAllowsCancel({ allowCancelTicket: false })).toThrow(
+      ForbiddenException,
+    );
   });
 });
 
 describe('assertDeskAllowsAddSlaHours', () => {
   it('allows adding hours when SLA is on and the flag is true', () => {
     expect(() =>
-      assertDeskAllowsAddSlaHours({ allowAddSlaHours: true, slaControlEnabled: true }),
+      assertDeskAllowsAddSlaHours({
+        allowAddSlaHours: true,
+        slaControlEnabled: true,
+      }),
     ).not.toThrow();
   });
 
   it('rejects when SLA control is off', () => {
     expect(() =>
-      assertDeskAllowsAddSlaHours({ allowAddSlaHours: true, slaControlEnabled: false }),
+      assertDeskAllowsAddSlaHours({
+        allowAddSlaHours: true,
+        slaControlEnabled: false,
+      }),
     ).toThrow(BadRequestException);
   });
 
   it('forbids when the flag is false', () => {
     expect(() =>
-      assertDeskAllowsAddSlaHours({ allowAddSlaHours: false, slaControlEnabled: true }),
+      assertDeskAllowsAddSlaHours({
+        allowAddSlaHours: false,
+        slaControlEnabled: true,
+      }),
     ).toThrow(ForbiddenException);
   });
 });
@@ -243,16 +270,28 @@ describe('assertDeskAllowsPauseResume (DMTE-490 AC-02)', () => {
 
   it('forbids entering and leaving PENDING_SANKHYA when the flag is false', () => {
     expect(() =>
-      assertDeskAllowsPauseResume({ allowPauseResumeSla: false }, TicketStatus.IN_PROGRESS, PENDING_SANKHYA),
+      assertDeskAllowsPauseResume(
+        { allowPauseResumeSla: false },
+        TicketStatus.IN_PROGRESS,
+        PENDING_SANKHYA,
+      ),
     ).toThrow(ForbiddenException);
     expect(() =>
-      assertDeskAllowsPauseResume({ allowPauseResumeSla: false }, PENDING_SANKHYA, TicketStatus.RESOLVED),
+      assertDeskAllowsPauseResume(
+        { allowPauseResumeSla: false },
+        PENDING_SANKHYA,
+        TicketStatus.RESOLVED,
+      ),
     ).toThrow(ForbiddenException);
   });
 
   it('allows PENDING_SANKHYA transitions when the flag is true', () => {
     expect(() =>
-      assertDeskAllowsPauseResume({ allowPauseResumeSla: true }, TicketStatus.IN_PROGRESS, PENDING_SANKHYA),
+      assertDeskAllowsPauseResume(
+        { allowPauseResumeSla: true },
+        TicketStatus.IN_PROGRESS,
+        PENDING_SANKHYA,
+      ),
     ).not.toThrow();
   });
 });
@@ -289,19 +328,28 @@ describe('assertDeskAllowsPauseResume', () => {
 describe('assertDeskAllowsReopen', () => {
   it('forbids billed reopen when allowReopenBilled is false', () => {
     expect(() =>
-      assertDeskAllowsReopen({ allowReopenUnbilled: true, allowReopenBilled: false }, true),
+      assertDeskAllowsReopen(
+        { allowReopenUnbilled: true, allowReopenBilled: false },
+        true,
+      ),
     ).toThrow(ForbiddenException);
   });
 
   it('forbids unbilled reopen when allowReopenUnbilled is false', () => {
     expect(() =>
-      assertDeskAllowsReopen({ allowReopenUnbilled: false, allowReopenBilled: true }, false),
+      assertDeskAllowsReopen(
+        { allowReopenUnbilled: false, allowReopenBilled: true },
+        false,
+      ),
     ).toThrow(ForbiddenException);
   });
 
   it('allows billed reopen when the flag is true', () => {
     expect(() =>
-      assertDeskAllowsReopen({ allowReopenUnbilled: false, allowReopenBilled: true }, true),
+      assertDeskAllowsReopen(
+        { allowReopenUnbilled: false, allowReopenBilled: true },
+        true,
+      ),
     ).not.toThrow();
   });
 });

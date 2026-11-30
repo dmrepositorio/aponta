@@ -10,9 +10,7 @@ import { BusinessHourWindowDto } from './business-hour-window.dto';
 import { HolidayDto } from './holiday.dto';
 
 @ValidatorConstraint({ name: 'noOverlappingBusinessHours', async: false })
-class NoOverlappingBusinessHoursConstraint
-  implements ValidatorConstraintInterface
-{
+class NoOverlappingBusinessHoursConstraint implements ValidatorConstraintInterface {
   validate(businessHours: BusinessHourWindowDto[]): boolean {
     if (!Array.isArray(businessHours)) return true;
     const byWeekday = new Map<number, BusinessHourWindowDto[]>();

@@ -4,14 +4,19 @@ import { EzLayoutFormConfig } from './EzLayoutFormConfig';
 
 describe('EzLayoutFormConfig', () => {
   it('renders with the correct option selected according to defaultLayout', () => {
-    render(<EzLayoutFormConfig defaultLayout="SIDE_BY_SIDE" onChange={() => undefined} />);
+    render(
+      <EzLayoutFormConfig
+        defaultLayout="SIDE_BY_SIDE"
+        onChange={() => undefined}
+      />,
+    );
     expect(screen.getByRole('radio', { name: /lado a lado/i })).toHaveAttribute(
       'aria-checked',
-      'true'
+      'true',
     );
     expect(screen.getByRole('radio', { name: /cascata/i })).toHaveAttribute(
       'aria-checked',
-      'false'
+      'false',
     );
   });
 
@@ -19,7 +24,7 @@ describe('EzLayoutFormConfig', () => {
     render(<EzLayoutFormConfig onChange={() => undefined} />);
     expect(screen.getByRole('radio', { name: /cascata/i })).toHaveAttribute(
       'aria-checked',
-      'true'
+      'true',
     );
   });
 
@@ -33,27 +38,38 @@ describe('EzLayoutFormConfig', () => {
 
   it('calls onChange with CASCADE when clicking it while SIDE_BY_SIDE is selected', () => {
     const onChange = vi.fn();
-    render(<EzLayoutFormConfig defaultLayout="SIDE_BY_SIDE" onChange={onChange} />);
+    render(
+      <EzLayoutFormConfig defaultLayout="SIDE_BY_SIDE" onChange={onChange} />,
+    );
     screen.getByRole('radio', { name: /cascata/i }).click();
     expect(onChange).toHaveBeenCalledTimes(1);
     expect(onChange).toHaveBeenCalledWith('CASCADE');
   });
 
   it('keeps both layout options always visible regardless of selection', () => {
-    render(<EzLayoutFormConfig defaultLayout="SIDE_BY_SIDE" onChange={() => undefined} />);
+    render(
+      <EzLayoutFormConfig
+        defaultLayout="SIDE_BY_SIDE"
+        onChange={() => undefined}
+      />,
+    );
     expect(screen.getByRole('radio', { name: /cascata/i })).toBeInTheDocument();
-    expect(screen.getByRole('radio', { name: /lado a lado/i })).toBeInTheDocument();
+    expect(
+      screen.getByRole('radio', { name: /lado a lado/i }),
+    ).toBeInTheDocument();
   });
 
   it('updates the selected option visually after clicking (controlled internal state)', () => {
     const onChange = vi.fn();
     render(<EzLayoutFormConfig defaultLayout="CASCADE" onChange={onChange} />);
-    const sideBySideOption = screen.getByRole('radio', { name: /lado a lado/i });
+    const sideBySideOption = screen.getByRole('radio', {
+      name: /lado a lado/i,
+    });
     fireEvent.click(sideBySideOption);
     expect(sideBySideOption).toHaveAttribute('aria-checked', 'true');
     expect(screen.getByRole('radio', { name: /cascata/i })).toHaveAttribute(
       'aria-checked',
-      'false'
+      'false',
     );
   });
 });

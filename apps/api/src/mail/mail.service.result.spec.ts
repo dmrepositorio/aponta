@@ -2,11 +2,25 @@ import { ConfigService } from '@nestjs/config';
 import { MailService } from './mail.service';
 
 const mockSendMail = jest.fn();
-jest.mock('nodemailer', () => ({ createTransport: jest.fn(() => ({ sendMail: mockSendMail })) }));
+jest.mock('nodemailer', () => ({
+  createTransport: jest.fn(() => ({ sendMail: mockSendMail })),
+}));
 
 const mail = { to: 'cliente@aponta.test', subject: 'Assunto', text: 'Corpo' };
 const build = (smtp: boolean) => {
-  const config = { get: (key: string) => (smtp ? ({ SMTP_HOST: 'smtp.aponta.test', SMTP_PORT: 587, SMTP_USER: 'bot', SMTP_PASS: 'segredo' } as Record<string, unknown>)[key] : undefined) };
+  const config = {
+    get: (key: string) =>
+      smtp
+        ? (
+            {
+              SMTP_HOST: 'smtp.aponta.test',
+              SMTP_PORT: 587,
+              SMTP_USER: 'bot',
+              SMTP_PASS: 'segredo',
+            } as Record<string, unknown>
+          )[key]
+        : undefined,
+  };
   const service = new MailService(config as unknown as ConfigService);
   jest.spyOn(service.logger, 'error').mockImplementation(() => undefined);
   jest.spyOn(service.logger, 'warn').mockImplementation(() => undefined);

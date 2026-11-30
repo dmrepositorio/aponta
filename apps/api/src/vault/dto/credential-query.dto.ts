@@ -20,7 +20,10 @@ export class CredentialQueryDto {
   @IsString()
   page?: string;
 
-  @ApiPropertyOptional({ description: 'Quantidade de itens por página', example: '20' })
+  @ApiPropertyOptional({
+    description: 'Quantidade de itens por página',
+    example: '20',
+  })
   @IsOptional()
   @IsString()
   limit?: string;

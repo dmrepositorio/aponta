@@ -12,9 +12,21 @@ import { DeskAccess } from '../service-desks/desk-access';
 import { ScopeAccess } from '../core/security/scope-access';
 
 @Module({
-  imports: [PrismaModule, UsersModule, PermissionsModule, FeatureFlagsModule, EventEmitterModule.forRoot()],
+  imports: [
+    PrismaModule,
+    UsersModule,
+    PermissionsModule,
+    FeatureFlagsModule,
+    EventEmitterModule.forRoot(),
+  ],
   controllers: [CommentsController],
-  providers: [CommentsService, MailInboundListener, MaskAccess, DeskAccess, ScopeAccess],
+  providers: [
+    CommentsService,
+    MailInboundListener,
+    MaskAccess,
+    DeskAccess,
+    ScopeAccess,
+  ],
   exports: [CommentsService, MaskAccess],
 })
 export class CommentsModule {}

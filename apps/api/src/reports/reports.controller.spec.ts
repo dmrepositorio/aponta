@@ -47,14 +47,19 @@ describe('ReportsController', () => {
 
       await controller.getWorkload(user);
 
-      expect(mockReportsService.getWorkload).toHaveBeenCalledWith(user, undefined);
+      expect(mockReportsService.getWorkload).toHaveBeenCalledWith(
+        user,
+        undefined,
+      );
     });
   });
 
   describe('getBilling', () => {
     it('delegates to the service with the current user', async () => {
       const user = { id: 'u1' } as any;
-      mockReportsService.getBilling.mockResolvedValue([{ organizationId: 'org-1' }]);
+      mockReportsService.getBilling.mockResolvedValue([
+        { organizationId: 'org-1' },
+      ]);
 
       const result = await controller.getBilling(user);
 
@@ -66,18 +71,25 @@ describe('ReportsController', () => {
   describe('getResponseTimeComparison', () => {
     it('delegates to the service with the current user', async () => {
       const user = { id: 'u1' } as any;
-      mockReportsService.getResponseTimeComparison.mockResolvedValue({ resolution: {} });
+      mockReportsService.getResponseTimeComparison.mockResolvedValue({
+        resolution: {},
+      });
 
       const result = await controller.getResponseTimeComparison(user);
 
-      expect(mockReportsService.getResponseTimeComparison).toHaveBeenCalledWith(user);
+      expect(mockReportsService.getResponseTimeComparison).toHaveBeenCalledWith(
+        user,
+      );
       expect(result).toEqual({ resolution: {} });
     });
 
     it('requires VIEW_ADMIN_REPORTS, so requesters without it are denied by PermissionsGuard', () => {
-      expect(Reflect.getMetadata(PERMISSIONS_KEY, controller.getResponseTimeComparison)).toEqual([
-        'VIEW_ADMIN_REPORTS',
-      ]);
+      expect(
+        Reflect.getMetadata(
+          PERMISSIONS_KEY,
+          controller.getResponseTimeComparison,
+        ),
+      ).toEqual(['VIEW_ADMIN_REPORTS']);
     });
   });
 });

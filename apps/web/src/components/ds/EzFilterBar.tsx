@@ -48,7 +48,10 @@ export type EzFilterBarProps = Omit<HTMLAttributes<HTMLDivElement>, 'title'> & {
  * owns the `filters` state and reacts to `onFilterChange` / `onApplyAll`.
  */
 export const EzFilterBar = forwardRef<HTMLDivElement, EzFilterBarProps>(
-  ({ filters, onFilterChange, onApplyAll, title, className, ...props }, ref) => {
+  (
+    { filters, onFilterChange, onApplyAll, title, className, ...props },
+    ref,
+  ) => {
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [draftFilters, setDraftFilters] = useState<FilterDef[]>(filters);
 
@@ -63,7 +66,7 @@ export const EzFilterBar = forwardRef<HTMLDivElement, EzFilterBarProps>(
 
     const toggleDraftActive = (id: string) => {
       setDraftFilters((prev) =>
-        prev.map((f) => (f.id === id ? { ...f, active: !f.active } : f))
+        prev.map((f) => (f.id === id ? { ...f, active: !f.active } : f)),
       );
     };
 
@@ -96,7 +99,11 @@ export const EzFilterBar = forwardRef<HTMLDivElement, EzFilterBarProps>(
           </span>
         )}
 
-        <div className="flex items-center gap-2 overflow-x-auto flex-1 py-1" role="list" aria-label="Filtros ativos">
+        <div
+          className="flex items-center gap-2 overflow-x-auto flex-1 py-1"
+          role="list"
+          aria-label="Filtros ativos"
+        >
           {activeFilters.map((filter) => (
             <EzPopover
               key={filter.id}
@@ -106,13 +113,15 @@ export const EzFilterBar = forwardRef<HTMLDivElement, EzFilterBarProps>(
                   label={`${filter.label}: ${filter.value || ''}`}
                   colorClass={cn(
                     'bg-brand-100/50 text-brand-700 border-brand-200',
-                    filter.pinned && 'border-brand-500'
+                    filter.pinned && 'border-brand-500',
                   )}
                 />
               }
               content={
                 <div className="flex flex-col gap-2 min-w-[180px]">
-                  <span className="text-[13px] font-semibold text-gray-900">{filter.label}</span>
+                  <span className="text-[13px] font-semibold text-gray-900">
+                    {filter.label}
+                  </span>
                   <button
                     type="button"
                     onClick={() => handleClear(filter)}
@@ -126,7 +135,11 @@ export const EzFilterBar = forwardRef<HTMLDivElement, EzFilterBarProps>(
                     onClick={() => handleTogglePin(filter)}
                     className="flex items-center gap-2 text-[13px] text-gray-700 hover:text-brand-700 transition-colors"
                   >
-                    {filter.pinned ? <PinOff className="w-4 h-4" /> : <Pin className="w-4 h-4" />}
+                    {filter.pinned ? (
+                      <PinOff className="w-4 h-4" />
+                    ) : (
+                      <Pin className="w-4 h-4" />
+                    )}
                     {filter.pinned ? 'Desafixar' : 'Fixar'}
                   </button>
                   <button
@@ -159,15 +172,27 @@ export const EzFilterBar = forwardRef<HTMLDivElement, EzFilterBarProps>(
           maxWidth="lg"
           footer={
             <>
-              <EzButton variant="tertiary" size="small" label="Cancelar" onClick={() => setIsModalOpen(false)} />
-              <EzButton variant="primary" size="small" label="Aplicar" onClick={handleApply} />
+              <EzButton
+                variant="tertiary"
+                size="small"
+                label="Cancelar"
+                onClick={() => setIsModalOpen(false)}
+              />
+              <EzButton
+                variant="primary"
+                size="small"
+                label="Aplicar"
+                onClick={handleApply}
+              />
             </>
           }
         >
           <div className="flex flex-col gap-6">
             {categories.map((category) => (
               <div key={category} className="flex flex-col gap-3">
-                <span className="text-[14px] font-semibold text-gray-900">{category}</span>
+                <span className="text-[14px] font-semibold text-gray-900">
+                  {category}
+                </span>
                 <div className="flex flex-col gap-2">
                   {draftFilters
                     .filter((f) => f.category === category)
@@ -183,10 +208,12 @@ export const EzFilterBar = forwardRef<HTMLDivElement, EzFilterBarProps>(
                           onChange={() => toggleDraftActive(filter.id)}
                           className={cn(
                             'w-4 h-4 rounded border-gray-300 text-brand-600',
-                            'ez-focus'
+                            'ez-focus',
                           )}
                         />
-                        <span className="text-[13px] text-gray-700">{filter.label}</span>
+                        <span className="text-[13px] text-gray-700">
+                          {filter.label}
+                        </span>
                       </label>
                     ))}
                 </div>
@@ -196,7 +223,7 @@ export const EzFilterBar = forwardRef<HTMLDivElement, EzFilterBarProps>(
         </EzModal>
       </div>
     );
-  }
+  },
 );
 
 EzFilterBar.displayName = 'EzFilterBar';

@@ -6,7 +6,11 @@ import { EzSearchPlus } from './EzSearchPlus';
 describe('EzSearchPlus', () => {
   it('renders the current value and placeholder', () => {
     render(
-      <EzSearchPlus value="ticket" onChange={() => undefined} onToggleFilters={() => undefined} />
+      <EzSearchPlus
+        value="ticket"
+        onChange={() => undefined}
+        onToggleFilters={() => undefined}
+      />,
     );
     expect(screen.getByDisplayValue('ticket')).toBeInTheDocument();
     expect(screen.getByText('Filtros')).toBeInTheDocument();
@@ -15,7 +19,11 @@ describe('EzSearchPlus', () => {
   it('calls onChange when the user types', async () => {
     const handleChange = vi.fn();
     render(
-      <EzSearchPlus value="" onChange={handleChange} onToggleFilters={() => undefined} />
+      <EzSearchPlus
+        value=""
+        onChange={handleChange}
+        onToggleFilters={() => undefined}
+      />,
     );
     await userEvent.type(screen.getByPlaceholderText('Buscar...'), 'abc');
     expect(handleChange).toHaveBeenCalled();
@@ -24,7 +32,11 @@ describe('EzSearchPlus', () => {
   it('calls onToggleFilters when the Filtros button is clicked', async () => {
     const handleToggle = vi.fn();
     render(
-      <EzSearchPlus value="" onChange={() => undefined} onToggleFilters={handleToggle} />
+      <EzSearchPlus
+        value=""
+        onChange={() => undefined}
+        onToggleFilters={handleToggle}
+      />,
     );
     await userEvent.click(screen.getByText('Filtros'));
     expect(handleToggle).toHaveBeenCalledTimes(1);
@@ -38,7 +50,7 @@ describe('EzSearchPlus', () => {
         onToggleFilters={() => undefined}
         filtersActive
         filtersPanel={<div data-testid="panel">Painel</div>}
-      />
+      />,
     );
     expect(screen.getByText('Filtros')).toHaveClass('bg-brand-50');
     expect(screen.getByTestId('panel')).toBeInTheDocument();

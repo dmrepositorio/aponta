@@ -1,10 +1,20 @@
-import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query';
+import {
+  useQuery,
+  useMutation,
+  useQueryClient,
+  keepPreviousData,
+} from '@tanstack/react-query';
 import axios from 'axios';
 import { api } from '../lib/api';
 
 /** Mensagem fixa que a API devolve (nunca eco do que foi digitado); sem ela, o texto padrão. */
-export function apiErrorMessage(error: unknown, fallback = 'Algo deu errado. Tente novamente.'): string {
-  const message = axios.isAxiosError(error) ? error.response?.data?.message : undefined;
+export function apiErrorMessage(
+  error: unknown,
+  fallback = 'Algo deu errado. Tente novamente.',
+): string {
+  const message = axios.isAxiosError(error)
+    ? error.response?.data?.message
+    : undefined;
   return typeof message === 'string' && message ? message : fallback;
 }
 
@@ -67,7 +77,10 @@ export function useUsersList(params: UsersListParams) {
   return useQuery({
     queryKey: ['users', 'list', params],
     queryFn: async () => {
-      const { data } = await api.get<{ data: UserListItem[]; meta: UsersListMeta }>('/users', {
+      const { data } = await api.get<{
+        data: UserListItem[];
+        meta: UsersListMeta;
+      }>('/users', {
         params,
       });
       return data;
@@ -91,29 +104,39 @@ function useUsersMutation<V, R>(mutationFn: (variables: V) => Promise<R>) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn,
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['users'] }),
+    onSuccess: () =>
+      void queryClient.invalidateQueries({ queryKey: ['users'] }),
   });
 }
 
 export function useCreateUser() {
-  return useUsersMutation(async (input: Partial<UserInput>) => (await api.post<UserListItem>('/users', input)).data);
+  return useUsersMutation(
+    async (input: Partial<UserInput>) =>
+      (await api.post<UserListItem>('/users', input)).data,
+  );
 }
 
 export function useUpdateUser(id: string) {
-  return useUsersMutation(async (input: Partial<UserInput>) => (await api.patch<UserListItem>(`/users/${id}`, input)).data);
+  return useUsersMutation(
+    async (input: Partial<UserInput>) =>
+      (await api.patch<UserListItem>(`/users/${id}`, input)).data,
+  );
 }
 
 export function useSetUserActive() {
-  return useUsersMutation(async ({ id, active }: { id: string; active: boolean }) =>
-    (await api.patch<UserListItem>(`/users/${id}/active`, { active })).data,
+  return useUsersMutation(
+    async ({ id, active }: { id: string; active: boolean }) =>
+      (await api.patch<UserListItem>(`/users/${id}/active`, { active })).data,
   );
 }
 
 /** Ativar ou inativar vários de uma vez: tudo ou nada, com as regras sobre o conjunto (API). */
 export function useSetUsersActive() {
-  return useUsersMutation(async ({ ids, active }: { ids: string[]; active: boolean }) => {
-    await api.patch('/users/active', { ids, active });
-  });
+  return useUsersMutation(
+    async ({ ids, active }: { ids: string[]; active: boolean }) => {
+      await api.patch('/users/active', { ids, active });
+    },
+  );
 }
 
 /** `invite` (usuário com convite pendente) ou `password-reset` (ativo, com senha); a API responde `{ ok: true }`. */

@@ -89,7 +89,7 @@ export const EzButton = forwardRef<HTMLButtonElement, EzButtonProps>(
       'aria-describedby': describedBy,
       ...props
     },
-    ref
+    ref,
   ) => {
     const reasonId = useId();
     const timers = useRef(new Set<ReturnType<typeof setTimeout>>());
@@ -147,7 +147,11 @@ export const EzButton = forwardRef<HTMLButtonElement, EzButtonProps>(
         type={type}
         disabled={isDisabled}
         aria-busy={loading || undefined}
-        aria-describedby={[describedBy, reason ? reasonId : undefined].filter(Boolean).join(' ') || undefined}
+        aria-describedby={
+          [describedBy, reason ? reasonId : undefined]
+            .filter(Boolean)
+            .join(' ') || undefined
+        }
         title={reason ?? title}
         onClick={handleClick}
         className={cn(
@@ -176,7 +180,7 @@ export const EzButton = forwardRef<HTMLButtonElement, EzButtonProps>(
           hasNoLabel && size === 'medium' && 'w-[42px]',
           hasNoLabel && size === 'large' && 'w-[46px]',
           !hasNoLabel && 'px-4', // Base horizontal padding
-          className
+          className,
         )}
         {...props}
       >
@@ -191,7 +195,9 @@ export const EzButton = forwardRef<HTMLButtonElement, EzButtonProps>(
               aria-hidden="true"
               className={cn(
                 'shrink-0 animate-spin motion-reduce:animate-none',
-                size === 'x-small' || size === 'small' ? 'h-3.5 w-3.5' : 'h-4 w-4'
+                size === 'x-small' || size === 'small'
+                  ? 'h-3.5 w-3.5'
+                  : 'h-4 w-4',
               )}
             />
           )}
@@ -200,29 +206,31 @@ export const EzButton = forwardRef<HTMLButtonElement, EzButtonProps>(
             <LeftIcon
               className={cn(
                 'shrink-0',
-                size === 'x-small' || size === 'small' ? 'h-3.5 w-3.5' : 'h-4 w-4'
+                size === 'x-small' || size === 'small'
+                  ? 'h-3.5 w-3.5'
+                  : 'h-4 w-4',
               )}
             />
           )}
 
           {(label || children) && (
-            <span className="font-medium">
-              {label || children}
-            </span>
+            <span className="font-medium">{label || children}</span>
           )}
 
           {RightIcon && (
             <RightIcon
               className={cn(
                 'shrink-0',
-                size === 'x-small' || size === 'small' ? 'h-3.5 w-3.5' : 'h-4 w-4'
+                size === 'x-small' || size === 'small'
+                  ? 'h-3.5 w-3.5'
+                  : 'h-4 w-4',
               )}
             />
           )}
         </div>
       </button>
     );
-  }
+  },
 );
 
 EzButton.displayName = 'EzButton';

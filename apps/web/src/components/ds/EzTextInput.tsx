@@ -1,9 +1,17 @@
-import { forwardRef, InputHTMLAttributes, ReactNode, useState, useId } from 'react';
+import {
+  forwardRef,
+  InputHTMLAttributes,
+  ReactNode,
+  useState,
+  useId,
+} from 'react';
 import { cn } from './utils';
 import { AlertCircle, Eye, EyeOff } from 'lucide-react';
 
-export interface EzTextInputProps
-  extends Omit<InputHTMLAttributes<HTMLInputElement>, 'size'> {
+export interface EzTextInputProps extends Omit<
+  InputHTMLAttributes<HTMLInputElement>,
+  'size'
+> {
   /**
    * The text label displayed above the input.
    */
@@ -56,12 +64,15 @@ export const EzTextInput = forwardRef<HTMLInputElement, EzTextInputProps>(
       'aria-describedby': describedByProp,
       ...props
     },
-    ref
+    ref,
   ) => {
     const generatedId = useId();
     const id = idProp ?? generatedId;
     const messageId = `${id}-message`;
-    const describedBy = [describedByProp, hasError && message ? messageId : undefined].filter(Boolean).join(' ') || undefined;
+    const describedBy =
+      [describedByProp, hasError && message ? messageId : undefined]
+        .filter(Boolean)
+        .join(' ') || undefined;
     const isPassword = type === 'password';
     const [passwordVisible, setPasswordVisible] = useState(false);
 
@@ -81,7 +92,7 @@ export const EzTextInput = forwardRef<HTMLInputElement, EzTextInputProps>(
       // Disabled state
       disabled && 'bg-gray-80 border-gray-100 cursor-not-allowed',
       // Sizing
-      isSlim ? 'h-[32px]' : 'h-[42px]'
+      isSlim ? 'h-[32px]' : 'h-[42px]',
     );
 
     return (
@@ -92,7 +103,7 @@ export const EzTextInput = forwardRef<HTMLInputElement, EzTextInputProps>(
             className={cn(
               'text-[14px] font-medium leading-none mb-0.5 select-none',
               disabled ? 'text-gray-400' : 'text-gray-900',
-              hasError && 'text-red-700'
+              hasError && 'text-red-700',
             )}
           >
             {label}
@@ -109,10 +120,12 @@ export const EzTextInput = forwardRef<HTMLInputElement, EzTextInputProps>(
             <div
               className={cn(
                 'flex items-center justify-center shrink-0 pl-3 pr-2 text-gray-500',
-                disabled && 'text-gray-300'
+                disabled && 'text-gray-300',
               )}
             >
-              <span className="w-5 h-5 flex items-center justify-center">{leftIcon}</span>
+              <span className="w-5 h-5 flex items-center justify-center">
+                {leftIcon}
+              </span>
             </div>
           )}
 
@@ -130,7 +143,8 @@ export const EzTextInput = forwardRef<HTMLInputElement, EzTextInputProps>(
               // Padding adjustments based on icons presence
               !leftIcon && 'pl-4',
               !(rightIcon || isPassword) && 'pr-4',
-              disabled && 'text-gray-400 placeholder:text-gray-300 cursor-not-allowed'
+              disabled &&
+                'text-gray-400 placeholder:text-gray-300 cursor-not-allowed',
             )}
             {...props}
           />
@@ -139,7 +153,7 @@ export const EzTextInput = forwardRef<HTMLInputElement, EzTextInputProps>(
             <div
               className={cn(
                 'flex items-center justify-center shrink-0 pr-3 pl-2 text-gray-500',
-                disabled && 'text-gray-300'
+                disabled && 'text-gray-300',
               )}
             >
               {isPassword ? (
@@ -148,7 +162,9 @@ export const EzTextInput = forwardRef<HTMLInputElement, EzTextInputProps>(
                   disabled={disabled}
                   onClick={() => setPasswordVisible(!passwordVisible)}
                   className="inline-flex items-center justify-center min-h-8 min-w-8 -mr-1.5 rounded hover:text-gray-700 transition-colors ez-focus"
-                  aria-label={passwordVisible ? 'Ocultar senha' : 'Mostrar senha'}
+                  aria-label={
+                    passwordVisible ? 'Ocultar senha' : 'Mostrar senha'
+                  }
                 >
                   {passwordVisible ? (
                     <EyeOff className="w-4 h-4" />
@@ -157,7 +173,9 @@ export const EzTextInput = forwardRef<HTMLInputElement, EzTextInputProps>(
                   )}
                 </button>
               ) : (
-                <span className="w-5 h-5 flex items-center justify-center">{rightIcon}</span>
+                <span className="w-5 h-5 flex items-center justify-center">
+                  {rightIcon}
+                </span>
               )}
             </div>
           )}
@@ -170,7 +188,7 @@ export const EzTextInput = forwardRef<HTMLInputElement, EzTextInputProps>(
             className={cn(
               'flex items-center gap-1.5 text-[12px] font-medium leading-none mt-0.5',
               hasError ? 'text-red-700' : 'text-gray-500',
-              disabled && 'text-gray-400'
+              disabled && 'text-gray-400',
             )}
           >
             {hasError && <AlertCircle className="w-3.5 h-3.5" />}
@@ -179,7 +197,7 @@ export const EzTextInput = forwardRef<HTMLInputElement, EzTextInputProps>(
         )}
       </div>
     );
-  }
+  },
 );
 
 EzTextInput.displayName = 'EzTextInput';

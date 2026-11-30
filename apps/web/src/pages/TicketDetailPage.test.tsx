@@ -93,8 +93,12 @@ let canDeleteTickets = false;
 
 function mockApi() {
   vi.mocked(api.get).mockImplementation((url: string) => {
-    if (url === '/auth/me') return Promise.resolve({ data: { id: 'u-1', isAdmin: false, permissions: [], canDeleteTickets } });
-    if (url.endsWith('/worklog-contracts')) return Promise.resolve({ data: [{ id: 'contract-1' }] });
+    if (url === '/auth/me')
+      return Promise.resolve({
+        data: { id: 'u-1', isAdmin: false, permissions: [], canDeleteTickets },
+      });
+    if (url.endsWith('/worklog-contracts'))
+      return Promise.resolve({ data: [{ id: 'contract-1' }] });
     if (url === '/tickets/t-1') {
       return Promise.resolve({ data: ticket });
     }
@@ -191,7 +195,9 @@ function renderPage(locationState?: unknown) {
   });
   return render(
     <QueryClientProvider client={queryClient}>
-      <MemoryRouter initialEntries={[{ pathname: '/tickets/t-1', state: locationState }]}>
+      <MemoryRouter
+        initialEntries={[{ pathname: '/tickets/t-1', state: locationState }]}
+      >
         <Routes>
           <Route path="/" element={<p>Dashboard</p>} />
           <Route path="/tickets" element={<p>Lista de tickets</p>} />
@@ -213,21 +219,34 @@ describe('TicketDetailPage', () => {
   });
 
   it('GH-444 NEW-04: mostra os avisos de etapas que falharam na criação do chamado', async () => {
-    renderPage({ createWarnings: ['O anexo "evidencia.png" não foi enviado.', 'O chamado não foi vinculado ao ticket pai.'] });
+    renderPage({
+      createWarnings: [
+        'O anexo "evidencia.png" não foi enviado.',
+        'O chamado não foi vinculado ao ticket pai.',
+      ],
+    });
 
     await screen.findByText('Printer not working');
-    expect(screen.queryByText(/chamado criado, mas com pendências/i)).toBeInTheDocument();
+    expect(
+      screen.queryByText(/chamado criado, mas com pendências/i),
+    ).toBeInTheDocument();
     const warning = screen.getByRole('alert');
     expect(warning).toHaveTextContent(/chamado criado, mas com pendências/i);
-    expect(warning).toHaveTextContent('O anexo "evidencia.png" não foi enviado.');
-    expect(warning).toHaveTextContent('O chamado não foi vinculado ao ticket pai.');
+    expect(warning).toHaveTextContent(
+      'O anexo "evidencia.png" não foi enviado.',
+    );
+    expect(warning).toHaveTextContent(
+      'O chamado não foi vinculado ao ticket pai.',
+    );
   });
 
   it('GH-444 NEW-04: sem avisos na navegação não mostra alerta de pendências', async () => {
     renderPage();
 
     await screen.findByText('Printer not working');
-    expect(screen.queryByText(/chamado criado, mas com pendências/i)).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/chamado criado, mas com pendências/i),
+    ).not.toBeInTheDocument();
   });
 
   it('should render ticket details with status, priority and SLA deadlines', async () => {
@@ -323,7 +342,9 @@ describe('TicketDetailPage', () => {
     ).toBeInTheDocument();
     const badges = screen.getAllByText(/SLA:/);
     expect(badges).toHaveLength(2);
-    badges.forEach((badge) => expect(badge.parentElement).toHaveTextContent('Pausado'));
+    badges.forEach((badge) =>
+      expect(badge.parentElement).toHaveTextContent('Pausado'),
+    );
     expect(screen.queryByText(/dentro do prazo/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/vencido há/i)).not.toBeInTheDocument();
   });
@@ -343,7 +364,9 @@ describe('TicketDetailPage', () => {
     renderPage();
 
     await screen.findByRole('heading', { name: 'Printer not working' });
-    expect(screen.queryByText('#AP-000001 - Printer not working')).not.toBeInTheDocument();
+    expect(
+      screen.queryByText('#AP-000001 - Printer not working'),
+    ).not.toBeInTheDocument();
     expect(screen.getAllByText('AP-000001')).toHaveLength(1);
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
     expect(document.title).toBe('#AP-000001 - Printer not working');
@@ -379,7 +402,9 @@ describe('TicketDetailPage', () => {
 
     const textarea = await screen.findByLabelText(/adicionar um comentário/i);
     await user.type(textarea, 'Follow-up question');
-    await user.click(screen.getByRole('button', { name: /publicar comentário/i }));
+    await user.click(
+      screen.getByRole('button', { name: /publicar comentário/i }),
+    );
 
     await waitFor(() => {
       expect(api.post).toHaveBeenCalledWith('/tickets/t-1/comments', {
@@ -433,7 +458,9 @@ describe('TicketDetailPage', () => {
     renderPage();
 
     await screen.findByText('Printer not working');
-    expect(screen.queryByTestId('ticket-worklogs-section')).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId('ticket-worklogs-section'),
+    ).not.toBeInTheDocument();
   });
 
   it('starts a TiFlux-style pré-apontamento from the header play on any tab', async () => {
@@ -450,11 +477,15 @@ describe('TicketDetailPage', () => {
     await waitFor(() => {
       expect(screen.getByTestId('ticket-header-stop-btn')).toBeInTheDocument();
     });
-    expect(screen.getByTestId('ticket-header-timer-display')).toBeInTheDocument();
+    expect(
+      screen.getByTestId('ticket-header-timer-display'),
+    ).toBeInTheDocument();
 
     await user.click(screen.getByRole('tab', { name: /apontamentos/i }));
 
-    expect(screen.getByTestId('tab-panel-apontamentos')).not.toHaveClass('hidden');
+    expect(screen.getByTestId('tab-panel-apontamentos')).not.toHaveClass(
+      'hidden',
+    );
     expect(screen.getByTestId('worklog-pre-appointments')).toBeInTheDocument();
     expect(screen.getByTestId('worklog-pre-end')).toHaveTextContent('--');
 
@@ -470,14 +501,20 @@ describe('TicketDetailPage', () => {
     const user = userEvent.setup();
     renderPage();
 
-    await screen.findByText('Printer not working', undefined, { timeout: 5000 });
+    await screen.findByText('Printer not working', undefined, {
+      timeout: 5000,
+    });
     const play = screen.getByTestId('ticket-header-play-btn');
     expect(play).toHaveTextContent('Iniciar apontamento');
     expect(play).toHaveAccessibleName('Iniciar apontamento');
     expect(play.getAttribute('title')).toMatch(/pré-apontamento/i);
 
     await user.click(play);
-    const stop = await screen.findByTestId('ticket-header-stop-btn', undefined, { timeout: 5000 });
+    const stop = await screen.findByTestId(
+      'ticket-header-stop-btn',
+      undefined,
+      { timeout: 5000 },
+    );
     expect(stop).toHaveTextContent('Parar');
     expect(stop.getAttribute('aria-label')).toMatch(/^Parar/);
   });
@@ -487,25 +524,31 @@ describe('TicketDetailPage', () => {
       setRole('CLIENT');
       renderPage();
       await screen.findByText('Printer not working');
-      expect(screen.queryByLabelText(/atribuído a:/i, { selector: 'select' })).not.toBeInTheDocument();
+      expect(
+        screen.queryByLabelText(/atribuído a:/i, { selector: 'select' }),
+      ).not.toBeInTheDocument();
     });
 
     it('shows the assignment dropdown to agents and allows assigning a ticket', async () => {
       setRole('AGENT');
       const user = userEvent.setup();
       renderPage();
-      
-      const select = await screen.findByLabelText(/atribuído a:/i, { selector: 'select' });
+
+      const select = await screen.findByLabelText(/atribuído a:/i, {
+        selector: 'select',
+      });
       expect(select).toBeInTheDocument();
-      
+
       // Need to wait for the agents query to render options
       await screen.findByRole('option', { name: 'Agent Jones', hidden: true });
-      
+
       // Select the new agent (Agent Jones)
       await user.selectOptions(select, 'agent-2');
-      
+
       await waitFor(() => {
-        expect(api.patch).toHaveBeenCalledWith('/tickets/t-1/assign', { agentId: 'agent-2' });
+        expect(api.patch).toHaveBeenCalledWith('/tickets/t-1/assign', {
+          agentId: 'agent-2',
+        });
       });
     });
   });
@@ -532,14 +575,20 @@ describe('TicketDetailPage', () => {
       const user = userEvent.setup();
       renderPage();
 
-      const select = await screen.findByLabelText(/^status$/i, { selector: 'select' });
-      const labels = within(select).getAllByRole('option', { hidden: true }).map((o) => o.textContent);
+      const select = await screen.findByLabelText(/^status$/i, {
+        selector: 'select',
+      });
+      const labels = within(select)
+        .getAllByRole('option', { hidden: true })
+        .map((o) => o.textContent);
       expect(labels).toEqual(STATUS_OPTIONS);
 
       await user.selectOptions(select, 'PENDING_SANKHYA');
 
       await waitFor(() => {
-        expect(api.patch).toHaveBeenCalledWith('/tickets/t-1/status', { status: 'PENDING_SANKHYA' });
+        expect(api.patch).toHaveBeenCalledWith('/tickets/t-1/status', {
+          status: 'PENDING_SANKHYA',
+        });
       });
     });
 
@@ -549,7 +598,9 @@ describe('TicketDetailPage', () => {
       renderPage();
 
       expect(await screen.findByText('Aguardando Sankhya')).toBeInTheDocument();
-      expect(screen.queryByLabelText(/^status$/i, { selector: 'select' })).not.toBeInTheDocument();
+      expect(
+        screen.queryByLabelText(/^status$/i, { selector: 'select' }),
+      ).not.toBeInTheDocument();
     });
   });
 
@@ -562,7 +613,9 @@ describe('TicketDetailPage', () => {
             isAxiosError: true,
             response: {
               status: 400,
-              data: { message: 'Cannot transition ticket from IN_PROGRESS to CLOSED' },
+              data: {
+                message: 'Cannot transition ticket from IN_PROGRESS to CLOSED',
+              },
             },
           });
         }
@@ -571,10 +624,18 @@ describe('TicketDetailPage', () => {
       const user = userEvent.setup();
       renderPage();
 
-      const select = await screen.findByLabelText(/^status$/i, { selector: 'select' });
+      const select = await screen.findByLabelText(/^status$/i, {
+        selector: 'select',
+      });
       await user.selectOptions(select, 'CLOSED');
       // GH-494: Fechado pede confirmação antes do PATCH.
-      await user.click(await screen.findByRole('button', { name: 'Confirmar' }, { timeout: 5000 }));
+      await user.click(
+        await screen.findByRole(
+          'button',
+          { name: 'Confirmar' },
+          { timeout: 5000 },
+        ),
+      );
 
       await waitFor(() => {
         expect(
@@ -718,7 +779,9 @@ describe('TicketDetailPage', () => {
       });
       vi.mocked(api.patch).mockResolvedValue({ data: { id: 't-1' } });
 
-      const select = await screen.findByLabelText(/atribuído a:/i, { selector: 'select' });
+      const select = await screen.findByLabelText(/atribuído a:/i, {
+        selector: 'select',
+      });
       await screen.findByRole('option', { name: 'Agent Jones', hidden: true });
       await user.selectOptions(select, 'agent-2');
 
@@ -743,17 +806,25 @@ describe('TicketDetailPage', () => {
 
       expect(screen.getByTestId('tab-panel-geral')).not.toHaveClass('hidden');
 
-      const apontamentosTab = screen.getByRole('tab', { name: /apontamentos/i });
+      const apontamentosTab = screen.getByRole('tab', {
+        name: /apontamentos/i,
+      });
       await user.click(apontamentosTab);
 
-      expect(screen.getByTestId('tab-panel-apontamentos')).not.toHaveClass('hidden');
+      expect(screen.getByTestId('tab-panel-apontamentos')).not.toHaveClass(
+        'hidden',
+      );
       expect(screen.getByTestId('tab-panel-geral')).toHaveClass('hidden');
 
       const comunicacaoTab = screen.getByRole('tab', { name: /comunicação/i });
       await user.click(comunicacaoTab);
 
-      expect(screen.getByTestId('tab-panel-comunicacao')).not.toHaveClass('hidden');
-      expect(screen.getByTestId('tab-panel-apontamentos')).toHaveClass('hidden');
+      expect(screen.getByTestId('tab-panel-comunicacao')).not.toHaveClass(
+        'hidden',
+      );
+      expect(screen.getByTestId('tab-panel-apontamentos')).toHaveClass(
+        'hidden',
+      );
     });
 
     it('Apontamentos tab activates tab-panel-apontamentos when clicked', async () => {
@@ -763,10 +834,14 @@ describe('TicketDetailPage', () => {
 
       await screen.findByText('Printer not working');
 
-      const apontamentosTab = screen.getByRole('tab', { name: /apontamentos/i });
+      const apontamentosTab = screen.getByRole('tab', {
+        name: /apontamentos/i,
+      });
       await user.click(apontamentosTab);
 
-      expect(screen.getByTestId('tab-panel-apontamentos')).not.toHaveClass('hidden');
+      expect(screen.getByTestId('tab-panel-apontamentos')).not.toHaveClass(
+        'hidden',
+      );
       expect(screen.getByTestId('tab-panel-geral')).toHaveClass('hidden');
     });
 
@@ -782,8 +857,12 @@ describe('TicketDetailPage', () => {
       renderPage();
 
       await screen.findByText('Printer not working');
-      expect(screen.queryByRole('tab', { name: /apontamentos/i })).not.toBeInTheDocument();
-      expect(screen.getByRole('tab', { name: /comunicação/i })).toBeInTheDocument();
+      expect(
+        screen.queryByRole('tab', { name: /apontamentos/i }),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.getByRole('tab', { name: /comunicação/i }),
+      ).toBeInTheDocument();
       delete ticket.serviceDesk;
     });
 
@@ -793,15 +872,31 @@ describe('TicketDetailPage', () => {
 
       await screen.findByText('Printer not working');
 
-      expect(screen.getByRole('tab', { name: /informações gerais/i })).toBeInTheDocument();
-      expect(screen.getByRole('tab', { name: /comunicação/i })).toBeInTheDocument();
+      expect(
+        screen.getByRole('tab', { name: /informações gerais/i }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole('tab', { name: /comunicação/i }),
+      ).toBeInTheDocument();
 
-      expect(screen.queryByRole('tab', { name: /apontamentos/i })).not.toBeInTheDocument();
-      expect(screen.queryByRole('tab', { name: /categoria/i })).not.toBeInTheDocument();
-      expect(screen.queryByRole('tab', { name: /compromissos/i })).not.toBeInTheDocument();
-      expect(screen.queryByRole('tab', { name: /github/i })).not.toBeInTheDocument();
-      expect(screen.queryByTestId('header-quick-worklog-button')).not.toBeInTheDocument();
-      expect(screen.queryByTestId('ticket-header-play-btn')).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole('tab', { name: /apontamentos/i }),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole('tab', { name: /categoria/i }),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole('tab', { name: /compromissos/i }),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole('tab', { name: /github/i }),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByTestId('header-quick-worklog-button'),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByTestId('ticket-header-play-btn'),
+      ).not.toBeInTheDocument();
     });
   });
 
@@ -812,8 +907,22 @@ describe('TicketDetailPage', () => {
         url === '/tickets/t-1' ? Promise.reject(error) : base(url),
       );
     }
-    const notFound = () => new AxiosError('Request failed', 'ERR_BAD_REQUEST', undefined, undefined, { status: 404, data: {} } as never);
-    const forbidden = () => new AxiosError('Request failed', 'ERR_BAD_REQUEST', undefined, undefined, { status: 403, data: {} } as never);
+    const notFound = () =>
+      new AxiosError(
+        'Request failed',
+        'ERR_BAD_REQUEST',
+        undefined,
+        undefined,
+        { status: 404, data: {} } as never,
+      );
+    const forbidden = () =>
+      new AxiosError(
+        'Request failed',
+        'ERR_BAD_REQUEST',
+        undefined,
+        undefined,
+        { status: 403, data: {} } as never,
+      );
     const network = () => new AxiosError('Network Error', 'ERR_NETWORK');
 
     it('mostra "Tentar novamente", que refaz a busca do chamado', async () => {
@@ -821,12 +930,18 @@ describe('TicketDetailPage', () => {
       mockTicketFailure(notFound());
       renderPage();
 
-      const retry = await screen.findByRole('button', { name: /tentar novamente/i });
-      const callsBefore = vi.mocked(api.get).mock.calls.filter(([url]) => url === '/tickets/t-1').length;
+      const retry = await screen.findByRole('button', {
+        name: /tentar novamente/i,
+      });
+      const callsBefore = vi
+        .mocked(api.get)
+        .mock.calls.filter(([url]) => url === '/tickets/t-1').length;
       await user.click(retry);
 
       await waitFor(() => {
-        const calls = vi.mocked(api.get).mock.calls.filter(([url]) => url === '/tickets/t-1').length;
+        const calls = vi
+          .mocked(api.get)
+          .mock.calls.filter(([url]) => url === '/tickets/t-1').length;
         expect(calls).toBeGreaterThan(callsBefore);
       });
     });
@@ -836,7 +951,9 @@ describe('TicketDetailPage', () => {
       mockTicketFailure(notFound());
       renderPage();
 
-      const back = await screen.findByRole('link', { name: /voltar para tickets/i });
+      const back = await screen.findByRole('link', {
+        name: /voltar para tickets/i,
+      });
       await user.click(back);
 
       expect(await screen.findByText('Lista de tickets')).toBeInTheDocument();
@@ -863,22 +980,35 @@ describe('TicketDetailPage', () => {
       const alert = await screen.findByRole('alert');
       expect(alert).toHaveTextContent(/conexão/i);
       expect(alert).not.toHaveTextContent(/pode não existir/i);
-      expect(screen.getByRole('button', { name: /tentar novamente/i })).toBeInTheDocument();
-      expect(screen.getByRole('link', { name: /voltar para tickets/i })).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: /tentar novamente/i }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole('link', { name: /voltar para tickets/i }),
+      ).toBeInTheDocument();
     });
   });
 
   describe('Voltar com a origem (DET-19)', () => {
     function LocationProbe() {
       const location = useLocation();
-      return <div data-testid="location-probe">{location.pathname + location.search}</div>;
+      return (
+        <div data-testid="location-probe">
+          {location.pathname + location.search}
+        </div>
+      );
     }
 
     function renderFrom(entries: string[]) {
-      const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+      const queryClient = new QueryClient({
+        defaultOptions: { queries: { retry: false } },
+      });
       return render(
         <QueryClientProvider client={queryClient}>
-          <MemoryRouter initialEntries={entries} initialIndex={entries.length - 1}>
+          <MemoryRouter
+            initialEntries={entries}
+            initialIndex={entries.length - 1}
+          >
             <Routes>
               <Route path="/" element={<LocationProbe />} />
               <Route path="/tickets/:id" element={<TicketDetailPage />} />
@@ -893,10 +1023,16 @@ describe('TicketDetailPage', () => {
       const user = userEvent.setup();
       renderFrom(['/?status=OPEN', '/tickets/t-1']);
 
-      await screen.findByText('Printer not working', undefined, { timeout: 5000 });
+      await screen.findByText('Printer not working', undefined, {
+        timeout: 5000,
+      });
       await user.click(screen.getByRole('link', { name: /voltar/i }));
 
-      expect(await screen.findByTestId('location-probe', undefined, { timeout: 5000 })).toHaveTextContent('/?status=OPEN');
+      expect(
+        await screen.findByTestId('location-probe', undefined, {
+          timeout: 5000,
+        }),
+      ).toHaveTextContent('/?status=OPEN');
     });
 
     it('sem histórico anterior (acesso direto) cai em "/"', async () => {
@@ -904,10 +1040,16 @@ describe('TicketDetailPage', () => {
       const user = userEvent.setup();
       renderFrom(['/tickets/t-1']);
 
-      await screen.findByText('Printer not working', undefined, { timeout: 5000 });
+      await screen.findByText('Printer not working', undefined, {
+        timeout: 5000,
+      });
       await user.click(screen.getByRole('link', { name: /voltar/i }));
 
-      expect(await screen.findByTestId('location-probe', undefined, { timeout: 5000 })).toHaveTextContent(/^\/$/);
+      expect(
+        await screen.findByTestId('location-probe', undefined, {
+          timeout: 5000,
+        }),
+      ).toHaveTextContent(/^\/$/);
     });
 
     it('o Esc leva ao mesmo destino do Voltar', async () => {
@@ -915,10 +1057,16 @@ describe('TicketDetailPage', () => {
       const user = userEvent.setup();
       renderFrom(['/?status=OPEN', '/tickets/t-1']);
 
-      await screen.findByText('Printer not working', undefined, { timeout: 5000 });
+      await screen.findByText('Printer not working', undefined, {
+        timeout: 5000,
+      });
       await user.keyboard('{Escape}');
 
-      expect(await screen.findByTestId('location-probe', undefined, { timeout: 5000 })).toHaveTextContent('/?status=OPEN');
+      expect(
+        await screen.findByTestId('location-probe', undefined, {
+          timeout: 5000,
+        }),
+      ).toHaveTextContent('/?status=OPEN');
     });
   });
 
@@ -941,7 +1089,9 @@ describe('TicketDetailPage', () => {
   describe('excluir ticket (DMTE-560 T1)', () => {
     async function openDeleteDialog(user: ReturnType<typeof userEvent.setup>) {
       await screen.findByRole('heading', { name: 'Printer not working' });
-      await user.click(await screen.findByRole('button', { name: 'Excluir ticket' }));
+      await user.click(
+        await screen.findByRole('button', { name: 'Excluir ticket' }),
+      );
       return screen.findByRole('dialog');
     }
 
@@ -951,7 +1101,9 @@ describe('TicketDetailPage', () => {
 
       await screen.findByRole('heading', { name: 'Printer not working' });
       await waitFor(() => expect(api.get).toHaveBeenCalledWith('/auth/me'));
-      expect(screen.queryByRole('button', { name: 'Excluir ticket' })).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole('button', { name: 'Excluir ticket' }),
+      ).not.toBeInTheDocument();
     });
 
     it('AC-07: abre o diálogo do DS com o protocolo e não exclui antes de Confirmar; Cancelar fecha sem excluir', async () => {
@@ -964,8 +1116,12 @@ describe('TicketDetailPage', () => {
 
       expect(within(dialog).getByText(/AP-000001/)).toBeInTheDocument();
       expect(api.delete).not.toHaveBeenCalled();
-      await user.click(within(dialog).getByRole('button', { name: 'Cancelar' }));
-      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+      await user.click(
+        within(dialog).getByRole('button', { name: 'Cancelar' }),
+      );
+      await waitFor(() =>
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+      );
       expect(api.delete).not.toHaveBeenCalled();
     });
 
@@ -973,14 +1129,24 @@ describe('TicketDetailPage', () => {
       canDeleteTickets = true;
       setRole('AGENT');
       let finish: (value: unknown) => void = () => undefined;
-      vi.mocked(api.delete).mockReturnValue(new Promise((resolve) => { finish = resolve; }));
+      vi.mocked(api.delete).mockReturnValue(
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+      );
       const user = userEvent.setup();
       renderPage();
 
       const dialog = await openDeleteDialog(user);
-      await user.click(within(dialog).getByRole('button', { name: 'Confirmar' }));
+      await user.click(
+        within(dialog).getByRole('button', { name: 'Confirmar' }),
+      );
 
-      await waitFor(() => expect(within(dialog).getByRole('button', { name: 'Confirmar' })).toBeDisabled());
+      await waitFor(() =>
+        expect(
+          within(dialog).getByRole('button', { name: 'Confirmar' }),
+        ).toBeDisabled(),
+      );
       expect(api.delete).toHaveBeenCalledTimes(1);
       expect(api.delete).toHaveBeenCalledWith('/tickets/t-1');
       finish({ data: { id: 't-1' } });
@@ -991,15 +1157,24 @@ describe('TicketDetailPage', () => {
       canDeleteTickets = true;
       setRole('AGENT');
       vi.mocked(api.delete).mockRejectedValue({
-        response: { data: { message: 'Não é possível excluir o ticket AP-000001: tem 2 apontamentos.' } },
+        response: {
+          data: {
+            message:
+              'Não é possível excluir o ticket AP-000001: tem 2 apontamentos.',
+          },
+        },
       });
       const user = userEvent.setup();
       renderPage();
 
       const dialog = await openDeleteDialog(user);
-      await user.click(within(dialog).getByRole('button', { name: 'Confirmar' }));
+      await user.click(
+        within(dialog).getByRole('button', { name: 'Confirmar' }),
+      );
 
-      expect(await within(dialog).findByText(/tem 2 apontamentos/i)).toBeInTheDocument();
+      expect(
+        await within(dialog).findByText(/tem 2 apontamentos/i),
+      ).toBeInTheDocument();
       expect(screen.queryByText('Lista de tickets')).not.toBeInTheDocument();
     });
   });
@@ -1122,7 +1297,9 @@ describe('TicketDetailPage: descrição como conteúdo rico (DMTE-558)', () => {
       .getByText('Descrição simples do chamado.')
       .closest('.text-sm.text-gray-900');
     expect(wrapper).not.toBeNull();
-    expect(screen.getByRole('heading', { name: 'Printer not working' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'Printer not working' }),
+    ).toBeInTheDocument();
     expect(screen.getByText('AP-000001')).toBeInTheDocument();
     expect(screen.getByText(/prazo de resposta/i)).toBeInTheDocument();
   });

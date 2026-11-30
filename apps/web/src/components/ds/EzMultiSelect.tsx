@@ -1,4 +1,11 @@
-import { InputHTMLAttributes, forwardRef, useEffect, useId, useRef, useState } from 'react';
+import {
+  InputHTMLAttributes,
+  forwardRef,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from 'react';
 import { cn } from './utils';
 import { AlertCircle, Check, ChevronDown, X } from 'lucide-react';
 import { EzTag } from './EzTag';
@@ -8,7 +15,10 @@ export interface EzMultiSelectOption {
   value: string | number;
 }
 
-export interface EzMultiSelectProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange' | 'size'> {
+export interface EzMultiSelectProps extends Omit<
+  InputHTMLAttributes<HTMLInputElement>,
+  'value' | 'onChange' | 'size'
+> {
   label?: string;
   message?: string;
   hasError?: boolean;
@@ -50,14 +60,16 @@ export const EzMultiSelect = forwardRef<HTMLInputElement, EzMultiSelectProps>(
       onKeyDown: onKeyDownProp,
       ...props
     },
-    ref
+    ref,
   ) => {
     const generatedId = useId();
     const id = idProp ?? generatedId;
     const listId = `${id}-listbox`;
     const messageId = `${id}-message`;
     const describedBy =
-      [describedByProp, hasError && message ? messageId : undefined].filter(Boolean).join(' ') || undefined;
+      [describedByProp, hasError && message ? messageId : undefined]
+        .filter(Boolean)
+        .join(' ') || undefined;
     const [isOpen, setIsOpen] = useState(false);
     const [searchTerm, setSearchTerm] = useState('');
     const [active, setActive] = useState(-1);
@@ -68,7 +80,10 @@ export const EzMultiSelect = forwardRef<HTMLInputElement, EzMultiSelectProps>(
 
     useEffect(() => {
       const handleOutsideClick = (e: MouseEvent) => {
-        if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        if (
+          containerRef.current &&
+          !containerRef.current.contains(e.target as Node)
+        ) {
           setIsOpen(false);
           setActive(-1);
           setSearchTerm('');
@@ -76,7 +91,8 @@ export const EzMultiSelect = forwardRef<HTMLInputElement, EzMultiSelectProps>(
         }
       };
       document.addEventListener('mousedown', handleOutsideClick);
-      return () => document.removeEventListener('mousedown', handleOutsideClick);
+      return () =>
+        document.removeEventListener('mousedown', handleOutsideClick);
     }, [onSearchChange]);
 
     const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -112,15 +128,19 @@ export const EzMultiSelect = forwardRef<HTMLInputElement, EzMultiSelectProps>(
     const visibleOptions = onSearchChange
       ? options
       : options.filter((opt) =>
-          opt.label.toLowerCase().includes(searchTerm.toLowerCase())
+          opt.label.toLowerCase().includes(searchTerm.toLowerCase()),
         );
 
-    const activeIndex = isOpen && active >= 0 && active < visibleOptions.length ? active : -1;
+    const activeIndex =
+      isOpen && active >= 0 && active < visibleOptions.length ? active : -1;
     const optionId = (index: number) => `${listId}-${index}`;
 
     // Lista longa: a opção ativa pelo teclado precisa continuar visível.
     useEffect(() => {
-      if (activeIndex >= 0) document.getElementById(`${listId}-${activeIndex}`)?.scrollIntoView?.({ block: 'nearest' });
+      if (activeIndex >= 0)
+        document
+          .getElementById(`${listId}-${activeIndex}`)
+          ?.scrollIntoView?.({ block: 'nearest' });
     }, [activeIndex, listId]);
 
     const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -142,7 +162,7 @@ export const EzMultiSelect = forwardRef<HTMLInputElement, EzMultiSelectProps>(
                   : activeIndex + 1
                 : activeIndex <= 0
                   ? last
-                  : activeIndex - 1
+                  : activeIndex - 1,
             );
           }
           break;
@@ -169,21 +189,26 @@ export const EzMultiSelect = forwardRef<HTMLInputElement, EzMultiSelectProps>(
     const wrapperClasses = cn(
       'relative flex items-start flex-wrap w-full transition-colors border ez-focus-within',
       'rounded-[12px] bg-white group min-h-[42px] py-1.5',
-      isOpen || hasError ? 'border-brand-600 ring-1 ring-brand-600' : 'border-gray-200 hover:border-gray-300',
+      isOpen || hasError
+        ? 'border-brand-600 ring-1 ring-brand-600'
+        : 'border-gray-200 hover:border-gray-300',
       hasError && !isOpen && 'border-red-600 ring-red-600',
       hasError && '[--color-focus:var(--color-red-600)]',
-      disabled && 'bg-gray-80 border-gray-100 cursor-not-allowed'
+      disabled && 'bg-gray-80 border-gray-100 cursor-not-allowed',
     );
 
     return (
-      <div className={cn('flex flex-col w-full gap-1.5 relative', className)} ref={containerRef}>
+      <div
+        className={cn('flex flex-col w-full gap-1.5 relative', className)}
+        ref={containerRef}
+      >
         {label && (
           <label
             htmlFor={id}
             className={cn(
               'text-[14px] font-medium leading-none mb-0.5 select-none',
               disabled ? 'text-gray-400' : 'text-gray-900',
-              hasError && 'text-red-700'
+              hasError && 'text-red-700',
             )}
           >
             {label}
@@ -232,7 +257,9 @@ export const EzMultiSelect = forwardRef<HTMLInputElement, EzMultiSelectProps>(
               aria-autocomplete="list"
               aria-expanded={isOpen}
               aria-controls={isOpen ? listId : undefined}
-              aria-activedescendant={activeIndex >= 0 ? optionId(activeIndex) : undefined}
+              aria-activedescendant={
+                activeIndex >= 0 ? optionId(activeIndex) : undefined
+              }
               aria-required={required || undefined}
               aria-invalid={hasError || undefined}
               aria-describedby={describedBy}
@@ -244,7 +271,7 @@ export const EzMultiSelect = forwardRef<HTMLInputElement, EzMultiSelectProps>(
               placeholder={value.length === 0 ? placeholder : ''}
               className={cn(
                 'flex-1 min-w-[120px] bg-transparent border-none outline-none text-[14px] text-gray-900 placeholder:text-gray-400',
-                disabled && 'text-gray-400 cursor-not-allowed hidden'
+                disabled && 'text-gray-400 cursor-not-allowed hidden',
               )}
               autoComplete="off"
               {...props}
@@ -263,7 +290,13 @@ export const EzMultiSelect = forwardRef<HTMLInputElement, EzMultiSelectProps>(
                 <X className="w-3.5 h-3.5" aria-hidden="true" />
               </button>
             )}
-            <ChevronDown className={cn('w-4 h-4 transition-transform', isOpen && 'rotate-180')} aria-hidden="true" />
+            <ChevronDown
+              className={cn(
+                'w-4 h-4 transition-transform',
+                isOpen && 'rotate-180',
+              )}
+              aria-hidden="true"
+            />
           </div>
         </div>
 
@@ -277,7 +310,10 @@ export const EzMultiSelect = forwardRef<HTMLInputElement, EzMultiSelectProps>(
             className="absolute top-[calc(100%-4px)] left-0 w-full z-50 mt-1 max-h-60 overflow-y-auto bg-white border border-gray-200 rounded-[8px] shadow-lg py-1"
           >
             {visibleOptions.length === 0 ? (
-              <li role="presentation" className="px-4 py-3 text-sm text-gray-500 text-center">
+              <li
+                role="presentation"
+                className="px-4 py-3 text-sm text-gray-500 text-center"
+              >
                 Nenhum resultado encontrado
               </li>
             ) : (
@@ -294,13 +330,22 @@ export const EzMultiSelect = forwardRef<HTMLInputElement, EzMultiSelectProps>(
                     onClick={() => toggleOption(opt)}
                     className={cn(
                       'flex items-center justify-between px-3 py-2 text-sm cursor-pointer mx-1 rounded-[4px] transition-colors',
-                      isSelected ? 'bg-brand-50 text-brand-700 font-medium' : 'text-gray-900',
+                      isSelected
+                        ? 'bg-brand-50 text-brand-700 font-medium'
+                        : 'text-gray-900',
                       index === activeIndex && 'bg-brand-50',
-                      !isSelected && index !== activeIndex && 'hover:bg-gray-90'
+                      !isSelected &&
+                        index !== activeIndex &&
+                        'hover:bg-gray-90',
                     )}
                   >
                     <span className="truncate">{opt.label}</span>
-                    {isSelected && <Check className="w-4 h-4 text-brand-600 shrink-0 ml-2" aria-hidden="true" />}
+                    {isSelected && (
+                      <Check
+                        className="w-4 h-4 text-brand-600 shrink-0 ml-2"
+                        aria-hidden="true"
+                      />
+                    )}
                   </li>
                 );
               })
@@ -315,16 +360,18 @@ export const EzMultiSelect = forwardRef<HTMLInputElement, EzMultiSelectProps>(
             className={cn(
               'flex items-center gap-1.5 text-[12px] font-medium leading-none mt-0.5',
               hasError ? 'text-red-700' : 'text-gray-500',
-              disabled && 'text-gray-400'
+              disabled && 'text-gray-400',
             )}
           >
-            {hasError && <AlertCircle className="w-3.5 h-3.5" aria-hidden="true" />}
+            {hasError && (
+              <AlertCircle className="w-3.5 h-3.5" aria-hidden="true" />
+            )}
             <span>{message}</span>
           </div>
         )}
       </div>
     );
-  }
+  },
 );
 
 EzMultiSelect.displayName = 'EzMultiSelect';

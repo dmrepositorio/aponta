@@ -15,7 +15,9 @@ describe('EzBadge', () => {
   });
 
   it('allows overriding colors with colorClass', () => {
-    const { container } = render(<EzBadge colorClass="bg-red-500 text-white">Error</EzBadge>);
+    const { container } = render(
+      <EzBadge colorClass="bg-red-500 text-white">Error</EzBadge>,
+    );
     expect(container.firstChild).toHaveClass('bg-red-500');
     expect(container.firstChild).not.toHaveClass('bg-brand-600'); // Should be overridden or appended but we rely on rendering generic
   });

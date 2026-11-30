@@ -83,8 +83,13 @@ export const Interactive: Story = {
           placeholder="Número, assunto ou cliente..."
           filtersPanel={
             <div className="flex flex-col gap-2 text-[14px] text-gray-700">
-              <span className="font-medium text-gray-900">Filtros avançados</span>
-              <span>Refine por status, prioridade, equipe responsável e período de abertura.</span>
+              <span className="font-medium text-gray-900">
+                Filtros avançados
+              </span>
+              <span>
+                Refine por status, prioridade, equipe responsável e período de
+                abertura.
+              </span>
             </div>
           }
         />

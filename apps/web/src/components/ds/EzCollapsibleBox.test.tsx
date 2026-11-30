@@ -8,7 +8,7 @@ describe('EzCollapsibleBox', () => {
     render(
       <EzCollapsibleBox title="Detalhes">
         <p>Conteúdo escondido</p>
-      </EzCollapsibleBox>
+      </EzCollapsibleBox>,
     );
     expect(screen.getByText('Detalhes')).toBeInTheDocument();
     expect(screen.queryByText('Conteúdo escondido')).not.toBeInTheDocument();
@@ -19,7 +19,7 @@ describe('EzCollapsibleBox', () => {
     render(
       <EzCollapsibleBox title="Detalhes">
         <p>Conteúdo escondido</p>
-      </EzCollapsibleBox>
+      </EzCollapsibleBox>,
     );
 
     await user.click(screen.getByText('Detalhes'));
@@ -31,7 +31,7 @@ describe('EzCollapsibleBox', () => {
     render(
       <EzCollapsibleBox title="Detalhes">
         <p>Conteúdo escondido</p>
-      </EzCollapsibleBox>
+      </EzCollapsibleBox>,
     );
 
     const header = screen.getByText('Detalhes');
@@ -46,9 +46,12 @@ describe('EzCollapsibleBox', () => {
     render(
       <EzCollapsibleBox title="Detalhes" defaultOpen>
         <p>Conteúdo visível</p>
-      </EzCollapsibleBox>
+      </EzCollapsibleBox>,
     );
     expect(screen.getByText('Conteúdo visível')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Detalhes' })).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('button', { name: 'Detalhes' })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    );
   });
 });

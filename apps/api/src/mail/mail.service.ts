@@ -24,11 +24,13 @@ export class MailService {
     @Optional() private readonly prisma?: PrismaService,
   ) {
     this.defaultFrom =
-      this.configService.get<string>('SMTP_FROM') || '"Aponta" <no-reply@aponta.com>';
+      this.configService.get<string>('SMTP_FROM') ||
+      '"Aponta" <no-reply@aponta.com>';
 
     const host = this.configService.get<string>('SMTP_HOST');
     // O ConfigService devolve a variável de ambiente como texto: sem Number, "465" nunca seria a porta segura.
-    const port = Number(this.configService.get<number | string>('SMTP_PORT')) || 587;
+    const port =
+      Number(this.configService.get<number | string>('SMTP_PORT')) || 587;
     const user = this.configService.get<string>('SMTP_USER');
     const pass = this.configService.get<string>('SMTP_PASS');
 
@@ -44,18 +46,25 @@ export class MailService {
         },
       });
     } else {
-      this.logger.warn('SMTP credentials not fully configured. Emails will not be sent.');
+      this.logger.warn(
+        'SMTP credentials not fully configured. Emails will not be sent.',
+      );
     }
   }
 
   /** `true` só quando o SMTP aceitou a mensagem (DMTE-550); falha ou SMTP ausente dá `false`, sem lançar. */
-  async sendEmail(options: SendEmailOptions, { toPendingUser = false }: { toPendingUser?: boolean } = {}): Promise<boolean> {
+  async sendEmail(
+    options: SendEmailOptions,
+    { toPendingUser = false }: { toPendingUser?: boolean } = {},
+  ): Promise<boolean> {
     // DMTE-550 D17: quem tem convite pendente (sem senha) só recebe o próprio convite; o resto do sistema não escreve para ele.
     // Sem destinatário não há o que enviar (dado vindo de fora pode faltar); não estoura fora do try do envio.
     if (typeof options.to !== 'string') return false;
     if (!toPendingUser && (await this.isPendingUser(options.to))) return false;
     if (!this.transporter) {
-      this.logger.error(`Email to ${options.to} aborted: SMTP transporter not initialized.`);
+      this.logger.error(
+        `Email to ${options.to} aborted: SMTP transporter not initialized.`,
+      );
       return false;
     }
 
@@ -70,7 +79,10 @@ export class MailService {
       });
       return true;
     } catch (error) {
-      this.logger.error(`Failed to send email to ${options.to}`, error instanceof Error ? error.stack : String(error));
+      this.logger.error(
+        `Failed to send email to ${options.to}`,
+        error instanceof Error ? error.stack : String(error),
+      );
       return false;
     }
   }

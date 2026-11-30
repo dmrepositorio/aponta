@@ -11,15 +11,28 @@ export function registerReportTools(server: McpServer, api: AxiosInstance) {
       description:
         'Retorna minutos apontados (Worklogs) agregados por agente. Agent vê só os próprios; Admin/Agent Master veem a equipe.',
       inputSchema: {
-        agentId: z.string().uuid().optional().describe('Filtra por um agente específico (ignorado se o token for de um AGENT comum)'),
+        agentId: z
+          .string()
+          .uuid()
+          .optional()
+          .describe(
+            'Filtra por um agente específico (ignorado se o token for de um AGENT comum)',
+          ),
       },
     },
     async ({ agentId }) => {
       try {
-        const { data } = await api.get('/reports/workload', { params: { agentId } });
-        return { content: [{ type: 'text', text: JSON.stringify(data, null, 2) }] };
+        const { data } = await api.get('/reports/workload', {
+          params: { agentId },
+        });
+        return {
+          content: [{ type: 'text', text: JSON.stringify(data, null, 2) }],
+        };
       } catch (error) {
-        return { content: [{ type: 'text', text: describeApiError(error) }], isError: true };
+        return {
+          content: [{ type: 'text', text: describeApiError(error) }],
+          isError: true,
+        };
       }
     },
   );
@@ -35,9 +48,14 @@ export function registerReportTools(server: McpServer, api: AxiosInstance) {
     async () => {
       try {
         const { data } = await api.get('/reports/billing');
-        return { content: [{ type: 'text', text: JSON.stringify(data, null, 2) }] };
+        return {
+          content: [{ type: 'text', text: JSON.stringify(data, null, 2) }],
+        };
       } catch (error) {
-        return { content: [{ type: 'text', text: describeApiError(error) }], isError: true };
+        return {
+          content: [{ type: 'text', text: describeApiError(error) }],
+          isError: true,
+        };
       }
     },
   );

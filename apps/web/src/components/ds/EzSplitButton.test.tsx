@@ -10,13 +10,21 @@ describe('EzSplitButton', () => {
   ];
 
   it('renders the main label', () => {
-    render(<EzSplitButton label="Salvar" onClick={() => undefined} actions={actions} />);
+    render(
+      <EzSplitButton
+        label="Salvar"
+        onClick={() => undefined}
+        actions={actions}
+      />,
+    );
     expect(screen.getByText('Salvar')).toBeInTheDocument();
   });
 
   it('calls onClick when the main button is clicked', async () => {
     const handleClick = vi.fn();
-    render(<EzSplitButton label="Salvar" onClick={handleClick} actions={actions} />);
+    render(
+      <EzSplitButton label="Salvar" onClick={handleClick} actions={actions} />,
+    );
     await userEvent.click(screen.getByText('Salvar'));
     expect(handleClick).toHaveBeenCalledTimes(1);
   });
@@ -28,7 +36,7 @@ describe('EzSplitButton', () => {
         label="Salvar"
         onClick={() => undefined}
         actions={[{ label: 'Duplicar', onClick: onDuplicate }]}
-      />
+      />,
     );
     await userEvent.click(screen.getByLabelText('Mais ações'));
     const item = screen.getByText('Duplicar');
@@ -38,7 +46,13 @@ describe('EzSplitButton', () => {
   });
 
   it('applies the brand background class to the main button', () => {
-    render(<EzSplitButton label="Salvar" onClick={() => undefined} actions={actions} />);
+    render(
+      <EzSplitButton
+        label="Salvar"
+        onClick={() => undefined}
+        actions={actions}
+      />,
+    );
     expect(screen.getByText('Salvar')).toHaveClass('bg-brand-500');
   });
 });

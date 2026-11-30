@@ -24,7 +24,9 @@ export class TenantHelper {
     return { id: '00000000-0000-0000-0000-000000000000' };
   }
 
-  static getServiceDeskWhere(user: CurrentUserPayload): Prisma.ServiceDeskWhereInput {
+  static getServiceDeskWhere(
+    user: CurrentUserPayload,
+  ): Prisma.ServiceDeskWhereInput {
     if (user.role === Role.ADMIN) return {};
     if (user.role === Role.CLIENT || user.role === Role.CLIENT_MASTER) {
       const orgFilter = user.organizationId
@@ -52,7 +54,9 @@ export class TenantHelper {
     return { id: '00000000-0000-0000-0000-000000000000' };
   }
 
-  static getCredentialWhere(user: CurrentUserPayload): Prisma.CredentialWhereInput {
+  static getCredentialWhere(
+    user: CurrentUserPayload,
+  ): Prisma.CredentialWhereInput {
     if (user.role === Role.ADMIN) return {};
     if (user.role === Role.AGENT || user.role === Role.AGENT_MASTER) {
       // Agents can see all credentials. Controller will enforce Read-Only.
@@ -89,7 +93,9 @@ export class TenantHelper {
     return { id: '00000000-0000-0000-0000-000000000000' };
   }
 
-  static getAppointmentWhere(user: CurrentUserPayload): Prisma.AppointmentWhereInput {
+  static getAppointmentWhere(
+    user: CurrentUserPayload,
+  ): Prisma.AppointmentWhereInput {
     if (user.role === Role.ADMIN) return {};
     if (user.role === Role.CLIENT_MASTER) {
       if (!user.organizationId) {

@@ -31,11 +31,16 @@ describe('KnowledgeAttachmentsService', () => {
         mimeType: 'image/png',
         fileUrl: '/uploads/uuid.png',
       };
-      mockPrisma.knowledgeAttachment.create.mockResolvedValue({ id: 'att-1', ...input });
+      mockPrisma.knowledgeAttachment.create.mockResolvedValue({
+        id: 'att-1',
+        ...input,
+      });
 
       const result = await service.create(input);
 
-      expect(mockPrisma.knowledgeAttachment.create).toHaveBeenCalledWith({ data: input });
+      expect(mockPrisma.knowledgeAttachment.create).toHaveBeenCalledWith({
+        data: input,
+      });
       expect(result).toEqual({ id: 'att-1', ...input });
     });
   });
@@ -57,9 +62,14 @@ describe('KnowledgeAttachmentsService', () => {
       });
       mockPrisma.knowledgeAttachment.delete.mockResolvedValue({ id: 'att-1' });
 
-      const result = await service.remove('att-1', { id: 'agent-1', role: Role.AGENT });
+      const result = await service.remove('att-1', {
+        id: 'agent-1',
+        role: Role.AGENT,
+      });
 
-      expect(mockPrisma.knowledgeAttachment.delete).toHaveBeenCalledWith({ where: { id: 'att-1' } });
+      expect(mockPrisma.knowledgeAttachment.delete).toHaveBeenCalledWith({
+        where: { id: 'att-1' },
+      });
       expect(result).toEqual({ success: true });
     });
 
@@ -73,7 +83,10 @@ describe('KnowledgeAttachmentsService', () => {
       const { unlink } = jest.requireMock('fs/promises');
       unlink.mockRejectedValueOnce(new Error('ENOENT'));
 
-      const result = await service.remove('att-1', { id: 'agent-1', role: Role.AGENT });
+      const result = await service.remove('att-1', {
+        id: 'agent-1',
+        role: Role.AGENT,
+      });
 
       expect(result).toEqual({ success: true });
     });

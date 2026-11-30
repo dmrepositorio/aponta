@@ -18,9 +18,13 @@ export class SlaEscalationCron {
     const tickets = await this.prisma.ticket.findMany({
       where: {
         status: {
-          notIn: [TicketStatus.RESOLVED, TicketStatus.CLOSED, TicketStatus.ESCALATED],
+          notIn: [
+            TicketStatus.RESOLVED,
+            TicketStatus.CLOSED,
+            TicketStatus.ESCALATED,
+          ],
         },
-        resolveDeadline: { not: null }
+        resolveDeadline: { not: null },
       },
     });
 
@@ -33,7 +37,7 @@ export class SlaEscalationCron {
         ticket.resolveDeadline,
         now,
         ticket.slaAccumulatedPauseTime,
-        ticket.slaPausedAt
+        ticket.slaPausedAt,
       );
 
       if (status === 'BREACHED') {
@@ -45,13 +49,13 @@ export class SlaEscalationCron {
         };
 
         const newPriority = priorityEscalationMap[ticket.priority];
-        
+
         await this.prisma.ticket.update({
           where: { id: ticket.id },
           data: {
             status: TicketStatus.ESCALATED,
             priority: newPriority,
-          }
+          },
         });
 
         await this.prisma.ticketAudit.create({
@@ -62,14 +66,18 @@ export class SlaEscalationCron {
             newVal: TicketStatus.ESCALATED,
             // System-level audit user or null is ideal; assuming userId is optional or using a system constant if needed.
             userId: ticket.requesterId, // fallback to requester for lack of sys user
-          }
+          },
         });
 
-        this.logger.warn(`Escalated Ticket ${ticket.protocol} due to SLA Breach`);
+        this.logger.warn(
+          `Escalated Ticket ${ticket.protocol} due to SLA Breach`,
+        );
         escalatedCount++;
       }
     }
 
-    this.logger.log(`SLA escalation sweep complete. Escalated ${escalatedCount} tickets.`);
+    this.logger.log(
+      `SLA escalation sweep complete. Escalated ${escalatedCount} tickets.`,
+    );
   }
 }

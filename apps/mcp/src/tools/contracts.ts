@@ -14,9 +14,14 @@ export function registerContractTools(server: McpServer, api: AxiosInstance) {
     async () => {
       try {
         const { data } = await api.get('/contracts');
-        return { content: [{ type: 'text', text: JSON.stringify(data, null, 2) }] };
+        return {
+          content: [{ type: 'text', text: JSON.stringify(data, null, 2) }],
+        };
       } catch (error) {
-        return { content: [{ type: 'text', text: describeApiError(error) }], isError: true };
+        return {
+          content: [{ type: 'text', text: describeApiError(error) }],
+          isError: true,
+        };
       }
     },
   );

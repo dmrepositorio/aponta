@@ -3,7 +3,10 @@ import { api } from '../lib/api';
 
 export interface AppNotification {
   id: string;
-  type: 'WORKLOG_AUTOCLOSE' | 'WORKLOG_APPROVAL_PENDING' | 'WORKLOG_APPROVAL_DECIDED';
+  type:
+    | 'WORKLOG_AUTOCLOSE'
+    | 'WORKLOG_APPROVAL_PENDING'
+    | 'WORKLOG_APPROVAL_DECIDED';
   title: string;
   body: string;
   /** Caminho interno do app, escolhido pelo servidor. */
@@ -19,7 +22,12 @@ export const NOTIFICATIONS_POLL_MS = 60_000;
 export function useNotifications(enabled: boolean) {
   return useQuery({
     queryKey: KEY,
-    queryFn: async () => (await api.get<{ unread: number; items: AppNotification[] }>('/notifications')).data,
+    queryFn: async () =>
+      (
+        await api.get<{ unread: number; items: AppNotification[] }>(
+          '/notifications',
+        )
+      ).data,
     enabled,
     refetchInterval: NOTIFICATIONS_POLL_MS,
   });
@@ -28,7 +36,8 @@ export function useNotifications(enabled: boolean) {
 export function useMarkNotificationRead() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (id: string) => (await api.post(`/notifications/${id}/read`)).data,
+    mutationFn: async (id: string) =>
+      (await api.post(`/notifications/${id}/read`)).data,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: KEY }),
   });
 }

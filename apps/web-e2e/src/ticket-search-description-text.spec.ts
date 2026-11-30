@@ -21,7 +21,9 @@ test('search matches descriptionText, falls back for rows without it and keeps t
     process.env['E2E_TESTING'] !== 'true' || !connectionString || !secret,
     'Explicit local test database required',
   );
-  expect(['localhost', '127.0.0.1']).toContain(new URL(connectionString!).hostname);
+  expect(['localhost', '127.0.0.1']).toContain(
+    new URL(connectionString!).hostname,
+  );
   const db = new PrismaClient({ adapter: new PrismaPg({ connectionString }) });
 
   const id = {
@@ -46,7 +48,9 @@ test('search matches descriptionText, falls back for rows without it and keeps t
     },
   };
   const token = (userId: string, role: Role) => {
-    const header = Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT' })).toString('base64url');
+    const header = Buffer.from(
+      JSON.stringify({ alg: 'HS256', typ: 'JWT' }),
+    ).toString('base64url');
     const payload = Buffer.from(
       JSON.stringify({
         sub: userId,
@@ -57,7 +61,9 @@ test('search matches descriptionText, falls back for rows without it and keeps t
     ).toString('base64url');
     return `${header}.${payload}.${createHmac('sha256', secret!).update(`${header}.${payload}`).digest('base64url')}`;
   };
-  const as = (userId: string, role: Role) => ({ Authorization: `Bearer ${token(userId, role)}` });
+  const as = (userId: string, role: Role) => ({
+    Authorization: `Bearer ${token(userId, role)}`,
+  });
   const admin = as(id.admin, Role.ADMIN);
   const agentX = as(id.agentX, Role.AGENT);
   const clientA = as(id.clientA, Role.CLIENT);
@@ -76,17 +82,26 @@ test('search matches descriptionText, falls back for rows without it and keeps t
     deskId?: string,
   ): Promise<string[]> {
     const scope = deskId ? `&serviceDeskId=${deskId}` : '';
-    const response = await request.get(`/api/tickets?limit=100${scope}&${param}=${encodeURIComponent(term)}`, {
-      headers,
-    });
+    const response = await request.get(
+      `/api/tickets?limit=100${scope}&${param}=${encodeURIComponent(term)}`,
+      {
+        headers,
+      },
+    );
     expect(response.status(), `${param}=${term}`).toBe(200);
     const body = await response.json();
-    for (const row of body.data) expect(row).not.toHaveProperty('descriptionText');
-    return body.data.map((row: { id: string }) => row.id).filter((ticketId: string) => mine.has(ticketId));
+    for (const row of body.data)
+      expect(row).not.toHaveProperty('descriptionText');
+    return body.data
+      .map((row: { id: string }) => row.id)
+      .filter((ticketId: string) => mine.has(ticketId));
   }
 
-  const search = (headers: Record<string, string>, term: string, deskId?: string) =>
-    filter(headers, 'search', term, deskId);
+  const search = (
+    headers: Record<string, string>,
+    term: string,
+    deskId?: string,
+  ) => filter(headers, 'search', term, deskId);
   /** Busca global do admin, sempre escopada à mesa X do fixture. */
   const adminSearch = (term: string) => search(admin, term, id.deskX);
 
@@ -136,11 +151,19 @@ test('search matches descriptionText, falls back for rows without it and keeps t
       },
     });
     await db.serviceDesk.create({
-      data: { id: id.deskY, name: `Busca Y ${id.deskY}`, organizations: { connect: { id: id.orgB } } },
+      data: {
+        id: id.deskY,
+        name: `Busca Y ${id.deskY}`,
+        organizations: { connect: { id: id.orgB } },
+      },
     });
     // Mesa só do ticket com `%` e sem barra invertida (GH-386): fica fora das buscas da mesa X.
     await db.serviceDesk.create({
-      data: { id: id.deskZ, name: `Busca Z ${id.deskZ}`, organizations: { connect: { id: id.orgA } } },
+      data: {
+        id: id.deskZ,
+        name: `Busca Z ${id.deskZ}`,
+        organizations: { connect: { id: id.orgA } },
+      },
     });
 
     const ticket = (
@@ -164,7 +187,14 @@ test('search matches descriptionText, falls back for rows without it and keeps t
         },
       });
     const backslash = String.fromCharCode(92);
-    await ticket('erro', id.clientA, id.deskX, 'Chamado alfa', '<p><strong>Erro</strong> na nota fiscal</p>', 'Erro na nota fiscal');
+    await ticket(
+      'erro',
+      id.clientA,
+      id.deskX,
+      'Chamado alfa',
+      '<p><strong>Erro</strong> na nota fiscal</p>',
+      'Erro na nota fiscal',
+    );
     await ticket(
       'rd',
       id.clientA,
@@ -194,7 +224,14 @@ test('search matches descriptionText, falls back for rows without it and keeps t
       `E2E-%-${id.tickets.puro}`,
     );
     // Linha antiga, sem texto derivado: cai na descrição crua.
-    await ticket('legado', id.clientA, id.deskX, 'Chamado delta', '<p>legado ANTIGO</p>', null);
+    await ticket(
+      'legado',
+      id.clientA,
+      id.deskX,
+      'Chamado delta',
+      '<p>legado ANTIGO</p>',
+      null,
+    );
     await ticket(
       'outroCliente',
       id.clientB,
@@ -231,38 +268,83 @@ test('search matches descriptionText, falls back for rows without it and keeps t
     // GH-386: number, titleContains e requesterQuery também tratam %, _ e barra invertida como literais.
     for (const param of ['number', 'titleContains', 'requesterQuery']) {
       for (const term of ['%', '_', backslash]) {
-        expect(await filter(admin, param, term, id.deskX), `${param}=${term}`).toEqual([t.literais]);
+        expect(
+          await filter(admin, param, term, id.deskX),
+          `${param}=${term}`,
+        ).toEqual([t.literais]);
       }
       // Barra invertida literal: o ticket com `%` e sem barra invertida não pode aparecer. Sem escape
       // o padrão `%\%` viraria "contém %" e traria o `puro` (e a barra passaria sem ser provada).
-      expect(await filter(admin, param, '%', id.deskZ), `${param}=% (fixture puro)`).toEqual([t.puro]);
-      expect(await filter(admin, param, backslash, id.deskZ), `${param}=barra sem puro`).toEqual([]);
-      expect(await filter(admin, param, "' OR 1=1 --", id.deskX), `${param} injeção`).toEqual([]);
-      expect(await filter(admin, param, '100% OK_AGORA', id.deskX), `${param} caixa`).toEqual(
-        param === 'number' ? [] : [t.literais],
-      );
+      expect(
+        await filter(admin, param, '%', id.deskZ),
+        `${param}=% (fixture puro)`,
+      ).toEqual([t.puro]);
+      expect(
+        await filter(admin, param, backslash, id.deskZ),
+        `${param}=barra sem puro`,
+      ).toEqual([]);
+      expect(
+        await filter(admin, param, "' OR 1=1 --", id.deskX),
+        `${param} injeção`,
+      ).toEqual([]);
+      expect(
+        await filter(admin, param, '100% OK_AGORA', id.deskX),
+        `${param} caixa`,
+      ).toEqual(param === 'number' ? [] : [t.literais]);
     }
 
     // AC-11: cliente A não acha termo do cliente B; o dono acha; o atendente de outra mesa não.
     expect(await search(clientA, 'segredo-do-cliente-b')).toEqual([]);
-    expect(await search(clientB, 'segredo-do-cliente-b')).toEqual([t.outroCliente]);
+    expect(await search(clientB, 'segredo-do-cliente-b')).toEqual([
+      t.outroCliente,
+    ]);
     expect(await search(agentX, 'segredo-do-cliente-b')).toEqual([]);
     expect(await search(agentX, 'Erro')).toEqual([t.erro]);
     expect(await search(clientA, 'Erro')).toEqual([t.erro]);
     expect(await search(clientB, 'Erro')).toEqual([]);
 
     // AC-12: o detalhe também não expõe a coluna.
-    const detail = await request.get(`/api/tickets/${t.erro}`, { headers: admin });
+    const detail = await request.get(`/api/tickets/${t.erro}`, {
+      headers: admin,
+    });
     expect(detail.status()).toBe(200);
     expect(await detail.json()).not.toHaveProperty('descriptionText');
   } finally {
     await db.ticket.deleteMany({ where: { id: { in: [...mine] } } });
-    await db.serviceDesk.deleteMany({ where: { id: { in: [id.deskX, id.deskY, id.deskZ] } } });
-    await db.permissionGroupUser.deleteMany({
-      where: { userId: { in: [id.admin, id.agentX, id.clientA, id.clientB, id.clientLit, id.clientPuro] } },
+    await db.serviceDesk.deleteMany({
+      where: { id: { in: [id.deskX, id.deskY, id.deskZ] } },
     });
-    await db.user.deleteMany({ where: { id: { in: [id.admin, id.agentX, id.clientA, id.clientB, id.clientLit, id.clientPuro] } } });
-    await db.organization.deleteMany({ where: { id: { in: [id.orgA, id.orgB] } } });
+    await db.permissionGroupUser.deleteMany({
+      where: {
+        userId: {
+          in: [
+            id.admin,
+            id.agentX,
+            id.clientA,
+            id.clientB,
+            id.clientLit,
+            id.clientPuro,
+          ],
+        },
+      },
+    });
+    await db.user.deleteMany({
+      where: {
+        id: {
+          in: [
+            id.admin,
+            id.agentX,
+            id.clientA,
+            id.clientB,
+            id.clientLit,
+            id.clientPuro,
+          ],
+        },
+      },
+    });
+    await db.organization.deleteMany({
+      where: { id: { in: [id.orgA, id.orgB] } },
+    });
     await db.$disconnect();
   }
 });

@@ -46,14 +46,21 @@ export const Desabilitado: Story = {
 export const Interactive: Story = {
   render: () => {
     function Demo() {
-      const [filters, setFilters] = useState(['Abertos', 'Suporte', 'SLA 4h', 'Urgente']);
+      const [filters, setFilters] = useState([
+        'Abertos',
+        'Suporte',
+        'SLA 4h',
+        'Urgente',
+      ]);
       return (
         <div className="flex flex-wrap gap-2">
           {filters.map((filter) => (
             <EzChip
               key={filter}
               label={filter}
-              onRemove={() => setFilters((prev) => prev.filter((f) => f !== filter))}
+              onRemove={() =>
+                setFilters((prev) => prev.filter((f) => f !== filter))
+              }
             />
           ))}
         </div>

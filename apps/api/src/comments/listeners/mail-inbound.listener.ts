@@ -21,15 +21,19 @@ export class MailInboundListener {
   }): Promise<void> {
     const match = payload.subject.match(/AP-\d{4}-\d+/i);
     if (!match) {
-      this.logger.debug(`Ignored inbound email (no protocol in subject): ${payload.subject}`);
+      this.logger.debug(
+        `Ignored inbound email (no protocol in subject): ${payload.subject}`,
+      );
       return;
     }
 
     const protocol = match[0].toUpperCase();
     const ticket = await this.prisma.ticket.findUnique({ where: { protocol } });
-    
+
     if (!ticket) {
-      this.logger.warn(`Ignored inbound email (protocol not found): ${protocol}`);
+      this.logger.warn(
+        `Ignored inbound email (protocol not found): ${protocol}`,
+      );
       return;
     }
 
@@ -38,7 +42,9 @@ export class MailInboundListener {
     });
 
     if (!user) {
-      this.logger.warn(`Ignored inbound email (user not found): ${payload.fromAddress}`);
+      this.logger.warn(
+        `Ignored inbound email (user not found): ${payload.fromAddress}`,
+      );
       return;
     }
 
@@ -59,10 +65,12 @@ export class MailInboundListener {
       }
     }
     content = content.trim();
-    
+
     if (!content) {
-       this.logger.warn(`Ignored inbound email (empty content after trim): ${protocol}`);
-       return;
+      this.logger.warn(
+        `Ignored inbound email (empty content after trim): ${protocol}`,
+      );
+      return;
     }
 
     try {

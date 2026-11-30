@@ -32,7 +32,9 @@ export class KnowledgeFoldersService {
   }
 
   async update(id: string, dto: UpdateKnowledgeFolderDto) {
-    const folder = await this.prisma.knowledgeFolder.findUnique({ where: { id } });
+    const folder = await this.prisma.knowledgeFolder.findUnique({
+      where: { id },
+    });
 
     if (!folder) {
       throw new NotFoundException(`Knowledge folder with ID ${id} not found`);
@@ -42,7 +44,9 @@ export class KnowledgeFoldersService {
   }
 
   async remove(id: string) {
-    const folder = await this.prisma.knowledgeFolder.findUnique({ where: { id } });
+    const folder = await this.prisma.knowledgeFolder.findUnique({
+      where: { id },
+    });
 
     if (!folder) {
       throw new NotFoundException(`Knowledge folder with ID ${id} not found`);

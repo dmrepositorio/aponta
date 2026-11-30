@@ -43,14 +43,49 @@ import { statusLabels } from '../components/tickets/TicketCard';
  * letter color that reaches 4.5:1 on that slice; "Outros" is always the last one.
  */
 const PIE_COLORS = [
-  { bg: 'bg-brand-600', fill: 'fill-brand-600', text: 'text-white', textFill: 'fill-white' },
-  { bg: 'bg-petroleum-500', fill: 'fill-petroleum-500', text: 'text-white', textFill: 'fill-white' },
-  { bg: 'bg-green-500', fill: 'fill-green-500', text: 'text-gray-900', textFill: 'fill-gray-900' },
-  { bg: 'bg-brand-300', fill: 'fill-brand-300', text: 'text-gray-900', textFill: 'fill-gray-900' },
-  { bg: 'bg-petroleum-300', fill: 'fill-petroleum-300', text: 'text-gray-900', textFill: 'fill-gray-900' },
-  { bg: 'bg-petroleum-700', fill: 'fill-petroleum-700', text: 'text-white', textFill: 'fill-white' },
+  {
+    bg: 'bg-brand-600',
+    fill: 'fill-brand-600',
+    text: 'text-white',
+    textFill: 'fill-white',
+  },
+  {
+    bg: 'bg-petroleum-500',
+    fill: 'fill-petroleum-500',
+    text: 'text-white',
+    textFill: 'fill-white',
+  },
+  {
+    bg: 'bg-green-500',
+    fill: 'fill-green-500',
+    text: 'text-gray-900',
+    textFill: 'fill-gray-900',
+  },
+  {
+    bg: 'bg-brand-300',
+    fill: 'fill-brand-300',
+    text: 'text-gray-900',
+    textFill: 'fill-gray-900',
+  },
+  {
+    bg: 'bg-petroleum-300',
+    fill: 'fill-petroleum-300',
+    text: 'text-gray-900',
+    textFill: 'fill-gray-900',
+  },
+  {
+    bg: 'bg-petroleum-700',
+    fill: 'fill-petroleum-700',
+    text: 'text-white',
+    textFill: 'fill-white',
+  },
 ];
-const OTHERS_COLOR = { bg: 'bg-gray-300', fill: 'fill-gray-300', text: 'text-gray-900', textFill: 'fill-gray-900' };
+const OTHERS_COLOR = {
+  bg: 'bg-gray-300',
+  fill: 'fill-gray-300',
+  text: 'text-gray-900',
+  textFill: 'fill-gray-900',
+};
 const MAX_PIE_SLICES = 6;
 
 const AGENT_STATUS: Record<string, { label: string; dot: string }> = {
@@ -80,7 +115,8 @@ type DashboardTab = 'tickets' | 'chats' | 'recurso' | 'horas';
 /** Distinct id prefixes: the page has two tab rows, and their ids must not collide. */
 const MAIN_TABS_PREFIX = 'dashboard';
 const PIE_TABS_PREFIX = 'dashboard-pie';
-type PieGrouping = 'byAssignee' | 'byServiceDesk' | 'byOrganization' | 'byResource';
+type PieGrouping =
+  'byAssignee' | 'byServiceDesk' | 'byOrganization' | 'byResource';
 
 /**
  * Plain, flat TiFlux-style card: white background, thin gray border, a bold
@@ -105,10 +141,21 @@ function slugify(title: string) {
     .replace(/(^-|-$)/g, '');
 }
 
-function TiFluxCard({ title, tabs, children, className, bodyClassName }: TiFluxCardProps) {
+function TiFluxCard({
+  title,
+  tabs,
+  children,
+  className,
+  bodyClassName,
+}: TiFluxCardProps) {
   return (
-    <div className={cn('bg-white rounded-xl border border-gray-200', className)} data-testid={`card-${slugify(title)}`}>
-      <div className={cn('px-5 pt-4', !tabs && 'pb-3 border-b border-gray-100')}>
+    <div
+      className={cn('bg-white rounded-xl border border-gray-200', className)}
+      data-testid={`card-${slugify(title)}`}
+    >
+      <div
+        className={cn('px-5 pt-4', !tabs && 'pb-3 border-b border-gray-100')}
+      >
         <h2 className="text-[15px] font-bold text-gray-700">{title}</h2>
       </div>
       {tabs && <div className="px-5">{tabs}</div>}
@@ -138,13 +185,21 @@ const KPI_LAYOUT = {
   quad: 'grid flex-1 grid-cols-4 gap-x-3',
 };
 
-function KpiRow({ items, layout = 'wrap' }: { items: KpiItem[]; layout?: keyof typeof KPI_LAYOUT }) {
+function KpiRow({
+  items,
+  layout = 'wrap',
+}: {
+  items: KpiItem[];
+  layout?: keyof typeof KPI_LAYOUT;
+}) {
   return (
     <div className={KPI_LAYOUT[layout]}>
       {items.map((item) => {
         const body = (
           <>
-            <span className="text-[13px] text-gray-600 font-medium">{item.label}</span>
+            <span className="text-[13px] text-gray-600 font-medium">
+              {item.label}
+            </span>
             <span
               className={cn(
                 'flex items-center gap-1.5 font-bold leading-none tabular-nums',
@@ -187,17 +242,47 @@ function KpiRow({ items, layout = 'wrap' }: { items: KpiItem[]; layout?: keyof t
 const ICON = 'w-[18px] h-[18px]';
 
 /** One prazo row (Atendimento or Solução): name above the four cells on a phone, beside them from sm. */
-function DeadlineRow({ name, data }: { name: string; data?: { total: number; today: number; tomorrow: number; later: number } }) {
+function DeadlineRow({
+  name,
+  data,
+}: {
+  name: string;
+  data?: { total: number; today: number; tomorrow: number; later: number };
+}) {
   return (
-    <div role="group" aria-label={name} className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-6">
-      <h3 className="text-[13px] font-bold text-gray-700 sm:w-24 sm:shrink-0">{name}</h3>
+    <div
+      role="group"
+      aria-label={name}
+      className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-6"
+    >
+      <h3 className="text-[13px] font-bold text-gray-700 sm:w-24 sm:shrink-0">
+        {name}
+      </h3>
       <KpiRow
         layout="quad"
         items={[
-          { label: 'Todos', value: data?.total ?? 0, icon: <Timer className={ICON} />, colorClass: 'text-gray-500' },
-          { label: 'Hoje', value: data?.today ?? 0, icon: <AlertTriangle className={ICON} />, colorClass: 'text-yellow-800' },
-          { label: 'Amanhã', value: data?.tomorrow ?? 0, colorClass: 'text-gray-500' },
-          { label: 'Depois', value: data?.later ?? 0, colorClass: 'text-gray-500' },
+          {
+            label: 'Todos',
+            value: data?.total ?? 0,
+            icon: <Timer className={ICON} />,
+            colorClass: 'text-gray-500',
+          },
+          {
+            label: 'Hoje',
+            value: data?.today ?? 0,
+            icon: <AlertTriangle className={ICON} />,
+            colorClass: 'text-yellow-800',
+          },
+          {
+            label: 'Amanhã',
+            value: data?.tomorrow ?? 0,
+            colorClass: 'text-gray-500',
+          },
+          {
+            label: 'Depois',
+            value: data?.later ?? 0,
+            colorClass: 'text-gray-500',
+          },
         ]}
       />
     </div>
@@ -216,7 +301,13 @@ function EmptyState({ label = 'Não há dados' }: { label?: string }) {
 
 function Th({ children, numeric }: { children: ReactNode; numeric?: boolean }) {
   return (
-    <th scope="col" className={cn('py-3 px-4 font-bold text-gray-600', numeric && 'text-right')}>
+    <th
+      scope="col"
+      className={cn(
+        'py-3 px-4 font-bold text-gray-600',
+        numeric && 'text-right',
+      )}
+    >
       {children}
     </th>
   );
@@ -227,7 +318,13 @@ function polarToCartesian(cx: number, cy: number, r: number, angleDeg: number) {
   return { x: cx + r * Math.cos(rad), y: cy + r * Math.sin(rad) };
 }
 
-function pieSlicePath(cx: number, cy: number, r: number, startAngle: number, endAngle: number) {
+function pieSlicePath(
+  cx: number,
+  cy: number,
+  r: number,
+  startAngle: number,
+  endAngle: number,
+) {
   const start = polarToCartesian(cx, cy, r, startAngle);
   const end = polarToCartesian(cx, cy, r, endAngle);
   const largeArcFlag = endAngle - startAngle > 180 ? 1 : 0;
@@ -242,14 +339,27 @@ function formatPercent(fraction: number) {
 /** The biggest MAX_PIE_SLICES entries, with the rest summed into "Outros". */
 function groupSlices(data: { name: string; count: number }[]) {
   const sorted = [...data].sort((a, b) => b.count - a.count);
-  const top = sorted.slice(0, MAX_PIE_SLICES).map((item, index) => ({ ...item, color: PIE_COLORS[index] }));
+  const top = sorted
+    .slice(0, MAX_PIE_SLICES)
+    .map((item, index) => ({ ...item, color: PIE_COLORS[index] }));
   const rest = sorted.slice(MAX_PIE_SLICES);
   if (rest.length === 0) return top;
-  return [...top, { name: 'Outros', count: rest.reduce((sum, item) => sum + item.count, 0), color: OTHERS_COLOR }];
+  return [
+    ...top,
+    {
+      name: 'Outros',
+      count: rest.reduce((sum, item) => sum + item.count, 0),
+      color: OTHERS_COLOR,
+    },
+  ];
 }
 
 /** A real (non-donut) pie chart with a full avatar-style legend: count and percent written out, never clipped. */
-function TicketsPieChart({ data }: { data: { name: string; count: number }[] }) {
+function TicketsPieChart({
+  data,
+}: {
+  data: { name: string; count: number }[];
+}) {
   const total = data.reduce((acc, d) => acc + d.count, 0);
 
   if (data.length === 0) {
@@ -280,12 +390,22 @@ function TicketsPieChart({ data }: { data: { name: string; count: number }[] }) 
             <circle cx="50" cy="50" r="46" className={slices[0].color.fill} />
           ) : (
             slices.map((s) => (
-              <path key={s.name} d={pieSlicePath(50, 50, 46, s.startAngle, s.endAngle)} className={cn(s.color.fill, 'stroke-white')} strokeWidth="0.75" />
+              <path
+                key={s.name}
+                d={pieSlicePath(50, 50, 46, s.startAngle, s.endAngle)}
+                className={cn(s.color.fill, 'stroke-white')}
+                strokeWidth="0.75"
+              />
             ))
           )}
           {slices.map((s) => {
             if (s.percent < 0.04) return null;
-            const pos = polarToCartesian(50, 50, 28, (s.startAngle + s.endAngle) / 2);
+            const pos = polarToCartesian(
+              50,
+              50,
+              28,
+              (s.startAngle + s.endAngle) / 2,
+            );
             return (
               <text
                 key={`label-${s.name}`}
@@ -308,11 +428,19 @@ function TicketsPieChart({ data }: { data: { name: string; count: number }[] }) 
         {slices.map((s, index) => (
           <div key={s.name} className="flex items-center gap-3 py-2.5">
             {/* Position, not the initial: two names with the same letter stay apart. */}
-            <span className={cn('w-8 h-8 rounded-full flex items-center justify-center text-[13px] font-bold tabular-nums shrink-0', s.color.bg, s.color.text)}>
+            <span
+              className={cn(
+                'w-8 h-8 rounded-full flex items-center justify-center text-[13px] font-bold tabular-nums shrink-0',
+                s.color.bg,
+                s.color.text,
+              )}
+            >
               {index + 1}
             </span>
             <div className="min-w-0">
-              <p className="text-[13px] font-semibold text-gray-900 break-words">{s.name}</p>
+              <p className="text-[13px] font-semibold text-gray-900 break-words">
+                {s.name}
+              </p>
               <p className="text-[12px] text-gray-500 tabular-nums">{`Tickets ${s.count} · ${formatPercent(s.percent)}`}</p>
             </div>
           </div>
@@ -329,27 +457,49 @@ function formatRelativeTime(iso?: string) {
   const time = iso ? new Date(iso).getTime() : NaN;
   if (Number.isNaN(time)) return '';
   const minutes = Math.round((time - Date.now()) / 60000);
-  if (Math.abs(minutes) < 60) return RELATIVE_TIME.format(Math.min(minutes, 0), 'minute');
+  if (Math.abs(minutes) < 60)
+    return RELATIVE_TIME.format(Math.min(minutes, 0), 'minute');
   const hours = Math.round(minutes / 60);
   if (Math.abs(hours) < 24) return RELATIVE_TIME.format(hours, 'hour');
   return RELATIVE_TIME.format(Math.round(hours / 24), 'day');
 }
 
-function NotificationsList({ items }: { items?: { id: string; protocol: string; title: string; createdAt?: string }[] }) {
+function NotificationsList({
+  items,
+}: {
+  items?: { id: string; protocol: string; title: string; createdAt?: string }[];
+}) {
   if (!items || items.length === 0) return <EmptyState />;
   return (
-    <div role="region" aria-label="Últimas notificações" tabIndex={0} className="max-h-48 overflow-y-auto ez-focus rounded-md">
+    <div
+      role="region"
+      aria-label="Últimas notificações"
+      tabIndex={0}
+      className="max-h-48 overflow-y-auto ez-focus rounded-md"
+    >
       <ul className="space-y-1">
         {items.map((notif) => {
           const when = formatRelativeTime(notif.createdAt);
           return (
             <li key={notif.id}>
-              <Link to={`/tickets/${notif.id}`} className="flex items-start gap-2.5 rounded-md py-1.5 text-[13px] transition-colors hover:bg-gray-80 ez-focus">
-                <Bell aria-hidden="true" className="w-3.5 h-3.5 text-gray-400 mt-0.5 shrink-0" />
+              <Link
+                to={`/tickets/${notif.id}`}
+                className="flex items-start gap-2.5 rounded-md py-1.5 text-[13px] transition-colors hover:bg-gray-80 ez-focus"
+              >
+                <Bell
+                  aria-hidden="true"
+                  className="w-3.5 h-3.5 text-gray-400 mt-0.5 shrink-0"
+                />
                 <div className="min-w-0">
-                  <span className="font-mono text-brand-700 font-bold mr-1.5 text-[12px]">{notif.protocol}</span>
+                  <span className="font-mono text-brand-700 font-bold mr-1.5 text-[12px]">
+                    {notif.protocol}
+                  </span>
                   <span className="text-gray-700">{notif.title}</span>
-                  {when && <span className="block text-[12px] text-gray-500">{when}</span>}
+                  {when && (
+                    <span className="block text-[12px] text-gray-500">
+                      {when}
+                    </span>
+                  )}
                 </div>
               </Link>
             </li>
@@ -360,7 +510,19 @@ function NotificationsList({ items }: { items?: { id: string; protocol: string; 
   );
 }
 
-function RatingCard({ title, rating, className }: { title: string; rating?: { avg: number | null; count: number; satisfactionRate: number | null }; className?: string }) {
+function RatingCard({
+  title,
+  rating,
+  className,
+}: {
+  title: string;
+  rating?: {
+    avg: number | null;
+    count: number;
+    satisfactionRate: number | null;
+  };
+  className?: string;
+}) {
   return (
     <TiFluxCard title={title} className={className}>
       {!rating || rating.count === 0 ? (
@@ -370,18 +532,29 @@ function RatingCard({ title, rating, className }: { title: string; rating?: { av
           <div className="flex items-baseline gap-2 mb-2">
             {rating.avg == null ? (
               <>
-                <span aria-hidden="true" className="text-[30px] font-black text-gray-900 leading-none">—</span>
+                <span
+                  aria-hidden="true"
+                  className="text-[30px] font-black text-gray-900 leading-none"
+                >
+                  —
+                </span>
                 <span className="sr-only">Sem nota</span>
               </>
             ) : (
-              <span className="text-[30px] font-black text-gray-900 leading-none">{rating.avg.toFixed(1)}</span>
+              <span className="text-[30px] font-black text-gray-900 leading-none">
+                {rating.avg.toFixed(1)}
+              </span>
             )}
             <span className="text-yellow-700 text-sm">
-              <Star aria-hidden="true" className="w-4 h-4 inline fill-yellow-600" />
+              <Star
+                aria-hidden="true"
+                className="w-4 h-4 inline fill-yellow-600"
+              />
             </span>
           </div>
           <p className="text-[12px] text-gray-500">
-            {rating.count} avaliações · {rating.satisfactionRate ?? 0}% satisfeitos
+            {rating.count} avaliações · {rating.satisfactionRate ?? 0}%
+            satisfeitos
           </p>
         </div>
       )}
@@ -390,7 +563,8 @@ function RatingCard({ title, rating, className }: { title: string; rating?: { av
 }
 
 export function DashboardPage() {
-  const { data, isLoading, isError, isFetching, refetch } = useDashboardSummary();
+  const { data, isLoading, isError, isFetching, refetch } =
+    useDashboardSummary();
   const user = useAuthStore((state) => state.user);
   const navigate = useNavigate();
 
@@ -422,23 +596,38 @@ export function DashboardPage() {
 
   const pieData = useMemo(() => {
     if (!data?.inProgressBreakdown) return [];
-    return (data.inProgressBreakdown[pieGrouping] || []).filter((i) => i.count > 0);
+    return (data.inProgressBreakdown[pieGrouping] || []).filter(
+      (i) => i.count > 0,
+    );
   }, [data?.inProgressBreakdown, pieGrouping]);
 
-  const monthlyDays = useMemo(() => data?.monthlyHours?.days || [], [data?.monthlyHours?.days]);
+  const monthlyDays = useMemo(
+    () => data?.monthlyHours?.days || [],
+    [data?.monthlyHours?.days],
+  );
   const hoursTargetTotal = data?.monthlyHours?.targetHoursTotal ?? 0;
   const hoursLoggedTotal = data?.monthlyHours?.loggedHoursTotal ?? 0;
-  const hoursRemainingTotal = data?.monthlyHours?.remainingHoursTotal ?? Math.max(0, hoursTargetTotal - hoursLoggedTotal);
+  const hoursRemainingTotal =
+    data?.monthlyHours?.remainingHoursTotal ??
+    Math.max(0, hoursTargetTotal - hoursLoggedTotal);
 
   const todayKey = toDateKey(new Date());
   const yesterdayKey = toDateKey(new Date(Date.now() - 86400000));
-  const todayHours = monthlyDays.find((d) => d.date === todayKey)?.loggedHours ?? 0;
-  const yesterdayHours = monthlyDays.find((d) => d.date === yesterdayKey)?.loggedHours ?? 0;
+  const todayHours =
+    monthlyDays.find((d) => d.date === todayKey)?.loggedHours ?? 0;
+  const yesterdayHours =
+    monthlyDays.find((d) => d.date === yesterdayKey)?.loggedHours ?? 0;
 
-  const weekDays = useMemo(() => monthlyDays.filter((d) => d.date <= todayKey).slice(-7), [monthlyDays, todayKey]);
+  const weekDays = useMemo(
+    () => monthlyDays.filter((d) => d.date <= todayKey).slice(-7),
+    [monthlyDays, todayKey],
+  );
 
   const trend30d = data?.ticketsTrend30d || [];
-  const byStatusTotal = Object.values(data?.byStatus ?? {}).reduce((sum, count) => sum + count, 0);
+  const byStatusTotal = Object.values(data?.byStatus ?? {}).reduce(
+    (sum, count) => sum + count,
+    0,
+  );
 
   return (
     <div className="space-y-5">
@@ -447,8 +636,12 @@ export function DashboardPage() {
         <div className="flex items-center gap-2">
           <Headset className="w-5 h-5 text-gray-700" />
           <div>
-            <h1 className="text-[18px] font-bold leading-tight text-gray-700">Painel</h1>
-            <p className="text-[13px] text-gray-600">Bom te ver de volta, {greetingName}</p>
+            <h1 className="text-[18px] font-bold leading-tight text-gray-700">
+              Painel
+            </h1>
+            <p className="text-[13px] text-gray-600">
+              Bom te ver de volta, {greetingName}
+            </p>
           </div>
         </div>
         <div className="flex items-center gap-3">
@@ -466,7 +659,9 @@ export function DashboardPage() {
             label="Ações"
             align="right"
             className="bg-brand-600 text-white border-brand-600 hover:bg-brand-700 h-[var(--control-height-md)] min-h-11 rounded-lg lg:min-h-0"
-            actions={[{ label: 'Novo Ticket', onClick: () => navigate('/tickets/new') }]}
+            actions={[
+              { label: 'Novo Ticket', onClick: () => navigate('/tickets/new') },
+            ]}
           />
         </div>
       </div>
@@ -492,7 +687,15 @@ export function DashboardPage() {
         <EzAlert
           variant="error"
           title="Falha ao carregar as métricas do dashboard"
-          action={<EzButton variant="secondary" size="small" label="Tentar novamente" loading={isFetching} onClick={() => void refetch()} />}
+          action={
+            <EzButton
+              variant="secondary"
+              size="small"
+              label="Tentar novamente"
+              loading={isFetching}
+              onClick={() => void refetch()}
+            />
+          }
         >
           As métricas não carregaram. Verifique a conexão e tente novamente.
         </EzAlert>
@@ -516,7 +719,8 @@ export function DashboardPage() {
                   items={[
                     {
                       label: 'Vencidos',
-                      value: data.ticketSummary?.overdue ?? data.slaBreachedCount,
+                      value:
+                        data.ticketSummary?.overdue ?? data.slaBreachedCount,
                       icon: <AlertTriangle className="w-6 h-6" />,
                       colorClass: 'text-red-600',
                       to: '/tickets?overdue=true',
@@ -550,14 +754,19 @@ export function DashboardPage() {
                     },
                     {
                       label: 'Todos',
-                      value: data.ticketSummary?.total ?? data.openCount + data.closedCount,
+                      value:
+                        data.ticketSummary?.total ??
+                        data.openCount + data.closedCount,
                       icon: <Ticket className={ICON} />,
                       colorClass: 'text-brand-600',
                       to: '/tickets',
                     },
                     {
                       label: 'Em andamento',
-                      value: data.ticketSummary?.inProgress ?? data.byStatus?.IN_PROGRESS ?? 0,
+                      value:
+                        data.ticketSummary?.inProgress ??
+                        data.byStatus?.IN_PROGRESS ??
+                        0,
                       icon: <Activity className={ICON} />,
                       colorClass: 'text-green-600',
                       to: '/tickets?status=IN_PROGRESS',
@@ -577,17 +786,34 @@ export function DashboardPage() {
                 <div className="contents lg:flex lg:min-w-0 lg:flex-1 lg:flex-col lg:gap-5">
                   <TiFluxCard title="Prazos" className="order-1 lg:order-none">
                     <div className="flex flex-col gap-5">
-                      <DeadlineRow name="Atendimento" data={data.responseDeadlines} />
-                      <DeadlineRow name="Solução" data={data.solutionDeadlines} />
+                      <DeadlineRow
+                        name="Atendimento"
+                        data={data.responseDeadlines}
+                      />
+                      <DeadlineRow
+                        name="Solução"
+                        data={data.solutionDeadlines}
+                      />
                     </div>
                   </TiFluxCard>
 
                   <div className="order-2 flex flex-col gap-5 sm:flex-row lg:order-none">
-                    <RatingCard title="Avaliação geral de tickets (30 dias)" rating={data.csatGeneral30d} className="sm:flex-1 min-w-0" />
-                    <RatingCard title="Avaliação dos meus tickets (30 dias)" rating={data.csatMine30d} className="sm:flex-1 min-w-0" />
+                    <RatingCard
+                      title="Avaliação geral de tickets (30 dias)"
+                      rating={data.csatGeneral30d}
+                      className="sm:flex-1 min-w-0"
+                    />
+                    <RatingCard
+                      title="Avaliação dos meus tickets (30 dias)"
+                      rating={data.csatMine30d}
+                      className="sm:flex-1 min-w-0"
+                    />
                   </div>
 
-                  <TiFluxCard title="Últimas notificações" className="order-5 lg:order-none">
+                  <TiFluxCard
+                    title="Últimas notificações"
+                    className="order-5 lg:order-none"
+                  >
                     <NotificationsList items={data.recentNotifications} />
                   </TiFluxCard>
                 </div>
@@ -620,26 +846,46 @@ export function DashboardPage() {
                     </div>
                   </TiFluxCard>
 
-                  <TiFluxCard title="Tickets nos últimos 30 dias" className="order-4 lg:order-none">
+                  <TiFluxCard
+                    title="Tickets nos últimos 30 dias"
+                    className="order-4 lg:order-none"
+                  >
                     {trend30d.length === 0 ? (
                       <EmptyState />
                     ) : (
                       <EzLineChart
                         ariaLabel="Tickets criados, fechados e cancelados nos últimos 30 dias"
                         series={[
-                          { name: 'Tickets criados', color: 'brand-600', values: trend30d.map((d) => d.created) },
-                          { name: 'Tickets fechados', color: 'green-600', values: trend30d.map((d) => d.closed) },
-                          { name: 'Tickets cancelados', color: 'gray-500', values: trend30d.map((d) => d.cancelled) },
+                          {
+                            name: 'Tickets criados',
+                            color: 'brand-600',
+                            values: trend30d.map((d) => d.created),
+                          },
+                          {
+                            name: 'Tickets fechados',
+                            color: 'green-600',
+                            values: trend30d.map((d) => d.closed),
+                          },
+                          {
+                            name: 'Tickets cancelados',
+                            color: 'gray-500',
+                            values: trend30d.map((d) => d.cancelled),
+                          },
                         ]}
                         xLabels={trend30d.map((d) => formatDateLabel(d.date))}
-                        partialLast={trend30d[trend30d.length - 1].date === todayKey}
+                        partialLast={
+                          trend30d[trend30d.length - 1].date === todayKey
+                        }
                       />
                     )}
                   </TiFluxCard>
                 </div>
               </div>
 
-              <TiFluxCard title="Chamados abertos por status" className="order-6">
+              <TiFluxCard
+                title="Chamados abertos por status"
+                className="order-6"
+              >
                 {Object.keys(data.byStatus).length === 0 ? (
                   <EmptyState label="Nenhum chamado aberto no momento." />
                 ) : (
@@ -650,10 +896,15 @@ export function DashboardPage() {
                           to={`/tickets?status=${status}`}
                           className="flex items-center justify-between gap-3 rounded-md py-2.5 text-sm transition-colors hover:bg-gray-80 ez-focus"
                         >
-                          <span className="text-gray-700 font-medium">{(statusLabels as Record<string, string>)[status] ?? status}</span>
+                          <span className="text-gray-700 font-medium">
+                            {(statusLabels as Record<string, string>)[status] ??
+                              status}
+                          </span>
                           <span className="font-bold text-gray-900 tabular-nums">
                             {count}
-                            <span className="ml-2 font-normal text-gray-600">{formatPercent(count / byStatusTotal)}</span>
+                            <span className="ml-2 font-normal text-gray-600">
+                              {formatPercent(count / byStatusTotal)}
+                            </span>
                           </span>
                         </Link>
                       </li>
@@ -685,13 +936,19 @@ export function DashboardPage() {
                       },
                       {
                         label: 'Média de espera',
-                        value: data.myChats?.avgWaitMinutes != null ? `${data.myChats.avgWaitMinutes}m` : '—',
+                        value:
+                          data.myChats?.avgWaitMinutes != null
+                            ? `${data.myChats.avgWaitMinutes}m`
+                            : '—',
                         icon: <Hourglass className={ICON} />,
                         colorClass: 'text-gray-500',
                       },
                       {
                         label: 'Média de atendimento',
-                        value: data.myChats?.avgServiceMinutes != null ? `${data.myChats.avgServiceMinutes}m` : '—',
+                        value:
+                          data.myChats?.avgServiceMinutes != null
+                            ? `${data.myChats.avgServiceMinutes}m`
+                            : '—',
                         icon: <Clock className={ICON} />,
                         colorClass: 'text-green-600',
                       },
@@ -699,12 +956,19 @@ export function DashboardPage() {
                   />
                 </TiFluxCard>
 
-                <TiFluxCard title="Todos os chats" className="md:flex-1 min-w-0">
+                <TiFluxCard
+                  title="Todos os chats"
+                  className="md:flex-1 min-w-0"
+                >
                   <KpiRow
                     items={[
                       {
                         label: 'Todos',
-                        value: data.allChats?.inProgress !== undefined ? (data.allChats.inProgress + (data.allChats.waitingResponse ?? 0)) : data.openCount,
+                        value:
+                          data.allChats?.inProgress !== undefined
+                            ? data.allChats.inProgress +
+                              (data.allChats.waitingResponse ?? 0)
+                            : data.openCount,
                         icon: <Users className={ICON} />,
                         colorClass: 'text-brand-600',
                       },
@@ -722,13 +986,19 @@ export function DashboardPage() {
                       },
                       {
                         label: 'Média de espera',
-                        value: data.allChats?.avgWaitMinutes != null ? `${data.allChats.avgWaitMinutes}m` : '—',
+                        value:
+                          data.allChats?.avgWaitMinutes != null
+                            ? `${data.allChats.avgWaitMinutes}m`
+                            : '—',
                         icon: <Hourglass className={ICON} />,
                         colorClass: 'text-gray-500',
                       },
                       {
                         label: 'Média de atendimento',
-                        value: data.allChats?.avgServiceMinutes != null ? `${data.allChats.avgServiceMinutes}m` : '—',
+                        value:
+                          data.allChats?.avgServiceMinutes != null
+                            ? `${data.allChats.avgServiceMinutes}m`
+                            : '—',
                         icon: <Clock className={ICON} />,
                         colorClass: 'text-green-600',
                       },
@@ -738,11 +1008,15 @@ export function DashboardPage() {
               </div>
 
               <TiFluxCard title="Chats por departamentos" bodyClassName="p-0">
-                {!data.chatsByDepartment || data.chatsByDepartment.length === 0 ? (
+                {!data.chatsByDepartment ||
+                data.chatsByDepartment.length === 0 ? (
                   <EmptyState />
                 ) : (
                   <div className="overflow-x-auto">
-                    <table aria-label="Chats por departamentos" className="w-full text-left text-[13px]">
+                    <table
+                      aria-label="Chats por departamentos"
+                      className="w-full text-left text-[13px]"
+                    >
                       <thead>
                         <tr className="bg-gray-80 border-y border-gray-100 text-gray-600">
                           <Th>Departamento</Th>
@@ -756,14 +1030,31 @@ export function DashboardPage() {
                       </thead>
                       <tbody className="divide-y divide-gray-100">
                         {data.chatsByDepartment.map((dept) => (
-                          <tr key={dept.department} className="hover:bg-gray-80 transition-colors">
-                            <td className="py-3 px-4 font-semibold text-gray-900">{dept.department}</td>
-                            <td className="py-3 px-4 text-right text-gray-700 tabular-nums">{dept.total}</td>
-                            <td className="py-3 px-4 text-right text-gray-700 tabular-nums">{dept.inProgress}</td>
-                            <td className="py-3 px-4 text-right text-gray-700 tabular-nums">{dept.waitingQueue}</td>
-                            <td className="py-3 px-4 text-right text-gray-700 tabular-nums">{dept.waitingResponse}</td>
-                            <td className="py-3 px-4 text-right text-gray-700 tabular-nums">{dept.avgWait ?? '—'}</td>
-                            <td className="py-3 px-4 text-right text-gray-700 tabular-nums">{dept.avgService ?? '—'}</td>
+                          <tr
+                            key={dept.department}
+                            className="hover:bg-gray-80 transition-colors"
+                          >
+                            <td className="py-3 px-4 font-semibold text-gray-900">
+                              {dept.department}
+                            </td>
+                            <td className="py-3 px-4 text-right text-gray-700 tabular-nums">
+                              {dept.total}
+                            </td>
+                            <td className="py-3 px-4 text-right text-gray-700 tabular-nums">
+                              {dept.inProgress}
+                            </td>
+                            <td className="py-3 px-4 text-right text-gray-700 tabular-nums">
+                              {dept.waitingQueue}
+                            </td>
+                            <td className="py-3 px-4 text-right text-gray-700 tabular-nums">
+                              {dept.waitingResponse}
+                            </td>
+                            <td className="py-3 px-4 text-right text-gray-700 tabular-nums">
+                              {dept.avgWait ?? '—'}
+                            </td>
+                            <td className="py-3 px-4 text-right text-gray-700 tabular-nums">
+                              {dept.avgService ?? '—'}
+                            </td>
                           </tr>
                         ))}
                       </tbody>
@@ -777,7 +1068,10 @@ export function DashboardPage() {
                   <EmptyState />
                 ) : (
                   <div className="overflow-x-auto">
-                    <table aria-label="Chats por atendentes" className="w-full text-left text-[13px]">
+                    <table
+                      aria-label="Chats por atendentes"
+                      className="w-full text-left text-[13px]"
+                    >
                       <thead>
                         <tr className="bg-gray-80 border-y border-gray-100 text-gray-600">
                           <Th>Atendente</Th>
@@ -788,18 +1082,36 @@ export function DashboardPage() {
                       </thead>
                       <tbody className="divide-y divide-gray-100">
                         {data.chatsByAgent.map((ag) => {
-                          const status = ag.status ? AGENT_STATUS[ag.status] : undefined;
+                          const status = ag.status
+                            ? AGENT_STATUS[ag.status]
+                            : undefined;
                           return (
-                            <tr key={ag.name} className="hover:bg-gray-80 transition-colors">
-                              <td className="py-3 px-4 font-semibold text-gray-900">{ag.name}</td>
+                            <tr
+                              key={ag.name}
+                              className="hover:bg-gray-80 transition-colors"
+                            >
+                              <td className="py-3 px-4 font-semibold text-gray-900">
+                                {ag.name}
+                              </td>
                               <td className="py-3 px-4">
                                 <span className="inline-flex items-center gap-1.5">
-                                  <span className={cn('w-2 h-2 rounded-full', status?.dot ?? 'bg-gray-400')} />
-                                  <span className="text-gray-700">{status?.label ?? ag.status ?? '—'}</span>
+                                  <span
+                                    className={cn(
+                                      'w-2 h-2 rounded-full',
+                                      status?.dot ?? 'bg-gray-400',
+                                    )}
+                                  />
+                                  <span className="text-gray-700">
+                                    {status?.label ?? ag.status ?? '—'}
+                                  </span>
                                 </span>
                               </td>
-                              <td className="py-3 px-4 text-right text-gray-700 tabular-nums">{ag.inProgress}</td>
-                              <td className="py-3 px-4 text-gray-700">{ag.group}</td>
+                              <td className="py-3 px-4 text-right text-gray-700 tabular-nums">
+                                {ag.inProgress}
+                              </td>
+                              <td className="py-3 px-4 text-gray-700">
+                                {ag.group}
+                              </td>
                             </tr>
                           );
                         })}
@@ -817,35 +1129,84 @@ export function DashboardPage() {
               instead of both columns being stretched to a shared row
               height. */}
           {activeTab === 'recurso' && (
-            <div className="flex flex-col md:flex-row gap-5" {...panelProps('recurso')}>
+            <div
+              className="flex flex-col md:flex-row gap-5"
+              {...panelProps('recurso')}
+            >
               <div className="flex flex-col gap-5 md:flex-1 min-w-0">
                 <TiFluxCard title="Meus compromissos">
                   <KpiRow
                     items={[
-                      { label: 'Todos', value: data.myAppointments?.total ?? 0, icon: <Calendar className={ICON} />, colorClass: 'text-brand-600' },
-                      { label: 'Hoje', value: data.myAppointments?.today ?? 0, icon: <Calendar className={ICON} />, colorClass: 'text-yellow-800' },
-                      { label: 'Semana', value: data.myAppointments?.week ?? 0, icon: <Calendar className={ICON} />, colorClass: 'text-gray-500' },
-                      { label: 'Mês', value: data.myAppointments?.month ?? 0, icon: <Calendar className={ICON} />, colorClass: 'text-gray-500' },
+                      {
+                        label: 'Todos',
+                        value: data.myAppointments?.total ?? 0,
+                        icon: <Calendar className={ICON} />,
+                        colorClass: 'text-brand-600',
+                      },
+                      {
+                        label: 'Hoje',
+                        value: data.myAppointments?.today ?? 0,
+                        icon: <Calendar className={ICON} />,
+                        colorClass: 'text-yellow-800',
+                      },
+                      {
+                        label: 'Semana',
+                        value: data.myAppointments?.week ?? 0,
+                        icon: <Calendar className={ICON} />,
+                        colorClass: 'text-gray-500',
+                      },
+                      {
+                        label: 'Mês',
+                        value: data.myAppointments?.month ?? 0,
+                        icon: <Calendar className={ICON} />,
+                        colorClass: 'text-gray-500',
+                      },
                     ]}
                   />
                 </TiFluxCard>
 
-                <RatingCard title="Avaliação geral de tickets (30 dias)" rating={data.csatGeneral30d} />
+                <RatingCard
+                  title="Avaliação geral de tickets (30 dias)"
+                  rating={data.csatGeneral30d}
+                />
               </div>
 
               <div className="flex flex-col gap-5 md:flex-1 min-w-0">
                 <TiFluxCard title="Todos os compromissos">
                   <KpiRow
                     items={[
-                      { label: 'Todos', value: data.allAppointments?.total ?? 0, icon: <Briefcase className={ICON} />, colorClass: 'text-brand-600' },
-                      { label: 'Hoje', value: data.allAppointments?.today ?? 0, icon: <Briefcase className={ICON} />, colorClass: 'text-yellow-800' },
-                      { label: 'Semana', value: data.allAppointments?.week ?? 0, icon: <Briefcase className={ICON} />, colorClass: 'text-gray-500' },
-                      { label: 'Mês', value: data.allAppointments?.month ?? 0, icon: <Briefcase className={ICON} />, colorClass: 'text-gray-500' },
+                      {
+                        label: 'Todos',
+                        value: data.allAppointments?.total ?? 0,
+                        icon: <Briefcase className={ICON} />,
+                        colorClass: 'text-brand-600',
+                      },
+                      {
+                        label: 'Hoje',
+                        value: data.allAppointments?.today ?? 0,
+                        icon: <Briefcase className={ICON} />,
+                        colorClass: 'text-yellow-800',
+                      },
+                      {
+                        label: 'Semana',
+                        value: data.allAppointments?.week ?? 0,
+                        icon: <Briefcase className={ICON} />,
+                        colorClass: 'text-gray-500',
+                      },
+                      {
+                        label: 'Mês',
+                        value: data.allAppointments?.month ?? 0,
+                        icon: <Briefcase className={ICON} />,
+                        colorClass: 'text-gray-500',
+                      },
                     ]}
                   />
                 </TiFluxCard>
 
-                <RatingCard title="Avaliação dos meus tickets (30 dias)" rating={data.csatMine30d} />
+                <RatingCard
+                  title="Avaliação dos meus tickets (30 dias)"
+                  rating={data.csatMine30d}
+                />
               </div>
             </div>
           )}
@@ -871,15 +1232,21 @@ export function DashboardPage() {
                   </div>
                   <div className="flex items-baseline gap-1.5 text-[13px] text-gray-500">
                     <span>Apontadas</span>
-                    <strong className="text-gray-700 tabular-nums">{formatHoursAsClock(hoursLoggedTotal)}</strong>
+                    <strong className="text-gray-700 tabular-nums">
+                      {formatHoursAsClock(hoursLoggedTotal)}
+                    </strong>
                   </div>
                   <div className="flex items-baseline gap-1.5 text-[13px] text-gray-500">
                     <span>Faltantes</span>
-                    <strong className="text-gray-700 tabular-nums">{formatHoursAsClock(hoursRemainingTotal)}</strong>
+                    <strong className="text-gray-700 tabular-nums">
+                      {formatHoursAsClock(hoursRemainingTotal)}
+                    </strong>
                   </div>
                   <div className="flex items-baseline gap-1.5 text-[13px] text-gray-500">
                     <span>Meta</span>
-                    <strong className="text-gray-700 tabular-nums">{formatHoursAsClock(hoursTargetTotal)}</strong>
+                    <strong className="text-gray-700 tabular-nums">
+                      {formatHoursAsClock(hoursTargetTotal)}
+                    </strong>
                   </div>
                 </div>
 
@@ -898,10 +1265,18 @@ export function DashboardPage() {
                 ) : (
                   <EzLineChart
                     ariaLabel="Horas apontadas por dia"
-                    series={[{ name: 'Horas apontadas', color: 'brand-600', values: weekDays.map((d) => d.loggedHours) }]}
+                    series={[
+                      {
+                        name: 'Horas apontadas',
+                        color: 'brand-600',
+                        values: weekDays.map((d) => d.loggedHours),
+                      },
+                    ]}
                     xLabels={weekDays.map((d) => formatDateLabel(d.date))}
                     formatValue={formatHoursAsClock}
-                    partialLast={weekDays[weekDays.length - 1].date === todayKey}
+                    partialLast={
+                      weekDays[weekDays.length - 1].date === todayKey
+                    }
                   />
                 )}
               </TiFluxCard>

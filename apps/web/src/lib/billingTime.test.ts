@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { billingMonthStartIso, brasiliaDayEndIso, brasiliaDayStartIso, brasiliaWallClockIso } from './billingTime';
+import {
+  billingMonthStartIso,
+  brasiliaDayEndIso,
+  brasiliaDayStartIso,
+  brasiliaWallClockIso,
+} from './billingTime';
 
 describe('contract civil dates', () => {
   it('honors historical Sao Paulo daylight saving for billing cycles', () => {
@@ -12,9 +17,15 @@ describe('contract civil dates', () => {
     expect(() => brasiliaDayStartIso('invalid')).toThrow('Data inválida');
   });
   it('converts the actual worklog wall clock independently of browser timezone', () => {
-    expect(brasiliaWallClockIso('2026-10-15', '09:00')).toBe('2026-10-15T12:00:00.000Z');
-    expect(brasiliaWallClockIso('2018-02-15', '09:00')).toBe('2018-02-15T11:00:00.000Z');
-    expect(brasiliaWallClockIso('2026-10-15', '23:30')).toBe('2026-10-16T02:30:00.000Z');
+    expect(brasiliaWallClockIso('2026-10-15', '09:00')).toBe(
+      '2026-10-15T12:00:00.000Z',
+    );
+    expect(brasiliaWallClockIso('2018-02-15', '09:00')).toBe(
+      '2018-02-15T11:00:00.000Z',
+    );
+    expect(brasiliaWallClockIso('2026-10-15', '23:30')).toBe(
+      '2026-10-16T02:30:00.000Z',
+    );
   });
 });
 

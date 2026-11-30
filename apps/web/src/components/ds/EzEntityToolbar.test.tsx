@@ -19,15 +19,23 @@ describe('EzEntityToolbar (Sankhya ERP Parity)', () => {
         onOpenAttachments={vi.fn()}
         onOpenScreenConfig={vi.fn()}
         recordCountText="1 - 10 de 50"
-      />
+      />,
     );
 
     // Left buttons
-    expect(screen.getByTestId('ez-toolbar-filter-panel-button')).toBeInTheDocument();
-    expect(screen.getByTestId('ez-toolbar-mode-toggle-button')).toBeInTheDocument();
-    expect(screen.getByTestId('ez-toolbar-mode-menu-button')).toBeInTheDocument();
+    expect(
+      screen.getByTestId('ez-toolbar-filter-panel-button'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByTestId('ez-toolbar-mode-toggle-button'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByTestId('ez-toolbar-mode-menu-button'),
+    ).toBeInTheDocument();
     expect(screen.getByTestId('ez-toolbar-insert-button')).toBeInTheDocument();
-    expect(screen.getByTestId('ez-toolbar-previous-button')).toBeInTheDocument();
+    expect(
+      screen.getByTestId('ez-toolbar-previous-button'),
+    ).toBeInTheDocument();
     expect(screen.getByTestId('ez-toolbar-next-button')).toBeInTheDocument();
     expect(screen.getByTestId('ez-toolbar-delete-button')).toBeInTheDocument();
     expect(screen.getByTestId('ez-toolbar-clone-button')).toBeInTheDocument();
@@ -35,9 +43,15 @@ describe('EzEntityToolbar (Sankhya ERP Parity)', () => {
 
     // Right buttons
     expect(screen.getByTestId('ez-toolbar-actions-button')).toBeInTheDocument();
-    expect(screen.getByTestId('ez-toolbar-attachments-button')).toBeInTheDocument();
-    expect(screen.getByTestId('ez-toolbar-screen-config-button')).toBeInTheDocument();
-    expect(screen.getByTestId('ez-toolbar-record-count')).toHaveTextContent('1 - 10 de 50');
+    expect(
+      screen.getByTestId('ez-toolbar-attachments-button'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByTestId('ez-toolbar-screen-config-button'),
+    ).toBeInTheDocument();
+    expect(screen.getByTestId('ez-toolbar-record-count')).toHaveTextContent(
+      '1 - 10 de 50',
+    );
   });
 
   it('disables Delete and Clone buttons when selectedCount is 0, and enables when > 0', () => {
@@ -48,7 +62,7 @@ describe('EzEntityToolbar (Sankhya ERP Parity)', () => {
         onDelete={vi.fn()}
         onClone={vi.fn()}
         selectedCount={0}
-      />
+      />,
     );
 
     expect(screen.getByTestId('ez-toolbar-delete-button')).toBeDisabled();
@@ -61,7 +75,7 @@ describe('EzEntityToolbar (Sankhya ERP Parity)', () => {
         onDelete={vi.fn()}
         onClone={vi.fn()}
         selectedCount={2}
-      />
+      />,
     );
 
     expect(screen.getByTestId('ez-toolbar-delete-button')).not.toBeDisabled();
@@ -80,7 +94,7 @@ describe('EzEntityToolbar (Sankhya ERP Parity)', () => {
         onToggleViewMode={onToggleViewMode}
         onOpenGridConfig={onOpenGridConfig}
         onOpenFormConfig={onOpenFormConfig}
-      />
+      />,
     );
 
     // Clicking toggle button
@@ -105,7 +119,7 @@ describe('EzEntityToolbar (Sankhya ERP Parity)', () => {
         viewMode="GRID"
         onToggleViewMode={vi.fn()}
         actions={[{ label: 'Exportar para Excel', onClick: actionClick }]}
-      />
+      />,
     );
 
     await user.click(screen.getByTestId('ez-toolbar-actions-button'));
@@ -143,18 +157,22 @@ describe('EzEntityToolbar on phones (DMTE-541 AC-12)', () => {
     for (const group of Array.from(row.children)) {
       expect(group).toHaveClass('shrink-0');
     }
-    expect(screen.getByTestId('ez-toolbar-filter-panel-button').parentElement).toHaveClass('max-sm:flex-nowrap');
+    expect(
+      screen.getByTestId('ez-toolbar-filter-panel-button').parentElement,
+    ).toHaveClass('max-sm:flex-nowrap');
   });
 
   it('gives every toolbar button a 44 px minimum size below 640 px and keeps the current size from there', () => {
     render(fullToolbar);
-    const buttons = within(screen.getByTestId('ez-entity-toolbar')).getAllByRole('button');
+    const buttons = within(
+      screen.getByTestId('ez-entity-toolbar'),
+    ).getAllByRole('button');
     expect(buttons.length).toBeGreaterThan(8);
     for (const button of buttons) {
-      expect(button, button.getAttribute('data-testid') ?? button.textContent ?? '').toHaveClass(
-        'max-sm:min-h-11',
-        'max-sm:min-w-11',
-      );
+      expect(
+        button,
+        button.getAttribute('data-testid') ?? button.textContent ?? '',
+      ).toHaveClass('max-sm:min-h-11', 'max-sm:min-w-11');
     }
   });
 
@@ -163,9 +181,17 @@ describe('EzEntityToolbar on phones (DMTE-541 AC-12)', () => {
     render(fullToolbar);
 
     await user.click(screen.getByTestId('ez-toolbar-actions-button'));
-    expect(screen.getByTestId('ez-toolbar-actions-dropdown')).toHaveClass('max-sm:fixed', 'max-sm:inset-x-3', 'max-sm:bottom-3');
+    expect(screen.getByTestId('ez-toolbar-actions-dropdown')).toHaveClass(
+      'max-sm:fixed',
+      'max-sm:inset-x-3',
+      'max-sm:bottom-3',
+    );
     await user.click(screen.getByTestId('ez-toolbar-mode-menu-button'));
-    expect(screen.getByTestId('ez-toolbar-mode-dropdown')).toHaveClass('max-sm:fixed', 'max-sm:inset-x-3', 'max-sm:bottom-3');
+    expect(screen.getByTestId('ez-toolbar-mode-dropdown')).toHaveClass(
+      'max-sm:fixed',
+      'max-sm:inset-x-3',
+      'max-sm:bottom-3',
+    );
   });
 });
 
@@ -189,10 +215,16 @@ describe('EzEntityToolbar record count on phones (DMTE-531 AC-01, AC-02)', () =>
     const [row] = Array.from(bar.children);
 
     expect(count.parentElement).toBe(bar);
-    expect(row).toContainElement(screen.getByTestId('ez-toolbar-filter-panel-button'));
+    expect(row).toContainElement(
+      screen.getByTestId('ez-toolbar-filter-panel-button'),
+    );
     expect(row).not.toContainElement(count);
     expect(count).toHaveClass('max-sm:self-end');
-    for (let node: HTMLElement | null = count; node && node !== bar.parentElement; node = node.parentElement) {
+    for (
+      let node: HTMLElement | null = count;
+      node && node !== bar.parentElement;
+      node = node.parentElement
+    ) {
       expect(node.className).not.toContain('overflow-x-auto');
     }
   });
@@ -202,25 +234,60 @@ describe('EzEntityToolbar record count on phones (DMTE-531 AC-01, AC-02)', () =>
     const bar = screen.getByTestId('ez-entity-toolbar');
     expect(bar).toHaveClass('max-sm:flex-col');
     expect(bar.children[0]).toHaveClass('sm:contents');
-    expect(screen.getByTestId('ez-toolbar-record-count')).toHaveClass('sm:border-l', 'sm:-ml-1.5');
+    expect(screen.getByTestId('ez-toolbar-record-count')).toHaveClass(
+      'sm:border-l',
+      'sm:-ml-1.5',
+    );
   });
 
   it('renders no count row when there is no count text', () => {
     renderBar();
-    expect(screen.queryByTestId('ez-toolbar-record-count')).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId('ez-toolbar-record-count'),
+    ).not.toBeInTheDocument();
     expect(screen.getByTestId('ez-entity-toolbar').children).toHaveLength(1);
   });
 
   it('MSA-09: cloneTooltip troca o tooltip do Duplicar só com linha selecionada', () => {
     const { rerender } = render(
-      <EzEntityToolbar viewMode="GRID" onToggleViewMode={vi.fn()} onClone={vi.fn()} selectedCount={1} cloneTooltip="Duplicar (copia só o nome)" />
+      <EzEntityToolbar
+        viewMode="GRID"
+        onToggleViewMode={vi.fn()}
+        onClone={vi.fn()}
+        selectedCount={1}
+        cloneTooltip="Duplicar (copia só o nome)"
+      />,
     );
-    expect(screen.getByTestId('ez-toolbar-clone-button')).toHaveAttribute('title', 'Duplicar (copia só o nome)');
+    expect(screen.getByTestId('ez-toolbar-clone-button')).toHaveAttribute(
+      'title',
+      'Duplicar (copia só o nome)',
+    );
 
-    rerender(<EzEntityToolbar viewMode="GRID" onToggleViewMode={vi.fn()} onClone={vi.fn()} selectedCount={0} cloneTooltip="Duplicar (copia só o nome)" />);
-    expect(screen.getByTestId('ez-toolbar-clone-button')).toHaveAttribute('title', 'Selecione um registro para duplicar');
+    rerender(
+      <EzEntityToolbar
+        viewMode="GRID"
+        onToggleViewMode={vi.fn()}
+        onClone={vi.fn()}
+        selectedCount={0}
+        cloneTooltip="Duplicar (copia só o nome)"
+      />,
+    );
+    expect(screen.getByTestId('ez-toolbar-clone-button')).toHaveAttribute(
+      'title',
+      'Selecione um registro para duplicar',
+    );
 
-    rerender(<EzEntityToolbar viewMode="GRID" onToggleViewMode={vi.fn()} onClone={vi.fn()} selectedCount={1} />);
-    expect(screen.getByTestId('ez-toolbar-clone-button')).toHaveAttribute('title', 'Duplicar registro selecionado');
+    rerender(
+      <EzEntityToolbar
+        viewMode="GRID"
+        onToggleViewMode={vi.fn()}
+        onClone={vi.fn()}
+        selectedCount={1}
+      />,
+    );
+    expect(screen.getByTestId('ez-toolbar-clone-button')).toHaveAttribute(
+      'title',
+      'Duplicar registro selecionado',
+    );
   });
 });

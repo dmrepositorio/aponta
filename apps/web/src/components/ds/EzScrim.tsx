@@ -1,7 +1,10 @@
 import { HTMLAttributes, forwardRef } from 'react';
 import { cn } from './utils';
 
-export interface EzScrimProps extends Omit<HTMLAttributes<HTMLDivElement>, 'onClick'> {
+export interface EzScrimProps extends Omit<
+  HTMLAttributes<HTMLDivElement>,
+  'onClick'
+> {
   /**
    * Whether the scrim is rendered/visible.
    */
@@ -31,11 +34,14 @@ export const EzScrim = forwardRef<HTMLDivElement, EzScrimProps>(
         ref={ref}
         onClick={onClick}
         style={{ zIndex, ...style }}
-        className={cn('fixed inset-0 bg-black/50 transition-opacity animate-in fade-in duration-200', className)}
+        className={cn(
+          'fixed inset-0 bg-black/50 transition-opacity animate-in fade-in duration-200',
+          className,
+        )}
         {...props}
       />
     );
-  }
+  },
 );
 
 EzScrim.displayName = 'EzScrim';

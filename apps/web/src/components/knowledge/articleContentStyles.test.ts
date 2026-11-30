@@ -7,7 +7,9 @@ const css = readFileSync(resolve(__dirname, '../../styles.css'), 'utf8');
 
 function rule(selector: string): string {
   const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const match = css.match(new RegExp(`(?:^|[\\s,}])${escaped}\\s*\\{([^}]*)\\}`));
+  const match = css.match(
+    new RegExp(`(?:^|[\\s,}])${escaped}\\s*\\{([^}]*)\\}`),
+  );
   return match ? match[1].replace(/\s+/g, ' ') : '';
 }
 
@@ -18,7 +20,9 @@ describe('.article-content styles', () => {
     expect(rule('.article-content ul')).toContain('list-style-type: disc');
     expect(rule('.article-content ol')).toContain('list-style-type: decimal');
     expect(rule('.article-content ul ul')).toContain('list-style-type: circle');
-    expect(rule('.article-content ol ol')).toContain('list-style-type: lower-alpha');
+    expect(rule('.article-content ol ol')).toContain(
+      'list-style-type: lower-alpha',
+    );
   });
 
   it('gives headings a hierarchy below the card title', () => {

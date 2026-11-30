@@ -23,57 +23,105 @@ export function TicketChecklist({ ticketId }: { ticketId: string }) {
   const { data: checklists = [] } = useQuery({
     queryKey: ['tickets', ticketId, 'checklists'],
     queryFn: async () => {
-      const res = await api.get<Checklist[]>(['/tickets', ticketId, 'checklists'].join('/'));
+      const res = await api.get<Checklist[]>(
+        ['/tickets', ticketId, 'checklists'].join('/'),
+      );
       return res.data;
     },
   });
 
   const createListMutation = useMutation({
-    mutationFn: (title: string) => api.post(['/tickets', ticketId, 'checklists'].join('/'), { title }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['tickets', ticketId, 'checklists'] }),
+    mutationFn: (title: string) =>
+      api.post(['/tickets', ticketId, 'checklists'].join('/'), { title }),
+    onSuccess: () =>
+      queryClient.invalidateQueries({
+        queryKey: ['tickets', ticketId, 'checklists'],
+      }),
   });
 
   const addItemMutation = useMutation({
     mutationFn: ({ listId, text }: { listId: string; text: string }) =>
-      api.post(['/tickets', ticketId, 'checklists', listId, 'items'].join('/'), { text }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['tickets', ticketId, 'checklists'] }),
+      api.post(
+        ['/tickets', ticketId, 'checklists', listId, 'items'].join('/'),
+        { text },
+      ),
+    onSuccess: () =>
+      queryClient.invalidateQueries({
+        queryKey: ['tickets', ticketId, 'checklists'],
+      }),
   });
 
   const toggleItemMutation = useMutation({
-    mutationFn: ({ listId, itemId, isCompleted }: { listId: string; itemId: string; isCompleted: boolean }) =>
-      api.patch(['/tickets', ticketId, 'checklists', listId, 'items', itemId].join('/'), { isCompleted }),
+    mutationFn: ({
+      listId,
+      itemId,
+      isCompleted,
+    }: {
+      listId: string;
+      itemId: string;
+      isCompleted: boolean;
+    }) =>
+      api.patch(
+        ['/tickets', ticketId, 'checklists', listId, 'items', itemId].join('/'),
+        { isCompleted },
+      ),
     onMutate: async ({ listId, itemId, isCompleted }) => {
-      await queryClient.cancelQueries({ queryKey: ['tickets', ticketId, 'checklists'] });
-      const prev = queryClient.getQueryData<Checklist[]>(['tickets', ticketId, 'checklists']);
-      queryClient.setQueryData<Checklist[]>(['tickets', ticketId, 'checklists'], (old) => {
-        if (!old) return old;
-        return old.map(list => {
-          if (list.id !== listId) return list;
-          return {
-            ...list,
-            items: list.items.map(item => item.id === itemId ? { ...item, isCompleted } : item)
-          };
-        });
+      await queryClient.cancelQueries({
+        queryKey: ['tickets', ticketId, 'checklists'],
       });
+      const prev = queryClient.getQueryData<Checklist[]>([
+        'tickets',
+        ticketId,
+        'checklists',
+      ]);
+      queryClient.setQueryData<Checklist[]>(
+        ['tickets', ticketId, 'checklists'],
+        (old) => {
+          if (!old) return old;
+          return old.map((list) => {
+            if (list.id !== listId) return list;
+            return {
+              ...list,
+              items: list.items.map((item) =>
+                item.id === itemId ? { ...item, isCompleted } : item,
+              ),
+            };
+          });
+        },
+      );
       return { prev };
     },
     onError: (_, __, context) => {
-      if (context?.prev) queryClient.setQueryData(['tickets', ticketId, 'checklists'], context.prev);
+      if (context?.prev)
+        queryClient.setQueryData(
+          ['tickets', ticketId, 'checklists'],
+          context.prev,
+        );
     },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: ['tickets', ticketId, 'checklists'] }),
+    onSettled: () =>
+      queryClient.invalidateQueries({
+        queryKey: ['tickets', ticketId, 'checklists'],
+      }),
   });
 
   const deleteItemMutation = useMutation({
     mutationFn: ({ listId, itemId }: { listId: string; itemId: string }) =>
-      api.delete(['/tickets', ticketId, 'checklists', listId, 'items', itemId].join('/')),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['tickets', ticketId, 'checklists'] }),
+      api.delete(
+        ['/tickets', ticketId, 'checklists', listId, 'items', itemId].join('/'),
+      ),
+    onSuccess: () =>
+      queryClient.invalidateQueries({
+        queryKey: ['tickets', ticketId, 'checklists'],
+      }),
   });
 
   if (checklists.length === 0) {
     return (
       <section className="space-y-2 rounded-lg border border-gray-200 bg-gray-80 p-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-gray-900">Validação (Checklist)</h2>
+          <h2 className="text-lg font-semibold text-gray-900">
+            Validação (Checklist)
+          </h2>
           <EzButton
             type="button"
             variant="secondary"
@@ -84,7 +132,9 @@ export function TicketChecklist({ ticketId }: { ticketId: string }) {
             Criar Lista Interna
           </EzButton>
         </div>
-        <p className="text-sm text-gray-500">Nenhum protocolo ou tarefa vinculada a este chamado.</p>
+        <p className="text-sm text-gray-500">
+          Nenhum protocolo ou tarefa vinculada a este chamado.
+        </p>
       </section>
     );
   }
@@ -95,7 +145,8 @@ export function TicketChecklist({ ticketId }: { ticketId: string }) {
   return (
     <section className="space-y-4 rounded-lg border border-gray-200 bg-white p-4">
       <h2 className="text-lg font-semibold text-gray-900">
-        {checklist.title} <span className="text-sm font-normal text-gray-500">(Interno)</span>
+        {checklist.title}{' '}
+        <span className="text-sm font-normal text-gray-500">(Interno)</span>
       </h2>
 
       <ul className="space-y-1">
@@ -116,7 +167,9 @@ export function TicketChecklist({ ticketId }: { ticketId: string }) {
                     isCompleted: e.target.checked,
                   })
                 }
-                labelClassName={item.isCompleted ? 'line-through opacity-70' : undefined}
+                labelClassName={
+                  item.isCompleted ? 'line-through opacity-70' : undefined
+                }
               />
             </div>
             <EzButton
@@ -125,7 +178,10 @@ export function TicketChecklist({ ticketId }: { ticketId: string }) {
               size="x-small"
               leftIcon={Trash2}
               onClick={() =>
-                deleteItemMutation.mutate({ listId: checklist.id, itemId: item.id })
+                deleteItemMutation.mutate({
+                  listId: checklist.id,
+                  itemId: item.id,
+                })
               }
               className="!text-red-600 opacity-0 transition-opacity group-hover:opacity-100"
               aria-label={`Remover ${item.text}`}
@@ -138,7 +194,10 @@ export function TicketChecklist({ ticketId }: { ticketId: string }) {
         onSubmit={(e) => {
           e.preventDefault();
           if (!newItemText.trim()) return;
-          addItemMutation.mutate({ listId: checklist.id, text: newItemText.trim() });
+          addItemMutation.mutate({
+            listId: checklist.id,
+            text: newItemText.trim(),
+          });
           setNewItemText('');
         }}
         className="flex items-end gap-2 pt-2"

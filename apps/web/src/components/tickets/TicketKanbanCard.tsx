@@ -4,7 +4,11 @@ import { MoreVertical } from 'lucide-react';
 import type { Ticket } from '../../hooks/useTickets';
 import { EzAvatar, EzDropdown, EzSlaChip } from '../ds';
 import { useOpenInTab } from '../../contexts/TabsContext';
-import { TicketPriorityGlyph, TicketPriorityTag, TicketStatusTag } from './TicketTags';
+import {
+  TicketPriorityGlyph,
+  TicketPriorityTag,
+  TicketStatusTag,
+} from './TicketTags';
 
 /** D6c "Exibir campos": optional card fields the Kanban's Configurações
  * popover can toggle. Título/Número are always shown (SPEC D6c/D7), so they
@@ -34,13 +38,19 @@ function formatCardDate(value: string | null | undefined): string | null {
 }
 
 /** Prazo efetivo: o gravado mais as pausas acumuladas e a pausa em curso, como em `getSlaStatus` (apps/api). */
-export function effectiveDeadline(deadline: string | null, ticket: Ticket, now: Date): string | null {
+export function effectiveDeadline(
+  deadline: string | null,
+  ticket: Ticket,
+  now: Date,
+): string | null {
   if (!deadline) return null;
   const pausedMs = (ticket.slaAccumulatedPauseTime || 0) * 60000;
   const currentPauseMs = ticket.slaPausedAt
     ? Math.max(0, now.getTime() - new Date(ticket.slaPausedAt).getTime())
     : 0;
-  return new Date(new Date(deadline).getTime() + pausedMs + currentPauseMs).toISOString();
+  return new Date(
+    new Date(deadline).getTime() + pausedMs + currentPauseMs,
+  ).toISOString();
 }
 
 /**
@@ -83,11 +93,20 @@ export function TicketKanbanCard({
       />
     </div>
   );
-  const createdAtLabel = showCreatedAt ? formatCardDate(ticket.createdAt) : null;
-  const updatedAtLabel = showUpdatedAt ? formatCardDate(ticket.updatedAt) : null;
+  const createdAtLabel = showCreatedAt
+    ? formatCardDate(ticket.createdAt)
+    : null;
+  const updatedAtLabel = showUpdatedAt
+    ? formatCardDate(ticket.updatedAt)
+    : null;
 
   const handleClick = (event: MouseEvent<HTMLAnchorElement>) => {
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) {
+    if (
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.button !== 0
+    ) {
       return;
     }
     event.preventDefault();
@@ -107,7 +126,9 @@ export function TicketKanbanCard({
             <span className="font-mono text-[12px] font-semibold text-brand-600">
               #{ticket.protocol}
             </span>
-            {tagField !== 'priority' && <TicketPriorityGlyph priority={ticket.priority} />}
+            {tagField !== 'priority' && (
+              <TicketPriorityGlyph priority={ticket.priority} />
+            )}
           </span>
           <span onClick={(e) => e.stopPropagation()}>
             <EzDropdown
@@ -116,8 +137,14 @@ export function TicketKanbanCard({
               aria-label="Mais ações"
               className="-my-1.5 -mr-1.5 h-8 w-8"
               options={[
-                { label: 'Abrir ticket', onClick: () => openInTab(path, tabTitle) },
-                { label: 'Abrir em nova aba interna', onClick: () => openInTab(path, tabTitle) },
+                {
+                  label: 'Abrir ticket',
+                  onClick: () => openInTab(path, tabTitle),
+                },
+                {
+                  label: 'Abrir em nova aba interna',
+                  onClick: () => openInTab(path, tabTitle),
+                },
               ]}
             />
           </span>
@@ -132,7 +159,7 @@ export function TicketKanbanCard({
 
         <div className="mt-2 flex items-center justify-between gap-2">
           <span className="truncate text-[12px] text-gray-500">
-            {showClient ? ticket.requester?.organization?.name ?? '—' : ''}
+            {showClient ? (ticket.requester?.organization?.name ?? '—') : ''}
           </span>
           {tagField === 'priority' ? (
             <TicketPriorityTag priority={ticket.priority} />
@@ -157,7 +184,11 @@ export function TicketKanbanCard({
           >
             {!statusIsColumn && slaChips}
             {showAgent && ticket.agent && (
-              <EzAvatar name={ticket.agent.name} size={24} className="ml-auto ring-2 ring-white" />
+              <EzAvatar
+                name={ticket.agent.name}
+                size={24}
+                className="ml-auto ring-2 ring-white"
+              />
             )}
           </div>
         )}

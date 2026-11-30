@@ -1,5 +1,11 @@
 import 'reflect-metadata';
-import { CanActivate, ExecutionContext, INestApplication, UnauthorizedException, ValidationPipe } from '@nestjs/common';
+import {
+  CanActivate,
+  ExecutionContext,
+  INestApplication,
+  UnauthorizedException,
+  ValidationPipe,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
 import { JwtModule } from '@nestjs/jwt';
@@ -20,9 +26,16 @@ import { PrismaService } from '../prisma/prisma.service';
 import { PasswordFlowService } from '../users/password-flow.service';
 import { PasswordTokensService } from '../users/password-tokens.service';
 import { SocialAuthController } from '../social-auth/social-auth.controller';
-import { OAUTH_FETCH, OAuthFetch, SocialAuthService } from '../social-auth/social-auth.service';
+import {
+  OAUTH_FETCH,
+  OAuthFetch,
+  SocialAuthService,
+} from '../social-auth/social-auth.service';
 import { TwoFactorController } from '../two-factor/two-factor.controller';
-import { TWO_FACTOR_FLAG, TwoFactorService } from '../two-factor/two-factor.service';
+import {
+  TWO_FACTOR_FLAG,
+  TwoFactorService,
+} from '../two-factor/two-factor.service';
 import { UsersController } from '../users/users.controller';
 import { UsersService } from '../users/users.service';
 import { createFakePrisma, FakePrisma, Tables } from './fake-prisma';
@@ -32,17 +45,46 @@ export const OLD_PASSWORD = 'Senha#Antiga1';
 export const NEW_PASSWORD = 'NovaSenha#2026';
 const OLD_HASH = bcrypt.hashSync(OLD_PASSWORD, 4);
 
-const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+const uuid = (n: number) =>
+  `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 export const ID = {
-  admin: uuid(1), gestor: uuid(2), ana: uuid(3), bruno: uuid(4), carla: uuid(5), diego: uuid(6),
-  elisa: uuid(7), fabio: uuid(8), gabi: uuid(9),
-  pgA: uuid(101), pgB: uuid(102), tgUm: uuid(201), tgDois: uuid(202), org: uuid(301),
+  admin: uuid(1),
+  gestor: uuid(2),
+  ana: uuid(3),
+  bruno: uuid(4),
+  carla: uuid(5),
+  diego: uuid(6),
+  elisa: uuid(7),
+  fabio: uuid(8),
+  gabi: uuid(9),
+  pgA: uuid(101),
+  pgB: uuid(102),
+  tgUm: uuid(201),
+  tgDois: uuid(202),
+  org: uuid(301),
   missing: uuid(999),
 };
 
-const user = (id: string, name: string, email: string, extra: Record<string, any> = {}) => ({
-  id, name, email, password: OLD_HASH, passwordVersion: 0, role: 'AGENT', active: true, phone: null, extension: null,
-  organizationId: null, technicalGroupId: null, createdAt: new Date('2026-01-01'), updatedAt: new Date('2026-01-01'), ...extra,
+const user = (
+  id: string,
+  name: string,
+  email: string,
+  extra: Record<string, any> = {},
+) => ({
+  id,
+  name,
+  email,
+  password: OLD_HASH,
+  passwordVersion: 0,
+  role: 'AGENT',
+  active: true,
+  phone: null,
+  extension: null,
+  organizationId: null,
+  technicalGroupId: null,
+  createdAt: new Date('2026-01-01'),
+  updatedAt: new Date('2026-01-01'),
+  ...extra,
 });
 
 /** Usuários sintéticos. Pendente = senha nula; Diego e Gabi estão inativos. */
@@ -50,14 +92,25 @@ export function seedTables(): Partial<Tables> {
   return {
     user: [
       user(ID.admin, 'Admin Aponta', 'admin@aponta.test', { role: 'ADMIN' }),
-      user(ID.gestor, 'Gestor Aponta', 'gestor@aponta.test', { role: 'AGENT_MASTER' }),
-      user(ID.ana, 'Ana Souza', 'ana@aponta.test', { technicalGroupId: ID.tgUm }),
+      user(ID.gestor, 'Gestor Aponta', 'gestor@aponta.test', {
+        role: 'AGENT_MASTER',
+      }),
+      user(ID.ana, 'Ana Souza', 'ana@aponta.test', {
+        technicalGroupId: ID.tgUm,
+      }),
       user(ID.bruno, 'Bruno Lima', 'bruno@aponta.test'),
-      user(ID.carla, 'Carla Nunes', 'carla@cliente.test', { role: 'CLIENT', organizationId: ID.org }),
+      user(ID.carla, 'Carla Nunes', 'carla@cliente.test', {
+        role: 'CLIENT',
+        organizationId: ID.org,
+      }),
       user(ID.diego, 'Diego Alves', 'diego@aponta.test', { active: false }),
       user(ID.elisa, 'Elisa Prado', 'elisa@aponta.test', { password: null }),
       user(ID.fabio, 'Fábio Reis', 'fabio@aponta.test', { role: 'ADMIN' }),
-      user(ID.gabi, 'Gabi Rocha', 'gabi@cliente.test', { role: 'CLIENT', active: false, password: null }),
+      user(ID.gabi, 'Gabi Rocha', 'gabi@cliente.test', {
+        role: 'CLIENT',
+        active: false,
+        password: null,
+      }),
     ],
     permissionGroup: [
       { id: ID.pgA, name: 'Grupo A', permissions: [] },
@@ -67,7 +120,10 @@ export function seedTables(): Partial<Tables> {
       { permissionGroupId: ID.pgA, userId: ID.ana, createdAt: new Date() },
       { permissionGroupId: ID.pgA, userId: ID.bruno, createdAt: new Date() },
     ],
-    technicalGroup: [{ id: ID.tgUm, name: 'Time 1' }, { id: ID.tgDois, name: 'Time 2' }],
+    technicalGroup: [
+      { id: ID.tgUm, name: 'Time 1' },
+      { id: ID.tgDois, name: 'Time 2' },
+    ],
     organization: [{ id: ID.org, name: 'Cliente 1' }],
   };
 }
@@ -91,12 +147,22 @@ export interface FakeOAuth {
   /** Sobrescreve campos do id_token (sub, email, email_verified, aud, iss, exp, nonce). */
   claims: Record<string, unknown>;
   tokenStatus: number;
-  requests: { url: string; body: URLSearchParams; headers: Record<string, string> }[];
+  requests: {
+    url: string;
+    body: URLSearchParams;
+    headers: Record<string, string>;
+  }[];
   /** GitHub simulado: perfil, e-mails, e o que o endpoint de e-mails responde. */
-  github: { user: Record<string, unknown>; emails: unknown; emailsStatus: number; tokenError: boolean };
+  github: {
+    user: Record<string, unknown>;
+    emails: unknown;
+    emailsStatus: number;
+    tokenError: boolean;
+  };
 }
 
-const unsigned = (claims: object) => `e30.${Buffer.from(JSON.stringify(claims)).toString('base64url')}.assinatura`;
+const unsigned = (claims: object) =>
+  `e30.${Buffer.from(JSON.stringify(claims)).toString('base64url')}.assinatura`;
 
 export interface Harness {
   oauth: FakeOAuth;
@@ -112,7 +178,11 @@ export interface Harness {
   setTwoFactorFlag(on: boolean): void;
   grant(userId: string, ...keys: string[]): void;
   /** Requisição autenticada como `userId` (cabeçalho lido pelo guard de teste). */
-  as(method: 'get' | 'post' | 'patch', url: string, userId?: string): request.Test;
+  as(
+    method: 'get' | 'post' | 'patch',
+    url: string,
+    userId?: string,
+  ): request.Test;
   row(userId: string): Record<string, any>;
   /** Tokens ainda utilizáveis (não usados e não expirados) agora. */
   validTokens(userId?: string): Record<string, any>[];
@@ -121,42 +191,117 @@ export interface Harness {
   close(): Promise<void>;
 }
 
-export async function buildHarness(options: { flag?: boolean; limit?: number; twoFactorKey?: string | null; googleConfigured?: boolean; githubConfigured?: boolean } = {}): Promise<Harness> {
+export async function buildHarness(
+  options: {
+    flag?: boolean;
+    limit?: number;
+    twoFactorKey?: string | null;
+    googleConfigured?: boolean;
+    githubConfigured?: boolean;
+  } = {},
+): Promise<Harness> {
   const prisma = createFakePrisma(seedTables());
-  const state = { flag: options.flag ?? true, twoFactor: true, social: { google: true, github: true, facebook: true } as Record<string, boolean> };
+  const state = {
+    flag: options.flag ?? true,
+    twoFactor: true,
+    social: { google: true, github: true, facebook: true } as Record<
+      string,
+      boolean
+    >,
+  };
   const oauth: FakeOAuth = {
-    claims: {}, tokenStatus: 200, requests: [],
-    github: { user: { id: 4242, login: 'ana' }, emails: [{ email: 'ana@aponta.test', primary: true, verified: true }], emailsStatus: 200, tokenError: false },
+    claims: {},
+    tokenStatus: 200,
+    requests: [],
+    github: {
+      user: { id: 4242, login: 'ana' },
+      emails: [{ email: 'ana@aponta.test', primary: true, verified: true }],
+      emailsStatus: 200,
+      tokenError: false,
+    },
   };
   const fakeFetch: OAuthFetch = async (url, init) => {
     const body = new URLSearchParams(init?.body ?? '');
     oauth.requests.push({ url, body, headers: init?.headers ?? {} });
-    const refuse = (status: number) => ({ ok: false, status, json: async () => ({}) });
-    const reply = (json: unknown) => ({ ok: true, status: 200, json: async () => json });
+    const refuse = (status: number) => ({
+      ok: false,
+      status,
+      json: async () => ({}),
+    });
+    const reply = (json: unknown) => ({
+      ok: true,
+      status: 200,
+      json: async () => json,
+    });
     const sent = oauth.authorize;
-    const challenge = createHash('sha256').update(body.get('code_verifier') ?? '').digest('base64url');
-    const pkceAndRedirectOk = !!sent && body.get('code') === 'code-ok' && body.get('redirect_uri') === sent.redirectUri && challenge === sent.codeChallenge;
+    const challenge = createHash('sha256')
+      .update(body.get('code_verifier') ?? '')
+      .digest('base64url');
+    const pkceAndRedirectOk =
+      !!sent &&
+      body.get('code') === 'code-ok' &&
+      body.get('redirect_uri') === sent.redirectUri &&
+      challenge === sent.codeChallenge;
     if (url === GOOGLE_TOKEN_URL) {
       if (oauth.tokenStatus !== 200) return refuse(oauth.tokenStatus);
-      if (!pkceAndRedirectOk || body.get('client_secret') !== GOOGLE_CLIENT_SECRET || body.get('client_id') !== GOOGLE_CLIENT_ID) return refuse(400);
-      const claims = { iss: 'https://accounts.google.com', aud: GOOGLE_CLIENT_ID, sub: 'google-sub-1', email: 'ana@aponta.test', email_verified: true, exp: Math.floor(Date.now() / 1000) + 3600, nonce: sent!.nonce, ...oauth.claims };
-      return reply({ id_token: unsigned(claims), access_token: 'token-de-acesso' });
+      if (
+        !pkceAndRedirectOk ||
+        body.get('client_secret') !== GOOGLE_CLIENT_SECRET ||
+        body.get('client_id') !== GOOGLE_CLIENT_ID
+      )
+        return refuse(400);
+      const claims = {
+        iss: 'https://accounts.google.com',
+        aud: GOOGLE_CLIENT_ID,
+        sub: 'google-sub-1',
+        email: 'ana@aponta.test',
+        email_verified: true,
+        exp: Math.floor(Date.now() / 1000) + 3600,
+        nonce: sent!.nonce,
+        ...oauth.claims,
+      };
+      return reply({
+        id_token: unsigned(claims),
+        access_token: 'token-de-acesso',
+      });
     }
     if (url === GITHUB_TOKEN_URL) {
       if (oauth.tokenStatus !== 200) return refuse(oauth.tokenStatus);
       // O GitHub responde 200 com `error` quando o código é recusado.
-      if (oauth.github.tokenError || !pkceAndRedirectOk || body.get('client_secret') !== GITHUB_CLIENT_SECRET || body.get('client_id') !== GITHUB_CLIENT_ID) return reply({ error: 'bad_verification_code' });
-      return reply({ access_token: 'gh-token', token_type: 'bearer', scope: 'read:user,user:email' });
+      if (
+        oauth.github.tokenError ||
+        !pkceAndRedirectOk ||
+        body.get('client_secret') !== GITHUB_CLIENT_SECRET ||
+        body.get('client_id') !== GITHUB_CLIENT_ID
+      )
+        return reply({ error: 'bad_verification_code' });
+      return reply({
+        access_token: 'gh-token',
+        token_type: 'bearer',
+        scope: 'read:user,user:email',
+      });
     }
     if (url === GITHUB_USER_URL || url === GITHUB_EMAILS_URL) {
-      if (init?.headers?.['authorization'] !== 'Bearer gh-token' || !init?.headers?.['user-agent']) return refuse(401);
-      if (url === GITHUB_EMAILS_URL && oauth.github.emailsStatus !== 200) return refuse(oauth.github.emailsStatus);
-      return reply(url === GITHUB_USER_URL ? oauth.github.user : oauth.github.emails);
+      if (
+        init?.headers?.['authorization'] !== 'Bearer gh-token' ||
+        !init?.headers?.['user-agent']
+      )
+        return refuse(401);
+      if (url === GITHUB_EMAILS_URL && oauth.github.emailsStatus !== 200)
+        return refuse(oauth.github.emailsStatus);
+      return reply(
+        url === GITHUB_USER_URL ? oauth.github.user : oauth.github.emails,
+      );
     }
     throw new Error(`Chamada inesperada ao provedor: ${url}`);
   };
-  const twoFactorKey = options.twoFactorKey === undefined ? 'chave-de-teste-do-segundo-fator' : options.twoFactorKey;
-  const grants = new Map<string, Set<string>>([[ID.gestor, new Set(['MANAGE_USERS'])]]);
+  const twoFactorKey =
+    options.twoFactorKey === undefined
+      ? 'chave-de-teste-do-segundo-fator'
+      : options.twoFactorKey;
+  const grants = new Map<string, Set<string>>([
+    [ID.gestor, new Set(['MANAGE_USERS'])],
+  ]);
   const mail = { sendEmail: jest.fn().mockResolvedValue(true) };
   const previousUrl = process.env['PUBLIC_APP_URL'];
   process.env['PUBLIC_APP_URL'] = 'https://aponta.test';
@@ -164,9 +309,16 @@ export async function buildHarness(options: { flag?: boolean; limit?: number; tw
   const testJwtGuard: CanActivate = {
     canActivate(context: ExecutionContext) {
       const req = context.switchToHttp().getRequest();
-      const row = prisma.tables.user.find((u) => u.id === req.headers['x-test-user']);
+      const row = prisma.tables.user.find(
+        (u) => u.id === req.headers['x-test-user'],
+      );
       if (!row) throw new UnauthorizedException();
-      req.user = { id: row.id, email: row.email, role: row.role, organizationId: row.organizationId };
+      req.user = {
+        id: row.id,
+        email: row.email,
+        role: row.role,
+        organizationId: row.organizationId,
+      };
       return true;
     },
   };
@@ -174,24 +326,79 @@ export async function buildHarness(options: { flag?: boolean; limit?: number; tw
   const moduleRef = await Test.createTestingModule({
     imports: [
       PassportModule,
-      JwtModule.register({ secret: 'test-secret', signOptions: { expiresIn: '1d' } }),
+      JwtModule.register({
+        secret: 'test-secret',
+        signOptions: { expiresIn: '1d' },
+      }),
       ThrottlerModule.forRoot([{ ttl: 60_000, limit: options.limit ?? 1000 }]),
     ],
-    controllers: [UsersController, AuthController, TwoFactorController, SocialAuthController],
+    controllers: [
+      UsersController,
+      AuthController,
+      TwoFactorController,
+      SocialAuthController,
+    ],
     providers: [
-      AuthService, LocalStrategy, UsersService, PasswordTokensService, PasswordFlowService, TwoFactorService, SocialAuthService,
+      AuthService,
+      LocalStrategy,
+      UsersService,
+      PasswordTokensService,
+      PasswordFlowService,
+      TwoFactorService,
+      SocialAuthService,
       { provide: OAUTH_FETCH, useValue: fakeFetch },
       { provide: PrismaService, useValue: prisma },
       { provide: MailService, useValue: mail },
-      { provide: FeatureFlagsService, useValue: { isEnabled: jest.fn((key: string) => (key === FLAG_KEY && state.flag) || (key === TWO_FACTOR_FLAG && state.twoFactor) || (key.startsWith('login-social-') && state.social[key.slice('login-social-'.length)] === true)) } },
+      {
+        provide: FeatureFlagsService,
+        useValue: {
+          isEnabled: jest.fn(
+            (key: string) =>
+              (key === FLAG_KEY && state.flag) ||
+              (key === TWO_FACTOR_FLAG && state.twoFactor) ||
+              (key.startsWith('login-social-') &&
+                state.social[key.slice('login-social-'.length)] === true),
+          ),
+        },
+      },
       {
         provide: PermissionsService,
         useValue: {
-          hasPermission: jest.fn(async (id: string, ...keys: string[]) => keys.some((k) => grants.get(id)?.has(k))),
+          hasPermission: jest.fn(async (id: string, ...keys: string[]) =>
+            keys.some((k) => grants.get(id)?.has(k)),
+          ),
           getEffectivePermissions: jest.fn(async () => new Set<string>()),
         },
       },
-      { provide: ConfigService, useValue: { get: (key: string) => ({ PUBLIC_APP_URL: 'https://aponta.test', JWT_SECRET: 'test-secret', ...(twoFactorKey ? { TWO_FACTOR_ENCRYPTION_KEY: twoFactorKey } : {}), ...(options.googleConfigured === false ? {} : { OAUTH_GOOGLE_CLIENT_ID: GOOGLE_CLIENT_ID, OAUTH_GOOGLE_CLIENT_SECRET: GOOGLE_CLIENT_SECRET }), ...(options.githubConfigured === false ? {} : { OAUTH_GITHUB_CLIENT_ID: GITHUB_CLIENT_ID, OAUTH_GITHUB_CLIENT_SECRET: GITHUB_CLIENT_SECRET }), OAUTH_FACEBOOK_CLIENT_ID: FACEBOOK_CLIENT_ID, OAUTH_FACEBOOK_CLIENT_SECRET: FACEBOOK_CLIENT_SECRET } as Record<string, string>)[key] } },
+      {
+        provide: ConfigService,
+        useValue: {
+          get: (key: string) =>
+            (
+              ({
+                PUBLIC_APP_URL: 'https://aponta.test',
+                JWT_SECRET: 'test-secret',
+                ...(twoFactorKey
+                  ? { TWO_FACTOR_ENCRYPTION_KEY: twoFactorKey }
+                  : {}),
+                ...(options.googleConfigured === false
+                  ? {}
+                  : {
+                      OAUTH_GOOGLE_CLIENT_ID: GOOGLE_CLIENT_ID,
+                      OAUTH_GOOGLE_CLIENT_SECRET: GOOGLE_CLIENT_SECRET,
+                    }),
+                ...(options.githubConfigured === false
+                  ? {}
+                  : {
+                      OAUTH_GITHUB_CLIENT_ID: GITHUB_CLIENT_ID,
+                      OAUTH_GITHUB_CLIENT_SECRET: GITHUB_CLIENT_SECRET,
+                    }),
+                OAUTH_FACEBOOK_CLIENT_ID: FACEBOOK_CLIENT_ID,
+                OAUTH_FACEBOOK_CLIENT_SECRET: FACEBOOK_CLIENT_SECRET,
+              }) as Record<string, string>
+            )[key],
+        },
+      },
       { provide: APP_GUARD, useClass: ThrottlerGuard },
     ],
   })
@@ -201,23 +408,47 @@ export async function buildHarness(options: { flag?: boolean; limit?: number; tw
 
   const app = moduleRef.createNestApplication();
   app.getHttpAdapter().getInstance().set('trust proxy', true);
-  app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
+  app.useGlobalPipes(
+    new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+    }),
+  );
   await app.init();
 
-  const valid = (row: Record<string, any>) => row.usedAt == null && new Date(row.expiresAt).getTime() > Date.now();
+  const valid = (row: Record<string, any>) =>
+    row.usedAt == null && new Date(row.expiresAt).getTime() > Date.now();
   return {
-    app, prisma, mail, oauth,
-    setSocialFlag: (provider, on) => { state.social[provider] = on; },
+    app,
+    prisma,
+    mail,
+    oauth,
+    setSocialFlag: (provider, on) => {
+      state.social[provider] = on;
+    },
     tokens: app.get(PasswordTokensService),
-    setFlag: (on) => { state.flag = on; },
-    setTwoFactorFlag: (on) => { state.twoFactor = on; },
-    grant: (id, ...keys) => { grants.set(id, new Set([...(grants.get(id) ?? []), ...keys])); },
-    as: (method, url, userId = ID.admin) => request(app.getHttpServer())[method](url).set('x-test-user', userId),
+    setFlag: (on) => {
+      state.flag = on;
+    },
+    setTwoFactorFlag: (on) => {
+      state.twoFactor = on;
+    },
+    grant: (id, ...keys) => {
+      grants.set(id, new Set([...(grants.get(id) ?? []), ...keys]));
+    },
+    as: (method, url, userId = ID.admin) =>
+      request(app.getHttpServer())[method](url).set('x-test-user', userId),
     row: (id) => prisma.tables.user.find((u) => u.id === id)!,
-    validTokens: (id) => prisma.tables.passwordToken.filter((t) => (id ? t.userId === id : true) && valid(t)),
+    validTokens: (id) =>
+      prisma.tables.passwordToken.filter(
+        (t) => (id ? t.userId === id : true) && valid(t),
+      ),
     sentToken: (call = -1) => {
       const sent = mail.sendEmail.mock.calls.at(call)?.[0];
-      return /\/definir-senha#t=([0-9a-f]{64})/.exec(`${sent?.text ?? ''} ${sent?.html ?? ''}`)?.[1];
+      return /\/definir-senha#t=([0-9a-f]{64})/.exec(
+        `${sent?.text ?? ''} ${sent?.html ?? ''}`,
+      )?.[1];
     },
     close: async () => {
       await app.close();
@@ -227,4 +458,5 @@ export async function buildHarness(options: { flag?: boolean; limit?: number; tw
   };
 }
 
-export const names = (res: { body: any }): string[] => (res.body?.data ?? []).map((u: { name: string }) => u.name);
+export const names = (res: { body: any }): string[] =>
+  (res.body?.data ?? []).map((u: { name: string }) => u.name);

@@ -15,7 +15,8 @@ export interface EzTileMediumAvatarProps {
 export interface EzTileMediumTag {
   label: string;
   /** Color variant, mapped to EzTag variants. @default 'ocean' */
-  color?: 'ocean' | 'gray' | 'green' | 'yellow' | 'red' | 'petroleum' | 'outline';
+  color?:
+    'ocean' | 'gray' | 'green' | 'yellow' | 'red' | 'petroleum' | 'outline';
 }
 
 export interface EzTileMediumButtonProps {
@@ -24,7 +25,10 @@ export interface EzTileMediumButtonProps {
   enabled?: boolean;
 }
 
-export interface EzTileMediumProps extends Omit<HTMLAttributes<HTMLDivElement>, 'color'> {
+export interface EzTileMediumProps extends Omit<
+  HTMLAttributes<HTMLDivElement>,
+  'color'
+> {
   /** Small title text, max 1 line by default. */
   smallTitleText?: string;
   /** Maximum number of lines for the small title. @default 1 */
@@ -84,15 +88,17 @@ export const EzTileMedium = forwardRef<HTMLDivElement, EzTileMediumProps>(
       style,
       ...props
     },
-    ref
+    ref,
   ) => {
     const resolvedIconKey = iconName
-      ? ((iconName
+      ? (iconName
           .split(/[-_\s]/)
           .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-          .join('')) as keyof typeof Icons)
+          .join('') as keyof typeof Icons)
       : undefined;
-    const Icon = resolvedIconKey ? (Icons[resolvedIconKey] as LucideIcon | undefined) : undefined;
+    const Icon = resolvedIconKey
+      ? (Icons[resolvedIconKey] as LucideIcon | undefined)
+      : undefined;
     const visibleTags = (tags ?? []).slice(0, 3);
 
     const clampStyle = (lines: number): CSSProperties => ({
@@ -113,7 +119,7 @@ export const EzTileMedium = forwardRef<HTMLDivElement, EzTileMediumProps>(
         className={cn(
           'flex flex-col justify-between rounded-[12px] border p-4 gap-3',
           COLOR_CLASSES[color],
-          className
+          className,
         )}
         {...props}
       >
@@ -140,7 +146,11 @@ export const EzTileMedium = forwardRef<HTMLDivElement, EzTileMediumProps>(
             {visibleTags.length > 0 && (
               <div className="flex items-center gap-1.5 flex-wrap justify-end">
                 {visibleTags.map((tag, idx) => (
-                  <EzTag key={`${tag.label}-${idx}`} label={tag.label} variant={tag.color ?? 'ocean'} />
+                  <EzTag
+                    key={`${tag.label}-${idx}`}
+                    label={tag.label}
+                    variant={tag.color ?? 'ocean'}
+                  />
                 ))}
               </div>
             )}
@@ -181,7 +191,7 @@ export const EzTileMedium = forwardRef<HTMLDivElement, EzTileMediumProps>(
         )}
       </div>
     );
-  }
+  },
 );
 
 EzTileMedium.displayName = 'EzTileMedium';

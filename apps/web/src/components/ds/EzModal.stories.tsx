@@ -38,7 +38,11 @@ export const ComFooter: Story = {
       'Deseja encerrar o chamado #4830? O cliente será notificado por e-mail e o chamado ficará disponível para reabertura por 7 dias.',
     footer: (
       <>
-        <EzButton variant="tertiary" label="Cancelar" onClick={() => undefined} />
+        <EzButton
+          variant="tertiary"
+          label="Cancelar"
+          onClick={() => undefined}
+        />
         <EzButton label="Encerrar chamado" onClick={() => undefined} />
       </>
     ),
@@ -53,10 +57,21 @@ export const FocoPreso: Story = {
     title: 'Esqueci minha senha',
     maxWidth: 'sm',
     trapFocus: true,
-    children: <input aria-label="E-mail" placeholder="voce@empresa.com" className="w-full rounded-[12px] border border-gray-200 px-3 py-2" autoFocus />,
+    children: (
+      <input
+        aria-label="E-mail"
+        placeholder="voce@empresa.com"
+        className="w-full rounded-[12px] border border-gray-200 px-3 py-2"
+        autoFocus
+      />
+    ),
     footer: (
       <>
-        <EzButton variant="tertiary" label="Cancelar" onClick={() => undefined} />
+        <EzButton
+          variant="tertiary"
+          label="Cancelar"
+          onClick={() => undefined}
+        />
         <EzButton label="Enviar" onClick={() => undefined} />
       </>
     ),
@@ -72,7 +87,9 @@ export const PreventOutsideClose: Story = {
     maxWidth: 'lg',
     children:
       'Esta operação envolve emissão fiscal entre organizações de estados diferentes. Confirme os dados antes de prosseguir — clicar fora do modal não o fechará.',
-    footer: <EzButton label="Confirmar transferência" onClick={() => undefined} />,
+    footer: (
+      <EzButton label="Confirmar transferência" onClick={() => undefined} />
+    ),
   },
 };
 
@@ -86,8 +103,9 @@ export const LarguraCompleta: Story = {
       <div className="flex flex-col gap-4">
         {Array.from({ length: 8 }, (_, i) => (
           <p key={i}>
-            <strong>06/10/2026 {String(9 + i).padStart(2, '0')}:00</strong> — Interação {i + 1}: retorno do
-            analista de suporte sobre o chamado com orientações ao cliente.
+            <strong>06/10/2026 {String(9 + i).padStart(2, '0')}:00</strong> —
+            Interação {i + 1}: retorno do analista de suporte sobre o chamado
+            com orientações ao cliente.
           </p>
         ))}
       </div>
@@ -102,19 +120,30 @@ export const Interativo: Story = {
       const [isOpen, setIsOpen] = useState(false);
       return (
         <>
-          <EzButton label="Abrir chamado #4821" onClick={() => setIsOpen(true)} />
+          <EzButton
+            label="Abrir chamado #4821"
+            onClick={() => setIsOpen(true)}
+          />
           <EzModal
             isOpen={isOpen}
             onClose={() => setIsOpen(false)}
             title="Chamado #4821 — Erro ao emitir nota fiscal"
             footer={
               <>
-                <EzButton variant="tertiary" label="Fechar" onClick={() => setIsOpen(false)} />
-                <EzButton label="Assumir chamado" onClick={() => setIsOpen(false)} />
+                <EzButton
+                  variant="tertiary"
+                  label="Fechar"
+                  onClick={() => setIsOpen(false)}
+                />
+                <EzButton
+                  label="Assumir chamado"
+                  onClick={() => setIsOpen(false)}
+                />
               </>
             }
           >
-            Cliente reportou erro ao emitir nota fiscal de serviço. Aguardando retorno do time de infraestrutura.
+            Cliente reportou erro ao emitir nota fiscal de serviço. Aguardando
+            retorno do time de infraestrutura.
           </EzModal>
         </>
       );
@@ -130,6 +159,7 @@ export const AlteracoesNaoSalvas: Story = {
     onClose: () => undefined,
     dirty: true,
     title: 'Editar chamado',
-    children: 'Pressione Esc, clique fora ou no X para ver a confirmação de descarte.',
+    children:
+      'Pressione Esc, clique fora ou no X para ver a confirmação de descarte.',
   },
 };

@@ -1,4 +1,3 @@
- 
 import { Test, TestingModule } from '@nestjs/testing';
 import { ImapService } from './imap.service';
 import { ConfigService } from '@nestjs/config';
@@ -10,7 +9,7 @@ jest.mock('imapflow', () => ({
 }));
 
 jest.mock('mailparser', () => ({
-  simpleParser: jest.fn()
+  simpleParser: jest.fn(),
 }));
 
 let mockClient: any;
@@ -54,9 +53,9 @@ describe('ImapService', () => {
           },
         },
         {
-           provide: EventEmitter2,
-           useValue: { emit: jest.fn() }
-        }
+          provide: EventEmitter2,
+          useValue: { emit: jest.fn() },
+        },
       ],
     }).compile();
 
@@ -69,10 +68,8 @@ describe('ImapService', () => {
   });
 
   it('should fetch unseen emails and emit event', async () => {
-    const mockMessages = [
-      { uid: 1001, source: Buffer.from('mock email') }
-    ];
-    
+    const mockMessages = [{ uid: 1001, source: Buffer.from('mock email') }];
+
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     mockClient.fetch.mockImplementation(async function* (...args: any[]) {
       for (const msg of mockMessages) yield msg;
@@ -88,7 +85,11 @@ describe('ImapService', () => {
       textBody: 'My reply text',
       fromAddress: 'test@client.com',
     });
-    expect(mockClient.messageFlagsAdd).toHaveBeenCalledWith('1001', ['\\Seen'], { uid: true });
+    expect(mockClient.messageFlagsAdd).toHaveBeenCalledWith(
+      '1001',
+      ['\\Seen'],
+      { uid: true },
+    );
     expect(mockLock.release).toHaveBeenCalled();
     expect(mockClient.logout).toHaveBeenCalled();
   });

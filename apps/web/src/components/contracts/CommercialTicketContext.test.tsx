@@ -13,9 +13,7 @@ vi.mock('../../lib/api', () => ({
   },
 }));
 
-function renderContext(
-  props: { ticketId?: string; isAdmin?: boolean } = {},
-) {
+function renderContext(props: { ticketId?: string; isAdmin?: boolean } = {}) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
@@ -65,9 +63,7 @@ describe('CommercialTicketContext', () => {
   it('renders nothing once the ticket already has a commercial organization', async () => {
     stubApiGet({ commercialOrganizationId: 'org-1' });
     renderContext({ isAdmin: true });
-    await waitFor(() =>
-      expect(api.get).toHaveBeenCalledWith('/tickets/t-1'),
-    );
+    await waitFor(() => expect(api.get).toHaveBeenCalledWith('/tickets/t-1'));
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(api.get).not.toHaveBeenCalledWith('/organizations');
   });
@@ -81,7 +77,9 @@ describe('CommercialTicketContext', () => {
       ).toBeInTheDocument(),
     );
     expect(
-      screen.queryByLabelText('Empresa comercial do chamado', { selector: 'select' }),
+      screen.queryByLabelText('Empresa comercial do chamado', {
+        selector: 'select',
+      }),
     ).not.toBeInTheDocument();
     expect(api.get).not.toHaveBeenCalledWith('/organizations');
   });
@@ -102,9 +100,14 @@ describe('CommercialTicketContext', () => {
       name: 'Regularizar empresa comercial',
     });
     expect(button).toBeDisabled();
-    fireEvent.change(screen.getByLabelText('Empresa comercial do chamado', { selector: 'select' }), {
-      target: { value: 'org-9' },
-    });
+    fireEvent.change(
+      screen.getByLabelText('Empresa comercial do chamado', {
+        selector: 'select',
+      }),
+      {
+        target: { value: 'org-9' },
+      },
+    );
     expect(button).not.toBeDisabled();
     fireEvent.click(button);
     await waitFor(() =>
@@ -145,9 +148,14 @@ describe('CommercialTicketContext', () => {
         screen.getByRole('option', { name: 'Empresa Nove', hidden: true }),
       ).toBeInTheDocument(),
     );
-    fireEvent.change(screen.getByLabelText('Empresa comercial do chamado', { selector: 'select' }), {
-      target: { value: 'org-9' },
-    });
+    fireEvent.change(
+      screen.getByLabelText('Empresa comercial do chamado', {
+        selector: 'select',
+      }),
+      {
+        target: { value: 'org-9' },
+      },
+    );
     fireEvent.click(
       screen.getByRole('button', { name: 'Regularizar empresa comercial' }),
     );

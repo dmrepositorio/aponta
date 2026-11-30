@@ -8,7 +8,7 @@ describe('EzTileMedium', () => {
       <EzTileMedium
         smallTitleText="Título pequeno"
         descriptionText="Texto de descrição do card"
-      />
+      />,
     );
     expect(screen.getByText('Título pequeno')).toBeInTheDocument();
     expect(screen.getByText('Texto de descrição do card')).toBeInTheDocument();
@@ -20,7 +20,9 @@ describe('EzTileMedium', () => {
   });
 
   it('renders different color themes correctly (e.g. green)', () => {
-    const { container } = render(<EzTileMedium smallTitleText="Green" color="green" />);
+    const { container } = render(
+      <EzTileMedium smallTitleText="Green" color="green" />,
+    );
     expect(container.firstChild).toHaveClass('bg-green-50');
   });
 
@@ -35,7 +37,7 @@ describe('EzTileMedium', () => {
         smallTitleText="Avatar"
         iconName="user"
         avatarProps={{ name: 'João Silva' }}
-      />
+      />,
     );
     expect(screen.queryByTestId('ez-tile-medium-icon')).not.toBeInTheDocument();
     expect(screen.getByText('JS')).toBeInTheDocument();
@@ -46,7 +48,7 @@ describe('EzTileMedium', () => {
       <EzTileMedium
         smallTitleText="Tags"
         tags={[{ label: 'A' }, { label: 'B' }, { label: 'C' }, { label: 'D' }]}
-      />
+      />,
     );
     expect(screen.getByText('A')).toBeInTheDocument();
     expect(screen.getByText('B')).toBeInTheDocument();
@@ -60,7 +62,7 @@ describe('EzTileMedium', () => {
       <EzTileMedium
         smallTitleText="Button"
         buttonProps={{ label: 'Ver mais', onClick }}
-      />
+      />,
     );
     const button = screen.getByRole('button', { name: 'Ver mais' });
     button.click();
@@ -78,7 +80,7 @@ describe('EzTileMedium', () => {
         smallTitleText="Clamped"
         descriptionText="Texto longo"
         descriptionMaximumLines={2}
-      />
+      />,
     );
     const desc = screen.getByText('Texto longo');
     expect(desc).toHaveStyle({ WebkitLineClamp: '2' });
@@ -86,8 +88,11 @@ describe('EzTileMedium', () => {
 
   it('applies custom height and width', () => {
     const { container } = render(
-      <EzTileMedium smallTitleText="Sized" height="300px" width="500px" />
+      <EzTileMedium smallTitleText="Sized" height="300px" width="500px" />,
     );
-    expect(container.firstChild).toHaveStyle({ height: '300px', width: '500px' });
+    expect(container.firstChild).toHaveStyle({
+      height: '300px',
+      width: '500px',
+    });
   });
 });

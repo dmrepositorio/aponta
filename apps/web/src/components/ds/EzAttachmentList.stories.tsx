@@ -20,7 +20,12 @@ export default meta;
 type Story = StoryObj<typeof EzAttachmentList>;
 
 const baseAttachments: EzAttachment[] = [
-  { id: '1', name: 'contrato-manutencao-2026.pdf', size: 253952, url: 'https://example.com/contrato.pdf' },
+  {
+    id: '1',
+    name: 'contrato-manutencao-2026.pdf',
+    size: 253952,
+    url: 'https://example.com/contrato.pdf',
+  },
   { id: '2', name: 'relatorio-atendimentos.xlsx', size: 1258291 },
   { id: '3', name: 'print-erro-login.png', size: 87654 },
   { id: '4', name: 'evidencia-falha-servidor.zip', size: 4823040 },
@@ -61,7 +66,8 @@ export const Vazio: Story = {
 export const Interactive: Story = {
   render: () => {
     function Demo() {
-      const [attachments, setAttachments] = useState<EzAttachment[]>(baseAttachments);
+      const [attachments, setAttachments] =
+        useState<EzAttachment[]>(baseAttachments);
 
       return (
         <div className="flex w-full max-w-md flex-col gap-2">
@@ -69,7 +75,11 @@ export const Interactive: Story = {
             attachments={attachments}
             onView={() => undefined}
             onDownload={() => undefined}
-            onRemove={(id) => setAttachments((current) => current.filter((item) => item.id !== id))}
+            onRemove={(id) =>
+              setAttachments((current) =>
+                current.filter((item) => item.id !== id),
+              )
+            }
             onAdd={(files) =>
               setAttachments((current) => [
                 ...current,

@@ -28,7 +28,9 @@ describe('EzCalendar', () => {
   it('calls onSelectDate and applies the selected class on the chosen day', async () => {
     const onSelectDate = vi.fn();
     const user = userEvent.setup();
-    render(<EzCalendar value={new Date(2024, 2, 15)} onSelectDate={onSelectDate} />);
+    render(
+      <EzCalendar value={new Date(2024, 2, 15)} onSelectDate={onSelectDate} />,
+    );
 
     const dayButton = screen.getByText('20');
     await user.click(dayButton);

@@ -1,4 +1,10 @@
-import { BadRequestException, Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Inject,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { isValidCron, nextRun } from './cron';
 
@@ -35,13 +41,20 @@ export class JobsService {
     const job = await this.prisma.scheduledJob.findUnique({ where: { type } });
     if (!job) throw new NotFoundException('Tarefa agendada não encontrada');
     if (dto.cron !== undefined && !isValidCron(dto.cron)) {
-      throw new BadRequestException('Expressão cron inválida (use 5 campos: minuto hora dia mês dia-da-semana)');
+      throw new BadRequestException(
+        'Expressão cron inválida (use 5 campos: minuto hora dia mês dia-da-semana)',
+      );
     }
     const cron = dto.cron ?? job.cron;
-    const reschedule = dto.cron !== undefined || (dto.enabled === true && !job.enabled);
+    const reschedule =
+      dto.cron !== undefined || (dto.enabled === true && !job.enabled);
     return this.prisma.scheduledJob.update({
       where: { type },
-      data: { cron, enabled: dto.enabled ?? job.enabled, ...(reschedule ? { nextRunAt: nextRun(cron, new Date()) } : {}) },
+      data: {
+        cron,
+        enabled: dto.enabled ?? job.enabled,
+        ...(reschedule ? { nextRunAt: nextRun(cron, new Date()) } : {}),
+      },
     });
   }
 
@@ -52,11 +65,20 @@ export class JobsService {
   async runDue(now: Date): Promise<string[]> {
     // Execução que ficou RUNNING além do prazo: a instância caiu no meio; registra a causa.
     await this.prisma.jobRun.updateMany({
-      where: { status: 'RUNNING', startedAt: { lt: new Date(now.getTime() - STUCK_RUN_MS) } },
-      data: { status: 'FAILED', error: 'Execução interrompida (a instância caiu ou reiniciou)', finishedAt: now },
+      where: {
+        status: 'RUNNING',
+        startedAt: { lt: new Date(now.getTime() - STUCK_RUN_MS) },
+      },
+      data: {
+        status: 'FAILED',
+        error: 'Execução interrompida (a instância caiu ou reiniciou)',
+        finishedAt: now,
+      },
     });
     const claimed = await this.prisma.$transaction(async (tx) => {
-      const due = await tx.$queryRaw<{ type: string; cron: string; failures: number }[]>`
+      const due = await tx.$queryRaw<
+        { type: string; cron: string; failures: number }[]
+      >`
         SELECT "type", "cron", "failures" FROM "ScheduledJob"
         WHERE "enabled" = true AND "nextRunAt" <= ${now}
         ORDER BY "nextRunAt" FOR UPDATE SKIP LOCKED`;
@@ -67,13 +89,38 @@ export class JobsService {
           next = nextRun(job.cron, now);
         } catch (cause) {
           // Cron ruim no banco não pode derrubar as outras tarefas: desativa esta e registra a falha.
-          await tx.scheduledJob.update({ where: { type: job.type }, data: { enabled: false, lastRunAt: now, failures: job.failures + 1 } });
-          await tx.jobRun.create({ data: { jobType: job.type, status: 'FAILED', attempt: job.failures + 1, startedAt: now, finishedAt: now,
-            error: `Cron inválido, tarefa desativada: ${cause instanceof Error ? cause.message : String(cause)}` } });
+          await tx.scheduledJob.update({
+            where: { type: job.type },
+            data: {
+              enabled: false,
+              lastRunAt: now,
+              failures: job.failures + 1,
+            },
+          });
+          await tx.jobRun.create({
+            data: {
+              jobType: job.type,
+              status: 'FAILED',
+              attempt: job.failures + 1,
+              startedAt: now,
+              finishedAt: now,
+              error: `Cron inválido, tarefa desativada: ${cause instanceof Error ? cause.message : String(cause)}`,
+            },
+          });
           continue;
         }
-        await tx.scheduledJob.update({ where: { type: job.type }, data: { nextRunAt: next, lastRunAt: now } });
-        const run = await tx.jobRun.create({ data: { jobType: job.type, status: 'RUNNING', attempt: job.failures + 1, startedAt: now } });
+        await tx.scheduledJob.update({
+          where: { type: job.type },
+          data: { nextRunAt: next, lastRunAt: now },
+        });
+        const run = await tx.jobRun.create({
+          data: {
+            jobType: job.type,
+            status: 'RUNNING',
+            attempt: job.failures + 1,
+            startedAt: now,
+          },
+        });
         jobs.push({ type: job.type, failures: job.failures, runId: run.id });
       }
       return jobs;
@@ -94,13 +141,27 @@ export class JobsService {
     try {
       await this.prisma.jobRun.update({
         where: { id: job.runId },
-        data: { status: error === null ? 'SUCCESS' : 'FAILED', error, finishedAt: new Date() },
+        data: {
+          status: error === null ? 'SUCCESS' : 'FAILED',
+          error,
+          finishedAt: new Date(),
+        },
       });
-      await this.prisma.scheduledJob.update({ where: { type: job.type }, data: { failures: error === null ? 0 : job.failures + 1 } });
-      await this.prisma.jobRun.deleteMany({ where: { jobType: job.type, startedAt: { lt: new Date(now.getTime() - KEEP_RUNS_MS) } } });
+      await this.prisma.scheduledJob.update({
+        where: { type: job.type },
+        data: { failures: error === null ? 0 : job.failures + 1 },
+      });
+      await this.prisma.jobRun.deleteMany({
+        where: {
+          jobType: job.type,
+          startedAt: { lt: new Date(now.getTime() - KEEP_RUNS_MS) },
+        },
+      });
     } catch (cause) {
       // O registro desta tarefa falhou; as seguintes seguem, e a execução RUNNING é fechada pelo prazo acima.
-      this.logger.error(`Falha ao gravar o resultado de ${job.type}: ${cause instanceof Error ? cause.message : String(cause)}`);
+      this.logger.error(
+        `Falha ao gravar o resultado de ${job.type}: ${cause instanceof Error ? cause.message : String(cause)}`,
+      );
     }
   }
 }

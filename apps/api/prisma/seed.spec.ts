@@ -44,7 +44,10 @@ describe('DEFAULT_PERMISSION_GROUPS (DMTE-126)', () => {
     ['CREATE_EDIT_WORKLOGS', [Role.ADMIN, Role.AGENT_MASTER, Role.AGENT]],
     ['MANAGE_BILLING', [Role.ADMIN]],
     ['VIEW_ADD_INTERNAL_COMMUNICATION', [Role.ADMIN, Role.AGENT]],
-    ['VIEW_ALL_SCHEDULES', [Role.ADMIN, Role.AGENT_MASTER, Role.AGENT, Role.CLIENT_MASTER]],
+    [
+      'VIEW_ALL_SCHEDULES',
+      [Role.ADMIN, Role.AGENT_MASTER, Role.AGENT, Role.CLIENT_MASTER],
+    ],
     // DMTE-128: CREATE_TICKET_SCHEDULING cobre create/update/remove de
     // compromissos na Agenda. No @Roles antigo esses handlers eram só
     // ADMIN/AGENT_MASTER/AGENT — CLIENT_MASTER só tinha os GETs via
@@ -58,32 +61,51 @@ describe('DEFAULT_PERMISSION_GROUPS (DMTE-126)', () => {
     // mas import de feriados nacionais e PUT business-hours eram
     // ADMIN+AGENT_MASTER — union de todos os endpoints sob a mesma chave.
     ['MANAGE_SERVICE_DESKS', [Role.ADMIN, Role.AGENT_MASTER]],
-  ] as const)('%s: todo Role que tinha @Roles(...) antes precisa da chave', (key, oldRoles) => {
-    it.each(oldRoles)(`%s continua com '${key}'`, (role) => {
-      expect(hasKey(role, key)).toBe(true);
-    });
-  });
+  ] as const)(
+    '%s: todo Role que tinha @Roles(...) antes precisa da chave',
+    (key, oldRoles) => {
+      it.each(oldRoles)(`%s continua com '${key}'`, (role) => {
+        expect(hasKey(role, key)).toBe(true);
+      });
+    },
+  );
 
   describe.each([
     // Grupo OR (@RequirePermission(a, b, ...)): basta UMA das chaves.
     [
-      ['VIEW_ADMIN_REPORTS', 'VIEW_AGENT_REPORTS', 'VIEW_LAST_30_DAYS_TICKETS_WIDGET'],
-      [Role.ADMIN, Role.AGENT_MASTER, Role.AGENT, Role.CLIENT_MASTER, Role.CLIENT],
+      [
+        'VIEW_ADMIN_REPORTS',
+        'VIEW_AGENT_REPORTS',
+        'VIEW_LAST_30_DAYS_TICKETS_WIDGET',
+      ],
+      [
+        Role.ADMIN,
+        Role.AGENT_MASTER,
+        Role.AGENT,
+        Role.CLIENT_MASTER,
+        Role.CLIENT,
+      ],
     ],
     [
       ['VIEW_AGENT_REPORTS', 'VIEW_WORKLOG_INFO'],
       [Role.ADMIN, Role.AGENT_MASTER, Role.AGENT, Role.CLIENT_MASTER],
     ],
-    [['VIEW_CLIENT_CONSUMPTION_STATEMENT_REPORT'], [Role.ADMIN, Role.CLIENT_MASTER]],
+    [
+      ['VIEW_CLIENT_CONSUMPTION_STATEMENT_REPORT'],
+      [Role.ADMIN, Role.CLIENT_MASTER],
+    ],
     [
       ['VIEW_CONTRACTS_ADMIN', 'VIEW_CONTRACTS_CLIENT'],
       [Role.ADMIN, Role.AGENT_MASTER, Role.AGENT, Role.CLIENT_MASTER],
     ],
-  ] as const)('grupo OR %p: todo Role que tinha @Roles(...) antes precisa de ao menos uma chave', (keys, oldRoles) => {
-    it.each(oldRoles)('%s tem ao menos uma das chaves do grupo', (role) => {
-      expect(keys.some((key) => hasKey(role, key))).toBe(true);
-    });
-  });
+  ] as const)(
+    'grupo OR %p: todo Role que tinha @Roles(...) antes precisa de ao menos uma chave',
+    (keys, oldRoles) => {
+      it.each(oldRoles)('%s tem ao menos uma das chaves do grupo', (role) => {
+        expect(keys.some((key) => hasKey(role, key))).toBe(true);
+      });
+    },
+  );
 
   it('CLIENT nunca ganha permissões técnicas/administrativas que não tinha via @Roles', () => {
     expect(hasKey(Role.CLIENT, 'MANAGE_PASSWORD_VAULT')).toBe(false);
@@ -99,7 +121,9 @@ describe('DEFAULT_PERMISSION_GROUPS (DMTE-126)', () => {
    */
   describe('over-grants reais verificados pelo QA (DMTE-128, não devem reaparecer)', () => {
     it('CLIENT_MASTER nunca ganha CREATE_TICKET_SCHEDULING (nunca teve poder de criar/editar/excluir compromissos, só VIEW_ALL_SCHEDULES)', () => {
-      expect(hasKey(Role.CLIENT_MASTER, 'CREATE_TICKET_SCHEDULING')).toBe(false);
+      expect(hasKey(Role.CLIENT_MASTER, 'CREATE_TICKET_SCHEDULING')).toBe(
+        false,
+      );
     });
 
     it('AGENT e AGENT_MASTER não ganham escrita no cofre de senhas via MANAGE_PASSWORD_VAULT (agora chave só de escrita, ADMIN-only)', () => {
@@ -109,7 +133,9 @@ describe('DEFAULT_PERMISSION_GROUPS (DMTE-126)', () => {
 
     it('AGENT e AGENT_MASTER não ganham visibilidade da trilha de auditoria do cofre via VIEW_PASSWORD_VAULT_AUDIT', () => {
       expect(hasKey(Role.AGENT, 'VIEW_PASSWORD_VAULT_AUDIT')).toBe(false);
-      expect(hasKey(Role.AGENT_MASTER, 'VIEW_PASSWORD_VAULT_AUDIT')).toBe(false);
+      expect(hasKey(Role.AGENT_MASTER, 'VIEW_PASSWORD_VAULT_AUDIT')).toBe(
+        false,
+      );
     });
   });
 });
@@ -117,7 +143,9 @@ describe('DEFAULT_PERMISSION_GROUPS (DMTE-126)', () => {
 describe('DMTE-464 VIEW_TICKET_VALUES', () => {
   it('AC-06: nenhum grupo padrão por role traz a permissão; quem vê valor é decidido pelo grupo "Valores de tickets"', () => {
     for (const role of Object.values(Role)) {
-      expect(DEFAULT_PERMISSION_GROUPS[role].permissions).not.toContain('VIEW_TICKET_VALUES');
+      expect(DEFAULT_PERMISSION_GROUPS[role].permissions).not.toContain(
+        'VIEW_TICKET_VALUES',
+      );
     }
   });
 });
@@ -126,7 +154,9 @@ describe('DMTE-462 T1 EDIT_WORKLOG_START_TIME', () => {
   it('AC-05: a chave existe no catálogo e nenhum grupo padrão por role a traz', () => {
     expect(PERMISSION_KEYS).toContain('EDIT_WORKLOG_START_TIME');
     for (const role of Object.values(Role)) {
-      expect(DEFAULT_PERMISSION_GROUPS[role].permissions).not.toContain('EDIT_WORKLOG_START_TIME');
+      expect(DEFAULT_PERMISSION_GROUPS[role].permissions).not.toContain(
+        'EDIT_WORKLOG_START_TIME',
+      );
     }
   });
 });
@@ -135,7 +165,9 @@ describe('DMTE-462 T2 RELEASE_WORKLOG_WITHOUT_SCHEDULE', () => {
   it('AC-12: a chave existe no catálogo e nenhum grupo padrão por role a traz', () => {
     expect(PERMISSION_KEYS).toContain('RELEASE_WORKLOG_WITHOUT_SCHEDULE');
     for (const role of Object.values(Role)) {
-      expect(DEFAULT_PERMISSION_GROUPS[role].permissions).not.toContain('RELEASE_WORKLOG_WITHOUT_SCHEDULE');
+      expect(DEFAULT_PERMISSION_GROUPS[role].permissions).not.toContain(
+        'RELEASE_WORKLOG_WITHOUT_SCHEDULE',
+      );
     }
   });
 });
@@ -143,7 +175,9 @@ describe('DMTE-462 T2 RELEASE_WORKLOG_WITHOUT_SCHEDULE', () => {
 describe('DMTE-462 T3 MANAGE_SCHEDULED_JOBS', () => {
   it('AC-15: a chave existe no catálogo e o grupo padrão do ADMIN a traz', () => {
     expect(PERMISSION_KEYS).toContain('MANAGE_SCHEDULED_JOBS');
-    expect(DEFAULT_PERMISSION_GROUPS[Role.ADMIN].permissions).toContain('MANAGE_SCHEDULED_JOBS');
+    expect(DEFAULT_PERMISSION_GROUPS[Role.ADMIN].permissions).toContain(
+      'MANAGE_SCHEDULED_JOBS',
+    );
   });
 });
 
@@ -151,14 +185,19 @@ describe('DMTE-462 T4 RECEIVE_WORKLOG_AUTOCLOSE_ALERT', () => {
   it('AC-21: a chave existe no catálogo e nenhum grupo padrão por role a traz', () => {
     expect(PERMISSION_KEYS).toContain('RECEIVE_WORKLOG_AUTOCLOSE_ALERT');
     for (const role of Object.values(Role)) {
-      expect(DEFAULT_PERMISSION_GROUPS[role].permissions).not.toContain('RECEIVE_WORKLOG_AUTOCLOSE_ALERT');
+      expect(DEFAULT_PERMISSION_GROUPS[role].permissions).not.toContain(
+        'RECEIVE_WORKLOG_AUTOCLOSE_ALERT',
+      );
     }
   });
 });
 
 describe('DMTE-462 T5 permissões de liberação', () => {
   it('AC-31: as duas permissões existem no catálogo e nenhum grupo padrão por role as traz', () => {
-    for (const key of ['APPROVE_WORKLOG_ENTRY', 'APPROVE_WORKLOG_SYSTEM_CLOSED']) {
+    for (const key of [
+      'APPROVE_WORKLOG_ENTRY',
+      'APPROVE_WORKLOG_SYSTEM_CLOSED',
+    ]) {
       expect(PERMISSION_KEYS).toContain(key);
       for (const role of Object.values(Role)) {
         expect(DEFAULT_PERMISSION_GROUPS[role].permissions).not.toContain(key);

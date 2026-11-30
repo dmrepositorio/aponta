@@ -9,7 +9,7 @@ describe('EzComboBox', () => {
       <EzComboBox data-testid="combo">
         <option value="1">Option 1</option>
         <option value="2">Option 2</option>
-      </EzComboBox>
+      </EzComboBox>,
     );
     const select = screen.getByTestId('combo');
     expect(select).toBeInTheDocument();
@@ -23,11 +23,14 @@ describe('EzComboBox', () => {
       <EzComboBox label="Prioridade" onChange={onChange}>
         <option value="LOW">Baixa</option>
         <option value="HIGH">Alta</option>
-      </EzComboBox>
+      </EzComboBox>,
     );
 
     await user.click(screen.getByRole('combobox', { name: /prioridade/i }));
-    expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['Baixa', 'Alta']);
+    expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual([
+      'Baixa',
+      'Alta',
+    ]);
     await user.click(screen.getByRole('option', { name: 'Alta' }));
 
     expect(onChange).toHaveBeenCalledTimes(1);
@@ -39,7 +42,7 @@ describe('EzComboBox', () => {
     render(
       <EzComboBox ref={ref} data-testid="combo">
         <option value="1">1</option>
-      </EzComboBox>
+      </EzComboBox>,
     );
     expect(ref.current).toBe(screen.getByTestId('combo'));
   });
@@ -48,7 +51,7 @@ describe('EzComboBox', () => {
     render(
       <EzComboBox id="my-select" label="Select an item">
         <option value="1">1</option>
-      </EzComboBox>
+      </EzComboBox>,
     );
     expect(screen.getByText('Select an item')).toBeInTheDocument();
   });
@@ -57,7 +60,7 @@ describe('EzComboBox', () => {
     render(
       <EzComboBox label="Mandatory" required>
         <option value="1">1</option>
-      </EzComboBox>
+      </EzComboBox>,
     );
     expect(screen.getByText('*')).toBeInTheDocument();
   });
@@ -68,7 +71,7 @@ describe('EzComboBox', () => {
       <EzComboBox data-testid="combo" onChange={onChangeMock}>
         <option value="A">Choice A</option>
         <option value="B">Choice B</option>
-      </EzComboBox>
+      </EzComboBox>,
     );
     const select = screen.getByTestId('combo');
     await userEvent.selectOptions(select, 'B');
@@ -80,23 +83,28 @@ describe('EzComboBox', () => {
     render(
       <EzComboBox message="Helpful text">
         <option value="1">1</option>
-      </EzComboBox>
+      </EzComboBox>,
     );
     expect(screen.getByText('Helpful text')).toBeInTheDocument();
   });
 
   it('applies error state correctly', () => {
     render(
-      <EzComboBox data-testid="combo" hasError message="Error text" label="Label text">
+      <EzComboBox
+        data-testid="combo"
+        hasError
+        message="Error text"
+        label="Label text"
+      >
         <option value="1">1</option>
-      </EzComboBox>
+      </EzComboBox>,
     );
     expect(screen.getByText('Error text')).toBeInTheDocument();
-    
+
     // Check if error classes are applied
     const label = screen.getByText('Label text');
     expect(label).toHaveClass('text-red-700');
-    
+
     // Verify focus wrapper classes
     const wrapper = screen.getByTestId('combo').parentElement;
     expect(wrapper).toHaveClass('border-red-600');
@@ -106,7 +114,7 @@ describe('EzComboBox', () => {
     render(
       <EzComboBox data-testid="combo" disabled label="Disabled Select">
         <option value="1">1</option>
-      </EzComboBox>
+      </EzComboBox>,
     );
     expect(screen.getByTestId('combo')).toBeDisabled();
     const control = screen.getByRole('combobox');

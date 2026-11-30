@@ -19,7 +19,11 @@ export class AgendaAccess {
 
   /** Agendar em nome de outro, reatribuir, editar e excluir compromisso alheio. Hoje so ADMIN. */
   canManageSchedules(user: CurrentUserPayload): Promise<boolean> {
-    return this.decide(user, 'MANAGE_SCHEDULES_ADMIN', () => user.role === Role.ADMIN);
+    return this.decide(
+      user,
+      'MANAGE_SCHEDULES_ADMIN',
+      () => user.role === Role.ADMIN,
+    );
   }
 
   /**
@@ -29,9 +33,14 @@ export class AgendaAccess {
    * recebe todas as chaves do catalogo, inclusive a da organizacao).
    */
   async isOrganizationScoped(user: CurrentUserPayload): Promise<boolean> {
-    if (!this.flags.isRbacPermissionOnly()) return user.role === Role.CLIENT_MASTER;
-    if (await this.permissions.hasPermission(user.id, 'VIEW_ALL_APPOINTMENTS')) return false;
-    return this.permissions.hasPermission(user.id, 'VIEW_ORGANIZATION_APPOINTMENTS');
+    if (!this.flags.isRbacPermissionOnly())
+      return user.role === Role.CLIENT_MASTER;
+    if (await this.permissions.hasPermission(user.id, 'VIEW_ALL_APPOINTMENTS'))
+      return false;
+    return this.permissions.hasPermission(
+      user.id,
+      'VIEW_ORGANIZATION_APPOINTMENTS',
+    );
   }
 
   /** Ler a agenda de outro usuario (query.userId). Hoje ADMIN e AGENT_MASTER. */
@@ -48,10 +57,18 @@ export class AgendaAccess {
    * tem a chave no grupo padrao, mas o escopo base ja nega tudo a ele (sem efeito observavel).
    */
   canViewInternalAbsences(user: CurrentUserPayload): Promise<boolean> {
-    return this.decide(user, 'VIEW_INTERNAL_ABSENCES', () => user.role !== Role.CLIENT_MASTER);
+    return this.decide(
+      user,
+      'VIEW_INTERNAL_ABSENCES',
+      () => user.role !== Role.CLIENT_MASTER,
+    );
   }
 
-  private async decide(user: CurrentUserPayload, key: string, byRole: () => boolean): Promise<boolean> {
+  private async decide(
+    user: CurrentUserPayload,
+    key: string,
+    byRole: () => boolean,
+  ): Promise<boolean> {
     if (!this.flags.isRbacPermissionOnly()) return byRole();
     return this.permissions.hasPermission(user.id, key);
   }

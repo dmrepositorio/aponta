@@ -23,13 +23,33 @@ describe('Versão da senha no JWT (DMTE-551)', () => {
   beforeEach(async () => {
     prisma = createFakePrisma(seedTables());
     const moduleRef = await Test.createTestingModule({
-      imports: [PassportModule, JwtModule.register({ secret: 'test-secret', signOptions: { expiresIn: '1d' } })],
+      imports: [
+        PassportModule,
+        JwtModule.register({
+          secret: 'test-secret',
+          signOptions: { expiresIn: '1d' },
+        }),
+      ],
       controllers: [AuthController],
       providers: [
-        AuthService, JwtStrategy, UsersService,
+        AuthService,
+        JwtStrategy,
+        UsersService,
         { provide: PrismaService, useValue: prisma },
-        { provide: ConfigService, useValue: { get: (key: string) => (key === 'JWT_SECRET' ? 'test-secret' : undefined) } },
-        { provide: TwoFactorService, useValue: { challengeFor: jest.fn().mockResolvedValue(null), completeChallenge: jest.fn() } },
+        {
+          provide: ConfigService,
+          useValue: {
+            get: (key: string) =>
+              key === 'JWT_SECRET' ? 'test-secret' : undefined,
+          },
+        },
+        {
+          provide: TwoFactorService,
+          useValue: {
+            challengeFor: jest.fn().mockResolvedValue(null),
+            completeChallenge: jest.fn(),
+          },
+        },
         {
           provide: PermissionsService,
           useValue: {
@@ -47,10 +67,21 @@ describe('Versão da senha no JWT (DMTE-551)', () => {
     await app.init();
     jwt = moduleRef.get(JwtService);
   });
-  afterEach(async () => { await app.close(); });
+  afterEach(async () => {
+    await app.close();
+  });
 
-  const bearer = (token: string) => request(app.getHttpServer()).get('/auth/me').set('Authorization', `Bearer ${token}`);
-  const tokenFor = (pv?: number) => jwt.sign({ sub: ID.ana, email: 'ana@aponta.test', role: 'AGENT', ...(pv === undefined ? {} : { pv }) });
+  const bearer = (token: string) =>
+    request(app.getHttpServer())
+      .get('/auth/me')
+      .set('Authorization', `Bearer ${token}`);
+  const tokenFor = (pv?: number) =>
+    jwt.sign({
+      sub: ID.ana,
+      email: 'ana@aponta.test',
+      role: 'AGENT',
+      ...(pv === undefined ? {} : { pv }),
+    });
 
   it('AC-04: o token com a versão atual da senha entra', async () => {
     expect((await bearer(tokenFor(0))).status).toBe(200);

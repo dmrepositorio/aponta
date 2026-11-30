@@ -3,7 +3,12 @@ import { useParams } from 'react-router-dom';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import axios from 'axios';
 import { api } from '../lib/api';
-import { EzAlert, EzButton, EzCardItem, EzClassicTextArea } from '../components/ds';
+import {
+  EzAlert,
+  EzButton,
+  EzCardItem,
+  EzClassicTextArea,
+} from '../components/ds';
 
 interface PublicCsatSummary {
   protocol: string;
@@ -27,14 +32,15 @@ export function PublicCsatPage() {
   const starRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const thanksRef = useRef<HTMLParagraphElement>(null);
 
-  const { data, isLoading, isError, error, refetch } = useQuery<PublicCsatSummary>({
-    queryKey: ['public-csat', token],
-    queryFn: async () => {
-      const res = await api.get(`/public/csat/${token}`);
-      return res.data;
-    },
-    retry: false,
-  });
+  const { data, isLoading, isError, error, refetch } =
+    useQuery<PublicCsatSummary>({
+      queryKey: ['public-csat', token],
+      queryFn: async () => {
+        const res = await api.get(`/public/csat/${token}`);
+        return res.data;
+      },
+      retry: false,
+    });
 
   const mutation = useMutation({
     mutationFn: async () => {
@@ -54,7 +60,9 @@ export function PublicCsatPage() {
   if (isLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-80">
-        <p role="status" className="text-gray-700">Carregando…</p>
+        <p role="status" className="text-gray-700">
+          Carregando…
+        </p>
       </div>
     );
   }
@@ -157,7 +165,12 @@ export function PublicCsatPage() {
         <p className="text-sm text-gray-500 mb-6">{data?.title}</p>
 
         {mutation.isSuccess ? (
-          <p ref={thanksRef} role="status" tabIndex={-1} className="text-center text-lg text-green-700 font-medium focus:outline-none">
+          <p
+            ref={thanksRef}
+            role="status"
+            tabIndex={-1}
+            className="text-center text-lg text-green-700 font-medium focus:outline-none"
+          >
             Obrigado pela sua avaliação!
           </p>
         ) : alreadyRated ? (

@@ -23,7 +23,9 @@ export interface TicketFilterNames {
  * recusa com 403, como na Busca avançada. Sem nome (carregando, recusado ou fora da
  * lista) o campo fica ausente e a tag usa o rótulo genérico.
  */
-export function useTicketFilterNames(filters: TicketFiltersInput): TicketFilterNames {
+export function useTicketFilterNames(
+  filters: TicketFiltersInput,
+): TicketFilterNames {
   const role = useAuthStore((state) => state.user?.role);
   const canListDirectories = role !== 'CLIENT' && role !== 'CLIENT_MASTER';
   const { serviceDeskId, organizationId, agentId, stageId } = filters;
@@ -46,7 +48,9 @@ export function useTicketFilterNames(filters: TicketFiltersInput): TicketFilterN
   // O estágio pertence a uma mesa: sem a mesa no filtro não há onde procurar o nome.
   const { data: stages } = useQuery({
     queryKey: ['service-desk-stages', 'ticket-filter-names', serviceDeskId],
-    queryFn: async () => (await api.get<NamedOption[]>(`/service-desks/${serviceDeskId}/stages`)).data,
+    queryFn: async () =>
+      (await api.get<NamedOption[]>(`/service-desks/${serviceDeskId}/stages`))
+        .data,
     enabled: Boolean(serviceDeskId) && Boolean(stageId),
   });
 

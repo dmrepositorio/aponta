@@ -52,7 +52,10 @@ export class PermissionsService {
     return permissions;
   }
 
-  async hasPermission(userId: string, ...requiredKeys: string[]): Promise<boolean> {
+  async hasPermission(
+    userId: string,
+    ...requiredKeys: string[]
+  ): Promise<boolean> {
     const effective = await this.getEffectivePermissions(userId);
     return requiredKeys.some((key) => effective.has(key));
   }
@@ -69,15 +72,28 @@ export class PermissionsService {
 
   /** DMTE-462 T5: sem desvio por role; quem tem a permissão de qualquer tipo de liberação vê o item "Liberações". */
   async canReleaseWorklogs(userId: string): Promise<boolean> {
-    return this.hasPermission(userId, 'APPROVE_WORKLOG_ENTRY', 'APPROVE_WORKLOG_SYSTEM_CLOSED');
+    return this.hasPermission(
+      userId,
+      'APPROVE_WORKLOG_ENTRY',
+      'APPROVE_WORKLOG_SYSTEM_CLOSED',
+    );
   }
 
   /** DMTE-462 T4: quem tem a chave num grupo direto ou pelo grupo técnico; sem desvio por role. */
-  async usersWithPermission(key: string): Promise<{ id: string; name: string; email: string }[]> {
+  async usersWithPermission(
+    key: string,
+  ): Promise<{ id: string; name: string; email: string }[]> {
     const group = { permissionGroup: { permissions: { has: key } } };
     return this.prisma.user.findMany({
       // DMTE-550: convite pendente (sem senha) não recebe e-mail do sistema.
-      where: { active: true, password: { not: null }, OR: [{ permissionGroupLinks: { some: group } }, { technicalGroup: { permissionGroupLinks: { some: group } } }] },
+      where: {
+        active: true,
+        password: { not: null },
+        OR: [
+          { permissionGroupLinks: { some: group } },
+          { technicalGroup: { permissionGroupLinks: { some: group } } },
+        ],
+      },
       select: { id: true, name: true, email: true },
     });
   }

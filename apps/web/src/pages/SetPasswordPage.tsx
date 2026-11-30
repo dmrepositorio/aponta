@@ -23,8 +23,15 @@ type Phase = 'checking' | 'form' | 'invalid' | 'missing' | 'done';
  */
 function consumeToken(): { token: string | null; missing: boolean } {
   const token = new URLSearchParams(window.location.hash.slice(1)).get('t');
-  window.history.replaceState(null, '', window.location.pathname + window.location.search);
-  return { token: token && TOKEN_FORMAT.test(token) ? token : null, missing: token === null };
+  window.history.replaceState(
+    null,
+    '',
+    window.location.pathname + window.location.search,
+  );
+  return {
+    token: token && TOKEN_FORMAT.test(token) ? token : null,
+    missing: token === null,
+  };
 }
 
 export function SetPasswordPage() {
@@ -35,7 +42,10 @@ export function SetPasswordPage() {
   const [phase, setPhase] = useState<Phase>('checking');
   const [password, setPassword] = useState('');
   const [confirmation, setConfirmation] = useState('');
-  const [errors, setErrors] = useState<{ password?: string; confirmation?: string }>({});
+  const [errors, setErrors] = useState<{
+    password?: string;
+    confirmation?: string;
+  }>({});
   const [submitError, setSubmitError] = useState<ReactNode>(null);
   const [sending, setSending] = useState(false);
   const passwordInput = useRef<HTMLInputElement>(null);
@@ -47,7 +57,8 @@ export function SetPasswordPage() {
   }, [phase]);
 
   useEffect(() => {
-    if (token.current === undefined) ({ token: token.current, missing: missing.current } = consumeToken());
+    if (token.current === undefined)
+      ({ token: token.current, missing: missing.current } = consumeToken());
     setPhase(token.current ? 'form' : missing.current ? 'missing' : 'invalid');
     // A página nunca manda o endereço completo adiante (a barra já está sem o token, mas o caminho é o do convite).
     const meta = document.createElement('meta');
@@ -61,9 +72,11 @@ export function SetPasswordPage() {
     event.preventDefault();
     if (sending || !token.current) return;
     const next: typeof errors = {};
-    if (password.length < 10 || password.length > 128) next.password = PASSWORD_ERROR;
+    if (password.length < 10 || password.length > 128)
+      next.password = PASSWORD_ERROR;
     else if (!allRulesMet(password)) next.password = RULES_ERROR;
-    else if (confirmation !== password) next.confirmation = 'As senhas não conferem.';
+    else if (confirmation !== password)
+      next.confirmation = 'As senhas não conferem.';
     setErrors(next);
     if (next.password) return passwordInput.current?.focus();
     if (next.confirmation) return confirmationInput.current?.focus();
@@ -76,7 +89,9 @@ export function SetPasswordPage() {
       setConfirmation('');
       setPhase('done');
     } catch (error) {
-      const status = axios.isAxiosError(error) ? error.response?.status : undefined;
+      const status = axios.isAxiosError(error)
+        ? error.response?.status
+        : undefined;
       const rules = policyMessages(error);
       // Senha recusada pela regra: o link continua valendo, a pessoa corrige e tenta de novo.
       if (rules) setSubmitError(<PolicyErrors messages={rules} />);
@@ -91,7 +106,9 @@ export function SetPasswordPage() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-gray-80 px-4 text-gray-900">
       <EzCardItem className="w-full max-w-sm space-y-4 p-6">
-        <h1 className="text-[20px] font-semibold text-gray-900">{phase === 'invalid' ? 'Link inválido' : 'Definir senha'}</h1>
+        <h1 className="text-[20px] font-semibold text-gray-900">
+          {phase === 'invalid' ? 'Link inválido' : 'Definir senha'}
+        </h1>
 
         {phase === 'form' && (
           <form onSubmit={submit} noValidate className="space-y-4">
@@ -133,9 +150,13 @@ export function SetPasswordPage() {
               Link inválido ou expirado.
             </p>
             <p className="text-sm text-gray-700">
-              Peça outro: na tela de entrada, use Esqueci minha senha, ou peça um novo convite ao administrador.
+              Peça outro: na tela de entrada, use Esqueci minha senha, ou peça
+              um novo convite ao administrador.
             </p>
-            <Link to="/login" className="text-sm font-medium text-brand-700 hover:underline">
+            <Link
+              to="/login"
+              className="text-sm font-medium text-brand-700 hover:underline"
+            >
               Voltar para o login
             </Link>
           </div>
@@ -143,12 +164,19 @@ export function SetPasswordPage() {
 
         {phase === 'missing' && (
           <div className="space-y-3">
-            <p className="font-medium text-red-700">Abra de novo o link recebido por e-mail.</p>
-            <p className="text-sm text-gray-700">
-              Por segurança, esta página não guarda o link: ao recarregar, é preciso abri-lo outra vez. Se ele não funcionar mais, peça outro na tela de
-              entrada, em Esqueci minha senha, ou peça um novo convite ao administrador.
+            <p className="font-medium text-red-700">
+              Abra de novo o link recebido por e-mail.
             </p>
-            <Link to="/login" className="text-sm font-medium text-brand-700 hover:underline">
+            <p className="text-sm text-gray-700">
+              Por segurança, esta página não guarda o link: ao recarregar, é
+              preciso abri-lo outra vez. Se ele não funcionar mais, peça outro
+              na tela de entrada, em Esqueci minha senha, ou peça um novo
+              convite ao administrador.
+            </p>
+            <Link
+              to="/login"
+              className="text-sm font-medium text-brand-700 hover:underline"
+            >
               Voltar para o login
             </Link>
           </div>
@@ -159,7 +187,12 @@ export function SetPasswordPage() {
             <p role="status" className="font-medium text-gray-900">
               Senha definida.
             </p>
-            <EzButton ref={toLoginButton} type="button" label="Ir para o login" onClick={() => navigate('/login')} />
+            <EzButton
+              ref={toLoginButton}
+              type="button"
+              label="Ir para o login"
+              onClick={() => navigate('/login')}
+            />
           </div>
         )}
       </EzCardItem>

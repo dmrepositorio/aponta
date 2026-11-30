@@ -22,13 +22,18 @@ describe('KnowledgeFoldersController', () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [KnowledgeFoldersController],
       providers: [
-        { provide: KnowledgeFoldersService, useValue: mockKnowledgeFoldersService },
+        {
+          provide: KnowledgeFoldersService,
+          useValue: mockKnowledgeFoldersService,
+        },
         { provide: PermissionsService, useValue: { hasPermission: jest.fn() } },
         Reflector,
       ],
     }).compile();
 
-    controller = module.get<KnowledgeFoldersController>(KnowledgeFoldersController);
+    controller = module.get<KnowledgeFoldersController>(
+      KnowledgeFoldersController,
+    );
     jest.clearAllMocks();
   });
 
@@ -49,17 +54,27 @@ describe('KnowledgeFoldersController', () => {
     });
 
     it('registers PermissionsGuard on create/update/remove but not on findAll', () => {
-      expect(Reflect.getMetadata(GUARDS_METADATA, controller.findAll)).toBeUndefined();
+      expect(
+        Reflect.getMetadata(GUARDS_METADATA, controller.findAll),
+      ).toBeUndefined();
 
-      for (const handler of [controller.create, controller.update, controller.remove]) {
-        expect(Reflect.getMetadata(GUARDS_METADATA, handler)).toContain(PermissionsGuard);
+      for (const handler of [
+        controller.create,
+        controller.update,
+        controller.remove,
+      ]) {
+        expect(Reflect.getMetadata(GUARDS_METADATA, handler)).toContain(
+          PermissionsGuard,
+        );
       }
     });
   });
 
   describe('@RequirePermission metadata', () => {
     it('has no @RequirePermission restriction on findAll (public listing)', () => {
-      expect(Reflect.getMetadata(PERMISSIONS_KEY, controller.findAll)).toBeUndefined();
+      expect(
+        Reflect.getMetadata(PERMISSIONS_KEY, controller.findAll),
+      ).toBeUndefined();
     });
 
     it('requires MANAGE_KNOWLEDGE_BASE on create', () => {
@@ -105,7 +120,10 @@ describe('KnowledgeFoldersController', () => {
 
       await controller.update('f-1', dto);
 
-      expect(mockKnowledgeFoldersService.update).toHaveBeenCalledWith('f-1', dto);
+      expect(mockKnowledgeFoldersService.update).toHaveBeenCalledWith(
+        'f-1',
+        dto,
+      );
     });
 
     it('remove delegates to the service with the id', async () => {

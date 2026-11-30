@@ -20,7 +20,9 @@ import { legacyTransitionAccess } from './ticket-transition-access.testing';
 import * as sanitizer from './sanitize-ticket-description';
 import { PrismaService } from '../prisma/prisma.service';
 
-jest.mock('fs/promises', () => ({ unlink: jest.fn().mockResolvedValue(undefined) }));
+jest.mock('fs/promises', () => ({
+  unlink: jest.fn().mockResolvedValue(undefined),
+}));
 
 function prismaKnownError(code: string, meta: Record<string, unknown> = {}) {
   return new Prisma.PrismaClientKnownRequestError('mocked prisma error', {
@@ -504,10 +506,18 @@ describe('TicketsService', () => {
           mockPrismaService.ticket.findMany.mockResolvedValue([]);
 
           await service.findAll({}, { id: 'staff-1', role });
-          expect(requesterSelectOf()).toMatchObject({ phone: true, extension: true, email: true });
+          expect(requesterSelectOf()).toMatchObject({
+            phone: true,
+            extension: true,
+            email: true,
+          });
 
           await service.findAll({ overdue: 'true' }, { id: 'staff-1', role });
-          expect(requesterSelectOf()).toMatchObject({ phone: true, extension: true, email: true });
+          expect(requesterSelectOf()).toMatchObject({
+            phone: true,
+            extension: true,
+            email: true,
+          });
         },
       );
 
@@ -531,7 +541,10 @@ describe('TicketsService', () => {
       it('AC-06: an unknown or missing role never receives requester.phone or requester.extension', async () => {
         mockPrismaService.ticket.findMany.mockResolvedValue([]);
 
-        await service.findAll({}, { id: 'x-1', role: undefined as unknown as Role });
+        await service.findAll(
+          {},
+          { id: 'x-1', role: undefined as unknown as Role },
+        );
 
         expect(requesterSelectOf()).not.toHaveProperty('phone');
         expect(requesterSelectOf()).not.toHaveProperty('extension');
@@ -598,7 +611,8 @@ describe('TicketsService', () => {
           ],
         },
       ];
-      const whereOf = () => mockPrismaService.ticket.findMany.mock.calls[0][0].where;
+      const whereOf = () =>
+        mockPrismaService.ticket.findMany.mock.calls[0][0].where;
 
       beforeEach(() => {
         mockPrismaService.ticket.findMany.mockResolvedValue([]);
@@ -608,11 +622,18 @@ describe('TicketsService', () => {
       it('AC-09: nome de tag e de atributo não são o alvo da busca (a coluna da descrição é o texto derivado)', async () => {
         for (const term of ['strong', 'div', 'p', 'href']) {
           mockPrismaService.ticket.findMany.mockClear();
-          await service.findAll({ search: term }, { id: 'admin-1', role: Role.ADMIN });
+          await service.findAll(
+            { search: term },
+            { id: 'admin-1', role: Role.ADMIN },
+          );
           const or = whereOf().OR;
           // nenhum ramo compara o HTML cru da descrição, exceto o fallback de linha sem texto
-          expect(or).toContainEqual({ descriptionText: { contains: term, mode: 'insensitive' } });
-          expect(or).not.toContainEqual({ description: { contains: term, mode: 'insensitive' } });
+          expect(or).toContainEqual({
+            descriptionText: { contains: term, mode: 'insensitive' },
+          });
+          expect(or).not.toContainEqual({
+            description: { contains: term, mode: 'insensitive' },
+          });
         }
       });
 
@@ -630,25 +651,38 @@ describe('TicketsService', () => {
         ];
         for (const [term, escaped] of cases) {
           mockPrismaService.ticket.findMany.mockClear();
-          await service.findAll({ search: term }, { id: 'admin-1', role: Role.ADMIN });
+          await service.findAll(
+            { search: term },
+            { id: 'admin-1', role: Role.ADMIN },
+          );
           expect(whereOf()).toEqual({ OR: searchOr(escaped) });
         }
       });
 
       it.each([
-        ['CLIENT', { id: 'client-a', role: Role.CLIENT }, { requesterId: 'client-a' }],
+        [
+          'CLIENT',
+          { id: 'client-a', role: Role.CLIENT },
+          { requesterId: 'client-a' },
+        ],
         [
           'CLIENT_MASTER',
           { id: 'master-a', role: Role.CLIENT_MASTER, organizationId: 'org-a' },
           { requester: { organizationId: 'org-a' } },
         ],
-      ])('AC-11: %s buscando mantém o escopo de tenant junto da busca', async (_name, user, scope) => {
-        await service.findAll({ search: 'segredo' }, user as any);
-        expect(whereOf()).toEqual({ ...scope, OR: searchOr('segredo') });
-      });
+      ])(
+        'AC-11: %s buscando mantém o escopo de tenant junto da busca',
+        async (_name, user, scope) => {
+          await service.findAll({ search: 'segredo' }, user as any);
+          expect(whereOf()).toEqual({ ...scope, OR: searchOr('segredo') });
+        },
+      );
 
       it('AC-11: atendente buscando mantém o escopo de mesas (não o substitui pelo OR da busca)', async () => {
-        await service.findAll({ search: 'segredo' }, { id: 'agent-1', role: Role.AGENT });
+        await service.findAll(
+          { search: 'segredo' },
+          { id: 'agent-1', role: Role.AGENT },
+        );
         const where = whereOf();
         expect(where.serviceDesk).toEqual({
           OR: [
@@ -662,11 +696,21 @@ describe('TicketsService', () => {
 
       it('AC-13: filtros combinados continuam ao lado da busca', async () => {
         await service.findAll(
-          { search: 'erro', status: TicketStatus.OPEN, serviceDeskId: 'desk-1', page: '2', limit: '5' },
+          {
+            search: 'erro',
+            status: TicketStatus.OPEN,
+            serviceDeskId: 'desk-1',
+            page: '2',
+            limit: '5',
+          },
           { id: 'admin-1', role: Role.ADMIN },
         );
         expect(mockPrismaService.ticket.findMany).toHaveBeenCalledWith({
-          where: { status: TicketStatus.OPEN, serviceDeskId: 'desk-1', OR: searchOr('erro') },
+          where: {
+            status: TicketStatus.OPEN,
+            serviceDeskId: 'desk-1',
+            OR: searchOr('erro'),
+          },
           skip: 5,
           take: 5,
           orderBy: { createdAt: 'desc' },
@@ -689,34 +733,57 @@ describe('TicketsService', () => {
         ['100%_ok' + bs + 'x', '100' + bs + '%' + bs + '_ok' + bs + bs + 'x'],
         ["' OR 1=1 --", "' OR 1=1 --"],
       ];
-      const whereOf = () => mockPrismaService.ticket.findMany.mock.calls[0][0].where;
+      const whereOf = () =>
+        mockPrismaService.ticket.findMany.mock.calls[0][0].where;
 
       beforeEach(() => {
         mockPrismaService.ticket.findMany.mockResolvedValue([]);
         mockPrismaService.ticket.count.mockResolvedValue(0);
       });
 
-      it.each(cases)('number %s casa literalmente no protocolo', async (term, escaped) => {
-        await service.findAll({ number: term }, { id: 'admin-1', role: Role.ADMIN });
-        expect(whereOf()).toEqual({ protocol: { contains: escaped, mode: 'insensitive' } });
-      });
+      it.each(cases)(
+        'number %s casa literalmente no protocolo',
+        async (term, escaped) => {
+          await service.findAll(
+            { number: term },
+            { id: 'admin-1', role: Role.ADMIN },
+          );
+          expect(whereOf()).toEqual({
+            protocol: { contains: escaped, mode: 'insensitive' },
+          });
+        },
+      );
 
-      it.each(cases)('titleContains %s casa literalmente no título', async (term, escaped) => {
-        await service.findAll({ titleContains: term }, { id: 'admin-1', role: Role.ADMIN });
-        expect(whereOf()).toEqual({ title: { contains: escaped, mode: 'insensitive' } });
-      });
+      it.each(cases)(
+        'titleContains %s casa literalmente no título',
+        async (term, escaped) => {
+          await service.findAll(
+            { titleContains: term },
+            { id: 'admin-1', role: Role.ADMIN },
+          );
+          expect(whereOf()).toEqual({
+            title: { contains: escaped, mode: 'insensitive' },
+          });
+        },
+      );
 
-      it.each(cases)('requesterQuery %s casa literalmente no nome e no e-mail', async (term, escaped) => {
-        await service.findAll({ requesterQuery: term }, { id: 'admin-1', role: Role.ADMIN });
-        expect(whereOf()).toEqual({
-          requester: {
-            OR: [
-              { name: { contains: escaped, mode: 'insensitive' } },
-              { email: { contains: escaped, mode: 'insensitive' } },
-            ],
-          },
-        });
-      });
+      it.each(cases)(
+        'requesterQuery %s casa literalmente no nome e no e-mail',
+        async (term, escaped) => {
+          await service.findAll(
+            { requesterQuery: term },
+            { id: 'admin-1', role: Role.ADMIN },
+          );
+          expect(whereOf()).toEqual({
+            requester: {
+              OR: [
+                { name: { contains: escaped, mode: 'insensitive' } },
+                { email: { contains: escaped, mode: 'insensitive' } },
+              ],
+            },
+          });
+        },
+      );
 
       it('requesterQuery escapado continua combinado por AND com o escopo do CLIENT_MASTER', async () => {
         await service.findAll(
@@ -1101,7 +1168,9 @@ describe('TicketsService', () => {
       );
 
       expect(mockPrismaService.ticket.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({ where: expect.objectContaining({ agentId: 'agent-1' }) }),
+        expect.objectContaining({
+          where: expect.objectContaining({ agentId: 'agent-1' }),
+        }),
       );
     });
 
@@ -1471,7 +1540,9 @@ describe('TicketsService', () => {
         reopenDefaultReplyUnbilled: null,
       }));
       mockPrismaService.worklog.findMany.mockResolvedValue(
-        billed ? [{ billable: true, valuationType: 'CONTRACT', value: null }] : [],
+        billed
+          ? [{ billable: true, valuationType: 'CONTRACT', value: null }]
+          : [],
       );
       mockPrismaService.ticket.update.mockResolvedValue({ id: 't1', status });
     }
@@ -1501,12 +1572,18 @@ describe('TicketsService', () => {
     });
 
     it('CLOSED fica sem transição para AGENT e só reabre (OPEN) para ADMIN', async () => {
-      expect(await allowedFor(TicketStatus.CLOSED, openPolicy, agent)).toEqual([]);
-      expect(await allowedFor(TicketStatus.CLOSED, openPolicy, admin)).toEqual([TicketStatus.OPEN]);
+      expect(await allowedFor(TicketStatus.CLOSED, openPolicy, agent)).toEqual(
+        [],
+      );
+      expect(await allowedFor(TicketStatus.CLOSED, openPolicy, admin)).toEqual([
+        TicketStatus.OPEN,
+      ]);
     });
 
     it('a política de reabertura da mesa tira OPEN da lista do ADMIN (faturado bloqueado)', async () => {
-      expect(await allowedFor(TicketStatus.CLOSED, openPolicy, admin, true)).toEqual([]);
+      expect(
+        await allowedFor(TicketStatus.CLOSED, openPolicy, admin, true),
+      ).toEqual([]);
       expect(
         await allowedFor(
           TicketStatus.CLOSED,
@@ -1518,32 +1595,47 @@ describe('TicketsService', () => {
     });
 
     it('sair de PENDING_APPROVAL exige perfil administrativo ou MASTER', async () => {
-      expect(await allowedFor(TicketStatus.PENDING_APPROVAL, openPolicy, agent)).toEqual([]);
-      expect(await allowedFor(TicketStatus.PENDING_APPROVAL, openPolicy, agentMaster)).toEqual([
-        TicketStatus.IN_PROGRESS,
-        TicketStatus.RESOLVED,
-      ]);
+      expect(
+        await allowedFor(TicketStatus.PENDING_APPROVAL, openPolicy, agent),
+      ).toEqual([]);
+      expect(
+        await allowedFor(
+          TicketStatus.PENDING_APPROVAL,
+          openPolicy,
+          agentMaster,
+        ),
+      ).toEqual([TicketStatus.IN_PROGRESS, TicketStatus.RESOLVED]);
     });
 
     it('entrar em PENDING_APPROVAL continua permitido ao AGENT', async () => {
-      expect(await allowedFor(TicketStatus.IN_PROGRESS, openPolicy, agent)).toContain(
-        TicketStatus.PENDING_APPROVAL,
-      );
+      expect(
+        await allowedFor(TicketStatus.IN_PROGRESS, openPolicy, agent),
+      ).toContain(TicketStatus.PENDING_APPROVAL);
     });
 
     it('mesa que não permite pausar o SLA omite os status de pausa', async () => {
       const noPause = { ...openPolicy, allowPauseResumeSla: false };
-      expect(await allowedFor(TicketStatus.IN_PROGRESS, noPause, agent)).toEqual([
+      expect(
+        await allowedFor(TicketStatus.IN_PROGRESS, noPause, agent),
+      ).toEqual([
         TicketStatus.RESOLVED,
         TicketStatus.PENDING_APPROVAL,
         TicketStatus.ESCALATED,
       ]);
-      expect(await allowedFor(TicketStatus.ON_HOLD, noPause, agent)).toEqual([]);
+      expect(await allowedFor(TicketStatus.ON_HOLD, noPause, agent)).toEqual(
+        [],
+      );
     });
 
     it('agente fora da lista de uma mesa restrita não recebe transição', async () => {
-      const restricted = { ...openPolicy, listedGroupsOnly: true, listed: false };
-      expect(await allowedFor(TicketStatus.OPEN, restricted, agent)).toEqual([]);
+      const restricted = {
+        ...openPolicy,
+        listedGroupsOnly: true,
+        listed: false,
+      };
+      expect(await allowedFor(TicketStatus.OPEN, restricted, agent)).toEqual(
+        [],
+      );
       expect(await allowedFor(TicketStatus.OPEN, restricted, admin)).toEqual([
         TicketStatus.IN_PROGRESS,
         TicketStatus.ESCALATED,
@@ -1565,8 +1657,15 @@ describe('TicketsService', () => {
     const policies: Record<string, DeskPolicy> = {
       aberta: openPolicy,
       'sem pausa': { ...openPolicy, allowPauseResumeSla: false },
-      'agente não listado': { ...openPolicy, listedGroupsOnly: true, listed: false },
-      'reabertura liberada para faturado': { ...openPolicy, allowReopenBilled: true },
+      'agente não listado': {
+        ...openPolicy,
+        listedGroupsOnly: true,
+        listed: false,
+      },
+      'reabertura liberada para faturado': {
+        ...openPolicy,
+        allowReopenBilled: true,
+      },
       'sem reabertura': { ...openPolicy, allowReopenUnbilled: false },
     };
     const everyStatus = Object.values(TicketStatus) as TicketStatus[];
@@ -1575,7 +1674,12 @@ describe('TicketsService', () => {
       'lista e changeStatus nunca divergem (mesa %s, todos os papéis, status e destinos)',
       async (policyName) => {
         const policy = policies[policyName];
-        for (const user of [agent, agentMaster, admin, { id: 'cm-1', role: Role.CLIENT_MASTER }]) {
+        for (const user of [
+          agent,
+          agentMaster,
+          admin,
+          { id: 'cm-1', role: Role.CLIENT_MASTER },
+        ]) {
           for (const from of everyStatus) {
             for (const billed of [false, true]) {
               const allowed = await allowedFor(from, policy, user, billed);
@@ -1590,7 +1694,10 @@ describe('TicketsService', () => {
                   accepted = false;
                 }
                 const label = `${policyName} ${user.role} ${from}->${to} billed=${billed}`;
-                expect({ label, listed: allowed?.includes(to) }).toEqual({ label, listed: accepted });
+                expect({ label, listed: allowed?.includes(to) }).toEqual({
+                  label,
+                  listed: accepted,
+                });
               }
             }
           }
@@ -1655,7 +1762,8 @@ describe('TicketsService', () => {
   });
 
   describe('GH-368: descrição sanitizada ao gravar', () => {
-    const MALICIOUS = '<p>ok</p><script>alert(1)</script><img src="/a.png" onerror="alert(1)">';
+    const MALICIOUS =
+      '<p>ok</p><script>alert(1)</script><img src="/a.png" onerror="alert(1)">';
     const existing = {
       id: 't1',
       title: 'old',
@@ -1673,7 +1781,10 @@ describe('TicketsService', () => {
 
     it('AC-01: create grava description sanitizada', async () => {
       mockTx.ticket.findFirst.mockResolvedValue(null);
-      mockTx.ticket.create.mockImplementation(({ data }) => ({ id: 'ticket-1', ...data }));
+      mockTx.ticket.create.mockImplementation(({ data }) => ({
+        id: 'ticket-1',
+        ...data,
+      }));
 
       await service.create(
         { title: 't', description: MALICIOUS, serviceDeskId: 'desk-1' },
@@ -1689,13 +1800,18 @@ describe('TicketsService', () => {
 
       await service.update('t1', { description: MALICIOUS }, actingUser);
 
-      expectSanitized(mockPrismaService.ticket.update.mock.calls[0][0].data.description);
+      expectSanitized(
+        mockPrismaService.ticket.update.mock.calls[0][0].data.description,
+      );
     });
 
     it('AC-02: texto puro é gravado idêntico em create e update', async () => {
       const plain = 'linha 1\nlinha 2 a < b & c ![x](u)';
       mockTx.ticket.findFirst.mockResolvedValue(null);
-      mockTx.ticket.create.mockImplementation(({ data }) => ({ id: 'ticket-1', ...data }));
+      mockTx.ticket.create.mockImplementation(({ data }) => ({
+        id: 'ticket-1',
+        ...data,
+      }));
       mockPrismaService.ticket.findUnique.mockResolvedValue(existing);
       mockPrismaService.ticket.update.mockResolvedValue({});
 
@@ -1705,8 +1821,12 @@ describe('TicketsService', () => {
       );
       await service.update('t1', { description: plain }, actingUser);
 
-      expect(mockTx.ticket.create.mock.calls[0][0].data.description).toBe(plain);
-      expect(mockPrismaService.ticket.update.mock.calls[0][0].data.description).toBe(plain);
+      expect(mockTx.ticket.create.mock.calls[0][0].data.description).toBe(
+        plain,
+      );
+      expect(
+        mockPrismaService.ticket.update.mock.calls[0][0].data.description,
+      ).toBe(plain);
     });
 
     it('AC-08: update sem description não toca a descrição nem chama o sanitizador', async () => {
@@ -1716,19 +1836,24 @@ describe('TicketsService', () => {
 
       await service.update('t1', { title: 'novo título' }, actingUser);
 
-      expect(mockPrismaService.ticket.update.mock.calls[0][0].data).not.toHaveProperty(
-        'description',
-      );
+      expect(
+        mockPrismaService.ticket.update.mock.calls[0][0].data,
+      ).not.toHaveProperty('description');
       expect(spy).not.toHaveBeenCalled();
       spy.mockRestore();
     });
 
     it('AC-12: falha do sanitizador vira 400 e nada é gravado (create e update)', async () => {
-      const spy = jest.spyOn(sanitizer, 'sanitizeTicketDescription').mockImplementation(() => {
-        throw new Error('boom');
-      });
+      const spy = jest
+        .spyOn(sanitizer, 'sanitizeTicketDescription')
+        .mockImplementation(() => {
+          throw new Error('boom');
+        });
       mockTx.ticket.findFirst.mockResolvedValue(null);
-      mockTx.ticket.create.mockImplementation(({ data }) => ({ id: 'ticket-1', ...data }));
+      mockTx.ticket.create.mockImplementation(({ data }) => ({
+        id: 'ticket-1',
+        ...data,
+      }));
       mockPrismaService.ticket.findUnique.mockResolvedValue(existing);
       mockPrismaService.ticket.update.mockResolvedValue({});
 
@@ -1788,7 +1913,10 @@ describe('TicketsService', () => {
 
     it('AC-01: create grava descriptionText com o texto visível e description como veio', async () => {
       mockTx.ticket.findFirst.mockResolvedValue(null);
-      mockTx.ticket.create.mockImplementation(({ data }) => ({ id: 'ticket-1', ...data }));
+      mockTx.ticket.create.mockImplementation(({ data }) => ({
+        id: 'ticket-1',
+        ...data,
+      }));
 
       await service.create(
         { title: 't', description: HTML, serviceDeskId: 'desk-1' },
@@ -2497,9 +2625,16 @@ describe('TicketsService', () => {
         slaAccumulatedPauseTime: 0,
         slaPausedAt: null,
       });
-      mockPrismaService.ticket.update.mockResolvedValue({ id: 't1', status: PENDING_SANKHYA });
+      mockPrismaService.ticket.update.mockResolvedValue({
+        id: 't1',
+        status: PENDING_SANKHYA,
+      });
 
-      const result = await service.changeStatus('t1', PENDING_SANKHYA, actingUser);
+      const result = await service.changeStatus(
+        't1',
+        PENDING_SANKHYA,
+        actingUser,
+      );
 
       expect(result.status).toBe(PENDING_SANKHYA);
     });
@@ -2513,7 +2648,10 @@ describe('TicketsService', () => {
           slaAccumulatedPauseTime: 0,
           slaPausedAt: new Date(),
         });
-        mockPrismaService.ticket.update.mockResolvedValue({ id: 't1', status: target });
+        mockPrismaService.ticket.update.mockResolvedValue({
+          id: 't1',
+          status: target,
+        });
 
         const result = await service.changeStatus('t1', target, actingUser);
 
@@ -2524,7 +2662,10 @@ describe('TicketsService', () => {
     it.each([TicketStatus.OPEN, TicketStatus.CLOSED, TicketStatus.ON_HOLD])(
       'AC-01: rejects %s -> PENDING_SANKHYA',
       async (from) => {
-        mockPrismaService.ticket.findUnique.mockResolvedValue({ id: 't1', status: from });
+        mockPrismaService.ticket.findUnique.mockResolvedValue({
+          id: 't1',
+          status: from,
+        });
 
         await expect(
           service.changeStatus('t1', PENDING_SANKHYA, actingUser),
@@ -2539,7 +2680,10 @@ describe('TicketsService', () => {
         slaAccumulatedPauseTime: 0,
         slaPausedAt: null,
       });
-      mockPrismaService.ticket.update.mockResolvedValue({ id: 't1', status: PENDING_SANKHYA });
+      mockPrismaService.ticket.update.mockResolvedValue({
+        id: 't1',
+        status: PENDING_SANKHYA,
+      });
 
       await service.changeStatus('t1', PENDING_SANKHYA, actingUser);
 
@@ -2560,7 +2704,10 @@ describe('TicketsService', () => {
         slaAccumulatedPauseTime: 10,
         slaPausedAt: new Date(Date.now() - 30 * 60000),
       });
-      mockPrismaService.ticket.update.mockResolvedValue({ id: 't1', status: TicketStatus.IN_PROGRESS });
+      mockPrismaService.ticket.update.mockResolvedValue({
+        id: 't1',
+        status: TicketStatus.IN_PROGRESS,
+      });
 
       await service.changeStatus('t1', TicketStatus.IN_PROGRESS, actingUser);
 
@@ -2655,7 +2802,11 @@ describe('TicketsService', () => {
       status: TicketStatus.OPEN,
       requesterId: 'agent-9',
       requester: { organizationId: null },
-      serviceDesk: { agents: [], agentGroups: [], allowCrossDeskInteraction: false },
+      serviceDesk: {
+        agents: [],
+        agentGroups: [],
+        allowCrossDeskInteraction: false,
+      },
       attachments: [{ filename: 'a.pdf' }],
       worklogs: [],
       preAppointments: [],
@@ -2663,13 +2814,17 @@ describe('TicketsService', () => {
       ...over,
     });
     const given = (over: Record<string, unknown> = {}) =>
-      mockPrismaService.ticket.findUnique.mockImplementation(async () => ticketRow(over));
+      mockPrismaService.ticket.findUnique.mockImplementation(async () =>
+        ticketRow(over),
+      );
 
     beforeEach(() => {
       jest.clearAllMocks();
       db().worklog.findMany = jest.fn().mockResolvedValue([]);
       db().preAppointment = { findMany: jest.fn().mockResolvedValue([]) };
-      mockPrismaService.$transaction.mockImplementation(async (callback: (t: typeof tx) => unknown) => callback(tx));
+      mockPrismaService.$transaction.mockImplementation(
+        async (callback: (t: typeof tx) => unknown) => callback(tx),
+      );
     });
 
     it.each([TicketStatus.OPEN, TicketStatus.RESOLVED, TicketStatus.CLOSED])(
@@ -2681,10 +2836,18 @@ describe('TicketsService', () => {
 
         expect(result).toEqual({ id: 'tk-1' });
         expect(mockPrismaService.$transaction).toHaveBeenCalledTimes(1);
-        expect(tx.comment.deleteMany).toHaveBeenCalledWith({ where: { ticketId: 'tk-1' } });
-        expect(tx.ticketAudit.deleteMany).toHaveBeenCalledWith({ where: { ticketId: 'tk-1' } });
-        expect(tx.appointment.deleteMany).toHaveBeenCalledWith({ where: { ticketId: 'tk-1' } });
-        expect(tx.ticket.delete).toHaveBeenCalledWith({ where: { id: 'tk-1' } });
+        expect(tx.comment.deleteMany).toHaveBeenCalledWith({
+          where: { ticketId: 'tk-1' },
+        });
+        expect(tx.ticketAudit.deleteMany).toHaveBeenCalledWith({
+          where: { ticketId: 'tk-1' },
+        });
+        expect(tx.appointment.deleteMany).toHaveBeenCalledWith({
+          where: { ticketId: 'tk-1' },
+        });
+        expect(tx.ticket.delete).toHaveBeenCalledWith({
+          where: { id: 'tk-1' },
+        });
       },
     );
 
@@ -2693,33 +2856,58 @@ describe('TicketsService', () => {
 
       await service.remove('tk-1', admin);
 
-      expect(unlink).toHaveBeenCalledWith(join(process.cwd(), 'uploads', 'a.pdf'));
+      expect(unlink).toHaveBeenCalledWith(
+        join(process.cwd(), 'uploads', 'a.pdf'),
+      );
     });
 
     it('AC-02: recusa com 409 enquanto houver apontamento, com a contagem e até 5 itens, sem apagar nada', async () => {
-      given({ worklogs: Array.from({ length: 7 }, () => ({ authorId: 'a1', voidedAt: null })) });
-      db().worklog.findMany.mockResolvedValue([{ id: 'w1', startTime: new Date('2026-11-10T12:00:00Z') }]);
+      given({
+        worklogs: Array.from({ length: 7 }, () => ({
+          authorId: 'a1',
+          voidedAt: null,
+        })),
+      });
+      db().worklog.findMany.mockResolvedValue([
+        { id: 'w1', startTime: new Date('2026-11-10T12:00:00Z') },
+      ]);
 
       const error = await service.remove('tk-1', admin).catch((e) => e);
 
       expect(error).toBeInstanceOf(ConflictException);
       expect(error.getResponse()).toMatchObject({
         message: expect.stringMatching(/apontamento/i),
-        reasons: [{ code: 'HAS_WORKLOGS', count: 7, items: [{ id: 'w1', label: 'Apontamento de 2026-11-10' }] }],
+        reasons: [
+          {
+            code: 'HAS_WORKLOGS',
+            count: 7,
+            items: [{ id: 'w1', label: 'Apontamento de 2026-11-10' }],
+          },
+        ],
       });
-      expect(db().worklog.findMany).toHaveBeenCalledWith(expect.objectContaining({ take: 5, where: { ticketId: 'tk-1', voidedAt: null } }));
+      expect(db().worklog.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          take: 5,
+          where: { ticketId: 'tk-1', voidedAt: null },
+        }),
+      );
       expect(mockPrismaService.$transaction).not.toHaveBeenCalled();
       expect(tx.ticket.delete).not.toHaveBeenCalled();
     });
 
     it('AC-02: pré-apontamento também impede a exclusão', async () => {
       given({ preAppointments: [{ authorId: 'a1' }] });
-      db().preAppointment.findMany.mockResolvedValue([{ id: 'p1', beginning: new Date('2026-11-11T09:00:00Z') }]);
+      db().preAppointment.findMany.mockResolvedValue([
+        { id: 'p1', beginning: new Date('2026-11-11T09:00:00Z') },
+      ]);
 
       const error = await service.remove('tk-1', admin).catch((e) => e);
 
       expect(error).toBeInstanceOf(ConflictException);
-      expect(error.getResponse().reasons[0]).toMatchObject({ code: 'HAS_WORKLOGS', count: 1 });
+      expect(error.getResponse().reasons[0]).toMatchObject({
+        code: 'HAS_WORKLOGS',
+        count: 1,
+      });
       expect(tx.ticket.delete).not.toHaveBeenCalled();
     });
 
@@ -2750,7 +2938,11 @@ describe('TicketsService', () => {
     });
 
     it('AC-22: apontamento anulado (estornado, fica no banco para auditoria) não se remove: recusa com 409 e diz que não há saída', async () => {
-      given({ worklogs: [{ authorId: 'a1', voidedAt: new Date('2026-11-12T10:00:00Z') }] });
+      given({
+        worklogs: [
+          { authorId: 'a1', voidedAt: new Date('2026-11-12T10:00:00Z') },
+        ],
+      });
 
       const error = await service.remove('tk-1', admin).catch((e) => e);
 
@@ -2759,7 +2951,9 @@ describe('TicketsService', () => {
         message: expect.stringMatching(/anulado.*auditoria/i),
         reasons: [{ code: 'HAS_VOIDED_WORKLOGS', count: 1 }],
       });
-      expect(error.getResponse().reasons.map((r: { code: string }) => r.code)).not.toContain('HAS_WORKLOGS');
+      expect(
+        error.getResponse().reasons.map((r: { code: string }) => r.code),
+      ).not.toContain('HAS_WORKLOGS');
       expect(tx.ticket.delete).not.toHaveBeenCalled();
     });
 
@@ -2777,14 +2971,18 @@ describe('TicketsService', () => {
     it('AC-05: ticket que o usuário não enxerga pela regra do GET responde 404, sem apagar', async () => {
       given();
 
-      await expect(service.remove('tk-1', { id: 'agent-1', role: Role.AGENT })).rejects.toThrow(NotFoundException);
+      await expect(
+        service.remove('tk-1', { id: 'agent-1', role: Role.AGENT }),
+      ).rejects.toThrow(NotFoundException);
       expect(mockPrismaService.$transaction).not.toHaveBeenCalled();
     });
 
     it('AC-05: ticket inexistente responde 404, sem apagar', async () => {
       mockPrismaService.ticket.findUnique.mockResolvedValue(null);
 
-      await expect(service.remove('tk-x', admin)).rejects.toThrow(NotFoundException);
+      await expect(service.remove('tk-x', admin)).rejects.toThrow(
+        NotFoundException,
+      );
       expect(mockPrismaService.$transaction).not.toHaveBeenCalled();
     });
   });

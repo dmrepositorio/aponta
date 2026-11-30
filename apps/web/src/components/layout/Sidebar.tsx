@@ -3,11 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../../stores/authStore';
 import { useOpenInTab } from '../../contexts/TabsContext';
 import { useCanReleaseWorklogs } from '../../hooks/usePermissions';
-import {
-  EzSidebarNavigator,
-  EzSidebarButton,
-  EzButton,
-} from '../ds';
+import { EzSidebarNavigator, EzSidebarButton, EzButton } from '../ds';
 import {
   Plus,
   LayoutDashboard,
@@ -41,13 +37,23 @@ export const NAV_ITEMS = [
   { to: '/reports', label: 'Relatórios', icon: <BarChart3 /> },
   { to: '/schedule', label: 'Agenda', icon: <CalendarDays /> },
   // DMTE-462 T5: aparece só para quem tem uma permissão de liberar apontamento (sem desvio por role).
-  { to: '/releases', label: 'Liberações', icon: <BadgeCheck />, byPermission: true },
+  {
+    to: '/releases',
+    label: 'Liberações',
+    icon: <BadgeCheck />,
+    byPermission: true,
+  },
   { to: '/knowledge', label: 'Conhecimentos', icon: <BookOpen /> },
   { to: '/vault', label: 'Cofre de Senhas', icon: <Key /> },
   // Submenu item of "Cofre de Senhas" (DMTE-80): sensitive access log over
   // every reveal/copy, so it is ADMIN-only — never added to the other
   // roles' ROLE_VISIBILITY lists below, unlike its parent.
-  { to: '/vault/audit', label: 'Auditoria', icon: <ShieldCheck />, submenu: true },
+  {
+    to: '/vault/audit',
+    label: 'Auditoria',
+    icon: <ShieldCheck />,
+    submenu: true,
+  },
   { to: '/settings', label: 'Configurações', icon: <Settings /> },
 ];
 
@@ -56,15 +62,34 @@ export const NAV_ITEMS = [
 const ROLE_VISIBILITY: Record<string, string[]> = {
   ADMIN: NAV_ITEMS.map((i) => i.label),
   AGENT_MASTER: [
-    'Dashboard', 'Tickets', 'Chats', 'Contratos', 'Relatórios',
-    'Agenda', 'Conhecimentos', 'Cofre de Senhas', 'Configurações',
+    'Dashboard',
+    'Tickets',
+    'Chats',
+    'Contratos',
+    'Relatórios',
+    'Agenda',
+    'Conhecimentos',
+    'Cofre de Senhas',
+    'Configurações',
   ],
   AGENT: [
-    'Dashboard', 'Tickets', 'Chats', 'Contratos', 'Relatórios',
-    'Agenda', 'Conhecimentos', 'Cofre de Senhas', 'Configurações',
+    'Dashboard',
+    'Tickets',
+    'Chats',
+    'Contratos',
+    'Relatórios',
+    'Agenda',
+    'Conhecimentos',
+    'Cofre de Senhas',
+    'Configurações',
   ],
   CLIENT_MASTER: [
-    'Tickets', 'Contratos', 'Relatórios', 'Agenda', 'Conhecimentos', 'Configurações',
+    'Tickets',
+    'Contratos',
+    'Relatórios',
+    'Agenda',
+    'Conhecimentos',
+    'Configurações',
   ],
   CLIENT: ['Tickets', 'Conhecimentos', 'Configurações'],
 };
@@ -98,11 +123,13 @@ export function Sidebar({ inDrawer = false, onNavigate }: SidebarProps = {}) {
   };
 
   const allowList = user?.role
-    ? ROLE_VISIBILITY[user.role] ?? DEFAULT_VISIBILITY
+    ? (ROLE_VISIBILITY[user.role] ?? DEFAULT_VISIBILITY)
     : DEFAULT_VISIBILITY;
 
   const canRelease = useCanReleaseWorklogs();
-  const filteredItems = NAV_ITEMS.filter((item) => (item.byPermission ? canRelease : allowList.includes(item.label)));
+  const filteredItems = NAV_ITEMS.filter((item) =>
+    item.byPermission ? canRelease : allowList.includes(item.label),
+  );
 
   return (
     <EzSidebarNavigator collapsed={collapsed}>
@@ -110,10 +137,14 @@ export function Sidebar({ inDrawer = false, onNavigate }: SidebarProps = {}) {
       <div className="flex flex-col gap-3 p-2 mb-2">
         <div className="flex items-center justify-between px-2 py-1">
           {!collapsed && (
-            <span className="text-xl font-bold text-gray-900 tracking-tight">Aponta</span>
+            <span className="text-xl font-bold text-gray-900 tracking-tight">
+              Aponta
+            </span>
           )}
           {collapsed && (
-            <div className="w-full flex justify-center text-brand-600 font-bold text-lg">A</div>
+            <div className="w-full flex justify-center text-brand-600 font-bold text-lg">
+              A
+            </div>
           )}
         </div>
 
@@ -133,9 +164,10 @@ export function Sidebar({ inDrawer = false, onNavigate }: SidebarProps = {}) {
         // Strict exact match for root '/' and for '/vault' specifically, so
         // neither stays highlighted forever (root) nor steals the highlight
         // from its own "Auditoria" submenu item on '/vault/audit'.
-        const isActive = item.to === '/' || item.to === '/vault'
-          ? location.pathname === item.to
-          : location.pathname.startsWith(item.to);
+        const isActive =
+          item.to === '/' || item.to === '/vault'
+            ? location.pathname === item.to
+            : location.pathname.startsWith(item.to);
 
         return (
           <EzSidebarButton

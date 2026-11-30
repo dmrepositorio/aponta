@@ -19,15 +19,15 @@ vi.mock('../stores/authStore', () => ({
   useAuthStore: vi.fn(() => ({
     sub: 'u1',
     email: 'test@example.com',
-    role: 'ADMIN'
-  }))
+    role: 'ADMIN',
+  })),
 }));
 
 const navigateMock = vi.fn();
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
   return {
-    ...actual as any,
+    ...(actual as any),
     useNavigate: () => navigateMock,
   };
 });
@@ -47,9 +47,7 @@ describe('CreateTicketPage', () => {
       }
       if (url === '/service-desks') {
         return Promise.resolve({
-          data: [
-            { id: 'sd-1', name: 'Suporte N1' },
-          ],
+          data: [{ id: 'sd-1', name: 'Suporte N1' }],
         });
       }
       return Promise.resolve({ data: [] });
@@ -66,13 +64,15 @@ describe('CreateTicketPage', () => {
         <MemoryRouter>
           <CreateTicketPage />
         </MemoryRouter>
-      </QueryClientProvider>
+      </QueryClientProvider>,
     );
   };
 
   it('should render ticket form with new DS components', async () => {
     renderPage();
-    expect(await screen.findByLabelText(/título \(assunto\)/i)).toBeInTheDocument();
+    expect(
+      await screen.findByLabelText(/título \(assunto\)/i),
+    ).toBeInTheDocument();
     expect(screen.getByText(/descrição detalhada/i)).toBeInTheDocument();
   });
 
@@ -84,7 +84,9 @@ describe('CreateTicketPage', () => {
     renderPage();
 
     expect(await screen.findByRole('status')).toHaveTextContent(/carregando/i);
-    expect(screen.queryByLabelText(/título \(assunto\)/i)).not.toBeInTheDocument();
+    expect(
+      screen.queryByLabelText(/título \(assunto\)/i),
+    ).not.toBeInTheDocument();
     expect(screen.queryByText('Abrir Chamado')).not.toBeInTheDocument();
   });
 
@@ -97,15 +99,21 @@ describe('CreateTicketPage', () => {
     queryClient = new QueryClient();
     renderPage();
 
-    expect(await screen.findByLabelText(/título \(assunto\)/i)).toBeInTheDocument();
-    expect(screen.queryByLabelText('Voltar para o catálogo')).not.toBeInTheDocument();
+    expect(
+      await screen.findByLabelText(/título \(assunto\)/i),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByLabelText('Voltar para o catálogo'),
+    ).not.toBeInTheDocument();
   });
 
   it('DMTE-493 AC-01: carregamento, catálogo e formulário sem teto de largura, como Relatórios', async () => {
     vi.mocked(api.get).mockImplementation((url) => {
       if (url === '/catalog') {
         return Promise.resolve({
-          data: [{ id: 'cat-1', name: 'Hardware', description: null, items: [] }],
+          data: [
+            { id: 'cat-1', name: 'Hardware', description: null, items: [] },
+          ],
         });
       }
       return Promise.resolve({ data: [] });
@@ -113,18 +121,34 @@ describe('CreateTicketPage', () => {
     const user = userEvent.setup();
     renderPage();
 
-    expect(screen.getByText('Carregando catálogo…').closest('[class*="max-w-"]')).toBeNull();
-    expect((await screen.findByText('Catálogo de Serviços')).closest('[class*="max-w-"]')).toBeNull();
-    await user.click(screen.getByRole('button', { name: /meu problema não está catalogado/i }));
-    expect((await screen.findByText('Abrir Chamado')).closest('[class*="max-w-"]')).toBeNull();
+    expect(
+      screen.getByText('Carregando catálogo…').closest('[class*="max-w-"]'),
+    ).toBeNull();
+    expect(
+      (await screen.findByText('Catálogo de Serviços')).closest(
+        '[class*="max-w-"]',
+      ),
+    ).toBeNull();
+    await user.click(
+      screen.getByRole('button', { name: /meu problema não está catalogado/i }),
+    );
+    expect(
+      (await screen.findByText('Abrir Chamado')).closest('[class*="max-w-"]'),
+    ).toBeNull();
   });
 
   it('DMTE-489 AC-02: cliente, mesa, solicitante e prioridade em 1, 2 e 4 colunas por largura', async () => {
     renderPage();
 
-    const form = (await screen.findByLabelText(/título \(assunto\)/i)).closest('form') as HTMLElement;
+    const form = (await screen.findByLabelText(/título \(assunto\)/i)).closest(
+      'form',
+    ) as HTMLElement;
     const identification = form.firstElementChild as HTMLElement;
-    expect(identification).toHaveClass('grid-cols-1', 'md:grid-cols-2', 'xl:grid-cols-4');
+    expect(identification).toHaveClass(
+      'grid-cols-1',
+      'md:grid-cols-2',
+      'xl:grid-cols-4',
+    );
   });
 
   it('DMTE-489 AC-03: cartões do catálogo em 1, 2, 3 e 4 colunas por largura', async () => {
@@ -137,7 +161,14 @@ describe('CreateTicketPage', () => {
               name: 'Hardware',
               description: null,
               items: [
-                { id: 'item-1', title: 'Troca de Impressora', description: null, icon: null, defaultServiceDeskId: 'sd-1', defaultPriority: 'HIGH' },
+                {
+                  id: 'item-1',
+                  title: 'Troca de Impressora',
+                  description: null,
+                  icon: null,
+                  defaultServiceDeskId: 'sd-1',
+                  defaultPriority: 'HIGH',
+                },
               ],
             },
           ],
@@ -149,7 +180,12 @@ describe('CreateTicketPage', () => {
 
     // DMTE-485: as categorias viram cartões em fluxo de colunas (CSS columns), com os mesmos pontos de quebra.
     const columns = await screen.findByTestId('catalog-columns');
-    expect(columns).toHaveClass('columns-1', 'sm:columns-2', 'md:columns-3', 'xl:columns-4');
+    expect(columns).toHaveClass(
+      'columns-1',
+      'sm:columns-2',
+      'md:columns-3',
+      'xl:columns-4',
+    );
   });
 
   it('DMTE-489 AC-04: ações do formulário quebram de linha em vez de vazar do cartão', async () => {
@@ -167,7 +203,9 @@ describe('CreateTicketPage', () => {
     vi.mocked(api.get).mockImplementation((url) => {
       if (url === '/catalog') {
         return Promise.resolve({
-          data: [{ id: 'cat-1', name: 'Hardware', description: null, items: [] }],
+          data: [
+            { id: 'cat-1', name: 'Hardware', description: null, items: [] },
+          ],
         });
       }
       return Promise.resolve({ data: [] });
@@ -176,10 +214,16 @@ describe('CreateTicketPage', () => {
     renderPage();
 
     const maxWidth = (el: HTMLElement) =>
-      (el.closest('[class*="max-w-"]') as HTMLElement | null)?.className.match(/max-w-\S+/)?.[0];
+      (el.closest('[class*="max-w-"]') as HTMLElement | null)?.className.match(
+        /max-w-\S+/,
+      )?.[0];
 
-    const catalogWidth = maxWidth(await screen.findByText('Catálogo de Serviços'));
-    await user.click(screen.getByRole('button', { name: /meu problema não está catalogado/i }));
+    const catalogWidth = maxWidth(
+      await screen.findByText('Catálogo de Serviços'),
+    );
+    await user.click(
+      screen.getByRole('button', { name: /meu problema não está catalogado/i }),
+    );
     const formWidth = maxWidth(await screen.findByText('Abrir Chamado'));
 
     expect(formWidth).toBe(catalogWidth);
@@ -192,9 +236,13 @@ describe('CreateTicketPage', () => {
       expect(api.get).toHaveBeenCalledWith('/service-desks');
     });
 
-    const select = screen.getByLabelText(/^mesa/i, { selector: 'select' }) as HTMLSelectElement;
+    const select = screen.getByLabelText(/^mesa/i, {
+      selector: 'select',
+    }) as HTMLSelectElement;
     await waitFor(() => {
-      expect(screen.getByRole('option', { name: 'Suporte N1', hidden: true })).toBeInTheDocument();
+      expect(
+        screen.getByRole('option', { name: 'Suporte N1', hidden: true }),
+      ).toBeInTheDocument();
     });
     expect(select.querySelectorAll('option')).toHaveLength(2); // placeholder + Suporte N1
   });
@@ -203,9 +251,13 @@ describe('CreateTicketPage', () => {
     const user = userEvent.setup();
     renderPage();
 
-    await user.click(await screen.findByRole('button', { name: /abrir ticket/i }));
+    await user.click(
+      await screen.findByRole('button', { name: /abrir ticket/i }),
+    );
 
-    expect(await screen.findByText(/Descrição é obrigatória/i)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/Descrição é obrigatória/i),
+    ).toBeInTheDocument();
     expect(api.post).not.toHaveBeenCalled();
     expect(navigateMock).not.toHaveBeenCalled();
   });
@@ -215,11 +267,19 @@ describe('CreateTicketPage', () => {
     renderPage();
 
     await waitFor(() => {
-      expect(screen.getByRole('option', { name: 'Suporte N1', hidden: true })).toBeInTheDocument();
+      expect(
+        screen.getByRole('option', { name: 'Suporte N1', hidden: true }),
+      ).toBeInTheDocument();
     });
 
-    await user.type(screen.getByLabelText(/título \(assunto\)/i), 'Impressora não liga');
-    await user.selectOptions(screen.getByLabelText(/^mesa/i, { selector: 'select' }), 'sd-1');
+    await user.type(
+      screen.getByLabelText(/título \(assunto\)/i),
+      'Impressora não liga',
+    );
+    await user.selectOptions(
+      screen.getByLabelText(/^mesa/i, { selector: 'select' }),
+      'sd-1',
+    );
 
     // EzRichText (Tiptap) is not a plain <textarea>/<input> and its
     // contenteditable surface can't be driven by userEvent.type() under
@@ -248,12 +308,15 @@ describe('CreateTicketPage', () => {
         expect.objectContaining({
           title: 'Impressora não liga',
           serviceDeskId: 'sd-1',
-        })
+        }),
       );
     });
     // The DTO contract bug (Issue #49 follow-up): only whitelisted fields
     // may be sent, never organizationId/requesterId/followersIds/etc.
-    const sentPayload = vi.mocked(api.post).mock.calls[0][1] as Record<string, unknown>;
+    const sentPayload = vi.mocked(api.post).mock.calls[0][1] as Record<
+      string,
+      unknown
+    >;
     expect(sentPayload).not.toHaveProperty('organizationId');
     expect(sentPayload).not.toHaveProperty('requesterId');
     expect(sentPayload).not.toHaveProperty('followersIds');
@@ -298,14 +361,20 @@ describe('CreateTicketPage', () => {
 
     expect(await screen.findByText('Catálogo de Serviços')).toBeInTheDocument();
     expect(screen.getByText('Hardware')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /troca de impressora/i })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /troca de impressora/i }),
+    ).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: /troca de impressora/i }));
+    await user.click(
+      screen.getByRole('button', { name: /troca de impressora/i }),
+    );
 
     // Picking a catalog item switches to the ticket form and shows the
     // "Serviço Selecionado" banner with the item's title.
     expect(await screen.findByText('Abrir Chamado')).toBeInTheDocument();
-    const banner = screen.getByText('Serviço Selecionado:').closest('div') as HTMLElement;
+    const banner = screen
+      .getByText('Serviço Selecionado:')
+      .closest('div') as HTMLElement;
     expect(banner).toHaveTextContent('Troca de Impressora');
   });
 
@@ -313,15 +382,34 @@ describe('CreateTicketPage', () => {
     vi.mocked(api.get).mockImplementation((url) => {
       if (url === '/catalog') {
         return Promise.resolve({
-          data: [{ id: 'cat-1', name: 'Hardware', description: null, items: [{ id: 'item-1', title: 'Troca de Impressora', description: 'x', icon: null, defaultServiceDeskId: 'sd-1', defaultPriority: 'HIGH' }] }],
+          data: [
+            {
+              id: 'cat-1',
+              name: 'Hardware',
+              description: null,
+              items: [
+                {
+                  id: 'item-1',
+                  title: 'Troca de Impressora',
+                  description: 'x',
+                  icon: null,
+                  defaultServiceDeskId: 'sd-1',
+                  defaultPriority: 'HIGH',
+                },
+              ],
+            },
+          ],
         });
       }
-      if (url === '/service-desks') return Promise.resolve({ data: [{ id: 'sd-1', name: 'Suporte N1' }] });
+      if (url === '/service-desks')
+        return Promise.resolve({ data: [{ id: 'sd-1', name: 'Suporte N1' }] });
       return Promise.resolve({ data: [] });
     });
     const user = userEvent.setup();
     renderPage();
-    await user.click(await screen.findByRole('button', { name: /troca de impressora/i }));
+    await user.click(
+      await screen.findByRole('button', { name: /troca de impressora/i }),
+    );
     expect(await screen.findByText('Abrir Chamado')).toBeInTheDocument();
     await user.keyboard('{Escape}');
     expect(await screen.findByText('Catálogo de Serviços')).toBeInTheDocument();
@@ -331,7 +419,9 @@ describe('CreateTicketPage', () => {
     vi.mocked(api.get).mockImplementation((url) => {
       if (url === '/catalog') {
         return Promise.resolve({
-          data: [{ id: 'cat-1', name: 'Hardware', description: null, items: [] }],
+          data: [
+            { id: 'cat-1', name: 'Hardware', description: null, items: [] },
+          ],
         });
       }
       if (url === '/service-desks') {
@@ -344,7 +434,9 @@ describe('CreateTicketPage', () => {
     renderPage();
 
     await screen.findByText('Catálogo de Serviços');
-    await user.click(screen.getByRole('button', { name: /meu problema não está catalogado/i }));
+    await user.click(
+      screen.getByRole('button', { name: /meu problema não está catalogado/i }),
+    );
 
     expect(await screen.findByText('Abrir Chamado')).toBeInTheDocument();
     // Custom/blank item never shows the "Serviço Selecionado" banner.
@@ -357,7 +449,9 @@ describe('CreateTicketPage', () => {
     vi.mocked(api.get).mockImplementation((url) => {
       if (url === '/catalog') {
         return Promise.resolve({
-          data: [{ id: 'cat-1', name: 'Hardware', description: null, items: [] }],
+          data: [
+            { id: 'cat-1', name: 'Hardware', description: null, items: [] },
+          ],
         });
       }
       if (url === '/service-desks') {
@@ -370,14 +464,24 @@ describe('CreateTicketPage', () => {
     renderPage();
 
     await screen.findByText('Catálogo de Serviços');
-    await user.click(screen.getByRole('button', { name: /meu problema não está catalogado/i }));
+    await user.click(
+      screen.getByRole('button', { name: /meu problema não está catalogado/i }),
+    );
     await screen.findByText('Abrir Chamado');
     await waitFor(() => {
-      expect(screen.getByRole('option', { name: 'Suporte N1', hidden: true })).toBeInTheDocument();
+      expect(
+        screen.getByRole('option', { name: 'Suporte N1', hidden: true }),
+      ).toBeInTheDocument();
     });
 
-    await user.type(screen.getByLabelText(/título \(assunto\)/i), 'Impressora não liga');
-    await user.selectOptions(screen.getByLabelText(/^mesa/i, { selector: 'select' }), 'sd-1');
+    await user.type(
+      screen.getByLabelText(/título \(assunto\)/i),
+      'Impressora não liga',
+    );
+    await user.selectOptions(
+      screen.getByLabelText(/^mesa/i, { selector: 'select' }),
+      'sd-1',
+    );
     const editable = screen
       .getByTestId('ticket-description')
       .querySelector('[contenteditable="true"]') as HTMLElement;
@@ -387,7 +491,10 @@ describe('CreateTicketPage', () => {
     await user.click(screen.getByRole('button', { name: /abrir ticket/i }));
 
     await waitFor(() => expect(api.post).toHaveBeenCalled());
-    const sent = vi.mocked(api.post).mock.calls[0][1] as Record<string, unknown>;
+    const sent = vi.mocked(api.post).mock.calls[0][1] as Record<
+      string,
+      unknown
+    >;
     expect(sent).not.toHaveProperty('catalogItemId');
     expect(sent.serviceDeskId).toBe('sd-1');
     expect(sent.priority).toBe('MEDIUM');
@@ -397,7 +504,9 @@ describe('CreateTicketPage', () => {
     vi.mocked(api.get).mockImplementation((url) => {
       if (url === '/catalog') {
         return Promise.resolve({
-          data: [{ id: 'cat-1', name: 'Hardware', description: null, items: [] }],
+          data: [
+            { id: 'cat-1', name: 'Hardware', description: null, items: [] },
+          ],
         });
       }
       if (url === '/service-desks') {
@@ -410,7 +519,9 @@ describe('CreateTicketPage', () => {
     renderPage();
 
     await screen.findByText('Catálogo de Serviços');
-    await user.click(screen.getByRole('button', { name: /meu problema não está catalogado/i }));
+    await user.click(
+      screen.getByRole('button', { name: /meu problema não está catalogado/i }),
+    );
     await screen.findByText('Abrir Chamado');
 
     await user.click(screen.getByLabelText('Voltar para o catálogo'));
@@ -424,11 +535,19 @@ describe('CreateTicketPage', () => {
     renderPage();
 
     await waitFor(() => {
-      expect(screen.getByRole('option', { name: 'Suporte N1', hidden: true })).toBeInTheDocument();
+      expect(
+        screen.getByRole('option', { name: 'Suporte N1', hidden: true }),
+      ).toBeInTheDocument();
     });
 
-    await user.type(screen.getByLabelText(/título \(assunto\)/i), 'Impressora não liga');
-    await user.selectOptions(screen.getByLabelText(/^mesa/i, { selector: 'select' }), 'sd-1');
+    await user.type(
+      screen.getByLabelText(/título \(assunto\)/i),
+      'Impressora não liga',
+    );
+    await user.selectOptions(
+      screen.getByLabelText(/^mesa/i, { selector: 'select' }),
+      'sd-1',
+    );
 
     const editable = screen
       .getByTestId('ticket-description')
@@ -438,7 +557,9 @@ describe('CreateTicketPage', () => {
 
     await user.click(screen.getByRole('button', { name: /abrir ticket/i }));
 
-    expect(await screen.findByText(/falha ao criar o chamado/i)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/falha ao criar o chamado/i),
+    ).toBeInTheDocument();
     expect(navigateMock).not.toHaveBeenCalled();
   });
 
@@ -475,10 +596,15 @@ describe('CreateTicketPage', () => {
     renderPage();
 
     await screen.findByText('Catálogo de Serviços');
-    await user.click(screen.getByRole('button', { name: /troca de impressora/i }));
+    await user.click(
+      screen.getByRole('button', { name: /troca de impressora/i }),
+    );
     await screen.findByText('Abrir Chamado');
 
-    await user.type(screen.getByLabelText(/título \(assunto\)/i), 'Impressora quebrada');
+    await user.type(
+      screen.getByLabelText(/título \(assunto\)/i),
+      'Impressora quebrada',
+    );
 
     const editable = screen
       .getByTestId('ticket-description')
@@ -513,11 +639,19 @@ describe('CreateTicketPage', () => {
     renderPage();
 
     await waitFor(() => {
-      expect(screen.getByRole('option', { name: 'Suporte N1', hidden: true })).toBeInTheDocument();
+      expect(
+        screen.getByRole('option', { name: 'Suporte N1', hidden: true }),
+      ).toBeInTheDocument();
     });
 
-    await user.type(screen.getByLabelText(/título \(assunto\)/i), 'Ticket com anexo');
-    await user.selectOptions(screen.getByLabelText(/^mesa/i, { selector: 'select' }), 'sd-1');
+    await user.type(
+      screen.getByLabelText(/título \(assunto\)/i),
+      'Ticket com anexo',
+    );
+    await user.selectOptions(
+      screen.getByLabelText(/^mesa/i, { selector: 'select' }),
+      'sd-1',
+    );
 
     const editable = screen
       .getByTestId('ticket-description')
@@ -526,7 +660,9 @@ describe('CreateTicketPage', () => {
     editable.dispatchEvent(new Event('input', { bubbles: true }));
 
     const file = new File(['conteudo'], 'evidencia.png', { type: 'image/png' });
-    const fileInput = document.querySelector('input[type="file"]') as HTMLInputElement | null;
+    const fileInput = document.querySelector(
+      'input[type="file"]',
+    ) as HTMLInputElement | null;
     if (fileInput) {
       await user.upload(fileInput, file);
     }
@@ -534,7 +670,10 @@ describe('CreateTicketPage', () => {
     await user.click(screen.getByRole('button', { name: /abrir ticket/i }));
 
     await waitFor(() => {
-      expect(api.post).toHaveBeenCalledWith('/tickets', expect.objectContaining({ title: 'Ticket com anexo' }));
+      expect(api.post).toHaveBeenCalledWith(
+        '/tickets',
+        expect.objectContaining({ title: 'Ticket com anexo' }),
+      );
     });
 
     if (fileInput) {
@@ -542,7 +681,9 @@ describe('CreateTicketPage', () => {
         expect(api.post).toHaveBeenCalledWith(
           '/tickets/t-99/attachments',
           expect.anything(),
-          expect.objectContaining({ headers: { 'Content-Type': 'multipart/form-data' } }),
+          expect.objectContaining({
+            headers: { 'Content-Type': 'multipart/form-data' },
+          }),
         );
       });
     }
@@ -561,11 +702,26 @@ describe('CreateTicketPage', () => {
       defaultServiceDeskId: 'sd-1',
       defaultPriority: 'HIGH',
     };
-    const impressora = { ...vpn, id: 'i-2', title: 'Trocar impressora', defaultServiceDeskId: 'sd-2' };
-    const monitor = { ...vpn, id: 'i-3', title: 'Trocar monitor', defaultServiceDeskId: 'sd-2' };
+    const impressora = {
+      ...vpn,
+      id: 'i-2',
+      title: 'Trocar impressora',
+      defaultServiceDeskId: 'sd-2',
+    };
+    const monitor = {
+      ...vpn,
+      id: 'i-3',
+      title: 'Trocar monitor',
+      defaultServiceDeskId: 'sd-2',
+    };
     const fullCatalog = [
       { id: 'cat-a', name: 'Acesso', description: null, items: [vpn] },
-      { id: 'cat-b', name: 'Hardware', description: null, items: [impressora, monitor] },
+      {
+        id: 'cat-b',
+        name: 'Hardware',
+        description: null,
+        items: [impressora, monitor],
+      },
     ];
     const organizations = [{ id: 'org-1', name: 'Acme Corp' }];
 
@@ -576,16 +732,28 @@ describe('CreateTicketPage', () => {
         { id: 'sd-1', name: 'Suporte N1' },
         { id: 'sd-2', name: 'Infraestrutura' },
       ],
-    }: { filtered?: unknown[]; catalog?: unknown[]; serviceDesks?: unknown[] } = {}) {
-      vi.mocked(api.get).mockImplementation((url: string, config?: { params?: unknown }) => {
-        if (url === '/catalog') {
-          const organizationId = (config?.params as { organizationId?: string } | undefined)?.organizationId;
-          return Promise.resolve({ data: organizationId ? filtered : catalog });
-        }
-        if (url === '/organizations') return Promise.resolve({ data: organizations });
-        if (url === '/service-desks') return Promise.resolve({ data: serviceDesks });
-        return Promise.resolve({ data: [] });
-      });
+    }: {
+      filtered?: unknown[];
+      catalog?: unknown[];
+      serviceDesks?: unknown[];
+    } = {}) {
+      vi.mocked(api.get).mockImplementation(
+        (url: string, config?: { params?: unknown }) => {
+          if (url === '/catalog') {
+            const organizationId = (
+              config?.params as { organizationId?: string } | undefined
+            )?.organizationId;
+            return Promise.resolve({
+              data: organizationId ? filtered : catalog,
+            });
+          }
+          if (url === '/organizations')
+            return Promise.resolve({ data: organizations });
+          if (url === '/service-desks')
+            return Promise.resolve({ data: serviceDesks });
+          return Promise.resolve({ data: [] });
+        },
+      );
     }
 
     async function chooseCliente(user: ReturnType<typeof userEvent.setup>) {
@@ -611,22 +779,35 @@ describe('CreateTicketPage', () => {
 
       const cliente = await screen.findByLabelText('Cliente');
       const firstCategory = screen.getByRole('heading', { name: 'Acesso' });
-      expect(cliente.compareDocumentPosition(firstCategory) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(
+        cliente.compareDocumentPosition(firstCategory) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
     });
 
     it('AC-07: o usuário CLIENT não vê o seletor e consulta o catálogo sem organizationId', async () => {
       mockApi();
-      vi.mocked(useAuthStore).mockImplementation(
-        (() => ({ sub: 'c1', email: 'c@acme.com', role: 'CLIENT', organizationId: 'org-1' })) as never,
-      );
+      vi.mocked(useAuthStore).mockImplementation((() => ({
+        sub: 'c1',
+        email: 'c@acme.com',
+        role: 'CLIENT',
+        organizationId: 'org-1',
+      })) as never);
       renderPage();
 
-      expect(await screen.findByRole('heading', { name: 'Acesso' })).toBeInTheDocument();
+      expect(
+        await screen.findByRole('heading', { name: 'Acesso' }),
+      ).toBeInTheDocument();
       expect(screen.queryByLabelText('Cliente')).not.toBeInTheDocument();
-      const catalogCalls = vi.mocked(api.get).mock.calls.filter(([url]) => url === '/catalog');
+      const catalogCalls = vi
+        .mocked(api.get)
+        .mock.calls.filter(([url]) => url === '/catalog');
       expect(catalogCalls.length).toBeGreaterThan(0);
       for (const [, config] of catalogCalls) {
-        expect((config as { params?: { organizationId?: string } } | undefined)?.params?.organizationId).toBeUndefined();
+        expect(
+          (config as { params?: { organizationId?: string } } | undefined)
+            ?.params?.organizationId,
+        ).toBeUndefined();
       }
     });
 
@@ -634,16 +815,24 @@ describe('CreateTicketPage', () => {
       mockApi();
       const user = userEvent.setup();
       renderPage();
-      expect(await screen.findByRole('button', { name: /trocar impressora/i })).toBeInTheDocument();
+      expect(
+        await screen.findByRole('button', { name: /trocar impressora/i }),
+      ).toBeInTheDocument();
 
       await chooseCliente(user);
 
       await waitFor(() => {
-        expect(api.get).toHaveBeenCalledWith('/catalog', { params: { organizationId: 'org-1' } });
+        expect(api.get).toHaveBeenCalledWith('/catalog', {
+          params: { organizationId: 'org-1' },
+        });
       });
-      expect(await screen.findByRole('button', { name: /liberar vpn/i })).toBeInTheDocument();
+      expect(
+        await screen.findByRole('button', { name: /liberar vpn/i }),
+      ).toBeInTheDocument();
       await waitFor(() => {
-        expect(screen.queryByRole('button', { name: /trocar impressora/i })).not.toBeInTheDocument();
+        expect(
+          screen.queryByRole('button', { name: /trocar impressora/i }),
+        ).not.toBeInTheDocument();
       });
     });
 
@@ -655,22 +844,44 @@ describe('CreateTicketPage', () => {
 
       await chooseCliente(user);
 
-      expect(await screen.findByText(/nenhum serviço do catálogo para este cliente/i)).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: /meu problema não está catalogado/i })).toBeInTheDocument();
+      expect(
+        await screen.findByText(
+          /nenhum serviço do catálogo para este cliente/i,
+        ),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', {
+          name: /meu problema não está catalogado/i,
+        }),
+      ).toBeInTheDocument();
       expect(screen.queryByText('Abrir Chamado')).not.toBeInTheDocument();
       expect(screen.getByLabelText('Cliente')).toBeInTheDocument();
     });
 
     describe('GH-404 NEW-01: Salvar e criar novo', () => {
-      async function openBlankAndFill(user: ReturnType<typeof userEvent.setup>) {
+      async function openBlankAndFill(
+        user: ReturnType<typeof userEvent.setup>,
+      ) {
         mockApi();
         renderPage();
-        await user.click(await screen.findByRole('button', { name: /meu problema não está catalogado/i }));
-        await user.type(await screen.findByLabelText(/título \(assunto\)/i), 'Impressora não liga');
+        await user.click(
+          await screen.findByRole('button', {
+            name: /meu problema não está catalogado/i,
+          }),
+        );
+        await user.type(
+          await screen.findByLabelText(/título \(assunto\)/i),
+          'Impressora não liga',
+        );
         await waitFor(() => {
-          expect(screen.getByRole('option', { name: 'Suporte N1', hidden: true })).toBeInTheDocument();
+          expect(
+            screen.getByRole('option', { name: 'Suporte N1', hidden: true }),
+          ).toBeInTheDocument();
         });
-        await user.selectOptions(screen.getByLabelText(/^mesa/i, { selector: 'select' }), 'sd-1');
+        await user.selectOptions(
+          screen.getByLabelText(/^mesa/i, { selector: 'select' }),
+          'sd-1',
+        );
         await fillDescription();
       }
 
@@ -679,21 +890,30 @@ describe('CreateTicketPage', () => {
         const invalidate = vi.spyOn(queryClient, 'invalidateQueries');
         await openBlankAndFill(user);
 
-        await user.click(screen.getByRole('button', { name: /salvar e criar novo/i }));
+        await user.click(
+          screen.getByRole('button', { name: /salvar e criar novo/i }),
+        );
 
         await waitFor(() => {
           expect(api.post).toHaveBeenCalledWith(
             '/tickets',
-            expect.objectContaining({ title: 'Impressora não liga', serviceDeskId: 'sd-1' }),
+            expect.objectContaining({
+              title: 'Impressora não liga',
+              serviceDeskId: 'sd-1',
+            }),
           );
         });
         const title = await screen.findByLabelText(/título \(assunto\)/i);
         await waitFor(() => expect(title).toHaveValue(''));
         await waitFor(() => expect(title).toHaveFocus());
         expect(navigateMock).not.toHaveBeenCalled();
-        expect(await screen.findByRole('status')).toHaveTextContent(/chamado criado/i);
+        expect(await screen.findByRole('status')).toHaveTextContent(
+          /chamado criado/i,
+        );
         expect(invalidate).toHaveBeenCalledWith({ queryKey: ['tickets'] });
-        expect(screen.getByRole('button', { name: /abrir ticket/i })).toBeEnabled();
+        expect(
+          screen.getByRole('button', { name: /abrir ticket/i }),
+        ).toBeEnabled();
       });
 
       it('mantém o catálogo e o Cliente escolhidos e esvazia a descrição', async () => {
@@ -702,18 +922,29 @@ describe('CreateTicketPage', () => {
         renderPage();
         await screen.findByLabelText('Cliente');
         await chooseCliente(user);
-        await user.click(await screen.findByRole('button', { name: /liberar vpn/i }));
-        await waitFor(() => expect(screen.getByLabelText('Cliente')).toHaveValue('Acme Corp'));
+        await user.click(
+          await screen.findByRole('button', { name: /liberar vpn/i }),
+        );
+        await waitFor(() =>
+          expect(screen.getByLabelText('Cliente')).toHaveValue('Acme Corp'),
+        );
         await fillDescription();
 
-        await user.click(screen.getByRole('button', { name: /salvar e criar novo/i }));
+        await user.click(
+          screen.getByRole('button', { name: /salvar e criar novo/i }),
+        );
 
         await waitFor(() => {
-          expect(api.post).toHaveBeenCalledWith('/tickets', expect.objectContaining({ catalogItemId: 'i-1' }));
+          expect(api.post).toHaveBeenCalledWith(
+            '/tickets',
+            expect.objectContaining({ catalogItemId: 'i-1' }),
+          );
         });
         await waitFor(() => {
           expect(
-            screen.getByTestId('ticket-description').querySelector('[contenteditable="true"]'),
+            screen
+              .getByTestId('ticket-description')
+              .querySelector('[contenteditable="true"]'),
           ).toHaveTextContent('');
         });
         expect(navigateMock).not.toHaveBeenCalled();
@@ -727,10 +958,16 @@ describe('CreateTicketPage', () => {
         await openBlankAndFill(user);
         vi.mocked(api.post).mockRejectedValueOnce(new Error('boom'));
 
-        await user.click(screen.getByRole('button', { name: /salvar e criar novo/i }));
+        await user.click(
+          screen.getByRole('button', { name: /salvar e criar novo/i }),
+        );
 
-        expect(await screen.findByText(/falha ao criar o chamado/i)).toBeInTheDocument();
-        expect(screen.getByLabelText(/título \(assunto\)/i)).toHaveValue('Impressora não liga');
+        expect(
+          await screen.findByText(/falha ao criar o chamado/i),
+        ).toBeInTheDocument();
+        expect(screen.getByLabelText(/título \(assunto\)/i)).toHaveValue(
+          'Impressora não liga',
+        );
         expect(screen.queryByText(/chamado criado/i)).not.toBeInTheDocument();
         expect(navigateMock).not.toHaveBeenCalled();
       });
@@ -741,14 +978,29 @@ describe('CreateTicketPage', () => {
         await openBlankAndFill(user);
         let release: (value: unknown) => void = () => undefined;
         vi.mocked(api.post).mockImplementationOnce(
-          () => new Promise((resolve) => { release = resolve; }) as never,
+          () =>
+            new Promise((resolve) => {
+              release = resolve;
+            }) as never,
         );
 
         await user.click(screen.getByRole('button', { name: /abrir ticket/i }));
 
-        await waitFor(() => expect(screen.queryByRole('status')).toHaveTextContent(/criando chamado/i), { timeout: 5000 });
+        await waitFor(
+          () =>
+            expect(screen.queryByRole('status')).toHaveTextContent(
+              /criando chamado/i,
+            ),
+          { timeout: 5000 },
+        );
         release({ data: { id: 't-1', title: 'x' } });
-        await waitFor(() => expect(screen.queryByText(/criando chamado/i)).not.toBeInTheDocument(), { timeout: 5000 });
+        await waitFor(
+          () =>
+            expect(
+              screen.queryByText(/criando chamado/i),
+            ).not.toBeInTheDocument(),
+          { timeout: 5000 },
+        );
       });
 
       it('duplo clique cria um único chamado', async () => {
@@ -756,15 +1008,24 @@ describe('CreateTicketPage', () => {
         await openBlankAndFill(user);
         let release: (value: unknown) => void = () => undefined;
         vi.mocked(api.post).mockImplementationOnce(
-          () => new Promise((resolve) => { release = resolve; }) as never,
+          () =>
+            new Promise((resolve) => {
+              release = resolve;
+            }) as never,
         );
 
-        const button = screen.getByRole('button', { name: /salvar e criar novo/i });
+        const button = screen.getByRole('button', {
+          name: /salvar e criar novo/i,
+        });
         await user.dblClick(button);
         release({ data: { id: 't-1', title: 'x' } });
 
-        await waitFor(() => expect(screen.getByLabelText(/título \(assunto\)/i)).toHaveValue(''));
-        expect(vi.mocked(api.post).mock.calls.filter(([url]) => url === '/tickets')).toHaveLength(1);
+        await waitFor(() =>
+          expect(screen.getByLabelText(/título \(assunto\)/i)).toHaveValue(''),
+        );
+        expect(
+          vi.mocked(api.post).mock.calls.filter(([url]) => url === '/tickets'),
+        ).toHaveLength(1);
       });
     });
 
@@ -774,9 +1035,13 @@ describe('CreateTicketPage', () => {
       renderPage();
       await screen.findByLabelText('Cliente');
       await chooseCliente(user);
-      await user.click(await screen.findByRole('button', { name: /liberar vpn/i }));
+      await user.click(
+        await screen.findByRole('button', { name: /liberar vpn/i }),
+      );
 
-      const cliente = (await screen.findByLabelText('Cliente')) as HTMLInputElement;
+      const cliente = (await screen.findByLabelText(
+        'Cliente',
+      )) as HTMLInputElement;
       await waitFor(() => expect(cliente).toHaveValue('Acme Corp'));
       expect(cliente).toBeDisabled();
 
@@ -785,18 +1050,31 @@ describe('CreateTicketPage', () => {
       await waitFor(() => {
         expect(api.post).toHaveBeenCalledWith(
           '/tickets',
-          expect.objectContaining({ catalogItemId: 'i-1', serviceDeskId: 'sd-1' }),
+          expect.objectContaining({
+            catalogItemId: 'i-1',
+            serviceDeskId: 'sd-1',
+          }),
         );
       });
       // O Cliente do chamado é o do solicitante: a tela filtra mesas e catálogo, mas não envia o Cliente.
-      expect(vi.mocked(api.post).mock.calls[0][1]).not.toHaveProperty('organizationId');
+      expect(vi.mocked(api.post).mock.calls[0][1]).not.toHaveProperty(
+        'organizationId',
+      );
     });
 
     it('AC-08: no fluxo em branco a lista de mesas só mostra mesas que servem o Cliente escolhido', async () => {
       mockApi({
         serviceDesks: [
-          { id: 'sd-1', name: 'Mesa do Acme', organizations: [{ id: 'org-1' }] },
-          { id: 'sd-2', name: 'Mesa de outro cliente', organizations: [{ id: 'org-2' }] },
+          {
+            id: 'sd-1',
+            name: 'Mesa do Acme',
+            organizations: [{ id: 'org-1' }],
+          },
+          {
+            id: 'sd-2',
+            name: 'Mesa de outro cliente',
+            organizations: [{ id: 'org-2' }],
+          },
           { id: 'sd-3', name: 'Mesa global', organizations: [] },
         ],
       });
@@ -804,14 +1082,32 @@ describe('CreateTicketPage', () => {
       renderPage();
       await screen.findByLabelText('Cliente');
       await chooseCliente(user);
-      await user.click(await screen.findByRole('button', { name: /meu problema não está catalogado/i }));
+      await user.click(
+        await screen.findByRole('button', {
+          name: /meu problema não está catalogado/i,
+        }),
+      );
 
-      const mesa = await screen.findByLabelText(/^mesa/i, { selector: 'select' });
-      await waitFor(() => {
-        expect(within(mesa).getByRole('option', { name: 'Mesa do Acme', hidden: true })).toBeInTheDocument();
+      const mesa = await screen.findByLabelText(/^mesa/i, {
+        selector: 'select',
       });
-      expect(within(mesa).getByRole('option', { name: 'Mesa global', hidden: true })).toBeInTheDocument();
-      expect(within(mesa).queryByRole('option', { name: 'Mesa de outro cliente', hidden: true })).not.toBeInTheDocument();
+      await waitFor(() => {
+        expect(
+          within(mesa).getByRole('option', {
+            name: 'Mesa do Acme',
+            hidden: true,
+          }),
+        ).toBeInTheDocument();
+      });
+      expect(
+        within(mesa).getByRole('option', { name: 'Mesa global', hidden: true }),
+      ).toBeInTheDocument();
+      expect(
+        within(mesa).queryByRole('option', {
+          name: 'Mesa de outro cliente',
+          hidden: true,
+        }),
+      ).not.toBeInTheDocument();
     });
 
     it('AC-10: o botão "não catalogado" fica no cabeçalho ao lado do título, antes das categorias', async () => {
@@ -820,37 +1116,68 @@ describe('CreateTicketPage', () => {
       renderPage();
 
       const header = await screen.findByTestId('catalog-header');
-      expect(within(header).getByRole('heading', { name: 'Catálogo de Serviços' })).toBeInTheDocument();
-      const button = within(header).getByRole('button', { name: /meu problema não está catalogado/i });
+      expect(
+        within(header).getByRole('heading', { name: 'Catálogo de Serviços' }),
+      ).toBeInTheDocument();
+      const button = within(header).getByRole('button', {
+        name: /meu problema não está catalogado/i,
+      });
       const firstCategory = screen.getByRole('heading', { name: 'Acesso' });
-      expect(button.compareDocumentPosition(firstCategory) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(
+        button.compareDocumentPosition(firstCategory) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
 
       await user.click(button);
       expect(await screen.findByText('Abrir Chamado')).toBeInTheDocument();
     });
 
     it('AC-12: o fluxo em branco envia semCatalogo, sem catalogItemId, e não bloqueia por catalogRequiredOnOpen', async () => {
-      mockApi({ serviceDesks: [{ id: 'sd-1', name: 'Suporte N1', catalogRequiredOnOpen: true }] });
+      mockApi({
+        serviceDesks: [
+          { id: 'sd-1', name: 'Suporte N1', catalogRequiredOnOpen: true },
+        ],
+      });
       const user = userEvent.setup();
       renderPage();
-      await user.click(await screen.findByRole('button', { name: /meu problema não está catalogado/i }));
+      await user.click(
+        await screen.findByRole('button', {
+          name: /meu problema não está catalogado/i,
+        }),
+      );
 
-      await user.type(await screen.findByLabelText(/título \(assunto\)/i), 'Algo sem catálogo');
+      await user.type(
+        await screen.findByLabelText(/título \(assunto\)/i),
+        'Algo sem catálogo',
+      );
       await waitFor(() => {
-        expect(screen.getByRole('option', { name: 'Suporte N1', hidden: true })).toBeInTheDocument();
+        expect(
+          screen.getByRole('option', { name: 'Suporte N1', hidden: true }),
+        ).toBeInTheDocument();
       });
-      await user.selectOptions(screen.getByLabelText(/^mesa/i, { selector: 'select' }), 'sd-1');
+      await user.selectOptions(
+        screen.getByLabelText(/^mesa/i, { selector: 'select' }),
+        'sd-1',
+      );
       await fillDescription();
-      expect(screen.queryByText(/exige um item do catálogo/i)).not.toBeInTheDocument();
+      expect(
+        screen.queryByText(/exige um item do catálogo/i),
+      ).not.toBeInTheDocument();
       await user.click(screen.getByRole('button', { name: /abrir ticket/i }));
 
       await waitFor(() => {
         expect(api.post).toHaveBeenCalledWith(
           '/tickets',
-          expect.objectContaining({ title: 'Algo sem catálogo', semCatalogo: true }),
+          expect.objectContaining({
+            title: 'Algo sem catálogo',
+            semCatalogo: true,
+          }),
         );
       });
-      const sent = vi.mocked(api.post).mock.calls[0][1] as Record<string, unknown>;
+      const sent = vi.mocked(api.post).mock.calls[0][1] as Record<
+        string,
+        unknown
+      >;
       expect(sent).not.toHaveProperty('catalogItemId');
     });
 
@@ -865,13 +1192,21 @@ describe('CreateTicketPage', () => {
       await screen.findByTestId('catalog-header');
 
       expect(screen.getAllByRole('region')).toHaveLength(2);
-      expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Acesso', 'Hardware']);
-      expect(screen.queryByRole('region', { name: 'Vazia' })).not.toBeInTheDocument();
+      expect(
+        screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent),
+      ).toEqual(['Acesso', 'Hardware']);
+      expect(
+        screen.queryByRole('region', { name: 'Vazia' }),
+      ).not.toBeInTheDocument();
 
       const acesso = screen.getByRole('region', { name: 'Acesso' });
-      expect(within(acesso).getByRole('button', { name: /liberar vpn/i })).toBeInTheDocument();
+      expect(
+        within(acesso).getByRole('button', { name: /liberar vpn/i }),
+      ).toBeInTheDocument();
       const hardware = screen.getByRole('region', { name: 'Hardware' });
-      const titles = within(hardware).getAllByRole('button').map((b) => b.textContent);
+      const titles = within(hardware)
+        .getAllByRole('button')
+        .map((b) => b.textContent);
       expect(titles[0]).toMatch(/trocar impressora/i);
       expect(titles[1]).toMatch(/trocar monitor/i);
       expect(screen.queryByText('Suporte N1')).not.toBeInTheDocument();
@@ -917,20 +1252,33 @@ describe('CreateTicketPage', () => {
     } = {}) {
       vi.mocked(api.get).mockImplementation((url: string) => {
         if (url === '/catalog') {
-          return catalogError ? Promise.reject(new Error('boom')) : Promise.resolve({ data: catalog });
+          return catalogError
+            ? Promise.reject(new Error('boom'))
+            : Promise.resolve({ data: catalog });
         }
-        if (url === '/service-desks') return Promise.resolve({ data: [{ id: 'sd-1', name: 'Suporte N1' }] });
+        if (url === '/service-desks')
+          return Promise.resolve({
+            data: [{ id: 'sd-1', name: 'Suporte N1' }],
+          });
         if (url === '/tickets') return Promise.resolve({ data: tickets });
         return Promise.resolve({ data: [] });
       });
     }
 
-    async function fillTicket(user: ReturnType<typeof userEvent.setup>, title = 'Impressora não liga') {
+    async function fillTicket(
+      user: ReturnType<typeof userEvent.setup>,
+      title = 'Impressora não liga',
+    ) {
       await waitFor(() => {
-        expect(screen.getByRole('option', { name: 'Suporte N1', hidden: true })).toBeInTheDocument();
+        expect(
+          screen.getByRole('option', { name: 'Suporte N1', hidden: true }),
+        ).toBeInTheDocument();
       });
       await user.type(screen.getByLabelText(/título \(assunto\)/i), title);
-      await user.selectOptions(screen.getByLabelText(/^mesa/i, { selector: 'select' }), 'sd-1');
+      await user.selectOptions(
+        screen.getByLabelText(/^mesa/i, { selector: 'select' }),
+        'sd-1',
+      );
       fillDescriptionField();
     }
 
@@ -944,7 +1292,10 @@ describe('CreateTicketPage', () => {
 
     function mockPost({ failAttachments = [] as string[] } = {}) {
       vi.mocked(api.post).mockImplementation((url: string, body?: unknown) => {
-        if (url === '/tickets') return Promise.resolve({ data: { id: 't-99', title: 'Test Ticket' } });
+        if (url === '/tickets')
+          return Promise.resolve({
+            data: { id: 't-99', title: 'Test Ticket' },
+          });
         if (url === '/tickets/t-99/attachments') {
           const file = (body as FormData).get('file') as File;
           return failAttachments.includes(file.name)
@@ -955,8 +1306,13 @@ describe('CreateTicketPage', () => {
       });
     }
 
-    async function attach(user: ReturnType<typeof userEvent.setup>, ...names: string[]) {
-      const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+    async function attach(
+      user: ReturnType<typeof userEvent.setup>,
+      ...names: string[]
+    ) {
+      const input = document.querySelector(
+        'input[type="file"]',
+      ) as HTMLInputElement;
       await user.upload(
         input,
         names.map((name) => new File(['x'], name, { type: 'image/png' })),
@@ -964,7 +1320,9 @@ describe('CreateTicketPage', () => {
     }
 
     function postsTo(url: string) {
-      return vi.mocked(api.post).mock.calls.filter(([target]) => target === url);
+      return vi
+        .mocked(api.post)
+        .mock.calls.filter(([target]) => target === url);
     }
 
     describe('NEW-04: criação em etapas sem duplicar o chamado', () => {
@@ -980,11 +1338,15 @@ describe('CreateTicketPage', () => {
 
         await waitFor(() => {
           expect(navigateMock).toHaveBeenCalledWith('/tickets/t-99', {
-            state: { createWarnings: ['O anexo "evidencia.png" não foi enviado.'] },
+            state: {
+              createWarnings: ['O anexo "evidencia.png" não foi enviado.'],
+            },
           });
         });
         expect(postsTo('/tickets')).toHaveLength(1);
-        expect(screen.queryByText(/falha ao criar o chamado/i)).not.toBeInTheDocument();
+        expect(
+          screen.queryByText(/falha ao criar o chamado/i),
+        ).not.toBeInTheDocument();
       });
 
       it('só os anexos que falharam entram no aviso; os demais seguem enviados', async () => {
@@ -1013,14 +1375,18 @@ describe('CreateTicketPage', () => {
         renderPage();
         await fillTicket(user);
         await attach(user, 'ok.png');
-        await user.click(screen.getByPlaceholderText(/buscar ticket existente/i));
+        await user.click(
+          screen.getByPlaceholderText(/buscar ticket existente/i),
+        );
         await user.click(await screen.findByText(/- Pai$/));
 
         await user.click(screen.getByRole('button', { name: /abrir ticket/i }));
 
         await waitFor(() => {
           expect(navigateMock).toHaveBeenCalledWith('/tickets/t-99', {
-            state: { createWarnings: ['O chamado não foi vinculado ao ticket pai.'] },
+            state: {
+              createWarnings: ['O chamado não foi vinculado ao ticket pai.'],
+            },
           });
         });
         expect(postsTo('/tickets/t-99/attachments')).toHaveLength(1);
@@ -1035,11 +1401,15 @@ describe('CreateTicketPage', () => {
         await fillTicket(user);
         await attach(user, 'evidencia.png');
 
-        await user.click(screen.getByRole('button', { name: /salvar e criar novo/i }));
+        await user.click(
+          screen.getByRole('button', { name: /salvar e criar novo/i }),
+        );
 
         await waitFor(() => {
           expect(navigateMock).toHaveBeenCalledWith('/tickets/t-99', {
-            state: { createWarnings: ['O anexo "evidencia.png" não foi enviado.'] },
+            state: {
+              createWarnings: ['O anexo "evidencia.png" não foi enviado.'],
+            },
           });
         });
         expect(postsTo('/tickets')).toHaveLength(1);
@@ -1055,7 +1425,9 @@ describe('CreateTicketPage', () => {
 
         await user.click(screen.getByRole('button', { name: /abrir ticket/i }));
 
-        await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/tickets/t-99'));
+        await waitFor(() =>
+          expect(navigateMock).toHaveBeenCalledWith('/tickets/t-99'),
+        );
       });
     });
 
@@ -1072,16 +1444,24 @@ describe('CreateTicketPage', () => {
         await user.click(screen.getByRole('button', { name: /abrir ticket/i }));
 
         await waitFor(() => {
-          expect(screen.queryByText('A mesa não aceita novos chamados.')).toBeInTheDocument();
+          expect(
+            screen.queryByText('A mesa não aceita novos chamados.'),
+          ).toBeInTheDocument();
         });
-        expect(screen.queryByText(/falha ao criar o chamado/i)).not.toBeInTheDocument();
+        expect(
+          screen.queryByText(/falha ao criar o chamado/i),
+        ).not.toBeInTheDocument();
         expect(navigateMock).not.toHaveBeenCalled();
       });
 
       it('junta as mensagens quando o class-validator devolve uma lista', async () => {
         mockGet();
         vi.mocked(api.post).mockRejectedValue({
-          response: { data: { message: ['title should not be empty', 'priority must be valid'] } },
+          response: {
+            data: {
+              message: ['title should not be empty', 'priority must be valid'],
+            },
+          },
         });
         const user = userEvent.setup();
         renderPage();
@@ -1090,7 +1470,11 @@ describe('CreateTicketPage', () => {
         await user.click(screen.getByRole('button', { name: /abrir ticket/i }));
 
         await waitFor(() => {
-          expect(screen.queryByText('title should not be empty; priority must be valid')).toBeInTheDocument();
+          expect(
+            screen.queryByText(
+              'title should not be empty; priority must be valid',
+            ),
+          ).toBeInTheDocument();
         });
       });
     });
@@ -1103,8 +1487,12 @@ describe('CreateTicketPage', () => {
         });
         renderPage();
 
-        expect(await screen.findByRole('status')).toHaveTextContent(/carregando/i);
-        expect(screen.queryByRole('heading', { level: 1, name: 'Novo Ticket' })).toBeInTheDocument();
+        expect(await screen.findByRole('status')).toHaveTextContent(
+          /carregando/i,
+        );
+        expect(
+          screen.queryByRole('heading', { level: 1, name: 'Novo Ticket' }),
+        ).toBeInTheDocument();
       });
 
       it('com o catálogo falhando mostra o alerta acima do formulário em branco', async () => {
@@ -1113,10 +1501,17 @@ describe('CreateTicketPage', () => {
 
         const form = await screen.findByLabelText(/título \(assunto\)/i);
         await waitFor(() => {
-          expect(screen.queryByText(/catálogo indisponível; abra um chamado em branco/i)).toBeInTheDocument();
+          expect(
+            screen.queryByText(
+              /catálogo indisponível; abra um chamado em branco/i,
+            ),
+          ).toBeInTheDocument();
         });
         const alert = screen.getByText(/catálogo indisponível/i);
-        expect(alert.compareDocumentPosition(form) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        expect(
+          alert.compareDocumentPosition(form) &
+            Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
       });
 
       it('catálogo apenas vazio não mostra o alerta', async () => {
@@ -1124,7 +1519,9 @@ describe('CreateTicketPage', () => {
         renderPage();
 
         await screen.findByLabelText(/título \(assunto\)/i);
-        expect(screen.queryByText(/catálogo indisponível/i)).not.toBeInTheDocument();
+        expect(
+          screen.queryByText(/catálogo indisponível/i),
+        ).not.toBeInTheDocument();
       });
     });
 
@@ -1133,15 +1530,26 @@ describe('CreateTicketPage', () => {
         mockGet({ catalog: [catalogWithItem] });
         renderPage();
 
-        const item = await screen.findByRole('button', { name: /troca de impressora/i });
+        const item = await screen.findByRole('button', {
+          name: /troca de impressora/i,
+        });
         expect(item).not.toHaveAccessibleName(/📄/);
       });
 
       it('ícone emoji cadastrado na API fica visível mas fora do nome acessível', async () => {
-        mockGet({ catalog: [{ ...catalogWithItem, items: [{ ...catalogWithItem.items[0], icon: '🖨️' }] }] });
+        mockGet({
+          catalog: [
+            {
+              ...catalogWithItem,
+              items: [{ ...catalogWithItem.items[0], icon: '🖨️' }],
+            },
+          ],
+        });
         renderPage();
 
-        const item = await screen.findByRole('button', { name: /troca de impressora/i });
+        const item = await screen.findByRole('button', {
+          name: /troca de impressora/i,
+        });
         expect(item).toHaveTextContent('🖨️');
         expect(item).not.toHaveAccessibleName(/🖨️/);
       });
@@ -1151,7 +1559,11 @@ describe('CreateTicketPage', () => {
       async function openBlankForm(user: ReturnType<typeof userEvent.setup>) {
         mockGet({ catalog: [catalogWithItem] });
         renderPage();
-        await user.click(await screen.findByRole('button', { name: /meu problema não está catalogado/i }));
+        await user.click(
+          await screen.findByRole('button', {
+            name: /meu problema não está catalogado/i,
+          }),
+        );
         await screen.findByLabelText(/título \(assunto\)/i);
       }
 
@@ -1162,48 +1574,81 @@ describe('CreateTicketPage', () => {
 
         await user.keyboard('{Escape}');
 
-        await waitFor(() => expect(screen.queryByRole('dialog')).toBeInTheDocument());
-        expect(screen.getByRole('dialog')).toHaveTextContent(/descartar alterações/i);
-        expect(screen.getByLabelText(/título \(assunto\)/i)).toBeInTheDocument();
-        expect(screen.queryByText('Catálogo de Serviços')).not.toBeInTheDocument();
+        await waitFor(() =>
+          expect(screen.queryByRole('dialog')).toBeInTheDocument(),
+        );
+        expect(screen.getByRole('dialog')).toHaveTextContent(
+          /descartar alterações/i,
+        );
+        expect(
+          screen.getByLabelText(/título \(assunto\)/i),
+        ).toBeInTheDocument();
+        expect(
+          screen.queryByText('Catálogo de Serviços'),
+        ).not.toBeInTheDocument();
       });
 
       it('botão Voltar com o título digitado pede confirmação; "Continuar editando" preserva o texto', async () => {
         const user = userEvent.setup();
         await openBlankForm(user);
-        await user.type(screen.getByLabelText(/título \(assunto\)/i), 'Rascunho');
+        await user.type(
+          screen.getByLabelText(/título \(assunto\)/i),
+          'Rascunho',
+        );
 
         await user.click(screen.getByLabelText('Voltar para o catálogo'));
 
-        await waitFor(() => expect(screen.queryByRole('dialog')).toBeInTheDocument());
-        await user.click(screen.getByRole('button', { name: /continuar editando/i }));
+        await waitFor(() =>
+          expect(screen.queryByRole('dialog')).toBeInTheDocument(),
+        );
+        await user.click(
+          screen.getByRole('button', { name: /continuar editando/i }),
+        );
         expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-        expect(screen.getByLabelText(/título \(assunto\)/i)).toHaveValue('Rascunho');
+        expect(screen.getByLabelText(/título \(assunto\)/i)).toHaveValue(
+          'Rascunho',
+        );
       });
 
       it('Esc com o diálogo aberto fecha só o diálogo e mantém o formulário', async () => {
         const user = userEvent.setup();
         await openBlankForm(user);
-        await user.type(screen.getByLabelText(/título \(assunto\)/i), 'Rascunho');
+        await user.type(
+          screen.getByLabelText(/título \(assunto\)/i),
+          'Rascunho',
+        );
         await user.click(screen.getByLabelText('Voltar para o catálogo'));
-        await waitFor(() => expect(screen.queryByRole('dialog')).toBeInTheDocument());
+        await waitFor(() =>
+          expect(screen.queryByRole('dialog')).toBeInTheDocument(),
+        );
 
         await user.keyboard('{Escape}');
 
-        await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-        expect(screen.getByLabelText(/título \(assunto\)/i)).toHaveValue('Rascunho');
+        await waitFor(() =>
+          expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+        );
+        expect(screen.getByLabelText(/título \(assunto\)/i)).toHaveValue(
+          'Rascunho',
+        );
       });
 
       it('"Descartar" volta ao catálogo', async () => {
         const user = userEvent.setup();
         await openBlankForm(user);
-        await user.type(screen.getByLabelText(/título \(assunto\)/i), 'Rascunho');
+        await user.type(
+          screen.getByLabelText(/título \(assunto\)/i),
+          'Rascunho',
+        );
         await user.click(screen.getByLabelText('Voltar para o catálogo'));
-        await waitFor(() => expect(screen.queryByRole('dialog')).toBeInTheDocument());
+        await waitFor(() =>
+          expect(screen.queryByRole('dialog')).toBeInTheDocument(),
+        );
 
         await user.click(screen.getByRole('button', { name: /^descartar$/i }));
 
-        expect(await screen.findByText('Catálogo de Serviços')).toBeInTheDocument();
+        expect(
+          await screen.findByText('Catálogo de Serviços'),
+        ).toBeInTheDocument();
       });
 
       it('sem alterações volta direto, sem diálogo', async () => {
@@ -1212,7 +1657,9 @@ describe('CreateTicketPage', () => {
 
         await user.click(screen.getByLabelText('Voltar para o catálogo'));
 
-        expect(await screen.findByText('Catálogo de Serviços')).toBeInTheDocument();
+        expect(
+          await screen.findByText('Catálogo de Serviços'),
+        ).toBeInTheDocument();
         expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
       });
 
@@ -1220,12 +1667,16 @@ describe('CreateTicketPage', () => {
         mockGet({ catalog: [catalogWithItem] });
         const user = userEvent.setup();
         renderPage();
-        await user.click(await screen.findByRole('button', { name: /troca de impressora/i }));
+        await user.click(
+          await screen.findByRole('button', { name: /troca de impressora/i }),
+        );
         await screen.findByLabelText(/título \(assunto\)/i);
 
         await user.keyboard('{Escape}');
 
-        expect(await screen.findByText('Catálogo de Serviços')).toBeInTheDocument();
+        expect(
+          await screen.findByText('Catálogo de Serviços'),
+        ).toBeInTheDocument();
         expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
       });
     });

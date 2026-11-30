@@ -18,14 +18,29 @@ import { DeskAccess } from '../service-desks/desk-access';
 import { ScopeAccess } from '../core/security/scope-access';
 
 @Module({
-  imports: [PrismaModule, PermissionsModule, FeatureFlagsModule, CommentsModule, EventEmitterModule.forRoot()],
+  imports: [
+    PrismaModule,
+    PermissionsModule,
+    FeatureFlagsModule,
+    CommentsModule,
+    EventEmitterModule.forRoot(),
+  ],
   controllers: [
     TicketsController,
     CsatController,
     PublicCsatController,
     AttachmentsController,
   ],
-  providers: [TicketsService, CsatService, PublicCsatService, AttachmentsService, AttachmentAccess, TicketTransitionAccess, DeskAccess, ScopeAccess],
+  providers: [
+    TicketsService,
+    CsatService,
+    PublicCsatService,
+    AttachmentsService,
+    AttachmentAccess,
+    TicketTransitionAccess,
+    DeskAccess,
+    ScopeAccess,
+  ],
   exports: [TicketsService],
 })
 export class TicketsModule {}

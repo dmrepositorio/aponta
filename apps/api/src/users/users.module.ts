@@ -12,9 +12,21 @@ import { TwoFactorModule } from '../two-factor/two-factor.module';
 import { ScopeAccess } from '../core/security/scope-access';
 
 @Module({
-  imports: [PrismaModule, PermissionsModule, MailModule, FeatureFlagsModule, TwoFactorModule],
+  imports: [
+    PrismaModule,
+    PermissionsModule,
+    MailModule,
+    FeatureFlagsModule,
+    TwoFactorModule,
+  ],
   controllers: [UsersController],
-  providers: [UsersService, UserAccess, PasswordTokensService, PasswordFlowService, ScopeAccess],
+  providers: [
+    UsersService,
+    UserAccess,
+    PasswordTokensService,
+    PasswordFlowService,
+    ScopeAccess,
+  ],
   exports: [UsersService, PasswordFlowService],
 })
 export class UsersModule {}

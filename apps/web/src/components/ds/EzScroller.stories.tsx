@@ -19,13 +19,15 @@ type Story = StoryObj<typeof EzScroller>;
 
 const chamados = Array.from({ length: 35 }, (_, i) => ({
   id: 4800 + i,
-  titulo: `Chamado #${4800 + i} — ${[
-    'Erro ao emitir nota fiscal',
-    'Lentidão no faturamento',
-    'Dúvida sobre quarteirizado',
-    'Falha na integração Sankhya',
-    'Atualização de contrato',
-  ][i % 5]}`,
+  titulo: `Chamado #${4800 + i} — ${
+    [
+      'Erro ao emitir nota fiscal',
+      'Lentidão no faturamento',
+      'Dúvida sobre quarteirizado',
+      'Falha na integração Sankhya',
+      'Atualização de contrato',
+    ][i % 5]
+  }`,
   cliente: ['Social Tecnologia', 'Refrigeração Mota', 'Empresa Social'][i % 3],
 }));
 
@@ -79,7 +81,13 @@ export const ComTagsDeStatus: Story = {
             subtitle={c.cliente}
             rightContent={
               <EzTag
-                label={i % 4 === 0 ? 'Urgente' : i % 4 === 1 ? 'Em atendimento' : 'Aberto'}
+                label={
+                  i % 4 === 0
+                    ? 'Urgente'
+                    : i % 4 === 1
+                      ? 'Em atendimento'
+                      : 'Aberto'
+                }
                 variant={i % 4 === 0 ? 'red' : i % 4 === 1 ? 'yellow' : 'ocean'}
               />
             }

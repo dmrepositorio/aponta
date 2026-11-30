@@ -42,7 +42,9 @@ export class KnowledgeAttachmentsService {
       throw new NotFoundException('Anexo não encontrado');
     }
 
-    await this.prisma.knowledgeAttachment.delete({ where: { id: attachmentId } });
+    await this.prisma.knowledgeAttachment.delete({
+      where: { id: attachmentId },
+    });
 
     try {
       await unlink(join(process.cwd(), 'uploads', attachment.filename));

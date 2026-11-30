@@ -18,8 +18,8 @@ import { TicketQueryDto } from './dto/ticket-query.dto';
 import { AssignTicketDto } from './dto/assign-ticket.dto';
 import { ChangeStatusDto } from './dto/change-status.dto';
 import { ChangeTicketStageDto } from '../service-desks/dto/ticket-stage.dto';
-import { ChangeServiceDeskDto } from "./dto/change-service-desk.dto";
-import { UpdateParentDto } from "./dto/update-parent.dto";
+import { ChangeServiceDeskDto } from './dto/change-service-desk.dto';
+import { UpdateParentDto } from './dto/update-parent.dto';
 import { AddSlaHoursDto } from './dto/add-sla-hours.dto';
 import { JwtOrTokenAuthGuard } from '../auth/guards/jwt-or-token-auth.guard';
 import { PermissionsGuard } from '../auth/guards/permissions.guard';
@@ -27,7 +27,12 @@ import { RequirePermission } from '../auth/decorators/require-permission.decorat
 import { CurrentUserPayload } from './decorators/current-user.decorator';
 import { PermissionsService } from '../permissions/permissions.service';
 
-import { ApiBearerAuth, ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+} from '@nestjs/swagger';
 
 interface AuthenticatedRequest {
   user: CurrentUserPayload;
@@ -44,7 +49,11 @@ export class TicketsController {
   ) {}
 
   @Post()
-  @ApiOperation({ summary: 'Create a new ticket', description: 'Creates a ticket acting on behalf of the user using strictly predefined DTO rules' })
+  @ApiOperation({
+    summary: 'Create a new ticket',
+    description:
+      'Creates a ticket acting on behalf of the user using strictly predefined DTO rules',
+  })
   @ApiResponse({ status: 201, description: 'Ticket successfully created.' })
   create(
     @Body() createTicketDto: CreateTicketDto,
@@ -54,11 +63,12 @@ export class TicketsController {
   }
 
   @Get()
-  @ApiOperation({ summary: 'List and filter tickets', description: 'Lists tickets respecting User/Tenant/Role visibility rules via the core generic helper' })
-  findAll(
-    @Query() query: TicketQueryDto,
-    @Req() req: AuthenticatedRequest,
-  ) {
+  @ApiOperation({
+    summary: 'List and filter tickets',
+    description:
+      'Lists tickets respecting User/Tenant/Role visibility rules via the core generic helper',
+  })
+  findAll(@Query() query: TicketQueryDto, @Req() req: AuthenticatedRequest) {
     return this.ticketsService.findAll(query, req.user);
   }
 
@@ -108,7 +118,11 @@ export class TicketsController {
   @Patch(':id/status')
   @UseGuards(PermissionsGuard)
   @RequirePermission('EDIT_TICKETS')
-  @ApiOperation({ summary: 'Fast mutate ticket status', description: 'Dedicated Action intent to change a ticket status, triggering specific events on the state machine' })
+  @ApiOperation({
+    summary: 'Fast mutate ticket status',
+    description:
+      'Dedicated Action intent to change a ticket status, triggering specific events on the state machine',
+  })
   changeStatus(
     @Param('id') id: string,
     @Body() changeStatusDto: ChangeStatusDto,
@@ -124,17 +138,26 @@ export class TicketsController {
   @Post(':id/cancel')
   @UseGuards(PermissionsGuard)
   @RequirePermission('EDIT_TICKETS')
-  @ApiOperation({ summary: 'Cancel a ticket', description: 'Closes the ticket as cancelled when the mesa allows it' })
+  @ApiOperation({
+    summary: 'Cancel a ticket',
+    description: 'Closes the ticket as cancelled when the mesa allows it',
+  })
   cancel(@Param('id') id: string, @Req() req: AuthenticatedRequest) {
     return this.ticketsService.cancel(id, req.user);
   }
 
   @Delete(':id')
-  @ApiOperation({ summary: 'Excluir ticket', description: 'Exige DELETE_TICKETS no grupo de permissões (sem bypass de ADMIN)' })
+  @ApiOperation({
+    summary: 'Excluir ticket',
+    description:
+      'Exige DELETE_TICKETS no grupo de permissões (sem bypass de ADMIN)',
+  })
   async remove(@Param('id') id: string, @Req() req: AuthenticatedRequest) {
     // Sem @RequirePermission: o PermissionsGuard dá bypass ao ADMIN, e aqui só o grupo decide.
     if (!(await this.permissionsService.canDeleteTickets(req.user.id))) {
-      throw new ForbiddenException('Excluir tickets exige a permissão DELETE_TICKETS no grupo de permissões.');
+      throw new ForbiddenException(
+        'Excluir tickets exige a permissão DELETE_TICKETS no grupo de permissões.',
+      );
     }
     return this.ticketsService.remove(id, req.user);
   }
@@ -142,7 +165,11 @@ export class TicketsController {
   @Post(':id/sla/add-hours')
   @UseGuards(PermissionsGuard)
   @RequirePermission('ADD_SLA_TIME')
-  @ApiOperation({ summary: 'Add SLA hours', description: 'Extends response and resolve deadlines when the mesa allows it' })
+  @ApiOperation({
+    summary: 'Add SLA hours',
+    description:
+      'Extends response and resolve deadlines when the mesa allows it',
+  })
   addSlaHours(
     @Param('id') id: string,
     @Body() dto: AddSlaHoursDto,
@@ -165,7 +192,7 @@ export class TicketsController {
       req.user,
     );
   }
-@Patch(':id/parent')
+  @Patch(':id/parent')
   @UseGuards(PermissionsGuard)
   @RequirePermission('EDIT_TICKETS')
   async updateParent(

@@ -48,7 +48,11 @@ describe('AttachmentsController multer pipeline (real HTTP)', () => {
   };
 
   const attachmentsService = {
-    create: jest.fn().mockImplementation((input: any) => Promise.resolve({ id: 'att-1', ...input })),
+    create: jest
+      .fn()
+      .mockImplementation((input: any) =>
+        Promise.resolve({ id: 'att-1', ...input }),
+      ),
   };
 
   function signFor(user: { id: string; email: string }) {
@@ -68,7 +72,10 @@ describe('AttachmentsController multer pipeline (real HTTP)', () => {
       imports: [
         ConfigModule.forRoot(),
         PassportModule,
-        JwtModule.register({ secret: 'test-secret', signOptions: { expiresIn: '1d' } }),
+        JwtModule.register({
+          secret: 'test-secret',
+          signOptions: { expiresIn: '1d' },
+        }),
       ],
       controllers: [AttachmentsController],
       providers: [
@@ -93,7 +100,9 @@ describe('AttachmentsController multer pipeline (real HTTP)', () => {
       try {
         const leftover = await readdir(uploadsDir);
         await Promise.all(
-          leftover.map((f) => unlink(join(uploadsDir, f)).catch(() => undefined)),
+          leftover.map((f) =>
+            unlink(join(uploadsDir, f)).catch(() => undefined),
+          ),
         );
       } catch {
         // nothing to clean up
@@ -161,7 +170,10 @@ describe('AttachmentsController multer pipeline (real HTTP)', () => {
   it('rejects an anonymous upload with 401', async () => {
     const res = await request(app.getHttpServer())
       .post('/tickets/ticket-1/attachments')
-      .attach('file', Buffer.from('x'), { filename: 'a.txt', contentType: 'text/plain' });
+      .attach('file', Buffer.from('x'), {
+        filename: 'a.txt',
+        contentType: 'text/plain',
+      });
 
     expect(res.status).toBe(401);
     expect(attachmentsService.create).not.toHaveBeenCalled();

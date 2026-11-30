@@ -2,8 +2,10 @@ import { InputHTMLAttributes, ReactNode, forwardRef } from 'react';
 import { cn } from './utils';
 import { Filter, Search } from 'lucide-react';
 
-export interface EzSearchPlusProps
-  extends Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange' | 'size'> {
+export interface EzSearchPlusProps extends Omit<
+  InputHTMLAttributes<HTMLInputElement>,
+  'value' | 'onChange' | 'size'
+> {
   /**
    * Current text value of the search field.
    */
@@ -52,7 +54,7 @@ export const EzSearchPlus = forwardRef<HTMLInputElement, EzSearchPlusProps>(
       id,
       ...props
     },
-    ref
+    ref,
   ) => {
     return (
       <div className={cn('flex flex-col w-full gap-1.5', className)}>
@@ -61,7 +63,7 @@ export const EzSearchPlus = forwardRef<HTMLInputElement, EzSearchPlusProps>(
             htmlFor={id}
             className={cn(
               'text-[14px] font-medium leading-none mb-0.5 select-none',
-              disabled ? 'text-gray-400' : 'text-gray-900'
+              disabled ? 'text-gray-400' : 'text-gray-900',
             )}
           >
             {label}
@@ -75,7 +77,7 @@ export const EzSearchPlus = forwardRef<HTMLInputElement, EzSearchPlusProps>(
               'rounded-[12px] bg-white h-[42px]',
               'focus-within:border-brand-600 focus-within:ring-1 focus-within:ring-brand-600',
               'border-gray-200 hover:border-gray-300',
-              disabled && 'bg-gray-80 border-gray-100 cursor-not-allowed'
+              disabled && 'bg-gray-80 border-gray-100 cursor-not-allowed',
             )}
           >
             <div className="flex items-center justify-center shrink-0 pl-3 pr-2 text-gray-500">
@@ -92,7 +94,7 @@ export const EzSearchPlus = forwardRef<HTMLInputElement, EzSearchPlusProps>(
               placeholder={placeholder}
               className={cn(
                 'flex-1 w-full bg-transparent border-none outline-none text-[14px] text-gray-900 placeholder:text-gray-400 h-full pr-3',
-                disabled && 'text-gray-400 cursor-not-allowed'
+                disabled && 'text-gray-400 cursor-not-allowed',
               )}
               {...props}
             />
@@ -109,7 +111,8 @@ export const EzSearchPlus = forwardRef<HTMLInputElement, EzSearchPlusProps>(
               filtersActive
                 ? 'bg-brand-50 border-brand-500 text-brand-700'
                 : 'bg-white border-gray-200 text-gray-700 hover:bg-gray-80 hover:border-gray-300',
-              disabled && 'bg-gray-80 border-gray-100 text-gray-400 cursor-not-allowed'
+              disabled &&
+                'bg-gray-80 border-gray-100 text-gray-400 cursor-not-allowed',
             )}
           >
             <Filter className="w-4 h-4" />
@@ -124,7 +127,7 @@ export const EzSearchPlus = forwardRef<HTMLInputElement, EzSearchPlusProps>(
         )}
       </div>
     );
-  }
+  },
 );
 
 EzSearchPlus.displayName = 'EzSearchPlus';

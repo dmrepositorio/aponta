@@ -22,9 +22,15 @@ export class BillingReportItemDto {
   coveredMinutes!: number;
   @ApiProperty({ description: 'Minutos excedentes registrados no histórico' })
   excessMinutes!: number;
-  @ApiProperty({ description: 'Soma dos valores conhecidos em centavos; não inclui mensalidade' })
+  @ApiProperty({
+    description:
+      'Soma dos valores conhecidos em centavos; não inclui mensalidade',
+  })
   totalValueCents!: number;
-  @ApiProperty({ description: 'Quantidade de apontamentos sem valor conhecido, distinta de valor zero' })
+  @ApiProperty({
+    description:
+      'Quantidade de apontamentos sem valor conhecido, distinta de valor zero',
+  })
   unknownValuationCount!: number;
 }
 
@@ -94,9 +100,13 @@ export class MonthlyHoursSummaryDto {
 export class ChatQuadrantDto {
   @ApiProperty() inProgress!: number;
   @ApiProperty() waitingResponse!: number;
-  @ApiPropertyOptional({ description: 'null: no real chat backend to source this from yet' })
+  @ApiPropertyOptional({
+    description: 'null: no real chat backend to source this from yet',
+  })
   avgWaitMinutes!: number | null;
-  @ApiPropertyOptional({ description: 'null: no real chat backend to source this from yet' })
+  @ApiPropertyOptional({
+    description: 'null: no real chat backend to source this from yet',
+  })
   avgServiceMinutes!: number | null;
 }
 
@@ -106,9 +116,13 @@ export class ChatDepartmentItemDto {
   @ApiProperty() inProgress!: number;
   @ApiProperty() waitingQueue!: number;
   @ApiProperty() waitingResponse!: number;
-  @ApiPropertyOptional({ description: 'null: no real chat backend to source this from yet' })
+  @ApiPropertyOptional({
+    description: 'null: no real chat backend to source this from yet',
+  })
   avgWait!: string | null;
-  @ApiPropertyOptional({ description: 'null: no real chat backend to source this from yet' })
+  @ApiPropertyOptional({
+    description: 'null: no real chat backend to source this from yet',
+  })
   avgService!: string | null;
 }
 
@@ -121,7 +135,8 @@ export class ChatAgentItemDto {
 }
 
 export class AppointmentSummaryDto {
-  @ApiProperty({ description: 'Contagem real, derivada da tabela Appointment' }) total!: number;
+  @ApiProperty({ description: 'Contagem real, derivada da tabela Appointment' })
+  total!: number;
   @ApiProperty() today!: number;
   @ApiProperty() week!: number;
   @ApiProperty() month!: number;
@@ -146,36 +161,65 @@ export class TimeComparisonDto {
   @ApiProperty() previousCount!: number;
   @ApiPropertyOptional() absoluteChangeMinutes!: number | null;
   @ApiPropertyOptional() percentChange!: number | null;
-  @ApiPropertyOptional({ description: 'melhora, piora ou estavel; null quando não há dados suficientes' })
+  @ApiPropertyOptional({
+    description:
+      'melhora, piora ou estavel; null quando não há dados suficientes',
+  })
   verdict!: 'melhora' | 'piora' | 'estavel' | null;
-  @ApiProperty({ description: 'Variação percentual (fração) considerada estável, ex.: 0.05 = 5%' })
+  @ApiProperty({
+    description:
+      'Variação percentual (fração) considerada estável, ex.: 0.05 = 5%',
+  })
   threshold!: number;
-  @ApiProperty({ description: 'true quando algum dos períodos tem menos de 10 amostras' })
+  @ApiProperty({
+    description: 'true quando algum dos períodos tem menos de 10 amostras',
+  })
   smallSample!: boolean;
 }
 
 export class ResponseTimeComparisonDto {
-  @ApiProperty({ description: 'Último mês fechado (UTC)' }) periodCurrent!: PeriodRangeDto;
-  @ApiProperty({ description: 'Mês anterior ao último mês fechado (UTC)' }) periodPrevious!: PeriodRangeDto;
-  @ApiProperty({ description: 'Tempo até a primeira resposta pública, por período' })
+  @ApiProperty({ description: 'Último mês fechado (UTC)' })
+  periodCurrent!: PeriodRangeDto;
+  @ApiProperty({ description: 'Mês anterior ao último mês fechado (UTC)' })
+  periodPrevious!: PeriodRangeDto;
+  @ApiProperty({
+    description: 'Tempo até a primeira resposta pública, por período',
+  })
   firstResponse!: TimeComparisonDto;
-  @ApiProperty({ description: 'Tempo até a resolução (Ticket.closedAt - Ticket.createdAt), por período' })
+  @ApiProperty({
+    description:
+      'Tempo até a resolução (Ticket.closedAt - Ticket.createdAt), por período',
+  })
   resolution!: TimeComparisonDto;
   @ApiProperty({ description: 'Campos de origem dos dados' }) source!: string[];
-  @ApiProperty({ description: 'Tempo corrido, sem desconto de pausa de SLA' }) elapsedTimeNote!: string;
+  @ApiProperty({ description: 'Tempo corrido, sem desconto de pausa de SLA' })
+  elapsedTimeNote!: string;
   @ApiProperty() extractedAt!: string;
 }
 
 export class DashboardSummaryDto {
-  @ApiProperty({ description: 'Chamados com status diferente de RESOLVED/CLOSED' })
+  @ApiProperty({
+    description: 'Chamados com status diferente de RESOLVED/CLOSED',
+  })
   openCount!: number;
-  @ApiProperty({ description: 'Chamados resolvidos ou fechados no período (todos, sem filtro de data)' })
+  @ApiProperty({
+    description:
+      'Chamados resolvidos ou fechados no período (todos, sem filtro de data)',
+  })
   closedCount!: number;
-  @ApiProperty({ description: 'Chamados abertos com SLA de resposta ou resolução estourado (BREACHED)' })
+  @ApiProperty({
+    description:
+      'Chamados abertos com SLA de resposta ou resolução estourado (BREACHED)',
+  })
   slaBreachedCount!: number;
-  @ApiProperty({ description: 'Tempo médio de resolução em minutos, entre chamados RESOLVED/CLOSED' })
+  @ApiProperty({
+    description:
+      'Tempo médio de resolução em minutos, entre chamados RESOLVED/CLOSED',
+  })
   avgResolutionMinutes!: number | null;
-  @ApiProperty({ description: 'Contagem de chamados abertos agrupados por status' })
+  @ApiProperty({
+    description: 'Contagem de chamados abertos agrupados por status',
+  })
   byStatus!: Record<string, number>;
 
   // Métricas do Dashboard TiFlux
@@ -185,15 +229,22 @@ export class DashboardSummaryDto {
   @ApiPropertyOptional() unansweredTickets?: UnansweredCountsDto;
   @ApiPropertyOptional() csatGeneral30d?: CsatSummaryDto;
   @ApiPropertyOptional() csatMine30d?: CsatSummaryDto;
-  @ApiPropertyOptional({ type: [NotificationItemDto] }) recentNotifications?: NotificationItemDto[];
+  @ApiPropertyOptional({ type: [NotificationItemDto] })
+  recentNotifications?: NotificationItemDto[];
   @ApiPropertyOptional() inProgressBreakdown?: InProgressBreakdownDto;
   @ApiPropertyOptional() monthlyHours?: MonthlyHoursSummaryDto;
   @ApiPropertyOptional() myChats?: ChatQuadrantDto;
   @ApiPropertyOptional() allChats?: ChatQuadrantDto;
-  @ApiPropertyOptional({ type: [ChatDepartmentItemDto] }) chatsByDepartment?: ChatDepartmentItemDto[];
-  @ApiPropertyOptional({ type: [ChatAgentItemDto] }) chatsByAgent?: ChatAgentItemDto[];
+  @ApiPropertyOptional({ type: [ChatDepartmentItemDto] })
+  chatsByDepartment?: ChatDepartmentItemDto[];
+  @ApiPropertyOptional({ type: [ChatAgentItemDto] })
+  chatsByAgent?: ChatAgentItemDto[];
   @ApiPropertyOptional() myAppointments?: AppointmentSummaryDto;
   @ApiPropertyOptional() allAppointments?: AppointmentSummaryDto;
-  @ApiPropertyOptional({ type: [TicketTrendDayDto], description: 'Chamados criados/fechados/cancelados por dia, últimos 30 dias' })
+  @ApiPropertyOptional({
+    type: [TicketTrendDayDto],
+    description:
+      'Chamados criados/fechados/cancelados por dia, últimos 30 dias',
+  })
   ticketsTrend30d?: TicketTrendDayDto[];
 }

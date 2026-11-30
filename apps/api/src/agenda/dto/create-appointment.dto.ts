@@ -1,4 +1,11 @@
-import { IsBoolean, IsDateString, IsEnum, IsNotEmpty, IsOptional, IsString } from 'class-validator';
+import {
+  IsBoolean,
+  IsDateString,
+  IsEnum,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+} from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { AppointmentType } from '@prisma/client';
 
@@ -24,7 +31,8 @@ export class CreateAppointmentDto {
   endTime!: string;
 
   @ApiPropertyOptional({
-    description: 'Tipo de compromisso: AGENDA (geral), ABSENCE (ausência) ou VACATION (férias)',
+    description:
+      'Tipo de compromisso: AGENDA (geral), ABSENCE (ausência) ou VACATION (férias)',
     enum: AppointmentType,
     default: AppointmentType.AGENDA,
   })
@@ -32,7 +40,10 @@ export class CreateAppointmentDto {
   @IsEnum(AppointmentType)
   type?: AppointmentType;
 
-  @ApiPropertyOptional({ description: 'ID do usuário/técnico responsável (opcional, defaults para o usuário logado)' })
+  @ApiPropertyOptional({
+    description:
+      'ID do usuário/técnico responsável (opcional, defaults para o usuário logado)',
+  })
   @IsOptional()
   @IsString()
   userId?: string;
@@ -47,7 +58,10 @@ export class CreateAppointmentDto {
   @IsString()
   ticketId?: string;
 
-  @ApiPropertyOptional({ description: 'Libera apontamento sem agenda do ticket (exige permissão própria)' })
+  @ApiPropertyOptional({
+    description:
+      'Libera apontamento sem agenda do ticket (exige permissão própria)',
+  })
   @IsOptional()
   @IsBoolean()
   ignoresWorklogRule?: boolean;

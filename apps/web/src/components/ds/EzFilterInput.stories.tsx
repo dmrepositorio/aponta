@@ -53,7 +53,9 @@ export const Interactive: Story = {
             onOpenAdvanced={() => undefined}
           />
           <span className="text-[12px] text-gray-500">
-            {value ? `Filtrando por: "${value}"` : 'Digite para filtrar a listagem.'}
+            {value
+              ? `Filtrando por: "${value}"`
+              : 'Digite para filtrar a listagem.'}
           </span>
         </div>
       );

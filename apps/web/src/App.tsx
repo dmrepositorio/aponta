@@ -52,7 +52,10 @@ export function App() {
               <Route path="/" element={<TicketsPage />} />
               <Route path="/dashboard" element={<DashboardPage />} />
               <Route path="/tickets" element={<TicketsPage />} />
-              <Route path="/tickets/search" element={<TicketAdvancedSearchPage />} />
+              <Route
+                path="/tickets/search"
+                element={<TicketAdvancedSearchPage />}
+              />
               <Route path="/tickets/new" element={<CreateTicketPage />} />
               <Route path="/tickets/:id" element={<TicketDetailPage />} />
               <Route path="/service-desks" element={<ServiceDesksPage />} />
@@ -69,7 +72,10 @@ export function App() {
               <Route
                 path="/settings/technical-groups"
                 element={
-                  <RequirePermission permission="MANAGE_USERS" title="Grupos de atendentes">
+                  <RequirePermission
+                    permission="MANAGE_USERS"
+                    title="Grupos de atendentes"
+                  >
                     <TechnicalGroupsPage />
                   </RequirePermission>
                 }
@@ -77,7 +83,10 @@ export function App() {
               <Route
                 path="/settings/permission-groups"
                 element={
-                  <RequirePermission permission="MANAGE_PERMISSION_GROUPS" title="Grupos de permissões">
+                  <RequirePermission
+                    permission="MANAGE_PERMISSION_GROUPS"
+                    title="Grupos de permissões"
+                  >
                     <PermissionGroupsPage />
                   </RequirePermission>
                 }
@@ -85,7 +94,10 @@ export function App() {
               <Route
                 path="/settings/scheduled-jobs"
                 element={
-                  <RequirePermission permission="MANAGE_SCHEDULED_JOBS" title="Tarefas agendadas">
+                  <RequirePermission
+                    permission="MANAGE_SCHEDULED_JOBS"
+                    title="Tarefas agendadas"
+                  >
                     <ScheduledJobsPage />
                   </RequirePermission>
                 }

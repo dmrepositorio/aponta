@@ -10,7 +10,11 @@ describe('HolidaysImportService', () => {
 
   it('fetches national holidays for a year from BrasilAPI and maps them to {date, name}', async () => {
     const mockResponse = [
-      { date: '2026-01-01', name: 'Confraternização mundial', type: 'national' },
+      {
+        date: '2026-01-01',
+        name: 'Confraternização mundial',
+        type: 'national',
+      },
       { date: '2026-02-16', name: 'Carnaval', type: 'national' },
     ];
     global.fetch = jest.fn().mockResolvedValue({
@@ -59,12 +63,8 @@ describe('HolidaysImportService', () => {
     global.fetch = jest.fn() as unknown as typeof fetch;
     const service = new HolidaysImportService();
 
-    await expect(service.fetchNationalHolidays(1899)).rejects.toThrow(
-      /year/i,
-    );
-    await expect(service.fetchNationalHolidays(2200)).rejects.toThrow(
-      /year/i,
-    );
+    await expect(service.fetchNationalHolidays(1899)).rejects.toThrow(/year/i);
+    await expect(service.fetchNationalHolidays(2200)).rejects.toThrow(/year/i);
     expect(global.fetch).not.toHaveBeenCalled();
   });
 });

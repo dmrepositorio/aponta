@@ -13,13 +13,16 @@ export const EzUnderface = forwardRef<HTMLDivElement, EzUnderfaceProps>(
     return (
       <div
         ref={ref}
-        className={cn('w-full rounded-[12px] border border-gray-100 bg-gray-80 p-4', className)}
+        className={cn(
+          'w-full rounded-[12px] border border-gray-100 bg-gray-80 p-4',
+          className,
+        )}
         {...props}
       >
         {children}
       </div>
     );
-  }
+  },
 );
 
 EzUnderface.displayName = 'EzUnderface';

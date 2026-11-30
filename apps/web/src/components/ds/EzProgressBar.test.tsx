@@ -29,7 +29,9 @@ describe('EzProgressBar', () => {
   });
 
   it('allows custom size and color classes', () => {
-    const { container } = render(<EzProgressBar value={50} sizeClass="h-4" colorClass="bg-red-500" />);
+    const { container } = render(
+      <EzProgressBar value={50} sizeClass="h-4" colorClass="bg-red-500" />,
+    );
     expect(container.firstChild).toBeInTheDocument();
     // DOM validation could be tricky depending on the inner DOM structure for progress.
   });
@@ -45,22 +47,33 @@ describe('EzProgressBar', () => {
 
     it('limita aria-valuenow a 100 quando o valor passa de 100', () => {
       render(<EzProgressBar value={150} />);
-      expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '100');
+      expect(screen.getByRole('progressbar')).toHaveAttribute(
+        'aria-valuenow',
+        '100',
+      );
     });
 
     it('limita aria-valuenow a 0 quando o valor é negativo', () => {
       render(<EzProgressBar value={-10} />);
-      expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '0');
+      expect(screen.getByRole('progressbar')).toHaveAttribute(
+        'aria-valuenow',
+        '0',
+      );
     });
 
     it('arredonda aria-valuenow', () => {
       render(<EzProgressBar value={33.6} />);
-      expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '34');
+      expect(screen.getByRole('progressbar')).toHaveAttribute(
+        'aria-valuenow',
+        '34',
+      );
     });
 
     it('aceita aria-label do chamador como nome acessível', () => {
       render(<EzProgressBar value={50} aria-label="Progresso do SLA" />);
-      expect(screen.getByRole('progressbar', { name: 'Progresso do SLA' })).toBeInTheDocument();
+      expect(
+        screen.getByRole('progressbar', { name: 'Progresso do SLA' }),
+      ).toBeInTheDocument();
     });
   });
 });

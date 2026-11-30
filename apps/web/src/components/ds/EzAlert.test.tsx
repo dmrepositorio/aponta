@@ -64,8 +64,12 @@ describe('EzAlert', () => {
   });
 
   it('renders action element if provided', () => {
-    render(<EzAlert action={<button>Do Something</button>}>Has Action</EzAlert>);
-    expect(screen.getByRole('button', { name: 'Do Something' })).toBeInTheDocument();
+    render(
+      <EzAlert action={<button>Do Something</button>}>Has Action</EzAlert>,
+    );
+    expect(
+      screen.getByRole('button', { name: 'Do Something' }),
+    ).toBeInTheDocument();
   });
 
   it('renders close button and fires onClose callback when clicked', async () => {
@@ -73,7 +77,7 @@ describe('EzAlert', () => {
     render(<EzAlert onClose={onCloseMock}>Closable</EzAlert>);
     const closeBtn = screen.getByRole('button', { name: 'Fechar' });
     expect(closeBtn).toBeInTheDocument();
-    
+
     await userEvent.click(closeBtn);
     expect(onCloseMock).toHaveBeenCalledTimes(1);
   });

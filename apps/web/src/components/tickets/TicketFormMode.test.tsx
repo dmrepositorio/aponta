@@ -27,7 +27,7 @@ describe('TicketFormMode', () => {
         ticket={mockTicket}
         layout="CASCADE"
         onBackToGrid={vi.fn()}
-      />
+      />,
     );
 
     expect(screen.getByTestId('ticket-form-mode')).toBeInTheDocument();
@@ -42,9 +42,17 @@ describe('TicketFormMode', () => {
   });
 
   it('DMTE-490 AC-06: status select offers every status with the same labels and order as the ticket detail', () => {
-    render(<TicketFormMode ticket={mockTicket} layout="CASCADE" onBackToGrid={vi.fn()} />);
+    render(
+      <TicketFormMode
+        ticket={mockTicket}
+        layout="CASCADE"
+        onBackToGrid={vi.fn()}
+      />,
+    );
 
-    const options = within(screen.getByTestId('ticket-form-status-select')).getAllByRole('option', { hidden: true });
+    const options = within(
+      screen.getByTestId('ticket-form-status-select'),
+    ).getAllByRole('option', { hidden: true });
 
     expect(options.map((o) => o.textContent)).toEqual([
       'Aberto',
@@ -57,13 +65,21 @@ describe('TicketFormMode', () => {
       'Resolvido',
       'Fechado',
     ]);
-    expect(options.map((o) => (o as HTMLOptionElement).value)).toContain('PENDING_SANKHYA');
+    expect(options.map((o) => (o as HTMLOptionElement).value)).toContain(
+      'PENDING_SANKHYA',
+    );
   });
 
   it('AC-3: Esc volta para a grade', async () => {
     const user = userEvent.setup();
     const onBackToGrid = vi.fn();
-    render(<TicketFormMode ticket={mockTicket} layout="CASCADE" onBackToGrid={onBackToGrid} />);
+    render(
+      <TicketFormMode
+        ticket={mockTicket}
+        layout="CASCADE"
+        onBackToGrid={onBackToGrid}
+      />,
+    );
     await user.keyboard('{Escape}');
     expect(onBackToGrid).toHaveBeenCalledTimes(1);
   });
@@ -78,7 +94,7 @@ describe('TicketFormMode', () => {
         layout="CASCADE"
         onSave={onSave}
         onBackToGrid={vi.fn()}
-      />
+      />,
     );
 
     const titleInput = screen.getByTestId('ticket-form-title-input');
@@ -96,7 +112,8 @@ describe('TicketFormMode', () => {
 
     expect(onSave).toHaveBeenCalledWith({
       title: 'Impressora corrigida',
-      description: 'A impressora não está respondendo aos comandos de impressão.',
+      description:
+        'A impressora não está respondendo aos comandos de impressão.',
       status: 'IN_PROGRESS',
       priority: 'CRITICAL',
     });
@@ -109,7 +126,7 @@ describe('TicketFormMode', () => {
         ticket={mockTicket}
         layout="SIDE_BY_SIDE"
         onBackToGrid={vi.fn()}
-      />
+      />,
     );
 
     await user.click(screen.getByText('Atendimento & SLA'));
@@ -127,7 +144,7 @@ describe('TicketFormMode', () => {
         ticket={mockTicket}
         layout="CASCADE"
         onBackToGrid={onBack}
-      />
+      />,
     );
 
     await user.click(screen.getByTestId('ticket-form-back-button'));

@@ -20,7 +20,12 @@ export default meta;
 type Story = StoryObj<typeof EzSlaChip>;
 
 export const DentroDoPrazo: Story = {
-  args: { kind: 'response', status: 'ON_TRACK', deadline: inMs(17 * H + 18 * 60000), now },
+  args: {
+    kind: 'response',
+    status: 'ON_TRACK',
+    deadline: inMs(17 * H + 18 * 60000),
+    now,
+  },
 };
 
 export const EmRisco: Story = {
@@ -28,7 +33,12 @@ export const EmRisco: Story = {
 };
 
 export const Vencido: Story = {
-  args: { kind: 'resolve', status: 'BREACHED', deadline: inMs(-3 * 24 * H), now },
+  args: {
+    kind: 'resolve',
+    status: 'BREACHED',
+    deadline: inMs(-3 * 24 * H),
+    now,
+  },
 };
 
 export const SemPrazoConhecido: Story = {
@@ -38,8 +48,18 @@ export const SemPrazoConhecido: Story = {
 export const NoCartao: Story = {
   render: () => (
     <div className="flex gap-1">
-      <EzSlaChip kind="response" status="ON_TRACK" deadline={inMs(5 * H)} now={now} />
-      <EzSlaChip kind="resolve" status="BREACHED" deadline={inMs(-2 * H)} now={now} />
+      <EzSlaChip
+        kind="response"
+        status="ON_TRACK"
+        deadline={inMs(5 * H)}
+        now={now}
+      />
+      <EzSlaChip
+        kind="resolve"
+        status="BREACHED"
+        deadline={inMs(-2 * H)}
+        now={now}
+      />
     </div>
   ),
 };

@@ -37,7 +37,8 @@ export function useEffectivePermissions() {
         permissions: data.permissions ?? [],
         canViewTicketValues: data.canViewTicketValues === true,
         canEditWorklogStartTime: data.canEditWorklogStartTime === true,
-        canReleaseWorklogWithoutSchedule: data.canReleaseWorklogWithoutSchedule === true,
+        canReleaseWorklogWithoutSchedule:
+          data.canReleaseWorklogWithoutSchedule === true,
         canReleaseWorklogs: data.canReleaseWorklogs === true,
         canDeleteTickets: data.canDeleteTickets === true,
       };

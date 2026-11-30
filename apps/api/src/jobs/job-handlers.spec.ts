@@ -9,6 +9,9 @@ describe('buildJobHandlers (DMTE-462 T4)', () => {
   });
 
   it('mantém a tarefa de verificação do T3', () => {
-    expect(Object.keys(buildJobHandlers({ run: jest.fn() })).sort()).toEqual(['HEARTBEAT', 'WORKLOG_AUTOCLOSE']);
+    expect(Object.keys(buildJobHandlers({ run: jest.fn() })).sort()).toEqual([
+      'HEARTBEAT',
+      'WORKLOG_AUTOCLOSE',
+    ]);
   });
 });

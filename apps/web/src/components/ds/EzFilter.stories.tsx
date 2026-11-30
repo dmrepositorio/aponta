@@ -55,11 +55,17 @@ export const Interactive: Story = {
       return (
         <EzFilter
           filters={filters}
-          onRemove={(id) => setFilters((current) => current.filter((f) => f.id !== id))}
+          onRemove={(id) =>
+            setFilters((current) => current.filter((f) => f.id !== id))
+          }
           onAdd={() =>
             setFilters((current) => [
               ...current,
-              { id: `extra-${current.length}`, label: 'Contrato', value: `CT-2026-0${current.length + 1}` },
+              {
+                id: `extra-${current.length}`,
+                label: 'Contrato',
+                value: `CT-2026-0${current.length + 1}`,
+              },
             ])
           }
         />

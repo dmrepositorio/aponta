@@ -37,7 +37,9 @@ describe('ServiceDeskEditor', () => {
 
     expect(screen.getByText('Atendentes na fila:')).toBeInTheDocument();
     expect(screen.getByText('1')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /editar membros/i })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /editar membros/i }),
+    ).toBeInTheDocument();
   });
 
   it('shows 0 agents when the desk has none assigned', () => {
@@ -66,7 +68,9 @@ describe('ServiceDeskEditor', () => {
 
     await user.click(screen.getByRole('button', { name: /editar membros/i }));
 
-    expect(screen.getByText(/nenhum agente cadastrado no sistema/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/nenhum agente cadastrado no sistema/i),
+    ).toBeInTheDocument();
   });
 
   it('toggles an agent checkbox and cancels without saving', async () => {
@@ -80,7 +84,9 @@ describe('ServiceDeskEditor', () => {
     await user.click(screen.getByRole('button', { name: /cancelar/i }));
 
     // back to read-only mode, no API call was made
-    expect(screen.getByRole('button', { name: /editar membros/i })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /editar membros/i }),
+    ).toBeInTheDocument();
     expect(api.patch).not.toHaveBeenCalled();
   });
 
@@ -102,7 +108,9 @@ describe('ServiceDeskEditor', () => {
     });
 
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: /editar membros/i })).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: /editar membros/i }),
+      ).toBeInTheDocument();
     });
   });
 
@@ -118,7 +126,9 @@ describe('ServiceDeskEditor', () => {
     await user.click(screen.getByRole('button', { name: /salvar membros/i }));
 
     await waitFor(() => {
-      expect(api.patch).toHaveBeenCalledWith('/service-desks/sd-1', { agentIds: [] });
+      expect(api.patch).toHaveBeenCalledWith('/service-desks/sd-1', {
+        agentIds: [],
+      });
     });
   });
 });

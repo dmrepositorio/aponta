@@ -10,7 +10,13 @@ describe('EzTile', () => {
   });
 
   it('renders label, value, and description', () => {
-    render(<EzTile label="Total Sales" value={150} description="+15% from last month" />);
+    render(
+      <EzTile
+        label="Total Sales"
+        value={150}
+        description="+15% from last month"
+      />,
+    );
     expect(screen.getByText('Total Sales')).toBeInTheDocument();
     expect(screen.getByText('150')).toBeInTheDocument();
     expect(screen.getByText('+15% from last month')).toBeInTheDocument();
@@ -18,7 +24,7 @@ describe('EzTile', () => {
 
   it('renders icon with default brand variant', () => {
     const { container } = render(
-      <EzTile label="Brand" icon={<Activity data-testid="icon" />} />
+      <EzTile label="Brand" icon={<Activity data-testid="icon" />} />,
     );
     expect(screen.getByTestId('icon')).toBeInTheDocument();
     // Default brand variant wrapper
@@ -27,7 +33,7 @@ describe('EzTile', () => {
 
   it('renders icon with specific variant (e.g. green)', () => {
     const { container } = render(
-      <EzTile label="Green" icon={<Activity />} iconVariant="green" />
+      <EzTile label="Green" icon={<Activity />} iconVariant="green" />,
     );
     // Green variant wrapper
     expect(container.querySelector('.bg-green-100')).toBeInTheDocument();

@@ -3,16 +3,20 @@ import { articleExcerpt } from './articleExcerpt';
 
 describe('articleExcerpt', () => {
   it('returns only the text, without markup', () => {
-    expect(articleExcerpt('<p>Veja o <strong>passo a passo</strong> abaixo.</p>')).toBe(
-      'Veja o passo a passo abaixo.',
-    );
+    expect(
+      articleExcerpt('<p>Veja o <strong>passo a passo</strong> abaixo.</p>'),
+    ).toBe('Veja o passo a passo abaixo.');
   });
 
   it('separates adjacent blocks with a space so words do not glue together', () => {
-    expect(articleExcerpt('<h2>Título</h2><p>Passo um</p><ul><li>a</li><li>b</li></ul>')).toBe(
-      'Título Passo um a b',
+    expect(
+      articleExcerpt(
+        '<h2>Título</h2><p>Passo um</p><ul><li>a</li><li>b</li></ul>',
+      ),
+    ).toBe('Título Passo um a b');
+    expect(articleExcerpt('linha um<br>linha dois')).toBe(
+      'linha um linha dois',
     );
-    expect(articleExcerpt('linha um<br>linha dois')).toBe('linha um linha dois');
   });
 
   it('collapses whitespace', () => {

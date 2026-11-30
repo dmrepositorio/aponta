@@ -72,12 +72,15 @@ interface TicketDetailProps {
 export function TicketDetail({ ticket }: TicketDetailProps) {
   const user = useAuthStore((state) => state.user);
   const queryClient = useQueryClient();
-  const isAgentOrAdmin = ['AGENT', 'AGENT_MASTER', 'ADMIN'].includes(user?.role as string);
+  const isAgentOrAdmin = ['AGENT', 'AGENT_MASTER', 'ADMIN'].includes(
+    user?.role as string,
+  );
 
   const { data: agents = [] } = useQuery({
     queryKey: ['agents'],
     queryFn: async () => {
-      const res = await api.get<{ id: string; name: string }[]>('/users/agents');
+      const res =
+        await api.get<{ id: string; name: string }[]>('/users/agents');
       return res.data;
     },
     enabled: isAgentOrAdmin,
@@ -135,7 +138,10 @@ export function TicketDetail({ ticket }: TicketDetailProps) {
 
   // Só o status atual e as transições que a API devolveu; sem allowedStatuses (API antiga), lista completa.
   const statusOptions = (Object.keys(statusLabels) as TicketStatus[]).filter(
-    (st) => !ticket.allowedStatuses || st === ticket.status || ticket.allowedStatuses.includes(st),
+    (st) =>
+      !ticket.allowedStatuses ||
+      st === ticket.status ||
+      ticket.allowedStatuses.includes(st),
   );
 
   const statusErrorMessage = statusMutation.isError
@@ -153,7 +159,9 @@ export function TicketDetail({ ticket }: TicketDetailProps) {
           <span className="font-mono text-xs text-gray-500">
             {ticket.protocol}
           </span>
-          <h1 className="break-words text-xl font-bold text-gray-900 sm:text-2xl">{ticket.title}</h1>
+          <h1 className="break-words text-xl font-bold text-gray-900 sm:text-2xl">
+            {ticket.title}
+          </h1>
         </div>
         <div className="flex shrink-0 flex-col items-start gap-2 sm:items-end">
           <div className="flex items-center gap-2">
@@ -167,7 +175,9 @@ export function TicketDetail({ ticket }: TicketDetailProps) {
                 className="w-auto min-w-[10rem]"
                 value={ticket.status}
                 disabled={statusMutation.isPending}
-                onChange={(e) => handleStatusChange(e.target.value as TicketStatus)}
+                onChange={(e) =>
+                  handleStatusChange(e.target.value as TicketStatus)
+                }
               >
                 {statusOptions.map((st) => (
                   <option key={st} value={st}>
@@ -179,7 +189,9 @@ export function TicketDetail({ ticket }: TicketDetailProps) {
             <TicketPriorityTag priority={ticket.priority} />
           </div>
 
-          {(['AGENT', 'AGENT_MASTER', 'ADMIN'].includes(user?.role as string)) && (
+          {['AGENT', 'AGENT_MASTER', 'ADMIN'].includes(
+            user?.role as string,
+          ) && (
             <div className="mt-2 flex items-center gap-2 text-sm">
               <label htmlFor="assignee" className="text-gray-500">
                 Atribuído a:
@@ -230,7 +242,11 @@ export function TicketDetail({ ticket }: TicketDetailProps) {
       {notice && (
         <div className="pointer-events-none fixed right-4 top-4 z-40 w-[calc(100%-2rem)] max-w-sm">
           <div>
-            <EzToast variant="success" title={notice} onClose={() => setNotice(null)} />
+            <EzToast
+              variant="success"
+              title={notice}
+              onClose={() => setNotice(null)}
+            />
           </div>
         </div>
       )}
@@ -242,7 +258,11 @@ export function TicketDetail({ ticket }: TicketDetailProps) {
             {ticket.responseDeadline
               ? formatDateTime(ticket.responseDeadline)
               : 'Não definido'}
-            <SlaBadge status={ticket.responseSlaStatus} label="SLA" paused={slaPaused} />
+            <SlaBadge
+              status={ticket.responseSlaStatus}
+              label="SLA"
+              paused={slaPaused}
+            />
           </dd>
         </div>
         <div className="space-y-1">
@@ -251,7 +271,11 @@ export function TicketDetail({ ticket }: TicketDetailProps) {
             {ticket.resolveDeadline
               ? formatDateTime(ticket.resolveDeadline)
               : 'Não definido'}
-            <SlaBadge status={ticket.resolveSlaStatus} label="SLA" paused={slaPaused} />
+            <SlaBadge
+              status={ticket.resolveSlaStatus}
+              label="SLA"
+              paused={slaPaused}
+            />
           </dd>
         </div>
       </dl>
@@ -275,7 +299,9 @@ export function TicketDetail({ ticket }: TicketDetailProps) {
                     key={audit.id}
                     className="flex items-start justify-between gap-4 rounded-lg border border-gray-200 bg-white px-3 py-2"
                   >
-                    <span className="text-gray-900">{describeAudit(audit)}</span>
+                    <span className="text-gray-900">
+                      {describeAudit(audit)}
+                    </span>
                     <span className="shrink-0 text-right text-xs text-gray-500">
                       {audit.user?.name ?? 'Sistema'}
                       <br />

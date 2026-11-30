@@ -1,7 +1,17 @@
-import { HTMLAttributes, forwardRef, ReactNode, useEffect, useRef, useState } from 'react';
+import {
+  HTMLAttributes,
+  forwardRef,
+  ReactNode,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 import { cn } from './utils';
 
-export interface EzPopoverProps extends Omit<HTMLAttributes<HTMLDivElement>, 'content'> {
+export interface EzPopoverProps extends Omit<
+  HTMLAttributes<HTMLDivElement>,
+  'content'
+> {
   trigger: ReactNode;
   content: ReactNode;
   align?: 'left' | 'right' | 'center';
@@ -17,7 +27,19 @@ export interface EzPopoverProps extends Omit<HTMLAttributes<HTMLDivElement>, 'co
  * Element triggered by click to display rich content (unlike tooltip which is simple text/hover).
  */
 export const EzPopover = forwardRef<HTMLDivElement, EzPopoverProps>(
-  ({ trigger, content, align = 'center', position = 'bottom', open, onOpenChange, className, ...props }, ref) => {
+  (
+    {
+      trigger,
+      content,
+      align = 'center',
+      position = 'bottom',
+      open,
+      onOpenChange,
+      className,
+      ...props
+    },
+    ref,
+  ) => {
     const [internalOpen, setInternalOpen] = useState(false);
     const isOpen = open ?? internalOpen;
     // Refs: o listener de clique fora é registrado uma vez e precisa do estado e do callback mais recentes.
@@ -38,7 +60,11 @@ export const EzPopover = forwardRef<HTMLDivElement, EzPopoverProps>(
         if (containerRef.current?.contains(target)) return;
         // Native <select> option lists render outside this React tree.
         // Closing on that mousedown would drop the popover before change.
-        if (target.tagName === 'OPTION' || target.tagName === 'SELECT' || target.closest('select')) {
+        if (
+          target.tagName === 'OPTION' ||
+          target.tagName === 'SELECT' ||
+          target.closest('select')
+        ) {
           return;
         }
         const active = document.activeElement;
@@ -51,7 +77,8 @@ export const EzPopover = forwardRef<HTMLDivElement, EzPopoverProps>(
         if (isOpenRef.current) setIsOpen(false);
       };
       document.addEventListener('mousedown', handleOutsideClick);
-      return () => document.removeEventListener('mousedown', handleOutsideClick);
+      return () =>
+        document.removeEventListener('mousedown', handleOutsideClick);
     }, []);
 
     return (
@@ -71,7 +98,7 @@ export const EzPopover = forwardRef<HTMLDivElement, EzPopoverProps>(
               align === 'left' && 'left-0 origin-top-left',
               align === 'right' && 'right-0 origin-top-right',
               align === 'center' && 'left-1/2 -translate-x-1/2 origin-top',
-              className
+              className,
             )}
             {...props}
           >
@@ -80,7 +107,7 @@ export const EzPopover = forwardRef<HTMLDivElement, EzPopoverProps>(
         )}
       </div>
     );
-  }
+  },
 );
 
 EzPopover.displayName = 'EzPopover';

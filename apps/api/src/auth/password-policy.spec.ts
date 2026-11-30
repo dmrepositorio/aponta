@@ -1,6 +1,9 @@
 import { checkPassword } from './password-policy';
 
-const owner = { name: 'João da Silva Prado', email: 'joao.prado@empresa-exemplo.com.br' };
+const owner = {
+  name: 'João da Silva Prado',
+  email: 'joao.prado@empresa-exemplo.com.br',
+};
 const STRONG = 'Cavalo#Azul-7418';
 
 describe('Regra de senha (DMTE-551)', () => {
@@ -14,11 +17,14 @@ describe('Regra de senha (DMTE-551)', () => {
     ['sem minúscula', 'CAVALO#AZUL-7418', 'letra minúscula'],
     ['sem número', 'Cavalo#Azul-Verde', 'número'],
     ['sem símbolo', 'CavaloAzul74181', 'símbolo'],
-  ])('AC-01: recusa senha %s e diz o que falta', (_label, password, expected) => {
-    const problems = checkPassword(password, owner);
-    expect(problems.length).toBeGreaterThan(0);
-    expect(problems.join(' | ')).toContain(expected);
-  });
+  ])(
+    'AC-01: recusa senha %s e diz o que falta',
+    (_label, password, expected) => {
+      const problems = checkPassword(password, owner);
+      expect(problems.length).toBeGreaterThan(0);
+      expect(problems.join(' | ')).toContain(expected);
+    },
+  );
 
   it('AC-01: lista todos os requisitos que faltam, não só o primeiro', () => {
     expect(checkPassword('abc', owner).length).toBeGreaterThanOrEqual(4);
@@ -41,6 +47,10 @@ describe('Regra de senha (DMTE-551)', () => {
   });
 
   it('AC-02: a regra de nome vale também para nome sem acento e e-mail simples', () => {
-    expect(checkPassword('Maria2026#Zz9', { name: 'Maria', email: 'm@x.io' }).join(' ')).toMatch(/nome/);
+    expect(
+      checkPassword('Maria2026#Zz9', { name: 'Maria', email: 'm@x.io' }).join(
+        ' ',
+      ),
+    ).toMatch(/nome/);
   });
 });

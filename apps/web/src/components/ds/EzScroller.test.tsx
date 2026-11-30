@@ -7,7 +7,7 @@ describe('EzScroller', () => {
     render(
       <EzScroller>
         <div>Item longo de lista</div>
-      </EzScroller>
+      </EzScroller>,
     );
     expect(screen.getByText('Item longo de lista')).toBeInTheDocument();
   });
@@ -18,12 +18,16 @@ describe('EzScroller', () => {
   });
 
   it('applies maxHeight as px when given a number', () => {
-    const { container } = render(<EzScroller maxHeight={240}>Conteúdo</EzScroller>);
+    const { container } = render(
+      <EzScroller maxHeight={240}>Conteúdo</EzScroller>,
+    );
     expect((container.firstChild as HTMLElement).style.maxHeight).toBe('240px');
   });
 
   it('applies maxHeight as-is when given a string', () => {
-    const { container } = render(<EzScroller maxHeight="50vh">Conteúdo</EzScroller>);
+    const { container } = render(
+      <EzScroller maxHeight="50vh">Conteúdo</EzScroller>,
+    );
     expect((container.firstChild as HTMLElement).style.maxHeight).toBe('50vh');
   });
 });

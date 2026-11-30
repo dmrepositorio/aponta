@@ -19,10 +19,32 @@ export const serviceDeskStateTokenPairs: Record<string, [string, string]> = {
 export const inactiveRowText = 'text-gray-500';
 
 const iconClass = 'h-3 w-3';
-const positiveIcon = <Check data-glyph="check" aria-hidden="true" className={iconClass} strokeWidth={3} />;
-const negativeIcon = <Minus data-glyph="minus" aria-hidden="true" className={iconClass} strokeWidth={3} />;
+const positiveIcon = (
+  <Check
+    data-glyph="check"
+    aria-hidden="true"
+    className={iconClass}
+    strokeWidth={3}
+  />
+);
+const negativeIcon = (
+  <Minus
+    data-glyph="minus"
+    aria-hidden="true"
+    className={iconClass}
+    strokeWidth={3}
+  />
+);
 
-function StateTag({ on, onLabel, offLabel }: { on: boolean; onLabel: string; offLabel: string }) {
+function StateTag({
+  on,
+  onLabel,
+  offLabel,
+}: {
+  on: boolean;
+  onLabel: string;
+  offLabel: string;
+}) {
   return (
     <EzTag
       label={on ? onLabel : offLabel}

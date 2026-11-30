@@ -1,7 +1,15 @@
 import { Prisma, Role } from '@prisma/client';
 import { PERMISSION_KEYS } from './permission-catalog';
 
-export const GROUP_ONLY_KEYS = ['VIEW_TICKET_VALUES', 'EDIT_WORKLOG_START_TIME', 'RELEASE_WORKLOG_WITHOUT_SCHEDULE', 'RECEIVE_WORKLOG_AUTOCLOSE_ALERT', 'APPROVE_WORKLOG_ENTRY', 'APPROVE_WORKLOG_SYSTEM_CLOSED', 'DELETE_TICKETS'];
+export const GROUP_ONLY_KEYS = [
+  'VIEW_TICKET_VALUES',
+  'EDIT_WORKLOG_START_TIME',
+  'RELEASE_WORKLOG_WITHOUT_SCHEDULE',
+  'RECEIVE_WORKLOG_AUTOCLOSE_ALERT',
+  'APPROVE_WORKLOG_ENTRY',
+  'APPROVE_WORKLOG_SYSTEM_CLOSED',
+  'DELETE_TICKETS',
+];
 
 /**
  * DMTE-84 (Tarefa 1): one default PermissionGroup per legacy Role enum
@@ -75,14 +83,21 @@ export const GROUP_ONLY_KEYS = ['VIEW_TICKET_VALUES', 'EDIT_WORKLOG_START_TIME',
  * (todo usuário novo, não só os 2 usuários fixos do seed) possa linkar ao
  * mesmo grupo padrão — ver `ROLE_GROUP_NAME` abaixo.
  */
-export const DEFAULT_PERMISSION_GROUPS: Record<Role, { description: string; permissions: string[] }> = {
+export const DEFAULT_PERMISSION_GROUPS: Record<
+  Role,
+  { description: string; permissions: string[] }
+> = {
   [Role.ADMIN]: {
-    description: 'Acesso administrativo completo (grupo padrão migrado do papel ADMIN)',
+    description:
+      'Acesso administrativo completo (grupo padrão migrado do papel ADMIN)',
     // DMTE-464 e DMTE-462: chaves que só valem por grupo explícito, nunca por role.
-    permissions: PERMISSION_KEYS.filter((key) => !GROUP_ONLY_KEYS.includes(key)),
+    permissions: PERMISSION_KEYS.filter(
+      (key) => !GROUP_ONLY_KEYS.includes(key),
+    ),
   },
   [Role.AGENT_MASTER]: {
-    description: 'Gestão de atendimento (grupo padrão migrado do papel AGENT_MASTER)',
+    description:
+      'Gestão de atendimento (grupo padrão migrado do papel AGENT_MASTER)',
     permissions: [
       'VIEW_AND_OPEN_TICKETS',
       'CREATE_EDIT_WORKLOGS',
@@ -121,7 +136,8 @@ export const DEFAULT_PERMISSION_GROUPS: Record<Role, { description: string; perm
     ],
   },
   [Role.AGENT]: {
-    description: 'Atendimento operacional (grupo padrão migrado do papel AGENT)',
+    description:
+      'Atendimento operacional (grupo padrão migrado do papel AGENT)',
     permissions: [
       'VIEW_AND_OPEN_TICKETS',
       'CREATE_EDIT_WORKLOGS',
@@ -154,7 +170,8 @@ export const DEFAULT_PERMISSION_GROUPS: Record<Role, { description: string; perm
     ],
   },
   [Role.CLIENT_MASTER]: {
-    description: 'Cliente com visão da organização (grupo padrão migrado do papel CLIENT_MASTER)',
+    description:
+      'Cliente com visão da organização (grupo padrão migrado do papel CLIENT_MASTER)',
     permissions: [
       'ACCESS_CLIENT_PORTAL',
       'VIEW_ALL_CLIENT_TICKETS',
@@ -175,7 +192,13 @@ export const DEFAULT_PERMISSION_GROUPS: Record<Role, { description: string; perm
   },
   [Role.CLIENT]: {
     description: 'Cliente isolado (grupo padrão migrado do papel CLIENT)',
-    permissions: ['ACCESS_CLIENT_PORTAL', 'UPLOAD_TICKET_ATTACHMENTS', 'VIEW_LAST_30_DAYS_TICKETS_WIDGET', 'VIEW_OWN_TICKETS', 'VIEW_ORGANIZATION_SERVICE_DESKS'],
+    permissions: [
+      'ACCESS_CLIENT_PORTAL',
+      'UPLOAD_TICKET_ATTACHMENTS',
+      'VIEW_LAST_30_DAYS_TICKETS_WIDGET',
+      'VIEW_OWN_TICKETS',
+      'VIEW_ORGANIZATION_SERVICE_DESKS',
+    ],
   },
 };
 
@@ -200,9 +223,14 @@ export const DEFAULT_GROUP_KEY: Record<Role, string> = {
 };
 
 /** Acha (ou cria) o grupo padrão do papel pela chave, nunca pelo nome; compartilhado por UsersService e pelo seed. */
-export async function findOrCreateDefaultGroup(db: Pick<Prisma.TransactionClient, 'permissionGroup'>, role: Role): Promise<string> {
+export async function findOrCreateDefaultGroup(
+  db: Pick<Prisma.TransactionClient, 'permissionGroup'>,
+  role: Role,
+): Promise<string> {
   const group =
-    (await db.permissionGroup.findUnique({ where: { defaultKey: DEFAULT_GROUP_KEY[role] } })) ??
+    (await db.permissionGroup.findUnique({
+      where: { defaultKey: DEFAULT_GROUP_KEY[role] },
+    })) ??
     (await db.permissionGroup.create({
       data: {
         name: ROLE_GROUP_NAME[role],

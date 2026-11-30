@@ -27,7 +27,10 @@ export interface EzAvatarProps extends HTMLAttributes<HTMLDivElement> {
  * Renders an image or the initials of a user.
  */
 export const EzAvatar = forwardRef<HTMLDivElement, EzAvatarProps>(
-  ({ name = '', src, shape = 'circle', size = 40, className, style, ...props }, ref) => {
+  (
+    { name = '', src, shape = 'circle', size = 40, className, style, ...props },
+    ref,
+  ) => {
     // Extract initials (e.g., "João Silva" -> "JS")
     const initials = useMemo(() => {
       const parts = name.trim().split(/\s+/);
@@ -51,7 +54,7 @@ export const EzAvatar = forwardRef<HTMLDivElement, EzAvatarProps>(
           'relative flex items-center justify-center overflow-hidden font-medium select-none',
           'bg-gray-100 text-gray-700 border border-gray-200 uppercase',
           shape === 'circle' ? 'rounded-full' : 'rounded-lg',
-          className
+          className,
         )}
         title={name}
         {...props}
@@ -67,12 +70,14 @@ export const EzAvatar = forwardRef<HTMLDivElement, EzAvatarProps>(
             }}
           />
         ) : null}
-        
+
         {/* Render initials absolutely behind the image, or as the main content if no image */}
-        <span className={cn('absolute z-0', src && 'opacity-0')}>{initials}</span>
+        <span className={cn('absolute z-0', src && 'opacity-0')}>
+          {initials}
+        </span>
       </div>
     );
-  }
+  },
 );
 
 EzAvatar.displayName = 'EzAvatar';

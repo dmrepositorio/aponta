@@ -16,7 +16,10 @@ import { UpdateBusinessHoursDto } from './dto/update-business-hours.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { PermissionsGuard } from '../auth/guards/permissions.guard';
 import { RequirePermission } from '../auth/decorators/require-permission.decorator';
-import { CurrentUser, CurrentUserPayload } from '../tickets/decorators/current-user.decorator';
+import {
+  CurrentUser,
+  CurrentUserPayload,
+} from '../tickets/decorators/current-user.decorator';
 import { TicketStagesService } from './ticket-stages.service';
 import {
   CreateTicketStageDto,
@@ -35,7 +38,10 @@ export class ServiceDesksController {
   @Post()
   @UseGuards(PermissionsGuard)
   @RequirePermission('MANAGE_SERVICE_DESKS')
-  create(@Body() createServiceDeskDto: CreateServiceDeskDto, @CurrentUser() user: CurrentUserPayload) {
+  create(
+    @Body() createServiceDeskDto: CreateServiceDeskDto,
+    @CurrentUser() user: CurrentUserPayload,
+  ) {
     return this.serviceDesksService.create(createServiceDeskDto, user.id);
   }
 

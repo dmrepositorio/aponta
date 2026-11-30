@@ -74,14 +74,18 @@ export class TicketStagesService {
     if (patch.transitionToIds) {
       const uniqueIds = [...new Set(patch.transitionToIds)];
       if (uniqueIds.includes(stageId)) {
-        throw new BadRequestException('Estágio não pode transicionar para si mesmo');
+        throw new BadRequestException(
+          'Estágio não pode transicionar para si mesmo',
+        );
       }
       const targets = await this.prisma.ticketStage.findMany({
         where: { id: { in: uniqueIds }, serviceDeskId },
         select: { id: true },
       });
       if (targets.length !== uniqueIds.length) {
-        throw new BadRequestException('Transição aponta para estágio de outra mesa');
+        throw new BadRequestException(
+          'Transição aponta para estágio de outra mesa',
+        );
       }
       await this.prisma.$transaction([
         this.prisma.ticketStage.update({
@@ -131,7 +135,9 @@ export class TicketStagesService {
     const first = byId.get(ids[0]);
     const last = byId.get(ids[ids.length - 1]);
     if (!first?.isInitial || !last?.isFinal) {
-      throw new BadRequestException('Estágio inicial e final não podem ser movidos');
+      throw new BadRequestException(
+        'Estágio inicial e final não podem ser movidos',
+      );
     }
     await this.prisma.$transaction(
       ids.map((id, position) =>
@@ -147,7 +153,9 @@ export class TicketStagesService {
   async remove(serviceDeskId: string, stageId: string) {
     const stage = await this.requireStage(serviceDeskId, stageId);
     if (stage.isInitial || stage.isFinal) {
-      throw new BadRequestException('Estágio inicial e final não podem ser excluídos');
+      throw new BadRequestException(
+        'Estágio inicial e final não podem ser excluídos',
+      );
     }
     const inUse = await this.prisma.ticket.count({ where: { stageId } });
     if (inUse > 0) {
@@ -175,7 +183,9 @@ export class TicketStagesService {
       select: { id: true },
     });
     if (!desk) {
-      throw new NotFoundException(`ServiceDesk with ID ${serviceDeskId} not found`);
+      throw new NotFoundException(
+        `ServiceDesk with ID ${serviceDeskId} not found`,
+      );
     }
   }
 

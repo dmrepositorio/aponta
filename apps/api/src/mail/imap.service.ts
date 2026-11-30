@@ -45,7 +45,9 @@ export class ImapService implements OnModuleInit {
 
   async onModuleInit() {
     if (!this.isEnabled || !this.client) return;
-    this.logger.log('IMAP Poller configured. Scheduled to check inbox periodically.');
+    this.logger.log(
+      'IMAP Poller configured. Scheduled to check inbox periodically.',
+    );
   }
 
   @Cron(CronExpression.EVERY_MINUTE)
@@ -55,7 +57,7 @@ export class ImapService implements OnModuleInit {
 
     try {
       await this.client.connect();
-      
+
       const lock = await this.client.getMailboxLock('INBOX');
       try {
         const messages = this.client.fetch({ seen: false }, { source: true });
@@ -64,7 +66,7 @@ export class ImapService implements OnModuleInit {
           try {
             if (!message.source) continue;
             const parsed = await simpleParser(message.source as any);
-            
+
             const subject = parsed.subject || '';
             const textBody = parsed.text || '';
             const fromAddress = parsed.from?.value[0]?.address;
@@ -77,20 +79,32 @@ export class ImapService implements OnModuleInit {
               });
             }
 
-            await this.client.messageFlagsAdd(`${message.uid}`, ['\\Seen'], { uid: true });
+            await this.client.messageFlagsAdd(`${message.uid}`, ['\\Seen'], {
+              uid: true,
+            });
           } catch (err) {
-            this.logger.error(`Error parsing message ${message.uid}`, err instanceof Error ? err.stack : String(err));
+            this.logger.error(
+              `Error parsing message ${message.uid}`,
+              err instanceof Error ? err.stack : String(err),
+            );
           }
         }
       } finally {
         lock.release();
       }
     } catch (err) {
-      this.logger.error('Failed IMAP polling', err instanceof Error ? err.stack : String(err));
+      this.logger.error(
+        'Failed IMAP polling',
+        err instanceof Error ? err.stack : String(err),
+      );
     } finally {
       this.isProcessing = false;
       if (this.client.usable) {
-        try { await this.client.logout(); } catch (e) { this.logger.debug("Logout failed", e); }
+        try {
+          await this.client.logout();
+        } catch (e) {
+          this.logger.debug('Logout failed', e);
+        }
       }
     }
   }

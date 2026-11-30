@@ -31,7 +31,9 @@ export const UmaAcaoSecundaria: Story = {
   args: {
     label: 'Assumir chamado',
     onClick: () => undefined,
-    actions: [{ label: 'Assumir e notificar cliente', onClick: () => undefined }],
+    actions: [
+      { label: 'Assumir e notificar cliente', onClick: () => undefined },
+    ],
   },
 };
 

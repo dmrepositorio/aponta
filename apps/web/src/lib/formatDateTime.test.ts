@@ -15,7 +15,9 @@ describe('formatDateTime (GH-446 DET-02)', () => {
   });
 
   it('aceita Date', () => {
-    expect(formatDateTime(new Date('2026-01-15T15:05:00.000Z'))).toBe('15/01/2026 12:05');
+    expect(formatDateTime(new Date('2026-01-15T15:05:00.000Z'))).toBe(
+      '15/01/2026 12:05',
+    );
   });
 
   it('devolve o texto original quando a data é inválida em vez de lançar', () => {

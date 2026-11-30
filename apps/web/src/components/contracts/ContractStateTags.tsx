@@ -17,16 +17,35 @@ export const contractStateTokenPairs: Record<string, [string, string]> = {
 };
 
 /** Único texto de aprovação do contrato: a grade, o detalhe e o filtro usam esta função. */
-export function approvalLabel({ legacy, approved }: { legacy: boolean; approved: boolean }): ApprovalState {
+export function approvalLabel({
+  legacy,
+  approved,
+}: {
+  legacy: boolean;
+  approved: boolean;
+}): ApprovalState {
   return legacy ? 'Regularização pendente' : approved ? 'Aprovado' : 'Rascunho';
 }
 
-const iconProps = { 'aria-hidden': true, className: 'h-3 w-3', strokeWidth: 3 } as const;
+const iconProps = {
+  'aria-hidden': true,
+  className: 'h-3 w-3',
+  strokeWidth: 3,
+} as const;
 
 const approvalStyle = {
-  Aprovado: { variant: 'green', icon: <Check data-glyph="check" {...iconProps} /> },
-  Rascunho: { variant: 'yellow', icon: <Pencil data-glyph="pencil" {...iconProps} /> },
-  'Regularização pendente': { variant: 'yellow', icon: <TriangleAlert data-glyph="alert" {...iconProps} /> },
+  Aprovado: {
+    variant: 'green',
+    icon: <Check data-glyph="check" {...iconProps} />,
+  },
+  Rascunho: {
+    variant: 'yellow',
+    icon: <Pencil data-glyph="pencil" {...iconProps} />,
+  },
+  'Regularização pendente': {
+    variant: 'yellow',
+    icon: <TriangleAlert data-glyph="alert" {...iconProps} />,
+  },
 } as const;
 
 export function ContractApprovalTag({ state }: { state: ApprovalState }) {

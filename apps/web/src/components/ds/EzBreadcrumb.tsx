@@ -16,7 +16,12 @@ export interface EzBreadcrumbProps extends HTMLAttributes<HTMLElement> {
 /** Trilhas com mais de 3 itens colapsam os intermediários em tela estreita. */
 const COLLAPSE_AFTER = 3;
 
-const Separator = () => <ChevronRight aria-hidden="true" className="w-4 h-4 text-gray-300 mx-1 shrink-0" />;
+const Separator = () => (
+  <ChevronRight
+    aria-hidden="true"
+    className="w-4 h-4 text-gray-300 mx-1 shrink-0"
+  />
+);
 
 /**
  * Aponta DS Breadcrumb
@@ -48,7 +53,7 @@ export const EzBreadcrumb = forwardRef<HTMLElement, EzBreadcrumbProps>(
             const itemClass = cn(
               'inline-flex items-center gap-1.5 transition-colors font-medium',
               isLast ? 'text-brand-600' : 'text-gray-500 hover:text-brand-600',
-              interactive && 'cursor-pointer ez-focus rounded-[4px]'
+              interactive && 'cursor-pointer ez-focus rounded-[4px]',
             );
             const content = (
               <>
@@ -59,14 +64,27 @@ export const EzBreadcrumb = forwardRef<HTMLElement, EzBreadcrumbProps>(
             const current = isLast ? ('page' as const) : undefined;
 
             const row = (
-              <li key={index} className={cn('flex items-center', hidden && 'max-sm:hidden')}>
+              <li
+                key={index}
+                className={cn('flex items-center', hidden && 'max-sm:hidden')}
+              >
                 {index > 0 && <Separator />}
                 {item.href ? (
-                  <a href={item.href} onClick={item.onClick} aria-current={current} className={itemClass}>
+                  <a
+                    href={item.href}
+                    onClick={item.onClick}
+                    aria-current={current}
+                    className={itemClass}
+                  >
                     {content}
                   </a>
                 ) : item.onClick ? (
-                  <button type="button" onClick={item.onClick} aria-current={current} className={itemClass}>
+                  <button
+                    type="button"
+                    onClick={item.onClick}
+                    aria-current={current}
+                    className={itemClass}
+                  >
                     {content}
                   </button>
                 ) : (
@@ -97,7 +115,7 @@ export const EzBreadcrumb = forwardRef<HTMLElement, EzBreadcrumbProps>(
         </ol>
       </nav>
     );
-  }
+  },
 );
 
 EzBreadcrumb.displayName = 'EzBreadcrumb';

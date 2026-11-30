@@ -25,7 +25,10 @@ export type EzSimpleFormConfigValue = {
 
 const DEFAULT_TAB = 'Geral';
 
-export type EzSimpleFormConfigProps = Omit<HTMLAttributes<HTMLDivElement>, 'onChange'> & {
+export type EzSimpleFormConfigProps = Omit<
+  HTMLAttributes<HTMLDivElement>,
+  'onChange'
+> & {
   /** All fields that could possibly appear on the form. */
   availableFields: EzSimpleFormConfigField[];
   /** Current configuration (visibility + tab) for every field. */
@@ -52,7 +55,10 @@ export type EzSimpleFormConfigProps = Omit<HTMLAttributes<HTMLDivElement>, 'onCh
  * server-side `configName` persistence — the caller owns the config state
  * and decides where (if anywhere) to persist it via `onChange`/`onSave`.
  */
-export const EzSimpleFormConfig = forwardRef<HTMLDivElement, EzSimpleFormConfigProps>(
+export const EzSimpleFormConfig = forwardRef<
+  HTMLDivElement,
+  EzSimpleFormConfigProps
+>(
   (
     {
       availableFields,
@@ -64,7 +70,7 @@ export const EzSimpleFormConfig = forwardRef<HTMLDivElement, EzSimpleFormConfigP
       className,
       ...props
     },
-    ref
+    ref,
   ) => {
     const baseId = useId();
     const [newTabName, setNewTabName] = useState('');
@@ -77,9 +83,16 @@ export const EzSimpleFormConfig = forwardRef<HTMLDivElement, EzSimpleFormConfigP
     }, [tabs, extraTabs, value]);
 
     const getEntry = (name: string): EzSimpleFormConfigValue =>
-      value.find((v) => v.name === name) ?? { name, tab: allTabs[0], visible: false };
+      value.find((v) => v.name === name) ?? {
+        name,
+        tab: allTabs[0],
+        visible: false,
+      };
 
-    const emitChange = (name: string, patch: Partial<Omit<EzSimpleFormConfigValue, 'name'>>) => {
+    const emitChange = (
+      name: string,
+      patch: Partial<Omit<EzSimpleFormConfigValue, 'name'>>,
+    ) => {
       const exists = value.some((v) => v.name === name);
       const next = exists
         ? value.map((v) => (v.name === name ? { ...v, ...patch } : v))
@@ -107,7 +120,7 @@ export const EzSimpleFormConfig = forwardRef<HTMLDivElement, EzSimpleFormConfigP
         ref={ref}
         className={cn(
           'flex flex-col gap-4 w-full rounded-[12px] border border-gray-200 bg-white p-4',
-          className
+          className,
         )}
         {...props}
       >
@@ -133,7 +146,9 @@ export const EzSimpleFormConfig = forwardRef<HTMLDivElement, EzSimpleFormConfigP
                   id={checkId}
                   label={field.label}
                   checked={entry.visible}
-                  onChange={(e) => handleToggleVisible(field.name, e.target.checked)}
+                  onChange={(e) =>
+                    handleToggleVisible(field.name, e.target.checked)
+                  }
                 />
 
                 <EzComboBox
@@ -156,7 +171,10 @@ export const EzSimpleFormConfig = forwardRef<HTMLDivElement, EzSimpleFormConfigP
 
         <div className="flex items-end gap-2 border-t border-gray-100 pt-3">
           <div className="flex flex-col gap-1.5 flex-1">
-            <label htmlFor={`${baseId}-new-tab`} className="text-[13px] font-medium text-gray-900">
+            <label
+              htmlFor={`${baseId}-new-tab`}
+              className="text-[13px] font-medium text-gray-900"
+            >
               Nova aba
             </label>
             <input
@@ -167,7 +185,7 @@ export const EzSimpleFormConfig = forwardRef<HTMLDivElement, EzSimpleFormConfigP
               placeholder="Nome da nova aba"
               className={cn(
                 'h-[36px] w-full rounded-[8px] border border-gray-200 px-3 text-[14px] text-gray-900',
-                'outline-none focus-visible:border-brand-600 focus-visible:ring-1 focus-visible:ring-brand-600'
+                'outline-none focus-visible:border-brand-600 focus-visible:ring-1 focus-visible:ring-brand-600',
               )}
             />
           </div>
@@ -184,14 +202,26 @@ export const EzSimpleFormConfig = forwardRef<HTMLDivElement, EzSimpleFormConfigP
         {(onSave || onCancel) && (
           <div className="flex justify-end gap-2 border-t border-gray-100 pt-3">
             {onCancel && (
-              <EzButton variant="secondary" size="small" label="Cancelar" onClick={onCancel} />
+              <EzButton
+                variant="secondary"
+                size="small"
+                label="Cancelar"
+                onClick={onCancel}
+              />
             )}
-            {onSave && <EzButton variant="primary" size="small" label="Salvar" onClick={onSave} />}
+            {onSave && (
+              <EzButton
+                variant="primary"
+                size="small"
+                label="Salvar"
+                onClick={onSave}
+              />
+            )}
           </div>
         )}
       </div>
     );
-  }
+  },
 );
 
 EzSimpleFormConfig.displayName = 'EzSimpleFormConfig';

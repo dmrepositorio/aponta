@@ -42,7 +42,9 @@ describe('TabBar', () => {
   it('DMTE-501 AC-01: the only tab has no close button', () => {
     renderBar();
     expect(screen.getByRole('tab', { name: 'Tickets' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Fechar aba' })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Fechar aba' }),
+    ).not.toBeInTheDocument();
   });
 
   it('DMTE-501 AC-01: with two tabs, "Tickets" also has a close button', async () => {
@@ -51,8 +53,16 @@ describe('TabBar', () => {
 
     await user.click(screen.getByText('Open #AP-0001 - Impressora'));
 
-    expect(within(screen.getByRole('tab', { name: 'Tickets' })).getByRole('button', { name: 'Fechar aba' })).toBeInTheDocument();
-    expect(within(screen.getByRole('tab', { name: /AP-0001/ })).getByRole('button', { name: 'Fechar aba' })).toBeInTheDocument();
+    expect(
+      within(screen.getByRole('tab', { name: 'Tickets' })).getByRole('button', {
+        name: 'Fechar aba',
+      }),
+    ).toBeInTheDocument();
+    expect(
+      within(screen.getByRole('tab', { name: /AP-0001/ })).getByRole('button', {
+        name: 'Fechar aba',
+      }),
+    ).toBeInTheDocument();
   });
 
   it('DMTE-501 AC-04: the active tab is green (brand tokens) and the inactive one is not', async () => {
@@ -62,9 +72,15 @@ describe('TabBar', () => {
     await user.click(screen.getByText('Open #AP-0001 - Impressora'));
 
     const active = screen.getByRole('tab', { name: /AP-0001/ });
-    expect(active).toHaveClass('bg-brand-100', 'text-brand-700', 'border-brand-200');
+    expect(active).toHaveClass(
+      'bg-brand-100',
+      'text-brand-700',
+      'border-brand-200',
+    );
     expect(active.className).not.toMatch(/gray-80|#[0-9a-fA-F]{3,8}/);
-    expect(screen.getByRole('tab', { name: 'Tickets' })).not.toHaveClass('bg-brand-100');
+    expect(screen.getByRole('tab', { name: 'Tickets' })).not.toHaveClass(
+      'bg-brand-100',
+    );
   });
 
   it('DMTE-501 AC-02: closing the active "Tickets" tab through its button goes to the neighbor', async () => {
@@ -72,16 +88,28 @@ describe('TabBar', () => {
       'aponta_tabs',
       JSON.stringify([
         { id: '/', path: '/', title: 'Tickets' },
-        { id: '/tickets/t1', path: '/tickets/t1', title: '#AP-0001 - Impressora' },
+        {
+          id: '/tickets/t1',
+          path: '/tickets/t1',
+          title: '#AP-0001 - Impressora',
+        },
       ]),
     );
     const user = userEvent.setup();
     renderBar(['/']);
 
-    await user.click(within(screen.getByRole('tab', { name: 'Tickets' })).getByRole('button', { name: 'Fechar aba' }));
+    await user.click(
+      within(screen.getByRole('tab', { name: 'Tickets' })).getByRole('button', {
+        name: 'Fechar aba',
+      }),
+    );
 
-    expect(screen.queryByRole('tab', { name: 'Tickets' })).not.toBeInTheDocument();
-    expect(screen.getByTestId('location-probe')).toHaveTextContent('/tickets/t1');
+    expect(
+      screen.queryByRole('tab', { name: 'Tickets' }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByTestId('location-probe')).toHaveTextContent(
+      '/tickets/t1',
+    );
   });
 
   it('DMTE-501 AC-05: tabs saved with the old closable:false shape can be closed', async () => {
@@ -89,21 +117,35 @@ describe('TabBar', () => {
       'aponta_tabs',
       JSON.stringify([
         { id: '/', path: '/', title: 'Tickets', closable: false },
-        { id: '/tickets/t1', path: '/tickets/t1', title: '#AP-0001 - Impressora', closable: true },
+        {
+          id: '/tickets/t1',
+          path: '/tickets/t1',
+          title: '#AP-0001 - Impressora',
+          closable: true,
+        },
       ]),
     );
     const user = userEvent.setup();
     renderBar(['/tickets/t1']);
 
-    await user.click(within(screen.getByRole('tab', { name: 'Tickets' })).getByRole('button', { name: 'Fechar aba' }));
+    await user.click(
+      within(screen.getByRole('tab', { name: 'Tickets' })).getByRole('button', {
+        name: 'Fechar aba',
+      }),
+    );
 
-    expect(screen.queryByRole('tab', { name: 'Tickets' })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('tab', { name: 'Tickets' }),
+    ).not.toBeInTheDocument();
     expect(screen.getByRole('tab', { name: /AP-0001/ })).toBeInTheDocument();
   });
 
   it('marks the tab matching the current location as active', () => {
     renderBar();
-    expect(screen.getByRole('tab', { name: 'Tickets' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tab', { name: 'Tickets' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
   });
 
   it('clicking a tab navigates to its path', async () => {
@@ -111,7 +153,9 @@ describe('TabBar', () => {
     renderBar();
 
     await user.click(screen.getByText('Open #AP-0001 - Impressora'));
-    expect(screen.getByTestId('location-probe')).toHaveTextContent('/tickets/t1');
+    expect(screen.getByTestId('location-probe')).toHaveTextContent(
+      '/tickets/t1',
+    );
 
     await user.click(screen.getByRole('tab', { name: 'Tickets' }));
     expect(screen.getByTestId('location-probe')).toHaveTextContent('/');
@@ -125,12 +169,18 @@ describe('TabBar', () => {
     await user.click(screen.getByRole('tab', { name: 'Tickets' }));
 
     expect(screen.getByRole('tab', { name: /AP-0001/ })).toBeInTheDocument();
-    await user.click(within(screen.getByRole('tab', { name: /AP-0001/ })).getByRole('button', { name: 'Fechar aba' }));
-    expect(screen.queryByRole('tab', { name: /AP-0001/ })).not.toBeInTheDocument();
+    await user.click(
+      within(screen.getByRole('tab', { name: /AP-0001/ })).getByRole('button', {
+        name: 'Fechar aba',
+      }),
+    );
+    expect(
+      screen.queryByRole('tab', { name: /AP-0001/ }),
+    ).not.toBeInTheDocument();
     expect(screen.getByTestId('location-probe')).toHaveTextContent('/');
   });
 
-  it('RODADA 2: the close button\'s accessible name never collides with another button named after the tab title (e.g. the Busca avançada toggle)', async () => {
+  it("RODADA 2: the close button's accessible name never collides with another button named after the tab title (e.g. the Busca avançada toggle)", async () => {
     const user = userEvent.setup();
     render(
       <MemoryRouter>
@@ -158,7 +208,9 @@ describe('TabBar', () => {
     // regardless of which query engine is matching names.
     const tab = screen.getByRole('tab', { name: /Busca avançada/i });
     const closeButton = within(tab).getByRole('button');
-    expect(closeButton.getAttribute('aria-label')).not.toMatch(/Busca avançada/i);
+    expect(closeButton.getAttribute('aria-label')).not.toMatch(
+      /Busca avançada/i,
+    );
     expect(closeButton).toHaveAccessibleName('Fechar aba');
     expect(closeButton).toHaveAccessibleDescription('Busca avançada');
   });
@@ -168,8 +220,13 @@ describe('TabBar', () => {
 
     const extra = screen.getByRole('tab', { name: 'Clientes' });
     expect(extra).toHaveAttribute('aria-selected', 'true');
-    expect(within(extra).queryByRole('button', { name: 'Fechar aba' })).not.toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: 'Tickets' })).toHaveAttribute('aria-selected', 'false');
+    expect(
+      within(extra).queryByRole('button', { name: 'Fechar aba' }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Tickets' })).toHaveAttribute(
+      'aria-selected',
+      'false',
+    );
   });
 
   it('DMTE-541 AC-10: the extra tab is not saved in sessionStorage and disappears when navigating away', async () => {
@@ -177,13 +234,22 @@ describe('TabBar', () => {
     renderBar(['/organizations']);
 
     expect(screen.getByRole('tab', { name: 'Clientes' })).toBeInTheDocument();
-    expect(sessionStorage.getItem('aponta_tabs') ?? '').not.toContain('/organizations');
+    expect(sessionStorage.getItem('aponta_tabs') ?? '').not.toContain(
+      '/organizations',
+    );
 
     await user.click(screen.getByRole('tab', { name: 'Tickets' }));
 
-    expect(screen.queryByRole('tab', { name: 'Clientes' })).not.toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: 'Tickets' })).toHaveAttribute('aria-selected', 'true');
-    expect(sessionStorage.getItem('aponta_tabs') ?? '').not.toContain('/organizations');
+    expect(
+      screen.queryByRole('tab', { name: 'Clientes' }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Tickets' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    expect(sessionStorage.getItem('aponta_tabs') ?? '').not.toContain(
+      '/organizations',
+    );
   });
 
   it('DMTE-541 AC-10: no extra tab when the route is already a tab or is not in the menu', () => {
@@ -193,7 +259,9 @@ describe('TabBar', () => {
 
     renderBar(['/rota-desconhecida']);
     expect(screen.getAllByRole('tab')).toHaveLength(1);
-    expect(screen.queryByRole('tab', { name: /desconhecida/i })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('tab', { name: /desconhecida/i }),
+    ).not.toBeInTheDocument();
   });
 
   it('DMTE-541 AC-10: an open tab keeps behaving as before while the extra tab is shown', async () => {
@@ -202,9 +270,17 @@ describe('TabBar', () => {
 
     await user.click(screen.getByText('Open #AP-0001 - Impressora'));
 
-    expect(screen.queryByRole('tab', { name: 'Clientes' })).not.toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: /AP-0001/ })).toHaveAttribute('aria-selected', 'true');
-    expect(within(screen.getByRole('tab', { name: 'Tickets' })).getByRole('button', { name: 'Fechar aba' })).toBeInTheDocument();
+    expect(
+      screen.queryByRole('tab', { name: 'Clientes' }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /AP-0001/ })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    expect(
+      within(screen.getByRole('tab', { name: 'Tickets' })).getByRole('button', {
+        name: 'Fechar aba',
+      }),
+    ).toBeInTheDocument();
   });
 });
-

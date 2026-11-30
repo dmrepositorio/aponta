@@ -1,4 +1,13 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  Patch,
+  Post,
+  UseGuards,
+} from '@nestjs/common';
 import { PermissionGroupsService } from './permission-groups.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { PermissionsGuard } from '../auth/guards/permissions.guard';
@@ -17,7 +26,9 @@ import { PERMISSION_CATALOG } from './permission-catalog';
 @UseGuards(JwtAuthGuard, PermissionsGuard)
 @Controller('permission-groups')
 export class PermissionGroupsController {
-  constructor(private readonly permissionGroupsService: PermissionGroupsService) {}
+  constructor(
+    private readonly permissionGroupsService: PermissionGroupsService,
+  ) {}
 
   @Get('catalog')
   @RequirePermission('MANAGE_PERMISSION_GROUPS')
@@ -91,6 +102,9 @@ export class PermissionGroupsController {
     @Param('id') id: string,
     @Param('technicalGroupId') technicalGroupId: string,
   ) {
-    return this.permissionGroupsService.removeTechnicalGroup(id, technicalGroupId);
+    return this.permissionGroupsService.removeTechnicalGroup(
+      id,
+      technicalGroupId,
+    );
   }
 }

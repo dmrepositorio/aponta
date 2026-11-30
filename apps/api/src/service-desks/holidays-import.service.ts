@@ -1,4 +1,8 @@
-import { Injectable, BadGatewayException, BadRequestException } from '@nestjs/common';
+import {
+  Injectable,
+  BadGatewayException,
+  BadRequestException,
+} from '@nestjs/common';
 
 export interface ImportedHoliday {
   date: string;

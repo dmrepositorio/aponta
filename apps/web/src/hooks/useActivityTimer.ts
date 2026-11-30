@@ -58,7 +58,15 @@ export function useActivityTimer(ticketId: string): ActivityTimer {
     const startMs = new Date(timerStartISO).getTime();
     const tick = () =>
       setTimerSeconds(
-        Math.max(0, Math.floor(((pausedAt ? new Date(pausedAt).getTime() : Date.now()) - startMs - pausedMs) / 1000)),
+        Math.max(
+          0,
+          Math.floor(
+            ((pausedAt ? new Date(pausedAt).getTime() : Date.now()) -
+              startMs -
+              pausedMs) /
+              1000,
+          ),
+        ),
       );
     tick();
     if (pausedAt) return;

@@ -35,10 +35,22 @@ class FakeStore implements BackfillStore {
     return this.rows.filter((r) => r.descriptionText === null).length;
   }
 
-  async readBatch({ afterId, take, all }: { afterId: string | null; take: number; all: boolean }) {
+  async readBatch({
+    afterId,
+    take,
+    all,
+  }: {
+    afterId: string | null;
+    take: number;
+    all: boolean;
+  }) {
     this.readSizes.push(take);
     return this.rows
-      .filter((r) => (all || r.descriptionText === null) && (afterId === null || r.id > afterId))
+      .filter(
+        (r) =>
+          (all || r.descriptionText === null) &&
+          (afterId === null || r.id > afterId),
+      )
       .sort((a, b) => (a.id < b.id ? -1 : 1))
       .slice(0, take)
       .map<PendingRow>((r) => ({ id: r.id, description: r.description }));
@@ -50,7 +62,9 @@ class FakeStore implements BackfillStore {
     let written = 0;
     for (const u of updates) {
       const row = this.rows.find((r) => r.id === u.id);
-      const guard = all ? row?.description === u.description : row?.descriptionText === null;
+      const guard = all
+        ? row?.description === u.description
+        : row?.descriptionText === null;
       if (row && guard) {
         row.descriptionText = u.descriptionText;
         written++;
@@ -76,11 +90,23 @@ const opts = (o: Partial<BackfillOptions> = {}): BackfillOptions => ({
 
 describe('parseBackfillArgs (GH-370 AC-06)', () => {
   it('usa os padrões: sem dry-run, lote de 500, só pendentes, sem limite', () => {
-    expect(parseBackfillArgs([])).toEqual({ dryRun: false, batchSize: 500, all: false });
+    expect(parseBackfillArgs([])).toEqual({
+      dryRun: false,
+      batchSize: 500,
+      all: false,
+    });
   });
 
   it('lê --dry-run, --batch-size, --all e --limit (com = ou valor separado)', () => {
-    expect(parseBackfillArgs(['--dry-run', '--all', '--batch-size', '50', '--limit=120'])).toEqual({
+    expect(
+      parseBackfillArgs([
+        '--dry-run',
+        '--all',
+        '--batch-size',
+        '50',
+        '--limit=120',
+      ]),
+    ).toEqual({
       dryRun: true,
       batchSize: 50,
       all: true,
@@ -113,8 +139,18 @@ describe('runBackfill', () => {
 
     const report = await runBackfill(store, opts(), (l) => lines.push(l));
 
-    expect(store.rows.map((r) => r.descriptionText)).toEqual(['Erro na nota', 'texto puro a < b', '', 'x y']);
-    expect(report).toMatchObject({ total: 4, pending: 4, processed: 4, remaining: 0 });
+    expect(store.rows.map((r) => r.descriptionText)).toEqual([
+      'Erro na nota',
+      'texto puro a < b',
+      '',
+      'x y',
+    ]);
+    expect(report).toMatchObject({
+      total: 4,
+      pending: 4,
+      processed: 4,
+      remaining: 0,
+    });
     expect(lines.join('\n')).toMatch(/restantes = 0/);
   });
 
@@ -129,7 +165,9 @@ describe('runBackfill', () => {
   });
 
   it('AC-06: nunca grava mais que batch-size linhas por transação e anda por cursor', async () => {
-    const rows = Array.from({ length: 7 }, (_, i) => legacy(i + 1, `<p>n${i + 1}</p>`));
+    const rows = Array.from({ length: 7 }, (_, i) =>
+      legacy(i + 1, `<p>n${i + 1}</p>`),
+    );
     const store = new FakeStore(rows);
 
     const report = await runBackfill(store, opts({ batchSize: 3 }));
@@ -137,7 +175,15 @@ describe('runBackfill', () => {
     expect(store.writeSizes).toEqual([3, 3, 1]);
     expect(Math.max(...store.readSizes)).toBeLessThanOrEqual(3);
     expect(report.batches).toBe(3);
-    expect(store.rows.map((r) => r.descriptionText)).toEqual(['n1', 'n2', 'n3', 'n4', 'n5', 'n6', 'n7']);
+    expect(store.rows.map((r) => r.descriptionText)).toEqual([
+      'n1',
+      'n2',
+      'n3',
+      'n4',
+      'n5',
+      'n6',
+      'n7',
+    ]);
   });
 
   it('AC-06: é idempotente (segunda execução não grava nada)', async () => {
@@ -154,7 +200,9 @@ describe('runBackfill', () => {
   });
 
   it('AC-06: é retomável (limit interrompe e a execução seguinte termina pelos restantes)', async () => {
-    const rows = Array.from({ length: 5 }, (_, i) => legacy(i + 1, `<p>n${i + 1}</p>`));
+    const rows = Array.from({ length: 5 }, (_, i) =>
+      legacy(i + 1, `<p>n${i + 1}</p>`),
+    );
     const store = new FakeStore(rows);
 
     const first = await runBackfill(store, opts({ batchSize: 2, limit: 3 }));
@@ -168,12 +216,21 @@ describe('runBackfill', () => {
     const store = new FakeStore(four());
     const lines: string[] = [];
 
-    const report = await runBackfill(store, opts({ dryRun: true }), (l) => lines.push(l));
+    const report = await runBackfill(store, opts({ dryRun: true }), (l) =>
+      lines.push(l),
+    );
 
     expect(store.writes).toBe(0);
     expect(store.writeSizes).toEqual([]);
     expect(store.rows.every((r) => r.descriptionText === null)).toBe(true);
-    expect(report).toMatchObject({ total: 4, pending: 4, examined: 4, processed: 0, remaining: 4, dryRun: true });
+    expect(report).toMatchObject({
+      total: 4,
+      pending: 4,
+      examined: 4,
+      processed: 0,
+      remaining: 4,
+      dryRun: true,
+    });
     expect(lines.join('\n')).toMatch(/dry-run/i);
     expect(lines.join('\n')).toMatch(/pendentes = 4/);
   });
@@ -201,12 +258,18 @@ describe('runBackfill', () => {
 
     const report = await runBackfill(store, opts({ all: true }));
 
-    expect(store.rows.map((r) => r.descriptionText)).toEqual(['novo', 'puro', 'c']);
+    expect(store.rows.map((r) => r.descriptionText)).toEqual([
+      'novo',
+      'puro',
+      'c',
+    ]);
     expect(report).toMatchObject({ total: 3, processed: 3, remaining: 0 });
   });
 
   it('AC-07: --all não sobrescreve se a descrição mudou entre a leitura e a escrita', async () => {
-    const store = new FakeStore([{ id: id(1), description: '<p>velha</p>', descriptionText: 'velha' }]);
+    const store = new FakeStore([
+      { id: id(1), description: '<p>velha</p>', descriptionText: 'velha' },
+    ]);
     store.beforeWrite = (rows) => {
       rows[0].description = '<p>editada</p>';
       rows[0].descriptionText = 'editada';

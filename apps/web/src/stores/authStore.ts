@@ -2,7 +2,8 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { clearCommentDrafts } from '../lib/commentDraft';
 
-export type Role = 'CLIENT' | 'CLIENT_MASTER' | 'AGENT' | 'AGENT_MASTER' | 'ADMIN';
+export type Role =
+  'CLIENT' | 'CLIENT_MASTER' | 'AGENT' | 'AGENT_MASTER' | 'ADMIN';
 
 export interface AuthUser {
   sub: string;

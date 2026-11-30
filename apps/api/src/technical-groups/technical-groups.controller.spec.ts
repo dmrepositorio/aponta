@@ -35,7 +35,9 @@ describe('TechnicalGroupsController', () => {
       ],
     }).compile();
 
-    controller = module.get<TechnicalGroupsController>(TechnicalGroupsController);
+    controller = module.get<TechnicalGroupsController>(
+      TechnicalGroupsController,
+    );
     jest.clearAllMocks();
   });
 
@@ -44,10 +46,9 @@ describe('TechnicalGroupsController', () => {
   });
 
   it('registers JwtAuthGuard and PermissionsGuard at the class level', () => {
-    expect(Reflect.getMetadata(GUARDS_METADATA, TechnicalGroupsController)).toEqual([
-      JwtAuthGuard,
-      PermissionsGuard,
-    ]);
+    expect(
+      Reflect.getMetadata(GUARDS_METADATA, TechnicalGroupsController),
+    ).toEqual([JwtAuthGuard, PermissionsGuard]);
   });
 
   it('requires MANAGE_USERS on every handler', () => {
@@ -66,7 +67,9 @@ describe('TechnicalGroupsController', () => {
     ];
 
     for (const handler of handlers) {
-      expect(Reflect.getMetadata(PERMISSIONS_KEY, handler)).toEqual(['MANAGE_USERS']);
+      expect(Reflect.getMetadata(PERMISSIONS_KEY, handler)).toEqual([
+        'MANAGE_USERS',
+      ]);
     }
   });
 

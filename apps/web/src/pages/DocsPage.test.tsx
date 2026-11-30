@@ -1,4 +1,11 @@
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -23,14 +30,19 @@ function renderPage(entry = '/docs') {
 /** scrollIntoView sem implementação no jsdom: registra em qual seção e com quais opções. */
 function spyScroll() {
   const calls: { id: string; options: unknown }[] = [];
-  window.HTMLElement.prototype.scrollIntoView = function (this: HTMLElement, options?: unknown) {
+  window.HTMLElement.prototype.scrollIntoView = function (
+    this: HTMLElement,
+    options?: unknown,
+  ) {
     calls.push({ id: this.id, options });
   };
   return calls;
 }
 
 function indexNav() {
-  const nav = screen.queryByRole('navigation', { name: 'Índice da documentação' });
+  const nav = screen.queryByRole('navigation', {
+    name: 'Índice da documentação',
+  });
   expect(nav).toBeInTheDocument();
   return nav as HTMLElement;
 }
@@ -42,7 +54,9 @@ function indexLink(name: string) {
 }
 
 function searchBox() {
-  const box = screen.queryByRole('searchbox', { name: 'Buscar na documentação' });
+  const box = screen.queryByRole('searchbox', {
+    name: 'Buscar na documentação',
+  });
   expect(box).toBeInTheDocument();
   return box as HTMLElement;
 }
@@ -56,7 +70,11 @@ function copyButton() {
 type ObserverCallback = (entries: Partial<IntersectionObserverEntry>[]) => void;
 
 function stubIntersectionObserver() {
-  const state = { callback: null as ObserverCallback | null, observed: [] as Element[], disconnected: 0 };
+  const state = {
+    callback: null as ObserverCallback | null,
+    observed: [] as Element[],
+    disconnected: 0,
+  };
   class FakeObserver {
     constructor(callback: ObserverCallback) {
       state.callback = callback;
@@ -72,7 +90,12 @@ function stubIntersectionObserver() {
   vi.stubGlobal('IntersectionObserver', FakeObserver);
   const intersect = (id: string) =>
     act(() => {
-      state.callback?.([{ target: document.getElementById(id) as Element, isIntersecting: true }]);
+      state.callback?.([
+        {
+          target: document.getElementById(id) as Element,
+          isIntersecting: true,
+        },
+      ]);
     });
   return { state, intersect };
 }
@@ -98,7 +121,9 @@ describe('DocsPage', () => {
     renderPage();
 
     expect(screen.getByText('Central de Documentação')).toBeInTheDocument();
-    expect(screen.getAllByText('Visão geral do Aponta').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Visão geral do Aponta').length).toBeGreaterThan(
+      0,
+    );
     expect(screen.getByText(/plataforma de Service Desk/i)).toBeInTheDocument();
   });
 
@@ -109,8 +134,12 @@ describe('DocsPage', () => {
     expect(screen.getAllByText('Relatórios').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Cofre de Senhas').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Contratos').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('Base de Conhecimento').length).toBeGreaterThan(0);
-    expect(screen.getByText('MCP — Conectando Assistentes de IA')).toBeInTheDocument();
+    expect(screen.getAllByText('Base de Conhecimento').length).toBeGreaterThan(
+      0,
+    );
+    expect(
+      screen.getByText('MCP — Conectando Assistentes de IA'),
+    ).toBeInTheDocument();
   });
 
   it('highlights the clicked index link and scrolls to the matching section', async () => {
@@ -121,7 +150,9 @@ describe('DocsPage', () => {
     const contractsLink = indexLink('Contratos');
     await user.click(contractsLink);
 
-    expect(scrolls).toEqual([{ id: 'contratos', options: { behavior: 'smooth', block: 'start' } }]);
+    expect(scrolls).toEqual([
+      { id: 'contratos', options: { behavior: 'smooth', block: 'start' } },
+    ]);
     expect(contractsLink.className).toContain('bg-brand-100');
   });
 
@@ -131,15 +162,21 @@ describe('DocsPage', () => {
     renderPage();
 
     const faq = document.getElementById('faq') as HTMLElement;
-    await user.click(within(faq).getByRole('link', { name: 'API & Tokens de Acesso' }));
+    await user.click(
+      within(faq).getByRole('link', { name: 'API & Tokens de Acesso' }),
+    );
 
-    expect(scrolls).toEqual([{ id: 'api', options: { behavior: 'smooth', block: 'start' } }]);
+    expect(scrolls).toEqual([
+      { id: 'api', options: { behavior: 'smooth', block: 'start' } },
+    ]);
   });
 
   it('links to the token generation flow in Minha Conta', () => {
     renderPage();
 
-    const link = screen.getByRole('link', { name: /configurações > minha conta/i });
+    const link = screen.getByRole('link', {
+      name: /configurações > minha conta/i,
+    });
     expect(link).toHaveAttribute('href', '/my-account');
   });
 
@@ -149,7 +186,9 @@ describe('DocsPage', () => {
       const scrolls = spyScroll();
       renderPage();
 
-      const control = screen.queryByRole('combobox', { name: 'Seção da documentação' });
+      const control = screen.queryByRole('combobox', {
+        name: 'Seção da documentação',
+      });
       expect(control).toBeInTheDocument();
       expect(control?.closest('.lg\\:hidden')).not.toBeNull();
       expect(indexNav().className).toContain('hidden');
@@ -179,13 +218,21 @@ describe('DocsPage', () => {
       spyScroll();
       renderPage();
 
-      expect(indexLink('Visão geral do Aponta')).toHaveAttribute('aria-current', 'location');
+      expect(indexLink('Visão geral do Aponta')).toHaveAttribute(
+        'aria-current',
+        'location',
+      );
       expect(indexLink('Cofre de Senhas')).not.toHaveAttribute('aria-current');
 
       await user.click(indexLink('Cofre de Senhas'));
 
-      expect(indexLink('Cofre de Senhas')).toHaveAttribute('aria-current', 'location');
-      expect(indexLink('Visão geral do Aponta')).not.toHaveAttribute('aria-current');
+      expect(indexLink('Cofre de Senhas')).toHaveAttribute(
+        'aria-current',
+        'location',
+      );
+      expect(indexLink('Visão geral do Aponta')).not.toHaveAttribute(
+        'aria-current',
+      );
       expect(screen.getByTestId('hash')).toHaveTextContent('#cofre');
     });
 
@@ -193,7 +240,10 @@ describe('DocsPage', () => {
       const scrolls = spyScroll();
       renderPage('/docs#faq');
 
-      expect(indexLink('Dúvidas Frequentes')).toHaveAttribute('aria-current', 'location');
+      expect(indexLink('Dúvidas Frequentes')).toHaveAttribute(
+        'aria-current',
+        'location',
+      );
       expect(scrolls.map((call) => call.id)).toEqual(['faq']);
     });
   });
@@ -208,8 +258,13 @@ describe('DocsPage', () => {
 
       intersect('faq');
 
-      expect(indexLink('Dúvidas Frequentes')).toHaveAttribute('aria-current', 'location');
-      expect(indexLink('Visão geral do Aponta')).not.toHaveAttribute('aria-current');
+      expect(indexLink('Dúvidas Frequentes')).toHaveAttribute(
+        'aria-current',
+        'location',
+      );
+      expect(indexLink('Visão geral do Aponta')).not.toHaveAttribute(
+        'aria-current',
+      );
 
       unmount();
       expect(state.disconnected).toBeGreaterThan(0);
@@ -224,8 +279,13 @@ describe('DocsPage', () => {
       await user.click(indexLink('Contratos'));
       intersect('faq');
 
-      expect(indexLink('Contratos')).toHaveAttribute('aria-current', 'location');
-      expect(indexLink('Dúvidas Frequentes')).not.toHaveAttribute('aria-current');
+      expect(indexLink('Contratos')).toHaveAttribute(
+        'aria-current',
+        'location',
+      );
+      expect(indexLink('Dúvidas Frequentes')).not.toHaveAttribute(
+        'aria-current',
+      );
     });
 
     it('scrolls with behavior "auto" when the user prefers reduced motion', async () => {
@@ -236,7 +296,9 @@ describe('DocsPage', () => {
 
       await user.click(indexLink('Contratos'));
 
-      expect(scrolls).toEqual([{ id: 'contratos', options: { behavior: 'auto', block: 'start' } }]);
+      expect(scrolls).toEqual([
+        { id: 'contratos', options: { behavior: 'auto', block: 'start' } },
+      ]);
     });
 
     it('keeps the smooth scroll when reduced motion is not requested', async () => {
@@ -247,7 +309,9 @@ describe('DocsPage', () => {
 
       await user.click(indexLink('Contratos'));
 
-      expect(scrolls).toEqual([{ id: 'contratos', options: { behavior: 'smooth', block: 'start' } }]);
+      expect(scrolls).toEqual([
+        { id: 'contratos', options: { behavior: 'smooth', block: 'start' } },
+      ]);
     });
   });
 
@@ -256,10 +320,14 @@ describe('DocsPage', () => {
       const scrolls = spyScroll();
       renderPage();
 
-      const faqLink = within(document.getElementById('faq') as HTMLElement).getByRole('link', {
+      const faqLink = within(
+        document.getElementById('faq') as HTMLElement,
+      ).getByRole('link', {
         name: 'API & Tokens de Acesso',
       });
-      const mcpLink = within(document.getElementById('mcp') as HTMLElement).getByRole('link', {
+      const mcpLink = within(
+        document.getElementById('mcp') as HTMLElement,
+      ).getByRole('link', {
         name: 'API & Tokens de Acesso',
       });
       expect(faqLink).toHaveAttribute('href', '#api');
@@ -274,13 +342,18 @@ describe('DocsPage', () => {
 
   describe('DOC-05 cabeçalho padrão e busca', () => {
     function sectionTitles() {
-      return screen.queryAllByRole('heading', { level: 2 }).map((heading) => heading.textContent);
+      return screen
+        .queryAllByRole('heading', { level: 2 })
+        .map((heading) => heading.textContent);
     }
 
     it('uses the standard page header as the only level 1 heading', () => {
       renderPage();
 
-      const heading = screen.getByRole('heading', { level: 1, name: 'Central de Documentação' });
+      const heading = screen.getByRole('heading', {
+        level: 1,
+        name: 'Central de Documentação',
+      });
       expect(heading.className).toContain('text-[20px]');
     });
 
@@ -296,7 +369,11 @@ describe('DocsPage', () => {
         'API & Tokens de Acesso',
         'MCP — Conectando Assistentes de IA',
       ]);
-      expect(within(indexNav()).getAllByRole('link').map((link) => link.textContent)).toEqual([
+      expect(
+        within(indexNav())
+          .getAllByRole('link')
+          .map((link) => link.textContent),
+      ).toEqual([
         'Dúvidas Frequentes',
         'API & Tokens de Acesso',
         'MCP (Assistentes de IA)',
@@ -327,7 +404,9 @@ describe('DocsPage', () => {
 
       await user.clear(searchBox());
 
-      expect(screen.queryByText('Nenhuma seção encontrada')).not.toBeInTheDocument();
+      expect(
+        screen.queryByText('Nenhuma seção encontrada'),
+      ).not.toBeInTheDocument();
       expect(sectionTitles()).toHaveLength(9);
     });
 
@@ -340,10 +419,15 @@ describe('DocsPage', () => {
       expect(sectionTitles()).toEqual(['Dúvidas Frequentes']);
 
       await user.click(
-        within(document.getElementById('faq') as HTMLElement).getByRole('link', { name: 'API & Tokens de Acesso' }),
+        within(document.getElementById('faq') as HTMLElement).getByRole(
+          'link',
+          { name: 'API & Tokens de Acesso' },
+        ),
       );
 
-      await waitFor(() => expect(scrolls.map((call) => call.id)).toEqual(['api']));
+      await waitFor(() =>
+        expect(scrolls.map((call) => call.id)).toEqual(['api']),
+      );
       expect(sectionTitles()).toHaveLength(9);
       expect(searchBox()).toHaveValue('');
     });
@@ -351,14 +435,19 @@ describe('DocsPage', () => {
 
   describe('DOC-06 copiar a configuração do MCP', () => {
     function configBlock() {
-      return within(document.getElementById('mcp') as HTMLElement).getByText(/"mcpServers"/);
+      return within(document.getElementById('mcp') as HTMLElement).getByText(
+        /"mcpServers"/,
+      );
     }
 
     it('copies the full JSON, announces "Copiado" in a live region and uses 14px text', async () => {
       const user = userEvent.setup();
       renderPage();
       const writeText = vi.fn().mockResolvedValue(undefined);
-      Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+      Object.defineProperty(navigator, 'clipboard', {
+        value: { writeText },
+        configurable: true,
+      });
 
       expect(configBlock().className).toContain('text-sm');
 
@@ -367,19 +456,30 @@ describe('DocsPage', () => {
       expect(writeText).toHaveBeenCalledTimes(1);
       const copied = writeText.mock.calls[0][0] as string;
       expect(copied).toBe(configBlock().textContent);
-      expect(JSON.parse(copied).mcpServers.aponta.env.APONTA_API_TOKEN).toBe('apta_xxxxxxxxxxxxxxxxxxxxxxxx');
-      await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Copiado'));
+      expect(JSON.parse(copied).mcpServers.aponta.env.APONTA_API_TOKEN).toBe(
+        'apta_xxxxxxxxxxxxxxxxxxxxxxxx',
+      );
+      await waitFor(() =>
+        expect(screen.getByRole('status')).toHaveTextContent('Copiado'),
+      );
     });
 
     it('reports a failure when the clipboard is unavailable', async () => {
       const user = userEvent.setup();
       renderPage();
       const writeText = vi.fn().mockRejectedValue(new Error('denied'));
-      Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+      Object.defineProperty(navigator, 'clipboard', {
+        value: { writeText },
+        configurable: true,
+      });
 
       await user.click(copyButton());
 
-      await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Não foi possível copiar'));
+      await waitFor(() =>
+        expect(screen.getByRole('status')).toHaveTextContent(
+          'Não foi possível copiar',
+        ),
+      );
       expect(screen.queryByText('Copiado')).not.toBeInTheDocument();
     });
   });

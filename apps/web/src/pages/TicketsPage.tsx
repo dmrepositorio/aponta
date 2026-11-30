@@ -8,7 +8,10 @@ import {
   type ActiveFilterKey,
 } from '../components/tickets/TicketActiveFilters';
 import { TicketShortcuts } from '../components/tickets/TicketShortcuts';
-import { TicketsHeader, type TicketsViewMode } from '../components/tickets/TicketsHeader';
+import {
+  TicketsHeader,
+  type TicketsViewMode,
+} from '../components/tickets/TicketsHeader';
 import { EzAlert, EzButton, EzSpinner } from '../components/ds';
 import { useTicketFilterNames } from '../hooks/useTicketFilterNames';
 import type { TicketFiltersInput } from '../hooks/useTickets';
@@ -22,20 +25,30 @@ import {
 
 /** 403 é falta de permissão; o resto (rede, 5xx) é falha de carga que vale tentar de novo. */
 function loadErrorMessage(error: unknown): string {
-  const status = (error as { response?: { status?: number } } | null)?.response?.status;
+  const status = (error as { response?: { status?: number } } | null)?.response
+    ?.status;
   return status === 403
     ? 'Você não tem permissão para ver estes chamados.'
     : 'Falha ao carregar os chamados. Verifique a conexão e tente novamente.';
 }
 
-const countLabel = (total: number) => `${total} ${total === 1 ? 'chamado' : 'chamados'}`;
+const countLabel = (total: number) =>
+  `${total} ${total === 1 ? 'chamado' : 'chamados'}`;
 
 export function TicketsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [filters, setFilters] = useState<TicketFiltersInput>(() =>
     parseFiltersFromSearchParams(searchParams),
   );
-  const { data, isLoading, isError, error, isFetching, isPlaceholderData, refetch } = useTickets(filters);
+  const {
+    data,
+    isLoading,
+    isError,
+    error,
+    isFetching,
+    isPlaceholderData,
+    refetch,
+  } = useTickets(filters);
   const filterNames = useTicketFilterNames(filters);
   const user = useAuthStore((state) => state.user);
   const isClient = user?.role === 'CLIENT';
@@ -118,11 +131,18 @@ export function TicketsPage() {
         onViewModeChange={setViewMode}
         search={filters.search ?? ''}
         onSearchChange={(search) =>
-          setFilters((prev) => ({ ...prev, search: search || undefined, page: 1 }))
+          setFilters((prev) => ({
+            ...prev,
+            search: search || undefined,
+            page: 1,
+          }))
         }
         onOpenAdvancedSearch={() => {
           const query = filtersToSearchParams(filters).toString();
-          openInTab(query ? `/tickets/search?${query}` : '/tickets/search', 'Busca avançada');
+          openInTab(
+            query ? `/tickets/search?${query}` : '/tickets/search',
+            'Busca avançada',
+          );
         }}
         isSearching={isFetching}
       />
@@ -130,7 +150,8 @@ export function TicketsPage() {
       {/* Anuncia o resultado a leitores de tela quando a busca ou os filtros mudam a contagem. */}
       {!isLoading && !isError && (
         <p role="status" aria-live="polite" className="sr-only">
-          {foundCount} {foundCount === 1 ? 'chamado encontrado' : 'chamados encontrados'}
+          {foundCount}{' '}
+          {foundCount === 1 ? 'chamado encontrado' : 'chamados encontrados'}
         </p>
       )}
 
@@ -143,7 +164,9 @@ export function TicketsPage() {
           unassigned={filters.unassigned}
           overdue={filters.overdue}
           paused={filters.paused}
-          onSelect={(patch) => setFilters((prev) => ({ ...prev, ...patch, page: 1 }))}
+          onSelect={(patch) =>
+            setFilters((prev) => ({ ...prev, ...patch, page: 1 }))
+          }
         />
       )}
 
@@ -176,14 +199,20 @@ export function TicketsPage() {
           {loadErrorMessage(error)}
         </EzAlert>
       ) : viewMode === 'kanban' ? (
-        <div aria-busy={isFetching} className={isPlaceholderData ? 'space-y-3 opacity-60' : 'space-y-3'}>
+        <div
+          aria-busy={isFetching}
+          className={isPlaceholderData ? 'space-y-3 opacity-60' : 'space-y-3'}
+        >
           {/* O Kanban recebe só a primeira página; avisa quando há mais chamados do que os exibidos. */}
           {meta && meta.total > tickets.length ? (
             <EzAlert variant="info">
-              Mostrando {tickets.length} de {meta.total} chamados, refine os filtros.
+              Mostrando {tickets.length} de {meta.total} chamados, refine os
+              filtros.
             </EzAlert>
           ) : (
-            meta && <p className="text-sm text-gray-500">{countLabel(meta.total)}</p>
+            meta && (
+              <p className="text-sm text-gray-500">{countLabel(meta.total)}</p>
+            )
           )}
           <TicketKanban
             tickets={tickets}
@@ -194,7 +223,10 @@ export function TicketsPage() {
         </div>
       ) : (
         /* ================= LIST VIEW (MODO LISTA) ================= */
-        <div aria-busy={isFetching} className={isPlaceholderData ? 'space-y-4 opacity-60' : 'space-y-4'}>
+        <div
+          aria-busy={isFetching}
+          className={isPlaceholderData ? 'space-y-4 opacity-60' : 'space-y-4'}
+        >
           <TicketList
             tickets={tickets}
             isLoading={isLoading}
@@ -208,7 +240,9 @@ export function TicketsPage() {
             }
           />
           {meta && meta.totalPages <= 1 && (
-            <p className="pt-2 text-sm text-gray-500">{countLabel(meta.total)}</p>
+            <p className="pt-2 text-sm text-gray-500">
+              {countLabel(meta.total)}
+            </p>
           )}
           {meta && meta.totalPages > 1 && (
             <nav

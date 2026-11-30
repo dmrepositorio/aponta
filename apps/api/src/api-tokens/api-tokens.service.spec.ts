@@ -19,7 +19,7 @@ describe('ApiTokensService', () => {
             userId: data.userId,
             lastUsedAt: null,
             createdAt: new Date('2026-01-01'),
-          })
+          }),
         ),
         findMany: jest.fn(),
         findUnique: jest.fn(),
@@ -65,18 +65,30 @@ describe('ApiTokensService', () => {
   describe('revoke', () => {
     it('should throw NotFoundException when token does not exist', async () => {
       mockPrisma.apiToken.findUnique.mockResolvedValue(null);
-      await expect(service.revoke('nope', user)).rejects.toThrow(NotFoundException);
+      await expect(service.revoke('nope', user)).rejects.toThrow(
+        NotFoundException,
+      );
     });
 
     it('should throw ForbiddenException when revoking another user token', async () => {
-      mockPrisma.apiToken.findUnique.mockResolvedValue({ id: 't1', userId: 'another-user' });
-      await expect(service.revoke('t1', user)).rejects.toThrow(ForbiddenException);
+      mockPrisma.apiToken.findUnique.mockResolvedValue({
+        id: 't1',
+        userId: 'another-user',
+      });
+      await expect(service.revoke('t1', user)).rejects.toThrow(
+        ForbiddenException,
+      );
     });
 
     it('should delete when the token belongs to the caller', async () => {
-      mockPrisma.apiToken.findUnique.mockResolvedValue({ id: 't1', userId: user.id });
+      mockPrisma.apiToken.findUnique.mockResolvedValue({
+        id: 't1',
+        userId: user.id,
+      });
       const result = await service.revoke('t1', user);
-      expect(mockPrisma.apiToken.delete).toHaveBeenCalledWith({ where: { id: 't1' } });
+      expect(mockPrisma.apiToken.delete).toHaveBeenCalledWith({
+        where: { id: 't1' },
+      });
       expect(result).toEqual({ success: true });
     });
   });

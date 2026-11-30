@@ -7,7 +7,15 @@ import axios from 'axios';
 import { api } from '../lib/api';
 import { useAuthStore } from '../stores/authStore';
 import { useApiTokens } from '../hooks/useApiTokens';
-import { EzAlert, EzButton, EzDialog, EzTabs, EzTextInput, ezTabId, ezTabPanelId } from '../components/ds';
+import {
+  EzAlert,
+  EzButton,
+  EzDialog,
+  EzTabs,
+  EzTextInput,
+  ezTabId,
+  ezTabPanelId,
+} from '../components/ds';
 import { PasswordRules, PolicyErrors } from '../components/PasswordRules';
 import { TwoFactorSection } from '../components/TwoFactorSection';
 import { allRulesMet, policyMessages } from '../lib/passwordRules';
@@ -22,13 +30,23 @@ const buildChangePasswordSchema = (email?: string) =>
     })
     .superRefine(({ newPassword, confirmNewPassword }, ctx) => {
       if (newPassword && !allRulesMet(newPassword, { email })) {
-        ctx.addIssue({ code: 'custom', path: ['newPassword'], message: 'A senha não atende a todas as regras da lista.' });
+        ctx.addIssue({
+          code: 'custom',
+          path: ['newPassword'],
+          message: 'A senha não atende a todas as regras da lista.',
+        });
       }
       if (confirmNewPassword !== newPassword) {
-        ctx.addIssue({ code: 'custom', path: ['confirmNewPassword'], message: 'As senhas não coincidem.' });
+        ctx.addIssue({
+          code: 'custom',
+          path: ['confirmNewPassword'],
+          message: 'As senhas não coincidem.',
+        });
       }
     });
-type ChangePasswordFormValues = z.infer<ReturnType<typeof buildChangePasswordSchema>>;
+type ChangePasswordFormValues = z.infer<
+  ReturnType<typeof buildChangePasswordSchema>
+>;
 
 const profileSchema = z.object({
   name: z.string().trim().min(1, 'Nome é obrigatório'),
@@ -71,7 +89,9 @@ export function MyAccountPage() {
         tabs={tabs}
         activeTab={tab}
         idPrefix={ACCOUNT_TABS_ID}
-        onChange={(id) => setSearchParams({ tab: String(id) }, { replace: true })}
+        onChange={(id) =>
+          setSearchParams({ tab: String(id) }, { replace: true })
+        }
       />
 
       <div
@@ -97,7 +117,9 @@ function ProfileTab() {
   const user = useAuthStore((state) => state.user);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
-  const [loadState, setLoadState] = useState<'loading' | 'error' | 'ready'>('loading');
+  const [loadState, setLoadState] = useState<'loading' | 'error' | 'ready'>(
+    'loading',
+  );
   const [attempt, setAttempt] = useState(0);
   const {
     register,
@@ -172,7 +194,12 @@ function ProfileTab() {
         <EzAlert variant="error" role="alert">
           <div className="flex flex-wrap items-center gap-3">
             <span>Não foi possível carregar seus dados.</span>
-            <EzButton type="button" size="small" variant="secondary" onClick={() => setAttempt((n) => n + 1)}>
+            <EzButton
+              type="button"
+              size="small"
+              variant="secondary"
+              onClick={() => setAttempt((n) => n + 1)}
+            >
               Tentar novamente
             </EzButton>
           </div>
@@ -211,7 +238,11 @@ function ProfileTab() {
         <EzButton
           type="submit"
           disabled={isSubmitting || loadState !== 'ready' || !isDirty}
-          disabledReason={loadState === 'ready' ? undefined : 'Aguarde os dados da conta carregarem.'}
+          disabledReason={
+            loadState === 'ready'
+              ? undefined
+              : 'Aguarde os dados da conta carregarem.'
+          }
           loading={isSubmitting}
           label={isSubmitting ? 'Salvando…' : 'Salvar'}
           className="max-sm:w-full"
@@ -233,7 +264,9 @@ function SecurityTab() {
     watch,
     formState: { errors, isSubmitting },
   } = useForm<ChangePasswordFormValues>({
-    resolver: zodResolver(useMemo(() => buildChangePasswordSchema(email), [email])),
+    resolver: zodResolver(
+      useMemo(() => buildChangePasswordSchema(email), [email]),
+    ),
   });
 
   // Voltar a editar qualquer campo tira o aviso do envio anterior (só mudança do usuário, não o reset).
@@ -252,7 +285,10 @@ function SecurityTab() {
 
     try {
       const { confirmNewPassword: _confirmNewPassword, ...payload } = values;
-      const { data } = await api.post<{ access_token?: string }>('/auth/change-password', payload);
+      const { data } = await api.post<{ access_token?: string }>(
+        '/auth/change-password',
+        payload,
+      );
       // A troca derruba os outros tokens; a sessão atual guarda o novo.
       if (data?.access_token) login(data.access_token);
       setSuccess(true);
@@ -348,7 +384,10 @@ function ApiTokensTab() {
   const [copyError, setCopyError] = useState(false);
   const [confirmClose, setConfirmClose] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
-  const [revokeTarget, setRevokeTarget] = useState<{ id: string; name: string } | null>(null);
+  const [revokeTarget, setRevokeTarget] = useState<{
+    id: string;
+    name: string;
+  } | null>(null);
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -392,19 +431,22 @@ function ApiTokensTab() {
 
   const confirmRevoke = () => {
     if (!revokeTarget) return;
-    revokeMutation.mutate(revokeTarget.id, { onSettled: () => setRevokeTarget(null) });
+    revokeMutation.mutate(revokeTarget.id, {
+      onSettled: () => setRevokeTarget(null),
+    });
   };
 
   const formatDate = (iso: string) => formatShortDateTime(new Date(iso));
-  const formatLastUsed = (iso: string | null) => (iso ? formatDate(iso) : 'Nunca usado');
+  const formatLastUsed = (iso: string | null) =>
+    iso ? formatDate(iso) : 'Nunca usado';
 
   return (
     <div className="space-y-6 rounded-lg border border-gray-200 bg-white p-6">
       <div>
         <h2 className="text-lg font-semibold text-gray-900">Tokens de API</h2>
         <p className="mt-1 text-sm text-gray-500">
-          Gere um token pessoal para integrações externas (ex: servidor MCP para IAs).
-          O token herda exatamente o mesmo nível de acesso da sua conta.
+          Gere um token pessoal para integrações externas (ex: servidor MCP para
+          IAs). O token herda exatamente o mesmo nível de acesso da sua conta.
         </p>
       </div>
 
@@ -417,17 +459,14 @@ function ApiTokensTab() {
             <code className="flex-1 overflow-x-auto rounded border border-gray-200 bg-white px-2 py-1 text-xs">
               {justCreatedToken}
             </code>
-            <EzButton
-              type="button"
-              size="small"
-              onClick={handleCopy}
-            >
+            <EzButton type="button" size="small" onClick={handleCopy}>
               {copied ? 'Copiado!' : 'Copiar'}
             </EzButton>
           </div>
           {copyError && (
             <EzAlert variant="error" role="alert">
-              Não foi possível copiar automaticamente. Selecione o token acima e copie manualmente.
+              Não foi possível copiar automaticamente. Selecione o token acima e
+              copie manualmente.
             </EzAlert>
           )}
           {confirmClose && (
@@ -497,14 +536,17 @@ function ApiTokensTab() {
             <div>
               <p className="text-sm font-medium text-gray-900">{token.name}</p>
               <p className="text-xs text-gray-500">
-                Criado em {formatDate(token.createdAt)} · Último uso: {formatLastUsed(token.lastUsedAt)}
+                Criado em {formatDate(token.createdAt)} · Último uso:{' '}
+                {formatLastUsed(token.lastUsedAt)}
               </p>
             </div>
             <EzButton
               type="button"
               variant="danger"
               size="small"
-              onClick={() => setRevokeTarget({ id: token.id, name: token.name })}
+              onClick={() =>
+                setRevokeTarget({ id: token.id, name: token.name })
+              }
             >
               Revogar
             </EzButton>

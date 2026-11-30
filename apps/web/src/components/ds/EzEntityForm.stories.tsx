@@ -21,7 +21,13 @@ export default meta;
 type Story = StoryObj<typeof EzEntityForm>;
 
 const CLIENTE_FIELDS: EzEntityFormField[] = [
-  { name: 'razaoSocial', label: 'Razão social', type: 'text', required: true, colSpan: 2 },
+  {
+    name: 'razaoSocial',
+    label: 'Razão social',
+    type: 'text',
+    required: true,
+    colSpan: 2,
+  },
   { name: 'cnpj', label: 'CNPJ', type: 'text', required: true },
   { name: 'ativo', label: 'Cliente ativo', type: 'checkbox' },
   {
@@ -34,7 +40,11 @@ const CLIENTE_FIELDS: EzEntityFormField[] = [
       { label: 'Serviços', value: 'SERVICOS' },
     ],
   },
-  { name: 'faturamentoAnual', label: 'Faturamento anual (mil)', type: 'number' },
+  {
+    name: 'faturamentoAnual',
+    label: 'Faturamento anual (mil)',
+    type: 'number',
+  },
   { name: 'observacoes', label: 'Observações', type: 'textarea', colSpan: 2 },
 ];
 
@@ -49,11 +59,18 @@ export const CascataBasico: Story = {
         <div className="w-[480px]">
           <EzEntityForm
             fields={[
-              { name: 'razaoSocial', label: 'Razão social', type: 'text', required: true },
+              {
+                name: 'razaoSocial',
+                label: 'Razão social',
+                type: 'text',
+                required: true,
+              },
               { name: 'cnpj', label: 'CNPJ', type: 'text', required: true },
             ]}
             values={values}
-            onChange={(name, value) => setValues((prev) => ({ ...prev, [name]: value }))}
+            onChange={(name, value) =>
+              setValues((prev) => ({ ...prev, [name]: value }))
+            }
           />
         </div>
       );
@@ -79,7 +96,9 @@ export const LadoALadoComColSpan: Story = {
             layout="SIDE_BY_SIDE"
             fields={CLIENTE_FIELDS}
             values={values}
-            onChange={(name, value) => setValues((prev) => ({ ...prev, [name]: value }))}
+            onChange={(name, value) =>
+              setValues((prev) => ({ ...prev, [name]: value }))
+            }
           />
         </div>
       );
@@ -132,7 +151,9 @@ export const TodosOsTiposDeCampo: Story = {
           <EzEntityForm
             fields={fields}
             values={values}
-            onChange={(name, value) => setValues((prev) => ({ ...prev, [name]: value }))}
+            onChange={(name, value) =>
+              setValues((prev) => ({ ...prev, [name]: value }))
+            }
           />
         </div>
       );
@@ -144,9 +165,18 @@ export const TodosOsTiposDeCampo: Story = {
 export const ComErrosDeValidacao: Story = {
   args: {
     fields: [
-      { name: 'razaoSocial', label: 'Razão social', type: 'text', required: true },
+      {
+        name: 'razaoSocial',
+        label: 'Razão social',
+        type: 'text',
+        required: true,
+      },
       { name: 'cnpj', label: 'CNPJ', type: 'text', required: true },
-      { name: 'faturamentoAnual', label: 'Faturamento anual (mil)', type: 'number' },
+      {
+        name: 'faturamentoAnual',
+        label: 'Faturamento anual (mil)',
+        type: 'number',
+      },
     ],
     values: { razaoSocial: '', cnpj: '', faturamentoAnual: -5 },
     errors: {

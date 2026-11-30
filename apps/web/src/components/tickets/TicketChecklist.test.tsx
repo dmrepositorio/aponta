@@ -53,7 +53,9 @@ describe('TicketChecklist', () => {
       ).toBeInTheDocument();
     });
 
-    await user.click(screen.getByRole('button', { name: /criar lista interna/i }));
+    await user.click(
+      screen.getByRole('button', { name: /criar lista interna/i }),
+    );
 
     await waitFor(() => {
       expect(api.post).toHaveBeenCalledWith('/tickets/t1/checklists', {
@@ -71,8 +73,12 @@ describe('TicketChecklist', () => {
     });
 
     expect(screen.getByText('Confirmar com cliente')).toBeInTheDocument();
-    expect(screen.getByText('Confirmar com cliente').className).toContain('line-through');
-    expect(screen.getByText('Reiniciar serviço').className).not.toContain('line-through');
+    expect(screen.getByText('Confirmar com cliente').className).toContain(
+      'line-through',
+    );
+    expect(screen.getByText('Reiniciar serviço').className).not.toContain(
+      'line-through',
+    );
   });
 
   it('toggles an item completion via its checkbox', async () => {
@@ -111,7 +117,9 @@ describe('TicketChecklist', () => {
     await user.click(deleteButton);
 
     await waitFor(() => {
-      expect(api.delete).toHaveBeenCalledWith('/tickets/t1/checklists/cl-1/items/i1');
+      expect(api.delete).toHaveBeenCalledWith(
+        '/tickets/t1/checklists/cl-1/items/i1',
+      );
     });
   });
 
@@ -130,9 +138,12 @@ describe('TicketChecklist', () => {
     await user.keyboard('{Enter}');
 
     await waitFor(() => {
-      expect(api.post).toHaveBeenCalledWith('/tickets/t1/checklists/cl-1/items', {
-        text: 'Verificar logs',
-      });
+      expect(api.post).toHaveBeenCalledWith(
+        '/tickets/t1/checklists/cl-1/items',
+        {
+          text: 'Verificar logs',
+        },
+      );
     });
   });
 
@@ -145,7 +156,9 @@ describe('TicketChecklist', () => {
     });
 
     const submitButtons = screen.getAllByRole('button');
-    const addButton = submitButtons.find((b) => b.getAttribute('type') === 'submit')!;
+    const addButton = submitButtons.find(
+      (b) => b.getAttribute('type') === 'submit',
+    )!;
     expect(addButton).toBeDisabled();
   });
 });

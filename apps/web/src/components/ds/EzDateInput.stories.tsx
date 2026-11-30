@@ -74,7 +74,9 @@ export const Interactive: Story = {
             value={value}
             onChange={(e) => setValue(e.target.value)}
           />
-          <span className="text-[12px] text-gray-500">Selecionado: {value || '—'}</span>
+          <span className="text-[12px] text-gray-500">
+            Selecionado: {value || '—'}
+          </span>
         </div>
       );
     }

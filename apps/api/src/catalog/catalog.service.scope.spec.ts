@@ -41,12 +41,20 @@ describe('CatalogService.findActiveCatalog: recorte por Cliente e perfil (0b-1)'
       ],
     },
   ];
-  const ids = (result: { items: { id: string }[] }[]) => result.flatMap((c) => c.items.map((i) => i.id));
-  const user = (id: string, role: Role, organizationId?: string | null) => ({ id, role, organizationId });
+  const ids = (result: { items: { id: string }[] }[]) =>
+    result.flatMap((c) => c.items.map((i) => i.id));
+  const user = (id: string, role: Role, organizationId?: string | null) => ({
+    id,
+    role,
+    organizationId,
+  });
 
   beforeEach(() => {
     findMany = jest.fn().mockResolvedValue(catalog());
-    service = new CatalogService({ serviceCatalogCategory: { findMany } } as any, legacyDeskAccess());
+    service = new CatalogService(
+      { serviceCatalogCategory: { findMany } } as any,
+      legacyDeskAccess(),
+    );
   });
 
   it.each([Role.CLIENT, Role.CLIENT_MASTER])(
@@ -60,7 +68,10 @@ describe('CatalogService.findActiveCatalog: recorte por Cliente e perfil (0b-1)'
   it.each([Role.CLIENT, Role.CLIENT_MASTER])(
     '%s ignora o organizationId recebido e não enxerga o catálogo de outro Cliente',
     async (role) => {
-      const result = await service.findActiveCatalog(user('u', role, 'org-a'), 'org-b');
+      const result = await service.findActiveCatalog(
+        user('u', role, 'org-a'),
+        'org-b',
+      );
       expect(ids(result)).toEqual(['global', 'org-a', 'org-a-and-b']);
     },
   );
@@ -93,7 +104,9 @@ describe('CatalogService.findActiveCatalog: recorte por Cliente e perfil (0b-1)'
 
   it('atendente ignora o próprio organizationId do token: só o parâmetro filtra', async () => {
     // CARACTERIZAÇÃO: comportamento atual, pode ser defeito (ver #523)
-    const result = await service.findActiveCatalog(user('u', Role.AGENT, 'org-a'));
+    const result = await service.findActiveCatalog(
+      user('u', Role.AGENT, 'org-a'),
+    );
     expect(ids(result)).toEqual(['global', 'org-a', 'org-b', 'org-a-and-b']);
   });
 

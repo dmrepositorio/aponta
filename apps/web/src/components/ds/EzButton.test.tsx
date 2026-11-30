@@ -13,7 +13,11 @@ describe('EzButton', () => {
     const { container } = render(<EzButton label="Defaults" />);
     // DS-01: brand-600 gives 4.64:1 with white text (WCAG 1.4.3); brand-500 gave 3.94:1.
     const button = container.firstChild as HTMLElement;
-    expect(button).toHaveClass('bg-brand-600', 'border-brand-600', 'hover:bg-brand-700');
+    expect(button).toHaveClass(
+      'bg-brand-600',
+      'border-brand-600',
+      'hover:bg-brand-700',
+    );
     expect(button).not.toHaveClass('bg-brand-500');
     expect(button.querySelector('span')).not.toHaveClass('font-normal');
   });
@@ -21,12 +25,19 @@ describe('EzButton', () => {
   it('renders the danger variant with the DS error token (red-600, 4.5:1+ with white text)', () => {
     const { container } = render(<EzButton label="Excluir" variant="danger" />);
     const button = container.firstChild as HTMLElement;
-    expect(button).toHaveClass('bg-red-600', 'border-red-600', 'text-gray-70', 'hover:bg-red-700');
+    expect(button).toHaveClass(
+      'bg-red-600',
+      'border-red-600',
+      'text-gray-70',
+      'hover:bg-red-700',
+    );
     expect(button).not.toHaveClass('bg-brand-600');
   });
 
   it('renders secondary variant', () => {
-    const { container } = render(<EzButton label="Outline" variant="secondary" />);
+    const { container } = render(
+      <EzButton label="Outline" variant="secondary" />,
+    );
     expect(container.firstChild).toHaveClass('border-gray-200');
     expect(container.firstChild).toHaveClass('text-brand-600');
   });
@@ -38,11 +49,15 @@ describe('EzButton', () => {
   });
 
   it('renders as icon-only when label is omitted but icon is passed', () => {
-    const { container } = render(<EzButton leftIcon={Ticket} aria-label="Abrir ticket" />);
+    const { container } = render(
+      <EzButton leftIcon={Ticket} aria-label="Abrir ticket" />,
+    );
     expect(container.querySelector('svg')).toBeInTheDocument();
     // No label rendered
     expect(container.textContent).toBe('');
-    expect(screen.getByRole('button', { name: 'Abrir ticket' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Abrir ticket' }),
+    ).toBeInTheDocument();
   });
 
   it('requires an accessible name when there is no label nor children (type-level, checked by tsc)', () => {
@@ -85,22 +100,26 @@ describe('EzButton', () => {
     });
 
     it('does not submit the surrounding form without an explicit type', () => {
-      const onSubmit = vi.fn((e: { preventDefault: () => void }) => e.preventDefault());
+      const onSubmit = vi.fn((e: { preventDefault: () => void }) =>
+        e.preventDefault(),
+      );
       render(
         <form onSubmit={onSubmit}>
           <EzButton label="Auxiliar" />
-        </form>
+        </form>,
       );
       fireEvent.click(screen.getByRole('button', { name: 'Auxiliar' }));
       expect(onSubmit).not.toHaveBeenCalled();
     });
 
     it('submits the surrounding form with type="submit"', () => {
-      const onSubmit = vi.fn((e: { preventDefault: () => void }) => e.preventDefault());
+      const onSubmit = vi.fn((e: { preventDefault: () => void }) =>
+        e.preventDefault(),
+      );
       render(
         <form onSubmit={onSubmit}>
           <EzButton label="Salvar" type="submit" />
-        </form>
+        </form>,
       );
       fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
       expect(onSubmit).toHaveBeenCalledTimes(1);
@@ -119,28 +138,40 @@ describe('EzButton', () => {
     });
 
     it('shows a spinner only while loading', () => {
-      const { container, rerender } = render(<EzButton label="Salvar" loading />);
+      const { container, rerender } = render(
+        <EzButton label="Salvar" loading />,
+      );
       expect(container.querySelector('svg.animate-spin')).toBeInTheDocument();
       rerender(<EzButton label="Salvar" />);
-      expect(container.querySelector('svg.animate-spin')).not.toBeInTheDocument();
+      expect(
+        container.querySelector('svg.animate-spin'),
+      ).not.toBeInTheDocument();
       expect(screen.getByRole('button')).not.toHaveAttribute('aria-busy');
     });
   });
 
   describe('disabledReason (DS-05)', () => {
     it('links the disabled button to a description element with the reason', () => {
-      render(<EzButton label="Aprovar" disabled disabledReason="Falta preencher o cliente" />);
+      render(
+        <EzButton
+          label="Aprovar"
+          disabled
+          disabledReason="Falta preencher o cliente"
+        />,
+      );
       const button = screen.getByRole('button', { name: 'Aprovar' });
       const describedBy = button.getAttribute('aria-describedby');
       expect(describedBy).toBeTruthy();
       expect(document.getElementById(describedBy as string)).toHaveTextContent(
-        'Falta preencher o cliente'
+        'Falta preencher o cliente',
       );
       expect(button).toHaveAttribute('title', 'Falta preencher o cliente');
     });
 
     it('ignores the reason while the button is enabled', () => {
-      render(<EzButton label="Aprovar" disabledReason="Falta preencher o cliente" />);
+      render(
+        <EzButton label="Aprovar" disabledReason="Falta preencher o cliente" />,
+      );
       const button = screen.getByRole('button', { name: 'Aprovar' });
       expect(button).not.toHaveAttribute('aria-describedby');
       expect(button).not.toHaveAttribute('title');
@@ -169,7 +200,9 @@ describe('EzButton', () => {
       render(<EzButton label="Clique" onClick={onClick} />);
       const button = screen.getByRole('button');
       fireEvent.click(button);
-      expect(button.querySelector('span.animate-ripple')).not.toBeInTheDocument();
+      expect(
+        button.querySelector('span.animate-ripple'),
+      ).not.toBeInTheDocument();
       expect(onClick).toHaveBeenCalledTimes(1);
     });
 

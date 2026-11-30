@@ -15,8 +15,20 @@ vi.mock('../../lib/api', () => ({
 }));
 
 const folders = [
-  { id: 'folder-1', name: 'Financeiro', description: 'Notas fiscais', icon: '💰', _count: { articles: 3 } },
-  { id: 'folder-2', name: 'TI', description: null, icon: '💻', _count: { articles: 0 } },
+  {
+    id: 'folder-1',
+    name: 'Financeiro',
+    description: 'Notas fiscais',
+    icon: '💰',
+    _count: { articles: 3 },
+  },
+  {
+    id: 'folder-2',
+    name: 'TI',
+    description: null,
+    icon: '💻',
+    _count: { articles: 0 },
+  },
 ];
 
 function mockApiGet() {
@@ -28,11 +40,19 @@ function mockApiGet() {
   });
 }
 
-function renderGrid(props: Partial<React.ComponentProps<typeof KnowledgeFoldersGrid>> = {}) {
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+function renderGrid(
+  props: Partial<React.ComponentProps<typeof KnowledgeFoldersGrid>> = {},
+) {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
   return render(
     <QueryClientProvider client={queryClient}>
-      <KnowledgeFoldersGrid onOpenFolder={vi.fn()} canAuthor={false} {...props} />
+      <KnowledgeFoldersGrid
+        onOpenFolder={vi.fn()}
+        canAuthor={false}
+        {...props}
+      />
     </QueryClientProvider>,
   );
 }
@@ -78,7 +98,9 @@ describe('KnowledgeFoldersGrid', () => {
       expect(screen.getByText('Financeiro')).toBeInTheDocument();
     });
 
-    expect(screen.queryByRole('button', { name: /\+ nova pasta/i })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /\+ nova pasta/i }),
+    ).not.toBeInTheDocument();
   });
 
   it('allows a canAuthor user to create a new folder', async () => {
@@ -120,7 +142,9 @@ describe('KnowledgeFoldersGrid', () => {
 
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByText('Excluir pasta')).toBeInTheDocument();
-    expect(within(dialog).getByText('Excluir a pasta "Financeiro"?')).toBeInTheDocument();
+    expect(
+      within(dialog).getByText('Excluir a pasta "Financeiro"?'),
+    ).toBeInTheDocument();
     expect(api.delete).not.toHaveBeenCalled();
     await user.click(within(dialog).getByRole('button', { name: 'Confirmar' }));
 
@@ -133,10 +157,16 @@ describe('KnowledgeFoldersGrid', () => {
   it('keeps the folder when the delete dialog is cancelled', async () => {
     const user = userEvent.setup();
     renderGrid({ canAuthor: true });
-    await waitFor(() => expect(screen.getByText('Financeiro')).toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.getByText('Financeiro')).toBeInTheDocument(),
+    );
 
     await user.click(screen.getAllByRole('button', { name: /excluir/i })[0]);
-    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Cancelar' }));
+    await user.click(
+      within(await screen.findByRole('dialog')).getByRole('button', {
+        name: 'Cancelar',
+      }),
+    );
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(api.delete).not.toHaveBeenCalled();
@@ -145,23 +175,37 @@ describe('KnowledgeFoldersGrid', () => {
   it('uses the control height, the legible primary and aligned text actions', async () => {
     const user = userEvent.setup();
     renderGrid({ canAuthor: true });
-    await waitFor(() => expect(screen.getByText('Financeiro')).toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.getByText('Financeiro')).toBeInTheDocument(),
+    );
 
-    expect(screen.getByRole('button', { name: '+ Nova pasta' })).toHaveClass('h-[42px]', 'bg-brand-600', 'border-brand-600');
+    expect(screen.getByRole('button', { name: '+ Nova pasta' })).toHaveClass(
+      'h-[42px]',
+      'bg-brand-600',
+      'border-brand-600',
+    );
     for (const name of ['Editar', 'Excluir']) {
-      for (const button of screen.getAllByRole('button', { name })) expect(button).toHaveClass('px-0');
+      for (const button of screen.getAllByRole('button', { name }))
+        expect(button).toHaveClass('px-0');
     }
 
     await user.click(screen.getByRole('button', { name: '+ Nova pasta' }));
-    expect(screen.getByRole('button', { name: 'Salvar' })).toHaveClass('bg-brand-600', 'border-brand-600');
+    expect(screen.getByRole('button', { name: 'Salvar' })).toHaveClass(
+      'bg-brand-600',
+      'border-brand-600',
+    );
   });
 
   it('shows the article count in a text color with enough contrast', async () => {
     renderGrid();
-    await waitFor(() => expect(screen.getByText('3 artigos')).toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.getByText('3 artigos')).toBeInTheDocument(),
+    );
 
     expect(screen.getByText('3 artigos')).toHaveClass('text-gray-500');
-    expect(screen.getByText('3 artigos').className).not.toMatch(/text-gray-400/);
+    expect(screen.getByText('3 artigos').className).not.toMatch(
+      /text-gray-400/,
+    );
   });
 
   it('shows an empty state when there are no folders', async () => {
@@ -177,7 +221,9 @@ describe('KnowledgeFoldersGrid', () => {
     async function askToDelete() {
       const user = userEvent.setup();
       renderGrid({ canAuthor: true });
-      await waitFor(() => expect(screen.getByText('Financeiro')).toBeInTheDocument());
+      await waitFor(() =>
+        expect(screen.getByText('Financeiro')).toBeInTheDocument(),
+      );
       await user.click(screen.getAllByRole('button', { name: /excluir/i })[0]);
       const dialog = await screen.findByRole('dialog');
       return { user, dialog };
@@ -185,14 +231,23 @@ describe('KnowledgeFoldersGrid', () => {
 
     it('keeps the dialog open with the API message and the folder listed when the API refuses', async () => {
       vi.mocked(api.delete).mockRejectedValueOnce({
-        response: { status: 409, data: { message: 'A pasta ainda tem artigos.' } },
+        response: {
+          status: 409,
+          data: { message: 'A pasta ainda tem artigos.' },
+        },
       });
       const { user, dialog } = await askToDelete();
 
-      await user.click(within(dialog).getByRole('button', { name: 'Confirmar' }));
+      await user.click(
+        within(dialog).getByRole('button', { name: 'Confirmar' }),
+      );
 
       await waitFor(() => {
-        expect(within(screen.getByRole('dialog')).getByText('A pasta ainda tem artigos.')).toBeInTheDocument();
+        expect(
+          within(screen.getByRole('dialog')).getByText(
+            'A pasta ainda tem artigos.',
+          ),
+        ).toBeInTheDocument();
       });
       expect(screen.getByText('Financeiro')).toBeInTheDocument();
     });
@@ -201,31 +256,58 @@ describe('KnowledgeFoldersGrid', () => {
       vi.mocked(api.delete).mockRejectedValueOnce(new Error('Network Error'));
       const { user, dialog } = await askToDelete();
 
-      await user.click(within(dialog).getByRole('button', { name: 'Confirmar' }));
+      await user.click(
+        within(dialog).getByRole('button', { name: 'Confirmar' }),
+      );
 
-      expect(await within(await screen.findByRole('dialog')).findByText('Não foi possível excluir a pasta.')).toBeInTheDocument();
+      expect(
+        await within(await screen.findByRole('dialog')).findByText(
+          'Não foi possível excluir a pasta.',
+        ),
+      ).toBeInTheDocument();
     });
 
     it('keeps the dialog open with the confirm button busy while pending, and closes on success', async () => {
       let finish: (value: unknown) => void = () => undefined;
-      vi.mocked(api.delete).mockImplementationOnce(() => new Promise((resolve) => { finish = resolve; }));
+      vi.mocked(api.delete).mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            finish = resolve;
+          }),
+      );
       const { user, dialog } = await askToDelete();
 
-      await user.click(within(dialog).getByRole('button', { name: 'Confirmar' }));
+      await user.click(
+        within(dialog).getByRole('button', { name: 'Confirmar' }),
+      );
 
-      expect(within(screen.getByRole('dialog')).getByRole('button', { name: /Confirmar/ })).toHaveAttribute('aria-busy', 'true');
+      expect(
+        within(screen.getByRole('dialog')).getByRole('button', {
+          name: /Confirmar/,
+        }),
+      ).toHaveAttribute('aria-busy', 'true');
 
       finish({ data: {} });
-      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+      await waitFor(() =>
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+      );
       expect(api.delete).toHaveBeenCalledWith('/knowledge-folders/folder-1');
     });
 
     it('clears the previous error when the dialog is opened again', async () => {
-      vi.mocked(api.delete).mockRejectedValueOnce({ response: { status: 403, data: { message: 'Sem permissão.' } } });
+      vi.mocked(api.delete).mockRejectedValueOnce({
+        response: { status: 403, data: { message: 'Sem permissão.' } },
+      });
       const { user, dialog } = await askToDelete();
-      await user.click(within(dialog).getByRole('button', { name: 'Confirmar' }));
+      await user.click(
+        within(dialog).getByRole('button', { name: 'Confirmar' }),
+      );
       await screen.findByText('Sem permissão.');
-      await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancelar' }));
+      await user.click(
+        within(screen.getByRole('dialog')).getByRole('button', {
+          name: 'Cancelar',
+        }),
+      );
 
       await user.click(screen.getAllByRole('button', { name: /excluir/i })[0]);
 
@@ -235,9 +317,13 @@ describe('KnowledgeFoldersGrid', () => {
 
     it('offers no Excluir to a reader', async () => {
       renderGrid({ canAuthor: false });
-      await waitFor(() => expect(screen.getByText('Financeiro')).toBeInTheDocument());
+      await waitFor(() =>
+        expect(screen.getByText('Financeiro')).toBeInTheDocument(),
+      );
 
-      expect(screen.queryByRole('button', { name: /excluir/i })).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole('button', { name: /excluir/i }),
+      ).not.toBeInTheDocument();
     });
   });
 });

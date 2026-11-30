@@ -9,7 +9,8 @@ import { api } from '../lib/api';
 export function useFeatureFlag(key: string): boolean {
   const { data } = useQuery<Record<string, boolean>>({
     queryKey: ['feature-flags'],
-    queryFn: async () => (await api.get<Record<string, boolean>>('/feature-flags')).data,
+    queryFn: async () =>
+      (await api.get<Record<string, boolean>>('/feature-flags')).data,
     staleTime: 5 * 60_000,
   });
   return data?.[key] === true;

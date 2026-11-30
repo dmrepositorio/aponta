@@ -77,7 +77,9 @@ describe('TicketAttachments', () => {
     renderComponent();
 
     await waitFor(() => {
-      expect(screen.getByText(/nenhum anexo neste chamado ainda/i)).toBeInTheDocument();
+      expect(
+        screen.getByText(/nenhum anexo neste chamado ainda/i),
+      ).toBeInTheDocument();
     });
   });
 
@@ -115,11 +117,15 @@ describe('TicketAttachments', () => {
     renderComponent();
 
     await waitFor(() => {
-      expect(screen.getByText(/nenhum anexo neste chamado ainda/i)).toBeInTheDocument();
+      expect(
+        screen.getByText(/nenhum anexo neste chamado ainda/i),
+      ).toBeInTheDocument();
     });
 
     const file = new File(['conteudo'], 'teste.txt', { type: 'text/plain' });
-    const input = document.getElementById('attachment-file') as HTMLInputElement;
+    const input = document.getElementById(
+      'attachment-file',
+    ) as HTMLInputElement;
     await user.upload(input, file);
 
     expect(screen.getByText('teste.txt')).toBeInTheDocument();
@@ -143,16 +149,24 @@ describe('TicketAttachments', () => {
     renderComponent();
 
     await waitFor(() => {
-      expect(screen.getByText(/nenhum anexo neste chamado ainda/i)).toBeInTheDocument();
+      expect(
+        screen.getByText(/nenhum anexo neste chamado ainda/i),
+      ).toBeInTheDocument();
     });
 
-    const file = new File(['x'], 'big.bin', { type: 'application/octet-stream' });
-    const input = document.getElementById('attachment-file') as HTMLInputElement;
+    const file = new File(['x'], 'big.bin', {
+      type: 'application/octet-stream',
+    });
+    const input = document.getElementById(
+      'attachment-file',
+    ) as HTMLInputElement;
     await user.upload(input, file);
     await user.click(screen.getByRole('button', { name: /anexar arquivo/i }));
 
     await waitFor(() => {
-      expect(screen.getByRole('alert')).toHaveTextContent(/falha ao enviar o anexo/i);
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        /falha ao enviar o anexo/i,
+      );
     });
   });
 
@@ -193,7 +207,9 @@ describe('TicketAttachments', () => {
     const dialog = await screen.findByRole('dialog');
     await user.click(within(dialog).getByRole('button', { name: 'Cancelar' }));
 
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+    );
     expect(api.delete).not.toHaveBeenCalled();
   });
 
@@ -209,7 +225,9 @@ describe('TicketAttachments', () => {
     const dialog = await screen.findByRole('dialog');
     await user.click(within(dialog).getByRole('button', { name: 'Confirmar' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(/falha ao remover o anexo/i);
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      /falha ao remover o anexo/i,
+    );
   });
 
   it('GH-446 DET-12: o botão Remover usa a variante danger do DS, sem override de cor', async () => {
@@ -228,7 +246,11 @@ describe('TicketAttachments', () => {
         {
           ...attachments[0],
           createdAt: '2026-01-02T15:30:00.000Z',
-          uploader: { id: 'u-1', name: 'Maria Souza', email: 'maria@aponta.com' },
+          uploader: {
+            id: 'u-1',
+            name: 'Maria Souza',
+            email: 'maria@aponta.com',
+          },
         },
       ],
     });
@@ -238,7 +260,9 @@ describe('TicketAttachments', () => {
     await screen.findByText('relatorio.pdf');
     expect(screen.getByText(/Maria Souza/)).toBeInTheDocument();
     expect(screen.getByText(/02\/01\/2026 12:30/)).toBeInTheDocument();
-    expect(container.textContent).not.toMatch(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u);
+    expect(container.textContent).not.toMatch(
+      /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u,
+    );
   });
 
   it('GH-446 DET-13: sem uploader carregado mostra só a data', async () => {

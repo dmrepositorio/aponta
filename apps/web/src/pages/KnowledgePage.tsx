@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { keepPreviousData, useQuery, useQueryClient, useMutation } from '@tanstack/react-query';
+import {
+  keepPreviousData,
+  useQuery,
+  useQueryClient,
+  useMutation,
+} from '@tanstack/react-query';
 import { Check, LayoutGrid, List as ListIcon } from 'lucide-react';
 import { api } from '../lib/api';
 import { useAuthStore } from '../stores/authStore';
@@ -26,7 +31,10 @@ import {
   EzToast,
 } from '../components/ds';
 import { cn } from '../components/ds/utils';
-import { KnowledgeFolder, KnowledgeFoldersGrid } from '../components/knowledge/KnowledgeFoldersGrid';
+import {
+  KnowledgeFolder,
+  KnowledgeFoldersGrid,
+} from '../components/knowledge/KnowledgeFoldersGrid';
 import {
   KnowledgeArticleAttachments,
   type KnowledgeAttachment,
@@ -82,9 +90,12 @@ const SORT_VALUES: ArticleSort[] = ['updated_desc', 'title_asc', 'title_desc'];
 /** "1 grupo, 2 clientes": resumo do compartilhamento escolhido (vazio quando nada foi escolhido). */
 function sharingSummary(groupCount: number, organizationCount: number): string {
   const parts: string[] = [];
-  if (groupCount > 0) parts.push(`${groupCount} ${groupCount === 1 ? 'grupo' : 'grupos'}`);
+  if (groupCount > 0)
+    parts.push(`${groupCount} ${groupCount === 1 ? 'grupo' : 'grupos'}`);
   if (organizationCount > 0) {
-    parts.push(`${organizationCount} ${organizationCount === 1 ? 'cliente' : 'clientes'}`);
+    parts.push(
+      `${organizationCount} ${organizationCount === 1 ? 'cliente' : 'clientes'}`,
+    );
   }
   return parts.join(', ');
 }
@@ -107,12 +118,16 @@ export function KnowledgePage() {
   const selectedFolderId = searchParams.get('folder') || null;
   const search = searchParams.get('q') ?? '';
   const tagsParam = searchParams.get('tags') ?? '';
-  const selectedTags = useMemo(() => tagsParam.split(',').filter(Boolean), [tagsParam]);
+  const selectedTags = useMemo(
+    () => tagsParam.split(',').filter(Boolean),
+    [tagsParam],
+  );
   const sortParam = searchParams.get('sort');
   const sort: ArticleSort = SORT_VALUES.includes(sortParam as ArticleSort)
     ? (sortParam as ArticleSort)
     : 'updated_desc';
-  const viewMode: ViewMode = searchParams.get('view') === 'grid' ? 'grid' : 'list';
+  const viewMode: ViewMode =
+    searchParams.get('view') === 'grid' ? 'grid' : 'list';
   const pageParam = Number.parseInt(searchParams.get('page') ?? '', 10);
   const page = Number.isFinite(pageParam) && pageParam >= 1 ? pageParam : 1;
 
@@ -134,9 +149,17 @@ export function KnowledgePage() {
     [setSearchParams],
   );
 
-  const CLEAR_VIEW_STATE = { q: null, tags: null, sort: null, view: null, page: null };
-  const openFolder = (id: string) => updateParams({ folder: id, ...CLEAR_VIEW_STATE }, true);
-  const closeFolder = () => updateParams({ folder: null, ...CLEAR_VIEW_STATE }, true);
+  const CLEAR_VIEW_STATE = {
+    q: null,
+    tags: null,
+    sort: null,
+    view: null,
+    page: null,
+  };
+  const openFolder = (id: string) =>
+    updateParams({ folder: id, ...CLEAR_VIEW_STATE }, true);
+  const closeFolder = () =>
+    updateParams({ folder: null, ...CLEAR_VIEW_STATE }, true);
 
   // KNW-04: o campo é local (digitação sem atraso) e a busca só vai à URL, e
   // portanto à API, 300 ms depois da última tecla.
@@ -156,13 +179,19 @@ export function KnowledgePage() {
 
   const setSort = (value: ArticleSort) =>
     updateParams({ sort: value === 'updated_desc' ? null : value, page: null });
-  const setViewMode = (value: ViewMode) => updateParams({ view: value === 'grid' ? 'grid' : null });
-  const setPage = (value: number) => updateParams({ page: value > 1 ? String(value) : null });
+  const setViewMode = (value: ViewMode) =>
+    updateParams({ view: value === 'grid' ? 'grid' : null });
+  const setPage = (value: number) =>
+    updateParams({ page: value > 1 ? String(value) : null });
   // KNW-05: ao trocar de página a lista volta ao topo; sem animação com prefers-reduced-motion.
   const changePage = (value: number) => {
     setPage(value);
-    const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
-    listTopRef.current?.scrollIntoView?.({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+    const reduceMotion =
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    listTopRef.current?.scrollIntoView?.({
+      behavior: reduceMotion ? 'auto' : 'smooth',
+      block: 'start',
+    });
   };
 
   const searchRef = useRef<HTMLInputElement>(null);
@@ -174,7 +203,9 @@ export function KnowledgePage() {
   // Reutiliza a mesma queryKey da KnowledgeFoldersGrid para ler o nome da
   // pasta selecionada (breadcrumb) a partir do cache já populado por ela,
   // sem disparar uma segunda requisição.
-  const { data: folders, isFetching: foldersFetching } = useQuery<KnowledgeFolder[]>({
+  const { data: folders, isFetching: foldersFetching } = useQuery<
+    KnowledgeFolder[]
+  >({
     queryKey: ['knowledge-folders'],
     queryFn: async () => {
       const res = await api.get('/knowledge-folders');
@@ -193,7 +224,11 @@ export function KnowledgePage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedFolderId, folders, foldersFetching, selectedFolder]);
 
-  const fetchArticles = async (filters: { search: string; tags: string[]; sort: ArticleSort }) => {
+  const fetchArticles = async (filters: {
+    search: string;
+    tags: string[];
+    sort: ArticleSort;
+  }) => {
     const params = new URLSearchParams();
     if (filters.search) params.set('search', filters.search);
     if (filters.tags.length > 0) params.set('tags', filters.tags.join(','));
@@ -205,15 +240,28 @@ export function KnowledgePage() {
     return res.data as Article[];
   };
 
-  const { data: articles, isLoading, isError, isPlaceholderData, refetch } = useQuery<Article[]>({
-    queryKey: ['articles', { search, tags: selectedTags, sort, folderId: selectedFolderId }],
+  const {
+    data: articles,
+    isLoading,
+    isError,
+    isPlaceholderData,
+    refetch,
+  } = useQuery<Article[]>({
+    queryKey: [
+      'articles',
+      { search, tags: selectedTags, sort, folderId: selectedFolderId },
+    ],
     queryFn: () => fetchArticles({ search, tags: selectedTags, sort }),
     enabled: selectedFolderId !== null,
     // KNW-04: a lista anterior fica na tela enquanto a nova carrega, mas só a da
     // mesma pasta (outra pasta mostraria artigos que não são dela).
     placeholderData: (previous, previousQuery) => {
-      const previousFolder = (previousQuery?.queryKey[1] as { folderId?: string | null } | undefined)?.folderId;
-      return previousFolder === selectedFolderId ? keepPreviousData(previous) : undefined;
+      const previousFolder = (
+        previousQuery?.queryKey[1] as { folderId?: string | null } | undefined
+      )?.folderId;
+      return previousFolder === selectedFolderId
+        ? keepPreviousData(previous)
+        : undefined;
     },
   });
 
@@ -222,15 +270,27 @@ export function KnowledgePage() {
   // quando não há filtro, então sem requisição extra) para que filtrar não
   // esconda as demais tags; não há endpoint de tags.
   const { data: folderArticles } = useQuery<Article[]>({
-    queryKey: ['articles', { search: '', tags: [], sort: 'updated_desc', folderId: selectedFolderId }],
-    queryFn: () => fetchArticles({ search: '', tags: [], sort: 'updated_desc' }),
+    queryKey: [
+      'articles',
+      {
+        search: '',
+        tags: [],
+        sort: 'updated_desc',
+        folderId: selectedFolderId,
+      },
+    ],
+    queryFn: () =>
+      fetchArticles({ search: '', tags: [], sort: 'updated_desc' }),
     enabled: selectedFolderId !== null,
   });
   const knownTags = useMemo(() => {
     const unique = new Set<string>();
-    for (const art of folderArticles ?? []) for (const tag of art.tags ?? []) unique.add(tag);
+    for (const art of folderArticles ?? [])
+      for (const tag of art.tags ?? []) unique.add(tag);
     for (const tag of selectedTags) unique.add(tag);
-    return [...unique].sort((a, b) => a.localeCompare(b, 'pt-BR', { sensitivity: 'base' }));
+    return [...unique].sort((a, b) =>
+      a.localeCompare(b, 'pt-BR', { sensitivity: 'base' }),
+    );
   }, [folderArticles, selectedTags]);
 
   // Fontes para o diálogo de compartilhamento e para o multi-select de
@@ -259,19 +319,24 @@ export function KnowledgePage() {
         (org.agentGroups ?? []).map((group) => ({
           value: group.id,
           label: `${org.name} / ${group.name}`,
-        }))
+        })),
       ),
-    [organizations]
+    [organizations],
   );
 
   const organizationOptions = useMemo(
-    () => (organizations ?? []).map((org) => ({ value: org.id, label: org.name })),
-    [organizations]
+    () =>
+      (organizations ?? []).map((org) => ({ value: org.id, label: org.name })),
+    [organizations],
   );
 
   const catalogItemOptions = useMemo(
-    () => (catalogItems ?? []).map((item) => ({ value: item.id, label: item.name })),
-    [catalogItems]
+    () =>
+      (catalogItems ?? []).map((item) => ({
+        value: item.id,
+        label: item.name,
+      })),
+    [catalogItems],
   );
 
   const hasCachedList = !!articles?.length;
@@ -280,8 +345,12 @@ export function KnowledgePage() {
   // Uma página além do fim (link antigo, artigo excluído) mostra a última.
   const currentPage = Math.min(page, totalPages);
   const pagedArticles = useMemo(
-    () => (articles ?? []).slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE),
-    [articles, currentPage]
+    () =>
+      (articles ?? []).slice(
+        (currentPage - 1) * PAGE_SIZE,
+        currentPage * PAGE_SIZE,
+      ),
+    [articles, currentPage],
   );
 
   const hasFilters = search !== '' || selectedTags.length > 0;
@@ -293,7 +362,9 @@ export function KnowledgePage() {
 
   // Tiflux-parity: filtro por múltiplas tags reinicia a paginação.
   const toggleTag = (t: string) => {
-    const next = selectedTags.includes(t) ? selectedTags.filter((x) => x !== t) : [...selectedTags, t];
+    const next = selectedTags.includes(t)
+      ? selectedTags.filter((x) => x !== t)
+      : [...selectedTags, t];
     updateParams({ tags: next.join(','), page: null });
   };
 
@@ -306,17 +377,22 @@ export function KnowledgePage() {
   const [formTags, setFormTags] = useState<string[]>([]);
   const [agentGroupIds, setAgentGroupIds] = useState<string[]>([]);
   const [organizationIds, setOrganizationIds] = useState<string[]>([]);
-  const [autoShareWithNewOrganizations, setAutoShareWithNewOrganizations] = useState(false);
-  const [serviceCatalogItemIds, setServiceCatalogItemIds] = useState<string[]>([]);
+  const [autoShareWithNewOrganizations, setAutoShareWithNewOrganizations] =
+    useState(false);
+  const [serviceCatalogItemIds, setServiceCatalogItemIds] = useState<string[]>(
+    [],
+  );
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
 
   // Formulário simples (nome + descrição) para cadastrar um novo item de
   // catálogo sem sair da página de Conhecimentos, suficiente para popular o
   // multi-select (a tela de administração completa do catálogo não faz
   // parte desta issue).
-  const [isNewCatalogItemFormOpen, setIsNewCatalogItemFormOpen] = useState(false);
+  const [isNewCatalogItemFormOpen, setIsNewCatalogItemFormOpen] =
+    useState(false);
   const [newCatalogItemName, setNewCatalogItemName] = useState('');
-  const [newCatalogItemDescription, setNewCatalogItemDescription] = useState('');
+  const [newCatalogItemDescription, setNewCatalogItemDescription] =
+    useState('');
 
   const createCatalogItemMutation = useMutation({
     mutationFn: async () => {
@@ -370,7 +446,9 @@ export function KnowledgePage() {
     setFormTags(art.tags ?? []);
     setAgentGroupIds((art.allowedAgentGroups ?? []).map((g) => g.id));
     setOrganizationIds((art.allowedOrganizations ?? []).map((o) => o.id));
-    setAutoShareWithNewOrganizations(art.autoShareWithNewOrganizations ?? false);
+    setAutoShareWithNewOrganizations(
+      art.autoShareWithNewOrganizations ?? false,
+    );
     setServiceCatalogItemIds((art.serviceCatalogItems ?? []).map((c) => c.id));
     setIsFormOpen(true);
   };
@@ -381,8 +459,13 @@ export function KnowledgePage() {
     if (!isFormOpen) return;
     titleRef.current?.focus({ preventScroll: editingId !== null });
     if (editingId !== null) {
-      const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
-      formRef.current?.scrollIntoView?.({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+      const reduceMotion =
+        window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ??
+        false;
+      formRef.current?.scrollIntoView?.({
+        behavior: reduceMotion ? 'auto' : 'smooth',
+        block: 'start',
+      });
     }
   }, [isFormOpen, editingId]);
 
@@ -406,7 +489,8 @@ export function KnowledgePage() {
         // KNW-06: só Privado compartilha; Público não carrega listas antigas.
         agentGroupIds: visibility === 'PRIVATE' ? agentGroupIds : [],
         organizationIds: visibility === 'PRIVATE' ? organizationIds : [],
-        autoShareWithNewOrganizations: visibility === 'PRIVATE' ? autoShareWithNewOrganizations : false,
+        autoShareWithNewOrganizations:
+          visibility === 'PRIVATE' ? autoShareWithNewOrganizations : false,
         serviceCatalogItemIds,
       };
 
@@ -427,7 +511,9 @@ export function KnowledgePage() {
     },
   });
 
-  const isFormDirty = title !== initialForm.current.title || content !== initialForm.current.content;
+  const isFormDirty =
+    title !== initialForm.current.title ||
+    content !== initialForm.current.content;
   const cancelForm = () => {
     if (isFormDirty) {
       setIsDiscardOpen(true);
@@ -444,7 +530,9 @@ export function KnowledgePage() {
 
   if (selectedFolderId === null) {
     // A grade de pastas monta o próprio EzPageLayout/EzPageHeader.
-    return <KnowledgeFoldersGrid onOpenFolder={openFolder} canAuthor={canAuthor} />;
+    return (
+      <KnowledgeFoldersGrid onOpenFolder={openFolder} canAuthor={canAuthor} />
+    );
   }
 
   return (
@@ -476,7 +564,11 @@ export function KnowledgePage() {
                   type="button"
                   onClick={openNewForm}
                   disabled={isFormOpen}
-                  title={isFormOpen ? 'O formulário de artigo já está aberto.' : undefined}
+                  title={
+                    isFormOpen
+                      ? 'O formulário de artigo já está aberto.'
+                      : undefined
+                  }
                   className="shrink-0"
                 >
                   + Novo artigo
@@ -487,10 +579,18 @@ export function KnowledgePage() {
         />
       }
     >
-      {!user && <p className="mb-4 text-sm text-gray-500">Exibindo apenas artigos públicos</p>}
+      {!user && (
+        <p className="mb-4 text-sm text-gray-500">
+          Exibindo apenas artigos públicos
+        </p>
+      )}
 
       {knownTags.length > 0 && (
-        <div role="group" aria-label="Filtrar por tag" className="mb-4 flex max-h-24 flex-wrap gap-2 overflow-y-auto">
+        <div
+          role="group"
+          aria-label="Filtrar por tag"
+          className="mb-4 flex max-h-24 flex-wrap gap-2 overflow-y-auto"
+        >
           {knownTags.map((t) => {
             const active = selectedTags.includes(t);
             return (
@@ -504,7 +604,11 @@ export function KnowledgePage() {
                 <EzTag
                   label={t}
                   variant={active ? 'ocean' : 'gray'}
-                  leftIcon={active ? <Check className="h-3 w-3" aria-hidden="true" /> : undefined}
+                  leftIcon={
+                    active ? (
+                      <Check className="h-3 w-3" aria-hidden="true" />
+                    ) : undefined
+                  }
                 />
               </button>
             );
@@ -513,7 +617,10 @@ export function KnowledgePage() {
       )}
 
       {selectedTags.length > 0 && (
-        <div data-testid="knowledge-active-filters" className="mb-4 flex flex-wrap items-center gap-2">
+        <div
+          data-testid="knowledge-active-filters"
+          className="mb-4 flex flex-wrap items-center gap-2"
+        >
           {selectedTags.map((t) => (
             <EzTag
               key={t}
@@ -527,7 +634,7 @@ export function KnowledgePage() {
                   aria-label={`Remover filtro de tag ${t}`}
                   className={cn(
                     'inline-flex h-6 w-6 items-center justify-center rounded-full font-bold hover:bg-black/10',
-                    FOCUS_RING
+                    FOCUS_RING,
                   )}
                 >
                   &times;
@@ -574,7 +681,9 @@ export function KnowledgePage() {
             {editingId && (
               <KnowledgeArticleAttachments
                 articleId={editingId}
-                attachments={articles?.find((a) => a.id === editingId)?.attachments ?? []}
+                attachments={
+                  articles?.find((a) => a.id === editingId)?.attachments ?? []
+                }
                 canManage
               />
             )}
@@ -585,7 +694,9 @@ export function KnowledgePage() {
                   id="article-visibility"
                   label="Tipo de acesso"
                   value={visibility}
-                  onChange={(e) => setVisibility(e.target.value as ArticleVisibility)}
+                  onChange={(e) =>
+                    setVisibility(e.target.value as ArticleVisibility)
+                  }
                 >
                   <option value="PUBLIC">Público</option>
                   <option value="PRIVATE">Privado</option>
@@ -600,10 +711,16 @@ export function KnowledgePage() {
                   >
                     Compartilhar
                   </EzButton>
-                  {sharingSummary(agentGroupIds.length, organizationIds.length) && (
+                  {sharingSummary(
+                    agentGroupIds.length,
+                    organizationIds.length,
+                  ) && (
                     <EzTag
                       variant="gray"
-                      label={sharingSummary(agentGroupIds.length, organizationIds.length)}
+                      label={sharingSummary(
+                        agentGroupIds.length,
+                        organizationIds.length,
+                      )}
                       className="mb-2"
                     />
                   )}
@@ -615,7 +732,9 @@ export function KnowledgePage() {
               id="article-service-catalog-items"
               label="Catálogo de serviços"
               value={serviceCatalogItemIds}
-              onChange={(values) => setServiceCatalogItemIds(values as string[])}
+              onChange={(values) =>
+                setServiceCatalogItemIds(values as string[])
+              }
               options={catalogItemOptions}
               placeholder="Associar itens do catálogo de serviços..."
             />
@@ -648,7 +767,10 @@ export function KnowledgePage() {
                   <EzButton
                     type="button"
                     size="small"
-                    disabled={!newCatalogItemName.trim() || createCatalogItemMutation.isPending}
+                    disabled={
+                      !newCatalogItemName.trim() ||
+                      createCatalogItemMutation.isPending
+                    }
                     onClick={() => createCatalogItemMutation.mutate()}
                   >
                     Adicionar
@@ -747,7 +869,9 @@ export function KnowledgePage() {
             className={cn(
               'flex h-8 w-8 items-center justify-center rounded-md transition-colors',
               FOCUS_RING,
-              viewMode === 'list' ? 'bg-brand-50 text-brand-700' : 'text-gray-500 hover:bg-gray-90'
+              viewMode === 'list'
+                ? 'bg-brand-50 text-brand-700'
+                : 'text-gray-500 hover:bg-gray-90',
             )}
           >
             <ListIcon className="w-4 h-4" />
@@ -760,7 +884,9 @@ export function KnowledgePage() {
             className={cn(
               'flex h-8 w-8 items-center justify-center rounded-md transition-colors',
               FOCUS_RING,
-              viewMode === 'grid' ? 'bg-brand-50 text-brand-700' : 'text-gray-500 hover:bg-gray-90'
+              viewMode === 'grid'
+                ? 'bg-brand-50 text-brand-700'
+                : 'text-gray-500 hover:bg-gray-90',
             )}
           >
             <LayoutGrid className="w-4 h-4" />
@@ -779,16 +905,28 @@ export function KnowledgePage() {
         <EzAlert
           variant="warning"
           action={
-            <EzButton type="button" variant="secondary" size="small" onClick={() => void refetch()}>
+            <EzButton
+              type="button"
+              variant="secondary"
+              size="small"
+              onClick={() => void refetch()}
+            >
               Tentar novamente
             </EzButton>
           }
         >
-          Não foi possível atualizar os artigos. A lista abaixo pode estar desatualizada.
+          Não foi possível atualizar os artigos. A lista abaixo pode estar
+          desatualizada.
         </EzAlert>
       )}
-      <p ref={listTopRef} aria-live="polite" className="text-[14px] text-gray-500">
-        {totalArticles > 0 ? `${totalArticles} ${totalArticles === 1 ? 'artigo' : 'artigos'}` : ''}
+      <p
+        ref={listTopRef}
+        aria-live="polite"
+        className="text-[14px] text-gray-500"
+      >
+        {totalArticles > 0
+          ? `${totalArticles} ${totalArticles === 1 ? 'artigo' : 'artigos'}`
+          : ''}
       </p>
       <div
         data-testid="knowledge-articles"
@@ -819,18 +957,32 @@ export function KnowledgePage() {
 
       {isError && !isLoading && !hasCachedList && (
         <div className="flex flex-col items-start gap-3">
-          <EzAlert variant="error">Não foi possível carregar os artigos.</EzAlert>
-          <EzButton type="button" variant="secondary" size="small" onClick={() => void refetch()}>
+          <EzAlert variant="error">
+            Não foi possível carregar os artigos.
+          </EzAlert>
+          <EzButton
+            type="button"
+            variant="secondary"
+            size="small"
+            onClick={() => void refetch()}
+          >
             Tentar novamente
           </EzButton>
         </div>
       )}
-      {!isLoading && !isError && !articles?.length && (
-        hasFilters ? (
+      {!isLoading &&
+        !isError &&
+        !articles?.length &&
+        (hasFilters ? (
           <EzEmptyCard
             title="Nenhum artigo encontrado para a busca atual."
             action={
-              <EzButton type="button" variant="secondary" size="small" onClick={clearFilters}>
+              <EzButton
+                type="button"
+                variant="secondary"
+                size="small"
+                onClick={clearFilters}
+              >
                 Limpar busca e filtros
               </EzButton>
             }
@@ -838,7 +990,11 @@ export function KnowledgePage() {
         ) : (
           <EzEmptyCard
             title="Esta pasta ainda não tem artigos."
-            description={canAuthor ? undefined : 'Quando houver artigos, eles aparecem aqui.'}
+            description={
+              canAuthor
+                ? undefined
+                : 'Quando houver artigos, eles aparecem aqui.'
+            }
             action={
               canAuthor && !isFormOpen ? (
                 <EzButton type="button" size="small" onClick={openNewForm}>
@@ -847,8 +1003,7 @@ export function KnowledgePage() {
               ) : undefined
             }
           />
-        )
-      )}
+        ))}
 
       <EzDialog
         open={articleToDelete !== null}
@@ -873,7 +1028,10 @@ export function KnowledgePage() {
       >
         {deleteMutation.isError && (
           <EzAlert variant="error" className="mt-3">
-            {knowledgeApiError(deleteMutation.error, 'Não foi possível excluir o artigo.')}
+            {knowledgeApiError(
+              deleteMutation.error,
+              'Não foi possível excluir o artigo.',
+            )}
           </EzAlert>
         )}
       </EzDialog>
@@ -895,7 +1053,11 @@ export function KnowledgePage() {
       {savedNotice && (
         <div className="pointer-events-none fixed right-4 top-4 z-40 w-[calc(100%-2rem)] max-w-sm">
           <div>
-            <EzToast variant="success" title={savedNotice} onClose={() => setSavedNotice(null)} />
+            <EzToast
+              variant="success"
+              title={savedNotice}
+              onClose={() => setSavedNotice(null)}
+            />
           </div>
         </div>
       )}

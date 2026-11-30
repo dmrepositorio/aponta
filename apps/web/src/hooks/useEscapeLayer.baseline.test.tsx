@@ -29,7 +29,7 @@ describe('AC-4: valor-base do cancelamento por Esc', () => {
           <option value="a">A</option>
           <option value="b">B</option>
         </select>
-      </EzModal>
+      </EzModal>,
     );
     const field = screen.getByLabelText('status');
     await user.selectOptions(field, 'b');
@@ -41,7 +41,11 @@ describe('AC-4: valor-base do cancelamento por Esc', () => {
 
   it('valor já confirmado (evento change) vira o novo valor-base', async () => {
     const user = userEvent.setup();
-    render(<EzModal isOpen onClose={vi.fn()}><input aria-label="campo" defaultValue="a" /></EzModal>);
+    render(
+      <EzModal isOpen onClose={vi.fn()}>
+        <input aria-label="campo" defaultValue="a" />
+      </EzModal>,
+    );
     const field = screen.getByLabelText('campo');
     await user.click(field);
     await user.type(field, 'b');

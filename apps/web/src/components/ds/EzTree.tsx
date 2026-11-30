@@ -1,4 +1,13 @@
-import { HTMLAttributes, KeyboardEvent, ReactNode, forwardRef, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  HTMLAttributes,
+  KeyboardEvent,
+  ReactNode,
+  forwardRef,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { cn } from './utils';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 
@@ -9,7 +18,10 @@ export interface EzTreeNode {
   icon?: ReactNode;
 }
 
-export interface EzTreeProps extends Omit<HTMLAttributes<HTMLDivElement>, 'onSelect'> {
+export interface EzTreeProps extends Omit<
+  HTMLAttributes<HTMLDivElement>,
+  'onSelect'
+> {
   /**
    * The root nodes of the tree. Each node may have nested `children`.
    */
@@ -35,10 +47,16 @@ interface FlatItem {
   parentId: NodeId | null;
 }
 
-function flatten(nodes: EzTreeNode[], expanded: Set<NodeId>, parentId: NodeId | null = null): FlatItem[] {
+function flatten(
+  nodes: EzTreeNode[],
+  expanded: Set<NodeId>,
+  parentId: NodeId | null = null,
+): FlatItem[] {
   return nodes.flatMap((node) => [
     { node, parentId },
-    ...(node.children?.length && expanded.has(node.id) ? flatten(node.children, expanded, node.id) : []),
+    ...(node.children?.length && expanded.has(node.id)
+      ? flatten(node.children, expanded, node.id)
+      : []),
   ]);
 }
 
@@ -98,7 +116,9 @@ function EzTreeNodeItem({
         style={{ paddingLeft: `${level * 20 + 8}px` }}
         className={cn(
           'flex items-center gap-1 py-1.5 pr-2 rounded-[8px] cursor-pointer text-[14px] transition-colors select-none ez-focus-inset',
-          isSelected ? 'bg-brand-50 text-brand-700 font-medium' : 'text-gray-900 hover:bg-gray-90'
+          isSelected
+            ? 'bg-brand-50 text-brand-700 font-medium'
+            : 'text-gray-900 hover:bg-gray-90',
         )}
       >
         <button
@@ -111,14 +131,20 @@ function EzTreeNodeItem({
           }}
           className={cn(
             'flex items-center justify-center w-4 h-4 shrink-0',
-            !hasChildren && 'opacity-0 pointer-events-none'
+            !hasChildren && 'opacity-0 pointer-events-none',
           )}
         >
           {hasChildren &&
-            (isOpen ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />)}
+            (isOpen ? (
+              <ChevronDown className="w-3.5 h-3.5" />
+            ) : (
+              <ChevronRight className="w-3.5 h-3.5" />
+            ))}
         </button>
         {node.icon && (
-          <span className="flex items-center justify-center w-4 h-4 shrink-0">{node.icon}</span>
+          <span className="flex items-center justify-center w-4 h-4 shrink-0">
+            {node.icon}
+          </span>
         )}
         <span className="truncate">{node.label}</span>
       </div>
@@ -155,8 +181,20 @@ function EzTreeNodeItem({
  * (expande/recolhe e entra/sai do grupo), Home/End; Enter e Espaço selecionam.
  */
 export const EzTree = forwardRef<HTMLDivElement, EzTreeProps>(
-  ({ nodes, onSelect, selectedId, defaultExpandedIds = [], className, ...props }, ref) => {
-    const [expanded, setExpanded] = useState<Set<NodeId>>(new Set(defaultExpandedIds));
+  (
+    {
+      nodes,
+      onSelect,
+      selectedId,
+      defaultExpandedIds = [],
+      className,
+      ...props
+    },
+    ref,
+  ) => {
+    const [expanded, setExpanded] = useState<Set<NodeId>>(
+      new Set(defaultExpandedIds),
+    );
     const [focusId, setFocusId] = useState<NodeId | undefined>(undefined);
     const itemRefs = useRef(new Map<NodeId, HTMLDivElement>());
     const pendingFocus = useRef<NodeId | null>(null);
@@ -198,7 +236,10 @@ export const EzTree = forwardRef<HTMLDivElement, EzTreeProps>(
       setFocusId(id);
     };
 
-    const onItemKeyDown = (e: KeyboardEvent<HTMLDivElement>, node: EzTreeNode) => {
+    const onItemKeyDown = (
+      e: KeyboardEvent<HTMLDivElement>,
+      node: EzTreeNode,
+    ) => {
       if (e.altKey || e.ctrlKey || e.metaKey) return;
       const index = items.findIndex((i) => i.node.id === node.id);
       const hasChildren = !!node.children && node.children.length > 0;
@@ -223,7 +264,8 @@ export const EzTree = forwardRef<HTMLDivElement, EzTreeProps>(
           break;
         case 'ArrowLeft':
           if (hasChildren && isOpen) toggleExpand(node.id);
-          else if (items[index]?.parentId != null) moveFocus(items[index].parentId!);
+          else if (items[index]?.parentId != null)
+            moveFocus(items[index].parentId!);
           break;
         case 'Enter':
         case ' ':
@@ -239,7 +281,12 @@ export const EzTree = forwardRef<HTMLDivElement, EzTreeProps>(
     };
 
     return (
-      <div ref={ref} role="tree" className={cn('flex flex-col w-full gap-0.5', className)} {...props}>
+      <div
+        ref={ref}
+        role="tree"
+        className={cn('flex flex-col w-full gap-0.5', className)}
+        {...props}
+      >
         {nodes.map((node, index) => (
           <EzTreeNodeItem
             key={node.id}
@@ -259,7 +306,7 @@ export const EzTree = forwardRef<HTMLDivElement, EzTreeProps>(
         ))}
       </div>
     );
-  }
+  },
 );
 
 EzTree.displayName = 'EzTree';

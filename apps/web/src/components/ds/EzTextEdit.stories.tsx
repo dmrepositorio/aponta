@@ -76,9 +76,14 @@ export const Interactive: Story = {
       return (
         <div className="flex flex-col gap-2">
           <span className="text-[12px] text-gray-500">
-            Clique no título para editar. Enter ou clique fora salva; Escape cancela.
+            Clique no título para editar. Enter ou clique fora salva; Escape
+            cancela.
           </span>
-          <EzTextEdit id="text-edit-interactive" value={value} onChange={setValue} />
+          <EzTextEdit
+            id="text-edit-interactive"
+            value={value}
+            onChange={setValue}
+          />
         </div>
       );
     }

@@ -7,7 +7,7 @@ describe('EzUnderface', () => {
     render(
       <EzUnderface>
         <span>Seção agrupada</span>
-      </EzUnderface>
+      </EzUnderface>,
     );
     expect(screen.getByText('Seção agrupada')).toBeInTheDocument();
   });
@@ -19,7 +19,9 @@ describe('EzUnderface', () => {
   });
 
   it('merges a custom className without losing the base classes', () => {
-    const { container } = render(<EzUnderface className="mt-4">Conteúdo</EzUnderface>);
+    const { container } = render(
+      <EzUnderface className="mt-4">Conteúdo</EzUnderface>,
+    );
     expect(container.firstChild).toHaveClass('mt-4');
     expect(container.firstChild).toHaveClass('rounded-[12px]');
   });

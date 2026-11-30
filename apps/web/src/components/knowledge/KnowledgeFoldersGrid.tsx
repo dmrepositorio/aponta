@@ -36,7 +36,12 @@ interface FolderFormState {
   icon: string;
 }
 
-const EMPTY_FORM: FolderFormState = { id: null, name: '', description: '', icon: '' };
+const EMPTY_FORM: FolderFormState = {
+  id: null,
+  name: '',
+  description: '',
+  icon: '',
+};
 
 /**
  * Knowledge panel landing screen (TiFlux-parity Stage 1, DMTE-87): a grid of
@@ -44,10 +49,15 @@ const EMPTY_FORM: FolderFormState = { id: null, name: '', description: '', icon:
  * folders, sharing/ACL, or counts beyond a simple article tally, all of
  * which are later stages.
  */
-export function KnowledgeFoldersGrid({ onOpenFolder, canAuthor }: KnowledgeFoldersGridProps) {
+export function KnowledgeFoldersGrid({
+  onOpenFolder,
+  canAuthor,
+}: KnowledgeFoldersGridProps) {
   const queryClient = useQueryClient();
   const [form, setForm] = useState<FolderFormState | null>(null);
-  const [folderToDelete, setFolderToDelete] = useState<KnowledgeFolder | null>(null);
+  const [folderToDelete, setFolderToDelete] = useState<KnowledgeFolder | null>(
+    null,
+  );
 
   const { data: folders, isLoading } = useQuery<KnowledgeFolder[]>({
     queryKey: ['knowledge-folders'],
@@ -66,7 +76,9 @@ export function KnowledgeFoldersGrid({ onOpenFolder, canAuthor }: KnowledgeFolde
         icon: form.icon || undefined,
       };
       if (form.id) {
-        return api.patch(`/knowledge-folders/${form.id}`, payload).then((r) => r.data);
+        return api
+          .patch(`/knowledge-folders/${form.id}`, payload)
+          .then((r) => r.data);
       }
       return api.post('/knowledge-folders', payload).then((r) => r.data);
     },
@@ -122,7 +134,6 @@ export function KnowledgeFoldersGrid({ onOpenFolder, canAuthor }: KnowledgeFolde
 
   return (
     <EzPageLayout header={header}>
-
       {canAuthor && form && (
         <form onSubmit={handleSubmit} className="mb-6">
           <EzCardItem flat className="p-4 space-y-3">
@@ -137,7 +148,9 @@ export function KnowledgeFoldersGrid({ onOpenFolder, canAuthor }: KnowledgeFolde
               id="knowledge-folder-description"
               label="Descrição"
               value={form.description}
-              onChange={(e) => setForm({ ...form, description: e.target.value })}
+              onChange={(e) =>
+                setForm({ ...form, description: e.target.value })
+              }
             />
             <EzTextInput
               id="knowledge-folder-icon"
@@ -156,7 +169,11 @@ export function KnowledgeFoldersGrid({ onOpenFolder, canAuthor }: KnowledgeFolde
               <EzButton type="submit" disabled={saveMutation.isPending}>
                 {form.id ? 'Atualizar' : 'Salvar'}
               </EzButton>
-              <EzButton type="button" variant="secondary" onClick={() => setForm(null)}>
+              <EzButton
+                type="button"
+                variant="secondary"
+                onClick={() => setForm(null)}
+              >
                 Cancelar
               </EzButton>
             </div>
@@ -173,21 +190,33 @@ export function KnowledgeFoldersGrid({ onOpenFolder, canAuthor }: KnowledgeFolde
                 onClick={() => onOpenFolder(folder.id)}
                 className="flex items-start gap-3 w-full text-left"
               >
-                <span className="text-2xl leading-none">{folder.icon || '📁'}</span>
+                <span className="text-2xl leading-none">
+                  {folder.icon || '📁'}
+                </span>
                 <div className="flex-1">
-                  <h2 className="text-[16px] font-semibold text-gray-900">{folder.name}</h2>
+                  <h2 className="text-[16px] font-semibold text-gray-900">
+                    {folder.name}
+                  </h2>
                   {folder.description && (
-                    <p className="text-sm text-gray-500">{folder.description}</p>
+                    <p className="text-sm text-gray-500">
+                      {folder.description}
+                    </p>
                   )}
                   <p className="text-xs text-gray-500 mt-1">
-                    {folder._count.articles} {folder._count.articles === 1 ? 'artigo' : 'artigos'}
+                    {folder._count.articles}{' '}
+                    {folder._count.articles === 1 ? 'artigo' : 'artigos'}
                   </p>
                 </div>
               </button>
 
               {canAuthor && (
                 <div className="flex gap-4 mt-3 pt-3 border-t border-gray-100">
-                  <EzButton variant="tertiary" size="small" className="px-0" onClick={() => openEditForm(folder)}>
+                  <EzButton
+                    variant="tertiary"
+                    size="small"
+                    className="px-0"
+                    onClick={() => openEditForm(folder)}
+                  >
                     Editar
                   </EzButton>
                   <EzButton
@@ -225,7 +254,9 @@ export function KnowledgeFoldersGrid({ onOpenFolder, canAuthor }: KnowledgeFolde
           // O diálogo fecha só no sucesso; a recusa da API aparece nele.
           deleteMutation.mutate(folderToDelete.id, {
             onSuccess: () => {
-              queryClient.invalidateQueries({ queryKey: ['knowledge-folders'] });
+              queryClient.invalidateQueries({
+                queryKey: ['knowledge-folders'],
+              });
               setFolderToDelete(null);
             },
           });
@@ -233,7 +264,10 @@ export function KnowledgeFoldersGrid({ onOpenFolder, canAuthor }: KnowledgeFolde
       >
         {deleteMutation.isError && (
           <EzAlert variant="error" className="mt-3">
-            {knowledgeApiError(deleteMutation.error, 'Não foi possível excluir a pasta.')}
+            {knowledgeApiError(
+              deleteMutation.error,
+              'Não foi possível excluir a pasta.',
+            )}
           </EzAlert>
         )}
       </EzDialog>

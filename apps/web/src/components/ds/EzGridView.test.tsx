@@ -7,7 +7,7 @@ describe('EzGridView', () => {
     render(
       <EzGridView>
         <div>Item 1</div>
-      </EzGridView>
+      </EzGridView>,
     );
     expect(screen.getByText('Item 1')).toBeInTheDocument();
   });

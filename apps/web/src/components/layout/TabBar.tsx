@@ -21,7 +21,15 @@ export function TabBar() {
     ? undefined
     : NAV_ITEMS.find((item) => item.to === location.pathname)?.label;
   const shownTabs: Array<AppTab & { transient?: boolean }> = transientTitle
-    ? [...tabs, { id: location.pathname, path: location.pathname, title: transientTitle, transient: true }]
+    ? [
+        ...tabs,
+        {
+          id: location.pathname,
+          path: location.pathname,
+          title: transientTitle,
+          transient: true,
+        },
+      ]
     : tabs;
 
   return (

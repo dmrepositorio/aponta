@@ -40,8 +40,10 @@ const OPERATOR_LABELS: Record<EzDynamicFilterOperator, string> = {
 };
 
 function operatorsFor(field?: EzDynamicFilterField): EzDynamicFilterOperator[] {
-  if (field?.type === 'number') return ['equals', 'notEquals', 'gt', 'lt', 'empty', 'notEmpty'];
-  if (field?.type === 'select') return ['equals', 'notEquals', 'empty', 'notEmpty'];
+  if (field?.type === 'number')
+    return ['equals', 'notEquals', 'gt', 'lt', 'empty', 'notEmpty'];
+  if (field?.type === 'select')
+    return ['equals', 'notEquals', 'empty', 'notEmpty'];
   return ['contains', 'equals', 'notEquals', 'startsWith', 'empty', 'notEmpty'];
 }
 
@@ -56,10 +58,13 @@ const normalize = (v: unknown) =>
 export function applyDynamicFilters<T>(
   rows: T[],
   rules: EzDynamicFilterRule[],
-  fields: EzDynamicFilterField[]
+  fields: EzDynamicFilterField[],
 ): T[] {
   const active = rules.filter(
-    (r) => r.operator === 'empty' || r.operator === 'notEmpty' || r.value.trim() !== ''
+    (r) =>
+      r.operator === 'empty' ||
+      r.operator === 'notEmpty' ||
+      r.value.trim() !== '',
   );
   if (active.length === 0) return rows;
   return rows.filter((row) =>
@@ -67,7 +72,8 @@ export function applyDynamicFilters<T>(
       const field = fields.find((f) => f.id === rule.fieldId);
       if (!field) return true;
       const raw = field.getValue(row);
-      const isEmpty = raw === null || raw === undefined || String(raw).trim() === '';
+      const isEmpty =
+        raw === null || raw === undefined || String(raw).trim() === '';
       switch (rule.operator) {
         case 'empty':
           return isEmpty;
@@ -91,7 +97,7 @@ export function applyDynamicFilters<T>(
         default:
           return normalize(raw).includes(normalize(rule.value));
       }
-    })
+    }),
   );
 }
 
@@ -108,7 +114,11 @@ const controlClass =
  * Dynamic filter builder (Sankhya "Filtros" parity): every field of the grid can be filtered
  * with an operator and a value; rules are combined with AND.
  */
-export function EzDynamicFilter({ fields, rules, onChange }: EzDynamicFilterProps) {
+export function EzDynamicFilter({
+  fields,
+  rules,
+  onChange,
+}: EzDynamicFilterProps) {
   const update = (id: string, patch: Partial<EzDynamicFilterRule>) =>
     onChange(rules.map((r) => (r.id === id ? { ...r, ...patch } : r)));
 
@@ -152,7 +162,8 @@ export function EzDynamicFilter({ fields, rules, onChange }: EzDynamicFilterProp
       {rules.map((rule) => {
         const field = fields.find((f) => f.id === rule.fieldId);
         const ops = operatorsFor(field);
-        const needsValue = rule.operator !== 'empty' && rule.operator !== 'notEmpty';
+        const needsValue =
+          rule.operator !== 'empty' && rule.operator !== 'notEmpty';
         return (
           <div
             key={rule.id}
@@ -169,7 +180,9 @@ export function EzDynamicFilter({ fields, rules, onChange }: EzDynamicFilterProp
                   const nextOps = operatorsFor(nextField);
                   update(rule.id, {
                     fieldId: e.target.value,
-                    operator: nextOps.includes(rule.operator) ? rule.operator : nextOps[0],
+                    operator: nextOps.includes(rule.operator)
+                      ? rule.operator
+                      : nextOps[0],
                     value: '',
                   });
                 }}
@@ -194,7 +207,11 @@ export function EzDynamicFilter({ fields, rules, onChange }: EzDynamicFilterProp
               aria-label="Operador"
               variant="compact"
               value={rule.operator}
-              onChange={(e) => update(rule.id, { operator: e.target.value as EzDynamicFilterOperator })}
+              onChange={(e) =>
+                update(rule.id, {
+                  operator: e.target.value as EzDynamicFilterOperator,
+                })
+              }
             >
               {ops.map((op) => (
                 <option key={op} value={op}>

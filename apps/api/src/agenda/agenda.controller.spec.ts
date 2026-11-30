@@ -100,7 +100,11 @@ describe('AgendaController', () => {
       const dto = { title: 'Atualizado' };
       mockAgendaService.update.mockResolvedValue({ id: 'app-1' });
       await controller.update('app-1', dto, mockUser);
-      expect(mockAgendaService.update).toHaveBeenCalledWith('app-1', dto, mockUser);
+      expect(mockAgendaService.update).toHaveBeenCalledWith(
+        'app-1',
+        dto,
+        mockUser,
+      );
     });
 
     it('remove delegates to agendaService.remove', async () => {

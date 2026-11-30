@@ -38,7 +38,10 @@ describe('ContractsController', () => {
 
       const result = await controller.findAll(user);
 
-      expect(mockContractsService.findAll).toHaveBeenCalledWith(user, undefined);
+      expect(mockContractsService.findAll).toHaveBeenCalledWith(
+        user,
+        undefined,
+      );
       expect(result).toEqual([{ id: 'c1' }]);
     });
   });
@@ -54,7 +57,11 @@ describe('ContractsController', () => {
     controller.findOne('c1', user);
     controller.updateCommand('c1', { active: false }, user);
     expect(mockContractsService.findOne).toHaveBeenCalledWith('c1', user);
-    expect(mockContractsService.update).toHaveBeenCalledWith('c1', { active: false }, user);
+    expect(mockContractsService.update).toHaveBeenCalledWith(
+      'c1',
+      { active: false },
+      user,
+    );
   });
 
   describe('create', () => {

@@ -16,7 +16,11 @@ export function scaleToFit(
   };
 }
 
-function canvasToBlob(canvas: HTMLCanvasElement, type: string, quality: number): Promise<Blob | null> {
+function canvasToBlob(
+  canvas: HTMLCanvasElement,
+  type: string,
+  quality: number,
+): Promise<Blob | null> {
   return new Promise((resolve) => {
     if (typeof canvas.toBlob !== 'function') {
       resolve(null);
@@ -33,7 +37,10 @@ function canvasToBlob(canvas: HTMLCanvasElement, type: string, quality: number):
 export async function preparePastedImage(file: File): Promise<File> {
   const isImage = !file.type || file.type.startsWith('image/');
   if (!isImage) return file;
-  if (typeof createImageBitmap !== 'function' || typeof document === 'undefined') {
+  if (
+    typeof createImageBitmap !== 'function' ||
+    typeof document === 'undefined'
+  ) {
     return file;
   }
 
@@ -46,7 +53,8 @@ export async function preparePastedImage(file: File): Promise<File> {
 
   try {
     const next = scaleToFit(bitmap.width, bitmap.height);
-    const needsResize = next.width !== bitmap.width || next.height !== bitmap.height;
+    const needsResize =
+      next.width !== bitmap.width || next.height !== bitmap.height;
     const needsCompress = file.size > 350_000;
     if (!needsResize && !needsCompress) return file;
 
@@ -57,11 +65,17 @@ export async function preparePastedImage(file: File): Promise<File> {
     if (!ctx) return file;
     ctx.drawImage(bitmap, 0, 0, next.width, next.height);
 
-    const blob = await canvasToBlob(canvas, 'image/jpeg', PASTED_IMAGE_JPEG_QUALITY);
+    const blob = await canvasToBlob(
+      canvas,
+      'image/jpeg',
+      PASTED_IMAGE_JPEG_QUALITY,
+    );
     if (!blob) return file;
 
-    const baseName = (file.name || 'evidencia').replace(/\.[^.]+$/, '') || 'evidencia';
-    const cleanName = baseName === 'image' ? `evidencia_${Date.now()}` : baseName;
+    const baseName =
+      (file.name || 'evidencia').replace(/\.[^.]+$/, '') || 'evidencia';
+    const cleanName =
+      baseName === 'image' ? `evidencia_${Date.now()}` : baseName;
     return new File([blob], `${cleanName}.jpg`, { type: 'image/jpeg' });
   } finally {
     bitmap.close?.();

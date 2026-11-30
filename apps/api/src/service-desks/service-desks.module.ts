@@ -12,7 +12,13 @@ import { ScopeAccess } from '../core/security/scope-access';
 @Module({
   imports: [PrismaModule, PermissionsModule, FeatureFlagsModule],
   controllers: [ServiceDesksController],
-  providers: [ServiceDesksService, HolidaysImportService, TicketStagesService, DeskAccess, ScopeAccess],
+  providers: [
+    ServiceDesksService,
+    HolidaysImportService,
+    TicketStagesService,
+    DeskAccess,
+    ScopeAccess,
+  ],
   exports: [ServiceDesksService, TicketStagesService, DeskAccess],
 })
 export class ServiceDesksModule {}

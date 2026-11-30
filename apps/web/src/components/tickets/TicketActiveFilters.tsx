@@ -39,17 +39,45 @@ interface ActiveFilter {
 }
 
 /** Filtros ativos com o rótulo de cada tag. Os que guardam só um id mostram o nome quando ele já foi resolvido. */
-function describeFilters(filters: TicketFiltersInput, names: TicketFilterNames): ActiveFilter[] {
-  const withName = (base: string, name: string | undefined) => (name ? `${base}: ${name}` : base);
+function describeFilters(
+  filters: TicketFiltersInput,
+  names: TicketFilterNames,
+): ActiveFilter[] {
+  const withName = (base: string, name: string | undefined) =>
+    name ? `${base}: ${name}` : base;
   const entries: Array<[ActiveFilterKey, unknown, string]> = [
-    ['status', filters.status, `Status: ${filters.status ? statusLabels[filters.status] : ''}`],
-    ['priority', filters.priority, `Prioridade: ${filters.priority ? priorityLabels[filters.priority] : ''}`],
+    [
+      'status',
+      filters.status,
+      `Status: ${filters.status ? statusLabels[filters.status] : ''}`,
+    ],
+    [
+      'priority',
+      filters.priority,
+      `Prioridade: ${filters.priority ? priorityLabels[filters.priority] : ''}`,
+    ],
     ['search', filters.search, `Busca: ${filters.search}`],
     ['number', filters.number, `Número: ${filters.number}`],
-    ['titleContains', filters.titleContains, `Título: ${filters.titleContains}`],
-    ['requesterQuery', filters.requesterQuery, `Solicitante: ${filters.requesterQuery}`],
-    ['serviceDeskId', filters.serviceDeskId, withName('Mesa de serviço', names.serviceDeskId)],
-    ['organizationId', filters.organizationId, withName('Cliente', names.organizationId)],
+    [
+      'titleContains',
+      filters.titleContains,
+      `Título: ${filters.titleContains}`,
+    ],
+    [
+      'requesterQuery',
+      filters.requesterQuery,
+      `Solicitante: ${filters.requesterQuery}`,
+    ],
+    [
+      'serviceDeskId',
+      filters.serviceDeskId,
+      withName('Mesa de serviço', names.serviceDeskId),
+    ],
+    [
+      'organizationId',
+      filters.organizationId,
+      withName('Cliente', names.organizationId),
+    ],
     ['agentId', filters.agentId, withName('Atendente', names.agentId)],
     ['stageId', filters.stageId, withName('Estágio', names.stageId)],
     ['period', filters.dateFrom || filters.dateTo, 'Período'],
@@ -60,7 +88,9 @@ function describeFilters(filters: TicketFiltersInput, names: TicketFilterNames):
     ['notClosed', filters.notClosed, 'Abertos'],
     ['closedOnly', filters.closedOnly, 'Fechados'],
   ];
-  return entries.filter(([, active]) => Boolean(active)).map(([key, , label]) => ({ key, label }));
+  return entries
+    .filter(([, active]) => Boolean(active))
+    .map(([key, , label]) => ({ key, label }));
 }
 
 /** Há ao menos um filtro ativo (página, ordenação e filtro por avatar do Kanban não contam). */
@@ -73,13 +103,22 @@ export function hasActiveFilters(filters: TicketFiltersInput): boolean {
  * sozinha, mais a ação de redefinir todos. Página, ordenação e o filtro por avatar do Kanban não
  * contam. Sem filtros, não renderiza nada.
  */
-export function TicketActiveFilters({ filters, onReset, onRemove, names = {} }: TicketActiveFiltersProps) {
+export function TicketActiveFilters({
+  filters,
+  onReset,
+  onRemove,
+  names = {},
+}: TicketActiveFiltersProps) {
   const active = describeFilters(filters, names);
   if (active.length === 0) return null;
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <div role="group" aria-label="Filtros ativos" className="flex flex-wrap items-center gap-2">
+      <div
+        role="group"
+        aria-label="Filtros ativos"
+        className="flex flex-wrap items-center gap-2"
+      >
         {active.map(({ key, label }) => (
           <EzTag
             key={key}
@@ -91,7 +130,12 @@ export function TicketActiveFilters({ filters, onReset, onRemove, names = {} }: 
           />
         ))}
       </div>
-      <EzButton variant="tertiary" size="small" label="Redefinir filtros" onClick={onReset} />
+      <EzButton
+        variant="tertiary"
+        size="small"
+        label="Redefinir filtros"
+        onClick={onReset}
+      />
     </div>
   );
 }

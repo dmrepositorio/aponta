@@ -15,16 +15,24 @@ describe('ReportsService', () => {
         findMany: jest.fn().mockResolvedValue([]),
       },
     };
-    service = new ReportsService(mockPrisma as any, { canViewTicketValues: jest.fn().mockResolvedValue(true) } as any, { isRbacPermissionOnly: () => false } as any);
+    service = new ReportsService(
+      mockPrisma as any,
+      { canViewTicketValues: jest.fn().mockResolvedValue(true) } as any,
+      { isRbacPermissionOnly: () => false } as any,
+    );
   });
 
   describe('getBilling', () => {
     it('should block AGENT from billing', async () => {
-      await expect(service.getBilling({ id: '1', role: Role.AGENT })).rejects.toThrow(ForbiddenException);
+      await expect(
+        service.getBilling({ id: '1', role: Role.AGENT }),
+      ).rejects.toThrow(ForbiddenException);
     });
 
     it('should block AGENT_MASTER from billing', async () => {
-      await expect(service.getBilling({ id: '2', role: Role.AGENT_MASTER })).rejects.toThrow(ForbiddenException);
+      await expect(
+        service.getBilling({ id: '2', role: Role.AGENT_MASTER }),
+      ).rejects.toThrow(ForbiddenException);
     });
 
     it('should allow ADMIN to view billing', async () => {
@@ -33,7 +41,9 @@ describe('ReportsService', () => {
     });
 
     it('blocks a plain CLIENT from financial data consistently with the controller', async () => {
-      await expect(service.getBilling({ id: 'client-1', role: Role.CLIENT })).rejects.toThrow(ForbiddenException);
+      await expect(
+        service.getBilling({ id: 'client-1', role: Role.CLIENT }),
+      ).rejects.toThrow(ForbiddenException);
     });
 
     it('groups billable/non-billable minutes per organization and sorts descending', async () => {
@@ -41,31 +51,59 @@ describe('ReportsService', () => {
         {
           billable: true,
           minutes: 60,
-          ticket: { requester: { organization: { id: 'org-1', name: 'Org 1' } } },
+          ticket: {
+            requester: { organization: { id: 'org-1', name: 'Org 1' } },
+          },
         },
         {
           billable: false,
           minutes: 30,
-          ticket: { requester: { organization: { id: 'org-1', name: 'Org 1' } } },
+          ticket: {
+            requester: { organization: { id: 'org-1', name: 'Org 1' } },
+          },
         },
         {
           billable: true,
           minutes: 200,
-          ticket: { requester: { organization: { id: 'org-2', name: 'Org 2' } } },
+          ticket: {
+            requester: { organization: { id: 'org-2', name: 'Org 2' } },
+          },
         },
       ]);
 
       const res = await service.getBilling({ id: 'admin', role: Role.ADMIN });
 
       expect(res).toEqual([
-        { organizationId: 'org-2', organizationName: 'Org 2', billableMinutes: 200, nonBillableMinutes: 0, coveredMinutes: 0, excessMinutes: 0, totalValueCents: 0, unknownValuationCount: 1 },
-        { organizationId: 'org-1', organizationName: 'Org 1', billableMinutes: 60, nonBillableMinutes: 30, coveredMinutes: 0, excessMinutes: 0, totalValueCents: 0, unknownValuationCount: 2 },
+        {
+          organizationId: 'org-2',
+          organizationName: 'Org 2',
+          billableMinutes: 200,
+          nonBillableMinutes: 0,
+          coveredMinutes: 0,
+          excessMinutes: 0,
+          totalValueCents: 0,
+          unknownValuationCount: 1,
+        },
+        {
+          organizationId: 'org-1',
+          organizationName: 'Org 1',
+          billableMinutes: 60,
+          nonBillableMinutes: 30,
+          coveredMinutes: 0,
+          excessMinutes: 0,
+          totalValueCents: 0,
+          unknownValuationCount: 2,
+        },
       ]);
     });
 
     it('falls back to SEM_EMPRESA when the requester has no organization', async () => {
       mockPrisma.worklog.findMany.mockResolvedValue([
-        { billable: true, minutes: 10, ticket: { requester: { organization: null } } },
+        {
+          billable: true,
+          minutes: 10,
+          ticket: { requester: { organization: null } },
+        },
       ]);
 
       const res = await service.getBilling({ id: 'admin', role: Role.ADMIN });
@@ -76,7 +114,10 @@ describe('ReportsService', () => {
           organizationName: 'Cliente Sem Organização Vinculada',
           billableMinutes: 10,
           nonBillableMinutes: 0,
-          coveredMinutes: 0, excessMinutes: 0, totalValueCents: 0, unknownValuationCount: 1,
+          coveredMinutes: 0,
+          excessMinutes: 0,
+          totalValueCents: 0,
+          unknownValuationCount: 1,
         },
       ]);
     });
@@ -85,7 +126,10 @@ describe('ReportsService', () => {
   describe('getWorkload', () => {
     it('should force agent filter and allow AGENT to view their own workload', async () => {
       mockPrisma.worklog.findMany.mockResolvedValue([]);
-      await service.getWorkload({ id: 'agent-1', role: Role.AGENT }, 'other-id');
+      await service.getWorkload(
+        { id: 'agent-1', role: Role.AGENT },
+        'other-id',
+      );
       expect(mockPrisma.worklog.findMany).toHaveBeenCalledWith({
         where: expect.objectContaining({ authorId: 'agent-1' }),
         include: expect.any(Object),
@@ -268,7 +312,14 @@ describe('ReportsService', () => {
 
     it('builds a 30-day trend of created/closed tickets bucketed by local day, with cancelled always zero', async () => {
       const now = new Date();
-      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 10, 0, 0);
+      const today = new Date(
+        now.getFullYear(),
+        now.getMonth(),
+        now.getDate(),
+        10,
+        0,
+        0,
+      );
       const fortyDaysAgo = new Date(today.getTime() - 40 * 86400000);
 
       mockPrisma.ticket.findMany.mockResolvedValue([
@@ -311,29 +362,64 @@ describe('ReportsService', () => {
       const dateKey = (d: Date) =>
         `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
       const todayBucket = trend.find((b) => b.date === dateKey(today));
-      expect(todayBucket).toEqual({ date: dateKey(today), created: 2, closed: 1, cancelled: 0 });
+      expect(todayBucket).toEqual({
+        date: dateKey(today),
+        created: 2,
+        closed: 1,
+        cancelled: 0,
+      });
       expect(trend.every((b) => b.cancelled === 0)).toBe(true);
       // Every bucket outside today's should be empty, since the only other ticket is 40 days old.
       const otherBuckets = trend.filter((b) => b.date !== dateKey(today));
-      expect(otherBuckets.every((b) => b.created === 0 && b.closed === 0)).toBe(true);
+      expect(otherBuckets.every((b) => b.created === 0 && b.closed === 0)).toBe(
+        true,
+      );
     });
 
     it('reports honest zero/null chat metrics with real desk/agent names, never fabricated interaction numbers', async () => {
       mockPrisma.ticket.findMany.mockResolvedValue([]);
-      mockPrisma.serviceDesk = { findMany: jest.fn().mockResolvedValue([{ id: 'sd-1', name: 'Suporte N1' }]) };
+      mockPrisma.serviceDesk = {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ id: 'sd-1', name: 'Suporte N1' }]),
+      };
       mockPrisma.user = {
-        findMany: jest.fn().mockResolvedValue([{ id: 'u1', name: 'Agente Real', agentGroups: [{ name: 'N1' }] }]),
+        findMany: jest
+          .fn()
+          .mockResolvedValue([
+            { id: 'u1', name: 'Agente Real', agentGroups: [{ name: 'N1' }] },
+          ]),
       };
       mockPrisma.appointment = { findMany: jest.fn().mockResolvedValue([]) };
 
       const res = await service.getSummary({ id: 'admin', role: Role.ADMIN });
 
       expect(res.chatsByDepartment).toEqual([
-        { department: 'Suporte N1', total: 0, inProgress: 0, waitingQueue: 0, waitingResponse: 0, avgWait: null, avgService: null },
+        {
+          department: 'Suporte N1',
+          total: 0,
+          inProgress: 0,
+          waitingQueue: 0,
+          waitingResponse: 0,
+          avgWait: null,
+          avgService: null,
+        },
       ]);
-      expect(res.chatsByAgent).toEqual([{ name: 'Agente Real', status: null, inProgress: 0, group: 'N1' }]);
-      expect(res.myChats).toEqual({ inProgress: 0, waitingResponse: 0, avgWaitMinutes: null, avgServiceMinutes: null });
-      expect(res.allChats).toEqual({ inProgress: 0, waitingResponse: 0, avgWaitMinutes: null, avgServiceMinutes: null });
+      expect(res.chatsByAgent).toEqual([
+        { name: 'Agente Real', status: null, inProgress: 0, group: 'N1' },
+      ]);
+      expect(res.myChats).toEqual({
+        inProgress: 0,
+        waitingResponse: 0,
+        avgWaitMinutes: null,
+        avgServiceMinutes: null,
+      });
+      expect(res.allChats).toEqual({
+        inProgress: 0,
+        waitingResponse: 0,
+        avgWaitMinutes: null,
+        avgServiceMinutes: null,
+      });
     });
 
     it('returns empty chat department/agent arrays when there are none, instead of fabricated fallback rows', async () => {
@@ -372,8 +458,18 @@ describe('ReportsService', () => {
         select: { startTime: true },
       });
 
-      expect(res.myAppointments).toEqual({ total: 1, today: 1, week: 1, month: 1 });
-      expect(res.allAppointments).toEqual({ total: 2, today: 2, week: 2, month: 2 });
+      expect(res.myAppointments).toEqual({
+        total: 1,
+        today: 1,
+        week: 1,
+        month: 1,
+      });
+      expect(res.allAppointments).toEqual({
+        total: 2,
+        today: 2,
+        week: 2,
+        month: 2,
+      });
       expect(res.myAppointments).not.toHaveProperty('items');
     });
 
@@ -386,8 +482,18 @@ describe('ReportsService', () => {
 
       const res = await service.getSummary({ id: 'admin', role: Role.ADMIN });
 
-      expect(res.myAppointments).toEqual({ total: 0, today: 0, week: 0, month: 0 });
-      expect(res.allAppointments).toEqual({ total: 0, today: 0, week: 0, month: 0 });
+      expect(res.myAppointments).toEqual({
+        total: 0,
+        today: 0,
+        week: 0,
+        month: 0,
+      });
+      expect(res.allAppointments).toEqual({
+        total: 0,
+        today: 0,
+        week: 0,
+        month: 0,
+      });
     });
   });
 
@@ -396,9 +502,13 @@ describe('ReportsService', () => {
     // previous period is September 2026 — see closed-month-range.spec.ts.
     const referenceDate = new Date('2026-11-20T12:00:00.000Z');
 
-    const mockFindManyByQuery = (resolutionRows: any[], firstResponseRows: any[]) => {
+    const mockFindManyByQuery = (
+      resolutionRows: any[],
+      firstResponseRows: any[],
+    ) => {
       mockPrisma.ticket.findMany.mockImplementation((args: any) => {
-        if (args.where && 'closedAt' in args.where) return Promise.resolve(resolutionRows);
+        if (args.where && 'closedAt' in args.where)
+          return Promise.resolve(resolutionRows);
         return Promise.resolve(firstResponseRows);
       });
     };
@@ -415,13 +525,16 @@ describe('ReportsService', () => {
         [],
       );
 
-      const res = await service.getResponseTimeComparison({ id: 'admin', role: Role.ADMIN }, referenceDate);
+      const res = await service.getResponseTimeComparison(
+        { id: 'admin', role: Role.ADMIN },
+        referenceDate,
+      );
 
       expect(res.resolution.currentMedianMinutes).toBe(100);
       expect(res.resolution.currentCount).toBe(1);
     });
 
-    it('derives first response time from the first public comment, ignoring internal notes and the requester\'s own comment', async () => {
+    it("derives first response time from the first public comment, ignoring internal notes and the requester's own comment", async () => {
       const ticketCreatedAt = new Date('2026-10-05T00:00:00.000Z');
       mockFindManyByQuery(
         [],
@@ -430,15 +543,30 @@ describe('ReportsService', () => {
             createdAt: ticketCreatedAt,
             requesterId: 'req-1',
             comments: [
-              { createdAt: new Date('2026-10-05T00:05:00.000Z'), authorId: 'req-1', isInternal: false }, // requester's own — ignored
-              { createdAt: new Date('2026-10-05T00:10:00.000Z'), authorId: 'agent-1', isInternal: true }, // internal note — ignored
-              { createdAt: new Date('2026-10-05T00:15:00.000Z'), authorId: 'agent-1', isInternal: false }, // the real first response
+              {
+                createdAt: new Date('2026-10-05T00:05:00.000Z'),
+                authorId: 'req-1',
+                isInternal: false,
+              }, // requester's own — ignored
+              {
+                createdAt: new Date('2026-10-05T00:10:00.000Z'),
+                authorId: 'agent-1',
+                isInternal: true,
+              }, // internal note — ignored
+              {
+                createdAt: new Date('2026-10-05T00:15:00.000Z'),
+                authorId: 'agent-1',
+                isInternal: false,
+              }, // the real first response
             ],
           },
         ],
       );
 
-      const res = await service.getResponseTimeComparison({ id: 'admin', role: Role.ADMIN }, referenceDate);
+      const res = await service.getResponseTimeComparison(
+        { id: 'admin', role: Role.ADMIN },
+        referenceDate,
+      );
 
       expect(res.firstResponse.currentMedianMinutes).toBe(15);
       expect(res.firstResponse.currentCount).toBe(1);
@@ -458,19 +586,31 @@ describe('ReportsService', () => {
             createdAt: new Date('2026-10-05T00:00:00.000Z'),
             requesterId: 'req-1',
             agentId: 'agent-should-not-leak',
-            comments: [{ createdAt: new Date('2026-10-05T00:15:00.000Z'), authorId: 'agent-1', isInternal: false }],
+            comments: [
+              {
+                createdAt: new Date('2026-10-05T00:15:00.000Z'),
+                authorId: 'agent-1',
+                isInternal: false,
+              },
+            ],
           },
         ],
       );
 
-      const res = await service.getResponseTimeComparison({ id: 'admin', role: Role.ADMIN }, referenceDate);
+      const res = await service.getResponseTimeComparison(
+        { id: 'admin', role: Role.ADMIN },
+        referenceDate,
+      );
 
       expect(JSON.stringify(res)).not.toContain('agent');
     });
 
     it('blocks roles the TenantHelper fails closed for, same as the other report endpoints', async () => {
       await expect(
-        service.getResponseTimeComparison({ id: 'x', role: 'UNKNOWN' as Role }, referenceDate),
+        service.getResponseTimeComparison(
+          { id: 'x', role: 'UNKNOWN' as Role },
+          referenceDate,
+        ),
       ).rejects.toThrow(ForbiddenException);
     });
   });

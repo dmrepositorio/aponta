@@ -26,7 +26,7 @@ describe('EzTextArea', () => {
     const user = userEvent.setup();
     const mockOnChange = vi.fn();
     render(<EzTextArea placeholder="Type here" onChange={mockOnChange} />);
-    
+
     const textarea = screen.getByPlaceholderText('Type here');
     await user.type(textarea, 'Hello world');
     expect(textarea).toHaveValue('Hello world');
@@ -36,11 +36,13 @@ describe('EzTextArea', () => {
   it('is disabled and prevents typing', async () => {
     const user = userEvent.setup();
     const mockOnChange = vi.fn();
-    render(<EzTextArea disabled placeholder="Locked" onChange={mockOnChange} />);
-    
+    render(
+      <EzTextArea disabled placeholder="Locked" onChange={mockOnChange} />,
+    );
+
     const textarea = screen.getByPlaceholderText('Locked');
     expect(textarea).toBeDisabled();
-    
+
     await user.type(textarea, 'try to edit');
     expect(textarea).not.toHaveValue('try to edit');
     expect(mockOnChange).not.toHaveBeenCalled();
@@ -49,7 +51,9 @@ describe('EzTextArea', () => {
 
 describe('EzTextArea aria de erro (DS-08)', () => {
   it('com hasError marca aria-invalid e associa a mensagem como descrição acessível', () => {
-    render(<EzTextArea id="campo" label="Campo" hasError message="Valor inválido" />);
+    render(
+      <EzTextArea id="campo" label="Campo" hasError message="Valor inválido" />,
+    );
     const control = screen.getByLabelText('Campo');
     expect(control).toHaveAttribute('aria-invalid', 'true');
     expect(control).toHaveAccessibleDescription('Valor inválido');
@@ -67,10 +71,18 @@ describe('EzTextArea aria de erro (DS-08)', () => {
     render(
       <>
         <p id="ajuda-externa">Ajuda externa</p>
-        <EzTextArea id="campo" label="Campo" hasError message="Valor inválido" aria-describedby="ajuda-externa" />
+        <EzTextArea
+          id="campo"
+          label="Campo"
+          hasError
+          message="Valor inválido"
+          aria-describedby="ajuda-externa"
+        />
       </>,
     );
-    expect(screen.getByLabelText('Campo')).toHaveAccessibleDescription('Ajuda externa Valor inválido');
+    expect(screen.getByLabelText('Campo')).toHaveAccessibleDescription(
+      'Ajuda externa Valor inválido',
+    );
   });
 });
 
@@ -83,7 +95,10 @@ describe('EzTextArea rótulo e obrigatório (DS-09)', () => {
   it('esconde o asterisco de obrigatório dos leitores de tela e marca aria-required', () => {
     render(<EzTextArea id="nome" label="Nome" required />);
     expect(screen.getByText('*')).toHaveAttribute('aria-hidden', 'true');
-    expect(screen.getByLabelText(/^Nome/)).toHaveAttribute('aria-required', 'true');
+    expect(screen.getByLabelText(/^Nome/)).toHaveAttribute(
+      'aria-required',
+      'true',
+    );
   });
 
   it('mantém o id informado pelo consumidor', () => {
@@ -102,7 +117,9 @@ describe('EzTextArea foco do campo (DS-10)', () => {
   });
 
   it('em erro mantém a cor de erro no contorno de foco', () => {
-    render(<EzTextArea id="campo" label="Campo" hasError message="Valor inválido" />);
+    render(
+      <EzTextArea id="campo" label="Campo" hasError message="Valor inválido" />,
+    );
     const wrapper = screen.getByLabelText('Campo').parentElement;
     expect(wrapper).toHaveClass('border-red-600');
     expect(wrapper).toHaveClass('[--color-focus:var(--color-red-600)]');

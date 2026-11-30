@@ -11,13 +11,19 @@ interface Case {
 }
 
 const cases: Case[] = JSON.parse(
-  readFileSync(join(__dirname, '__fixtures__/ticket-html-text-cases.json'), 'utf8'),
+  readFileSync(
+    join(__dirname, '__fixtures__/ticket-html-text-cases.json'),
+    'utf8',
+  ),
 );
 
 describe('htmlToSearchText (GH-370 AC-03)', () => {
-  it.each(cases.map((c) => [c.nome, c] as const))('tabela compartilhada: %s', (_nome, c) => {
-    expect(htmlToSearchText(c.html)).toBe(c.expected);
-  });
+  it.each(cases.map((c) => [c.nome, c] as const))(
+    'tabela compartilhada: %s',
+    (_nome, c) => {
+      expect(htmlToSearchText(c.html)).toBe(c.expected);
+    },
+  );
 
   it('a tabela compartilhada cobre os casos do contrato (guarda contra tabela vazia)', () => {
     expect(cases.length).toBeGreaterThanOrEqual(15);
@@ -25,13 +31,17 @@ describe('htmlToSearchText (GH-370 AC-03)', () => {
   });
 
   it('nunca devolve tag vinda da entrada quando há markup', () => {
-    const out = htmlToSearchText('<div class="x"><p onclick="y">a</p><strong>b</strong></div>');
+    const out = htmlToSearchText(
+      '<div class="x"><p onclick="y">a</p><strong>b</strong></div>',
+    );
     expect(out).not.toMatch(/[<>]/);
     expect(out).toBe('a b');
   });
 
   it('nome de tag e de atributo não entram no texto (busca por strong, div, href)', () => {
-    const out = htmlToSearchText('<p><strong>Erro</strong> <a href="https://exemplo.test">x</a></p>');
+    const out = htmlToSearchText(
+      '<p><strong>Erro</strong> <a href="https://exemplo.test">x</a></p>',
+    );
     expect(out).not.toMatch(/strong|href|exemplo/);
   });
 
@@ -40,7 +50,8 @@ describe('htmlToSearchText (GH-370 AC-03)', () => {
   });
 
   it('é estável sobre HTML já sanitizado (decisão HTML/texto igual à da escrita)', () => {
-    const raw = '<p>ok <code>x</code></p><script>y</script><img src="/a.png" onerror="z">';
+    const raw =
+      '<p>ok <code>x</code></p><script>y</script><img src="/a.png" onerror="z">';
     const sanitized = sanitizeTicketDescription(raw);
     expect(htmlToSearchText(sanitized)).toBe('ok x');
   });

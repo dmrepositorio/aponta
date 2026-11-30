@@ -35,10 +35,11 @@ describe('Auth rate limiting (integration)', () => {
     const moduleRef = await Test.createTestingModule({
       imports: [
         PassportModule,
-        JwtModule.register({ secret: 'test-secret', signOptions: { expiresIn: '1d' } }),
-        ThrottlerModule.forRoot([
-          { ttl: 60_000, limit: 5 },
-        ]),
+        JwtModule.register({
+          secret: 'test-secret',
+          signOptions: { expiresIn: '1d' },
+        }),
+        ThrottlerModule.forRoot([{ ttl: 60_000, limit: 5 }]),
       ],
       controllers: [AuthController],
       providers: [
@@ -46,13 +47,21 @@ describe('Auth rate limiting (integration)', () => {
         LocalStrategy,
         { provide: UsersService, useValue: usersService },
         { provide: PermissionsService, useValue: permissionsService },
-        { provide: TwoFactorService, useValue: { challengeFor: jest.fn().mockResolvedValue(null), completeChallenge: jest.fn() } },
+        {
+          provide: TwoFactorService,
+          useValue: {
+            challengeFor: jest.fn().mockResolvedValue(null),
+            completeChallenge: jest.fn(),
+          },
+        },
         { provide: APP_GUARD, useClass: ThrottlerGuard },
       ],
     }).compile();
 
     app = moduleRef.createNestApplication();
-    app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
+    app.useGlobalPipes(
+      new ValidationPipe({ whitelist: true, transform: true }),
+    );
     await app.init();
   });
 

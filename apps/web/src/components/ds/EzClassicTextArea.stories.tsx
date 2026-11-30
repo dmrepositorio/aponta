@@ -57,7 +57,8 @@ export const Desabilitado: Story = {
     id: 'textarea-historico',
     label: 'Histórico de atendimento',
     disabled: true,
-    defaultValue: '10/09 — Chamado aberto pela recepção.\n11/09 — Técnico designado: Carlos Almeida.',
+    defaultValue:
+      '10/09 — Chamado aberto pela recepção.\n11/09 — Técnico designado: Carlos Almeida.',
     message: 'Campo somente leitura, alimentado pelo sistema.',
   },
 };

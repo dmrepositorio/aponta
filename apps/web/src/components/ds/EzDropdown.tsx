@@ -1,4 +1,11 @@
-import { ButtonHTMLAttributes, forwardRef, ReactNode, useEffect, useRef, useState } from 'react';
+import {
+  ButtonHTMLAttributes,
+  forwardRef,
+  ReactNode,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 import { cn } from './utils';
 
 export interface EzDropdownOptions {
@@ -9,7 +16,10 @@ export interface EzDropdownOptions {
   danger?: boolean;
 }
 
-export interface EzDropdownProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'title'> {
+export interface EzDropdownProps extends Omit<
+  ButtonHTMLAttributes<HTMLButtonElement>,
+  'title'
+> {
   /**
    * The trigger button content.
    */
@@ -27,18 +37,25 @@ export interface EzDropdownProps extends Omit<ButtonHTMLAttributes<HTMLButtonEle
  * Lightweight native dropdown menu without Heavy UI libraries.
  */
 export const EzDropdown = forwardRef<HTMLButtonElement, EzDropdownProps>(
-  ({ trigger, options, align = 'left', className, disabled, ...props }, ref) => {
+  (
+    { trigger, options, align = 'left', className, disabled, ...props },
+    ref,
+  ) => {
     const [isOpen, setIsOpen] = useState(false);
     const containerRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
       const handleOutsideClick = (e: MouseEvent) => {
-        if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        if (
+          containerRef.current &&
+          !containerRef.current.contains(e.target as Node)
+        ) {
           setIsOpen(false);
         }
       };
       document.addEventListener('mousedown', handleOutsideClick);
-      return () => document.removeEventListener('mousedown', handleOutsideClick);
+      return () =>
+        document.removeEventListener('mousedown', handleOutsideClick);
     }, []);
 
     return (
@@ -51,7 +68,7 @@ export const EzDropdown = forwardRef<HTMLButtonElement, EzDropdownProps>(
           className={cn(
             'inline-flex items-center justify-center transition-colors rounded-[12px] ez-focus',
             disabled && 'opacity-50 cursor-not-allowed',
-            className
+            className,
           )}
           {...props}
         >
@@ -62,7 +79,9 @@ export const EzDropdown = forwardRef<HTMLButtonElement, EzDropdownProps>(
           <div
             className={cn(
               'absolute z-50 mt-2 w-56 rounded-[12px] bg-white shadow-lg border border-gray-100 py-1 focus:outline-none animate-in fade-in zoom-in-95 duration-100',
-              align === 'right' ? 'right-0 origin-top-right' : 'left-0 origin-top-left'
+              align === 'right'
+                ? 'right-0 origin-top-right'
+                : 'left-0 origin-top-left',
             )}
             role="menu"
           >
@@ -79,12 +98,16 @@ export const EzDropdown = forwardRef<HTMLButtonElement, EzDropdownProps>(
                   opt.disabled
                     ? 'text-gray-300 cursor-not-allowed'
                     : opt.danger
-                    ? 'text-red-700 hover:bg-red-50'
-                    : 'text-gray-700 hover:bg-gray-80 hover:text-gray-900'
+                      ? 'text-red-700 hover:bg-red-50'
+                      : 'text-gray-700 hover:bg-gray-80 hover:text-gray-900',
                 )}
                 role="menuitem"
               >
-                {opt.icon && <span className="mr-2 w-4 h-4 shrink-0 flex items-center justify-center">{opt.icon}</span>}
+                {opt.icon && (
+                  <span className="mr-2 w-4 h-4 shrink-0 flex items-center justify-center">
+                    {opt.icon}
+                  </span>
+                )}
                 {opt.label}
               </button>
             ))}
@@ -92,7 +115,7 @@ export const EzDropdown = forwardRef<HTMLButtonElement, EzDropdownProps>(
         )}
       </div>
     );
-  }
+  },
 );
 
 EzDropdown.displayName = 'EzDropdown';
