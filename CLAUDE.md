@@ -28,3 +28,5 @@ Por padrão não se cria worktree (`AGENTS.md`): trabalha-se na pasta do projeto
 ## Controle de qualidade medido
 
 Lint, hook e gate de CI estão sendo introduzidos aos poucos (SPEC #598). O que foi medido, os limites de tempo, os critérios de parada e os incidentes ficam em `docs/delivery/controle-lint-refatoracao.md`. Todo PR dessa série atualiza esse arquivo; refatoração de arquivo grande registra ali linhas, casos de teste e cobertura antes e depois. `python scripts/medir_qualidade.py .` reproduz os números do código.
+
+O hook `PostToolUse` (`.claude/settings.json`, `scripts/hooks/pos-edicao.mjs`) confere cada arquivo de `apps/**/*.ts(x)` que você edita: erro do ESLint bloqueia e você corrige; aviso e formatação só informam (corrija se o arquivo é seu, não mexa no legado fora do escopo da entrega). Para desligar: `APONTA_HOOKS=off` no ambiente que lança o `claude`.

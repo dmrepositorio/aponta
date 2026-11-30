@@ -7,7 +7,7 @@ import { arquivosLegados } from './eslint.legacy-grandes.mjs';
 
 // Há diretivas eslint-disable herdadas que citam regras de plugins que este repositório não carrega.
 // Sem a definição, o ESLint reprova a própria diretiva ("Definition for rule ... was not found").
-// Plugin vazio só para a diretiva ser válida; troque por o plugin real quando ele existir.
+// Plugin vazio só para a diretiva ser válida; troque pelo plugin real quando ele existir.
 const pluginReactHooksVazio = {
   rules: { 'exhaustive-deps': { meta: {}, create: () => ({}) } },
 };

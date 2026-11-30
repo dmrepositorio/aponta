@@ -63,3 +63,6 @@ storybook-static
 **/__pycache__/
 *.pyc
 !.delivery/evidence/**/*.log
+
+# Log local de tempo do hook do Claude (scripts/hooks/pos-edicao.mjs, GH-598).
+.claude/hook-timing.jsonl
