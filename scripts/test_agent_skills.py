@@ -73,3 +73,14 @@ class WorkflowTest(unittest.TestCase):
         manifest['roles']['dm_qualidade'] = []
         path.write_text(json.dumps(manifest))
         self.assertTrue(validate_workflow(self.root))
+
+
+class ClaudeSkillsLinkTest(unittest.TestCase):
+    """#610: o Claude Code lê `.claude/skills`; o Codex lê `.agents/skills`. Uma só fonte."""
+
+    def test_claude_skills_points_to_agents_skills(self):
+        repo = Path(__file__).resolve().parents[1]
+        link = repo / '.claude/skills'
+        self.assertTrue(link.is_symlink(), '.claude/skills deve ser um link simbólico')
+        self.assertEqual('../.agents/skills', str(link.readlink()))
+        self.assertEqual((repo / '.agents/skills').resolve(), link.resolve())
