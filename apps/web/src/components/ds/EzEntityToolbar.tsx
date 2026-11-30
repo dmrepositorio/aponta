@@ -5,19 +5,18 @@ import {
   FileText,
   ChevronDown,
   Plus,
-  ChevronLeft,
-  ChevronRight,
   Trash2,
   Copy,
   RefreshCw,
   Zap,
   Paperclip,
   Settings,
-  SlidersHorizontal,
-  Columns2,
   type LucideIcon,
 } from 'lucide-react';
 import { cn } from './utils';
+import { EzEntityToolbarActionsDropdown } from './EzEntityToolbarActionsDropdown';
+import { EzEntityToolbarModeDropdown } from './EzEntityToolbarModeDropdown';
+import { EzEntityToolbarRecordNavigation } from './EzEntityToolbarRecordNavigation';
 
 export interface EzEntityToolbarAction {
   label: string;
@@ -243,82 +242,13 @@ export const EzEntityToolbar = forwardRef<HTMLDivElement, EzEntityToolbarProps>(
 
                   {/* Menu Dropdown de Modo */}
                   {isModeMenuOpen && (
-                    <div
-                      data-testid="ez-toolbar-mode-dropdown"
-                      role="menu"
-                      className="absolute left-0 top-full mt-1 w-52 rounded-[8px] bg-white border border-gray-200 shadow-lg py-1 z-50 text-[12px] max-sm:fixed max-sm:inset-x-3 max-sm:bottom-3 max-sm:top-auto max-sm:mt-0 max-sm:w-auto"
-                    >
-                      <button
-                        type="button"
-                        role="menuitem"
-                        onClick={() => {
-                          onToggleViewMode('GRID');
-                          setIsModeMenuOpen(false);
-                        }}
-                        className={cn(
-                          'flex items-center gap-2 w-full px-3 py-1.5 text-left transition-colors cursor-pointer',
-                          viewMode === 'GRID'
-                            ? 'bg-brand-50 text-brand-700 font-semibold'
-                            : 'text-gray-700 hover:bg-gray-100',
-                        )}
-                      >
-                        <LayoutGrid className="w-3.5 h-3.5 text-gray-500" />
-                        Modo Grade
-                      </button>
-                      <button
-                        type="button"
-                        role="menuitem"
-                        onClick={() => {
-                          onToggleViewMode('FORM');
-                          setIsModeMenuOpen(false);
-                        }}
-                        className={cn(
-                          'flex items-center gap-2 w-full px-3 py-1.5 text-left transition-colors cursor-pointer',
-                          viewMode === 'FORM'
-                            ? 'bg-brand-50 text-brand-700 font-semibold'
-                            : 'text-gray-700 hover:bg-gray-100',
-                        )}
-                      >
-                        <FileText className="w-3.5 h-3.5 text-gray-500" />
-                        Modo Formulário
-                      </button>
-
-                      {(onOpenGridConfig || onOpenFormConfig) && (
-                        <div className="border-t border-gray-100 my-1" />
-                      )}
-
-                      {onOpenGridConfig && (
-                        <button
-                          type="button"
-                          role="menuitem"
-                          data-testid="ez-toolbar-open-grid-config"
-                          onClick={() => {
-                            onOpenGridConfig();
-                            setIsModeMenuOpen(false);
-                          }}
-                          className="flex items-center gap-2 w-full px-3 py-1.5 text-left text-gray-700 hover:bg-gray-100 transition-colors cursor-pointer"
-                        >
-                          <SlidersHorizontal className="w-3.5 h-3.5 text-gray-500" />
-                          Configurar Grade...
-                        </button>
-                      )}
-
-                      {onOpenFormConfig && (
-                        <button
-                          type="button"
-                          role="menuitem"
-                          data-testid="ez-toolbar-open-form-config"
-                          onClick={() => {
-                            onOpenFormConfig();
-                            setIsModeMenuOpen(false);
-                          }}
-                          className="flex items-center gap-2 w-full px-3 py-1.5 text-left text-gray-700 hover:bg-gray-100 transition-colors cursor-pointer"
-                        >
-                          <Columns2 className="w-3.5 h-3.5 text-gray-500" />
-                          Configurar Formulário...
-                        </button>
-                      )}
-                    </div>
+                    <EzEntityToolbarModeDropdown
+                      viewMode={viewMode}
+                      onToggleViewMode={onToggleViewMode}
+                      onOpenGridConfig={onOpenGridConfig}
+                      onOpenFormConfig={onOpenFormConfig}
+                      onClose={() => setIsModeMenuOpen(false)}
+                    />
                   )}
                 </div>
 
@@ -341,40 +271,12 @@ export const EzEntityToolbar = forwardRef<HTMLDivElement, EzEntityToolbarProps>(
             )}
 
             {/* 4. Botões de Navegação Anterior / Próximo */}
-            <div className="inline-flex items-center rounded-[6px] border border-gray-200 bg-white">
-              <button
-                type="button"
-                data-testid="ez-toolbar-previous-button"
-                aria-label="Registro anterior"
-                title="Registro anterior"
-                disabled={!hasPrevious}
-                onClick={onPrevious}
-                className={cn(
-                  'max-sm:min-h-11 max-sm:min-w-11',
-                  'inline-flex items-center justify-center h-[30px] w-[30px] rounded-l-[5px] text-gray-600 hover:bg-gray-50 transition-colors',
-                  !hasPrevious &&
-                    'opacity-40 cursor-not-allowed hover:bg-white',
-                )}
-              >
-                <ChevronLeft className="w-4 h-4" />
-              </button>
-              <span className="w-px h-4 bg-gray-200" />
-              <button
-                type="button"
-                data-testid="ez-toolbar-next-button"
-                aria-label="Próximo registro"
-                title="Próximo registro"
-                disabled={!hasNext}
-                onClick={onNext}
-                className={cn(
-                  'max-sm:min-h-11 max-sm:min-w-11',
-                  'inline-flex items-center justify-center h-[30px] w-[30px] rounded-r-[5px] text-gray-600 hover:bg-gray-50 transition-colors',
-                  !hasNext && 'opacity-40 cursor-not-allowed hover:bg-white',
-                )}
-              >
-                <ChevronRight className="w-4 h-4" />
-              </button>
-            </div>
+            <EzEntityToolbarRecordNavigation
+              onPrevious={onPrevious}
+              hasPrevious={hasPrevious}
+              onNext={onNext}
+              hasNext={hasNext}
+            />
 
             {/* 5. Botão Deletar (ativo apenas com linhas selecionadas) */}
             {onDelete && (
@@ -460,38 +362,10 @@ export const EzEntityToolbar = forwardRef<HTMLDivElement, EzEntityToolbarProps>(
               </button>
 
               {isActionsMenuOpen && (
-                <div
-                  data-testid="ez-toolbar-actions-dropdown"
-                  role="menu"
-                  className="absolute right-0 top-full mt-1 w-52 rounded-[8px] bg-white border border-gray-200 shadow-lg py-1 z-50 text-[12px] max-sm:fixed max-sm:inset-x-3 max-sm:bottom-3 max-sm:top-auto max-sm:mt-0 max-sm:w-auto"
-                >
-                  {actions.length > 0 ? (
-                    actions.map((act, idx) => {
-                      const ActIcon = act.icon;
-                      return (
-                        <button
-                          key={idx}
-                          type="button"
-                          role="menuitem"
-                          onClick={() => {
-                            act.onClick();
-                            setIsActionsMenuOpen(false);
-                          }}
-                          className="flex items-center gap-2 w-full px-3 py-1.5 text-left text-gray-700 hover:bg-gray-100 transition-colors cursor-pointer"
-                        >
-                          {ActIcon && (
-                            <ActIcon className="w-3.5 h-3.5 text-gray-500" />
-                          )}
-                          {act.label}
-                        </button>
-                      );
-                    })
-                  ) : (
-                    <div className="px-3 py-2 text-gray-400 italic text-[11px]">
-                      Nenhuma ação disponível
-                    </div>
-                  )}
-                </div>
+                <EzEntityToolbarActionsDropdown
+                  actions={actions}
+                  onClose={() => setIsActionsMenuOpen(false)}
+                />
               )}
             </div>
 
