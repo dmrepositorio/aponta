@@ -15,6 +15,24 @@ import { CreateUserDto } from './dto/create-user.dto';
 import { AdminCreateUserDto } from './dto/admin-create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { UserQueryDto } from './dto/user-query.dto';
+import {
+  buildUserListWhere,
+  hasUserListParams,
+  resolveUserPage,
+} from './users.list-query';
+import { toSafeUser, toUserWithGroups } from './users.mappers';
+import {
+  EMAIL_IN_USE,
+  USER_NOT_FOUND,
+  UNIQUE_CONSTRAINT_VIOLATION,
+  writeUnique,
+} from './users.write-errors';
+import {
+  USER_GROUPS_INCLUDE,
+  type PaginatedUsers,
+  type SafeUser,
+  type UserWithGroups,
+} from './users.types';
 import { normalizeEmail } from './dto/transforms';
 import type { User } from '@prisma/client';
 import {
@@ -23,56 +41,13 @@ import {
 } from '../permission-groups/default-permission-groups';
 import { TenantHelper } from '../core/security/tenant.helper';
 import { CurrentUserPayload } from '../tickets/decorators/current-user.decorator';
-import { escapeLikePattern } from '../common/escape-like-pattern';
 import { UserAccess } from './user-access';
 import { ScopeAccess } from '../core/security/scope-access';
 
+// Quem importa estes tipos de './users.service' continua funcionando.
+export type { PaginatedUsers, SafeUser, UserWithGroups };
+
 const SALT_ROUNDS = 10;
-const UNIQUE_CONSTRAINT_VIOLATION = 'P2002';
-const RECORD_NOT_FOUND = 'P2025';
-const FOREIGN_KEY_VIOLATION = 'P2003';
-const EMAIL_IN_USE = 'E-mail já cadastrado';
-const USER_NOT_FOUND = 'Usuário não encontrado';
-const DEFAULT_PAGE_SIZE = 20;
-const MAX_PAGE_SIZE = 100;
-
-/** `pending` = convite pendente (senha nula); a senha nunca sai da API. */
-export type SafeUser = Omit<User, 'password'> & { pending: boolean };
-
-interface GroupSummary {
-  id: string;
-  name: string;
-}
-
-export type UserWithGroups = SafeUser & {
-  technicalGroup: GroupSummary | null;
-  permissionGroups: GroupSummary[];
-  /** Só se o segundo fator está ativo; o segredo e os códigos nunca saem da API (DMTE-551). */
-  twoFactorEnabled: boolean;
-};
-
-type UserWithGroupRelations = User & {
-  technicalGroup?: GroupSummary | null;
-  permissionGroupLinks?: { permissionGroup: GroupSummary }[];
-  twoFactor?: { enabled: boolean } | null;
-};
-
-export interface PaginatedUsers {
-  data: UserWithGroups[];
-  meta: { total: number; page: number; pageSize: number; totalPages: number };
-}
-
-// Tiflux-parity (DMTE-84, Tarefa 3): a tela de Usuários mostra as colunas
-// "Grupos de permissões" e "Grupos de atendentes" — este include resolve
-// ambas num único round-trip ao Postgres.
-const USER_GROUPS_INCLUDE = {
-  organization: true,
-  twoFactor: { select: { enabled: true } },
-  technicalGroup: { select: { id: true, name: true } },
-  permissionGroupLinks: {
-    include: { permissionGroup: { select: { id: true, name: true } } },
-  },
-} as const;
 
 @Injectable()
 export class UsersService {
@@ -168,7 +143,7 @@ export class UsersService {
     const extraGroupIds = dto.permissionGroupIds ?? [];
     await this.assertPermissionGroupsExist(extraGroupIds);
 
-    const id = await this.writeUnique(() =>
+    const id = await writeUnique(() =>
       this.prisma.$transaction(async (tx) => {
         const user = await tx.user.create({
           data: {
@@ -198,25 +173,6 @@ export class UsersService {
     return this.findOne(id);
   }
 
-  // Corrida entre dois cadastros com o mesmo e-mail e chave estrangeira inexistente viram erro de cliente, não 500.
-  private async writeUnique<T>(write: () => Promise<T>): Promise<T> {
-    try {
-      return await write();
-    } catch (error) {
-      if (error instanceof Prisma.PrismaClientKnownRequestError) {
-        if (error.code === UNIQUE_CONSTRAINT_VIOLATION)
-          throw new ConflictException(EMAIL_IN_USE);
-        if (error.code === FOREIGN_KEY_VIOLATION)
-          throw new BadRequestException(
-            'Cliente ou grupo de atendentes inexistente',
-          );
-        if (error.code === RECORD_NOT_FOUND)
-          throw new NotFoundException(USER_NOT_FOUND);
-      }
-      throw error;
-    }
-  }
-
   private async assertPermissionGroupsExist(ids: string[]): Promise<void> {
     const unique = [...new Set(ids)];
     if (!unique.length) return;
@@ -228,30 +184,7 @@ export class UsersService {
   }
 
   toSafeUser(user: User): SafeUser {
-    const rest = {
-      ...user,
-      pending: user.password == null,
-    } as Partial<User> & { pending: boolean };
-    delete rest.password;
-    return rest as SafeUser;
-  }
-
-  private toUserWithGroups(user: UserWithGroupRelations): UserWithGroups {
-    const safe = this.toSafeUser(user) as SafeUser & {
-      permissionGroupLinks?: unknown;
-      twoFactor?: unknown;
-    };
-    delete safe.permissionGroupLinks;
-    delete safe.twoFactor;
-
-    return {
-      ...safe,
-      technicalGroup: user.technicalGroup ?? null,
-      permissionGroups: (user.permissionGroupLinks ?? []).map(
-        (link) => link.permissionGroup,
-      ),
-      twoFactorEnabled: user.twoFactor?.enabled === true,
-    };
+    return toSafeUser(user);
   }
 
   async changePassword(
@@ -305,69 +238,21 @@ export class UsersService {
     }
   }
 
-  // Tiflux-parity (DMTE-84, Tarefa 3): mantém retrocompatibilidade com os
-  // chamadores existentes (TicketForm.tsx, OrganizationsPage.tsx) que fazem
-  // GET /users sem nenhum query param e esperam um array simples — só muda
-  // para o envelope paginado `{ data, meta }` (mesmo formato já usado pelo
-  // Vault) quando o chamador passa página/busca/filtro explicitamente.
   async findAll(
     query: UserQueryDto,
   ): Promise<UserWithGroups[] | PaginatedUsers> {
-    const hasPaginationParams = Boolean(
-      query.page ||
-      query.pageSize ||
-      query.q ||
-      query.technicalGroupId ||
-      query.permissionGroupId ||
-      query.roles ||
-      query.status,
-    );
+    const where = buildUserListWhere(query);
 
-    const where: Prisma.UserWhereInput = {};
-    if (query.q) {
-      where.OR = [
-        { name: { contains: escapeLikePattern(query.q), mode: 'insensitive' } },
-        {
-          email: { contains: escapeLikePattern(query.q), mode: 'insensitive' },
-        },
-      ];
-    }
-    if (query.technicalGroupId) {
-      where.technicalGroupId = query.technicalGroupId;
-    }
-    if (query.permissionGroupId) {
-      where.permissionGroupLinks = {
-        some: { permissionGroupId: query.permissionGroupId },
-      };
-    }
-    if (query.roles?.length) {
-      where.role = { in: query.roles };
-    }
-    // Convite pendente é derivado (senha nula, ainda ativo); sem coluna de status.
-    if (query.status === 'ACTIVE')
-      Object.assign(where, { active: true, password: { not: null } });
-    if (query.status === 'INACTIVE') where.active = false;
-    if (query.status === 'PENDING')
-      Object.assign(where, { active: true, password: null });
-
-    if (!hasPaginationParams) {
+    if (!hasUserListParams(query)) {
       const users = await this.prisma.user.findMany({
         where,
         orderBy: { name: 'asc' },
         include: USER_GROUPS_INCLUDE,
       });
-      return users.map((user) => this.toUserWithGroups(user));
+      return users.map((user) => toUserWithGroups(user));
     }
 
-    const page = Math.max(parseInt(query.page ?? '1', 10) || 1, 1);
-    const pageSize = Math.min(
-      Math.max(
-        parseInt(query.pageSize ?? String(DEFAULT_PAGE_SIZE), 10) ||
-          DEFAULT_PAGE_SIZE,
-        1,
-      ),
-      MAX_PAGE_SIZE,
-    );
+    const { page, pageSize } = resolveUserPage(query);
 
     const [total, users] = await Promise.all([
       this.prisma.user.count({ where }),
@@ -381,7 +266,7 @@ export class UsersService {
     ]);
 
     return {
-      data: users.map((user) => this.toUserWithGroups(user)),
+      data: users.map((user) => toUserWithGroups(user)),
       meta: {
         total,
         page,
@@ -399,7 +284,7 @@ export class UsersService {
     if (!user) {
       throw new NotFoundException('Usuário não encontrado');
     }
-    return this.toUserWithGroups(user);
+    return toUserWithGroups(user);
   }
 
   /**
@@ -430,7 +315,7 @@ export class UsersService {
     const fields = Object.fromEntries(
       Object.entries(rest).filter(([, value]) => value !== undefined),
     );
-    await this.writeUnique(() =>
+    await writeUnique(() =>
       this.prisma.user.update({
         where: { id },
         data: {
