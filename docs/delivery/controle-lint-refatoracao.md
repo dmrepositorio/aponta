@@ -77,7 +77,7 @@ Cobertura por arquivo antes da refatoração: ainda não medida; é a primeira t
 | 0 Baseline e controle | #599 | PR #609 integrado na `main` em `dc304bcd` (2026-11-30); CD verde; #599 fechada | arquivo de controle, `medir_qualidade.py`, baseline | baseline acima | script com 7 testes (falharam por asserção antes), números batem com a exploração (501, 24, 13) | ver incidentes 1 e 2 (ambiente) |
 | 1 ESLint local | #600 | PR #612 aberto; rebaseado sobre a `main` formatada (legado 28); CI verde em 203c8958; QA aprovou, na fila de decisão | `eslint.config.mjs` único, lista de legado, `nx lint` por projeto, sem CI | ver seção 3.1 | 10 testes das regras (5 falharam por asserção antes da config); `nx lint` inferido nos 4 projetos, 0 erros, 17 a 22 s a frio | o `nx show project` travou com o daemon do Nx (ver incidente 4); `id-denylist` como erro dava 707 ocorrências, rebaixado para aviso; a medição do Prettier derrubou a premissa da D3 (incidente 5) |
 | 1b Prettier em massa | #607 | PR #608 integrado na `main` em `5a9de9da` (2026-11-30); CD verde; #607 fechada | formatar `apps/**/*.ts(x)` num PR só de formatação | ver seção 3.2 | `prettier --check` passa nos 863 arquivos; typecheck e build passam; api 4888 testes passando | o Prettier não converge em uma passada (17 arquivos): precisa de 2 `--write`; 4 arquivos passam de 500 linhas (incidente 6) |
-| 2 Hook do Claude | #601 | pendente | | | | |
+| 2 Hook do Claude | #601 | hook entregue e medido em 2026-11-30 (PR da fase 2); a semana de uso real fica como registro posterior (seção 3.4) | `.claude/settings.json` versionado, script Node, log de tempo, chave `APONTA_HOOKS=off`, p95 ≤ 3 s | p95 1845 ms em 42 execuções (seção 3.4) | 13 testes (12 falharam ou passaram por asserção contra o stub, 1 de limite de linhas escrito antes da implementação); mutação derrubou 2 testes; ESLint e Prettier em paralelo | achado de desenho: um arquivo legado grande despejava centenas de avisos no contexto do agente; limitado a 10 linhas (D9) |
 | 3 Piloto (3a a 3d) | #602 a #605 | pendente | | | | |
 | 4 Gate no CI | #606 | pendente | | | | |
 
@@ -85,7 +85,7 @@ Cobertura por arquivo antes da refatoração: ainda não medida; é a primeira t
 
 Config: só as 4 regras do CLAUDE.md, sem regras que precisam de tipos. Escopo: `apps/**/*.ts(x)` sem spec, test, stories, `.d.ts` e `__mocks__`.
 
-| Regra | Nível | Limite | Avisos hoje | Arquivos |
+| Regra | Nível | Limite | Avisos (pré-formatação, 2026-11-29) | Arquivos |
 |---|---|---|---|---|
 | `id-denylist` (`data`, `handler`, `manager`, `utils`, `helper`) | aviso | n/a | 707 (699 são `data`, 6 `handler`, 2 `manager`) | 104 |
 | `complexity` | aviso | 20 | 66 | 51 |
@@ -93,7 +93,9 @@ Config: só as 4 regras do CLAUDE.md, sem regras que precisam de tipos. Escopo: 
 | `max-lines` | erro; aviso nos 24 do legado | 500 (sem brancos/comentários) | 21 | 21 |
 | Total | | | 856 (0 erros) | |
 
-Esse total de 856 avisos é o valor inicial da catraca da fase 4 (por projeto: api 272, web 560, web-e2e 19, mcp 5). O mecanismo da catraca é da fase 4; aqui só se registra o número.
+Valores pós-formatação (2026-11-30, `eslint apps -f json`, 502 arquivos): `id-denylist` 707, `max-lines-per-function` 83, `complexity` 66, `max-lines` 27; total 883 avisos e 0 erros. A tabela acima é de antes da formatação; o 883 é o que vale para a catraca.
+
+O total de 856 avisos era o valor inicial da catraca da fase 4 (por projeto: api 272, web 560, web-e2e 19, mcp 5). O mecanismo da catraca é da fase 4; aqui só se registra o número.
 
 Calibragem dos limites (avisos por limite): `max-lines-per-function` 80/100/150/200/300 dá 136/105/62/32/22; `complexity` 10/15/20/25/30 dá 171/93/66/51/42. Escolhidos 150 e 20: função com mais de 150 linhas de código ou complexidade acima de 20 é grande sem discussão. Apertar depois, conforme a catraca cair.
 
@@ -111,6 +113,24 @@ Tempos:
 | `prettier --check` em 1 arquivo | 0,6 a 0,9 s / 0,4 a 0,5 s | |
 
 Atenção para a fase 2: eslint + prettier em sequência por edição somam 2,0 a 2,7 s, perto do limite de 3 s do hook. O hook deve rodar os dois em paralelo (cerca de 1,8 s) e medir o p95 real.
+
+### 3.4 Fase 2: hook do Claude (2026-11-30)
+
+Hook `PostToolUse` (`Edit|Write|MultiEdit`) em `.claude/settings.json`, que chama `scripts/hooks/pos-edicao.mjs`. A lógica fica em `scripts/` (versionada normalmente) e só o `settings.json` precisa de `git add -f`. Em `apps/**/*.ts(x)` roda ESLint (`lintText`) e `prettier --check` em paralelo no arquivo editado. Só `error` do ESLint bloqueia (saída 2, mensagem no stderr); aviso e formatação informam (`additionalContext`). Fora de escopo ou com `APONTA_HOOKS=off`, não faz nada.
+
+Medição (processo completo com JSON no stdin, `node scripts/hooks/pos-edicao.mjs`, 20 arquivos de tamanhos variados mais o maior do repositório, 2 rodadas):
+
+| Medida | Valor | Limite |
+|---|---|---|
+| execuções | 42 | |
+| p50 | 1230 ms | |
+| p95 | 1845 ms | ≤ 3000 ms |
+| máximo | 1967 ms | |
+| mínimo | 1143 ms | |
+
+Prova de comportamento: `node --test scripts/test_hook_pos_edicao.mjs` 13/13. Mutação (`severity === 2` trocado por `3`) derrubou 2 testes. O teste do limite de 10 linhas foi escrito antes da implementação e falhou por asserção.
+
+Pendente: a semana de uso real (p50/p95 do `.claude/hook-timing.jsonl`, falsos positivos, edições fora de escopo atribuídas ao hook). O critério de parada vale: p95 acima de 3 s numa semana rebaixa ou ajusta o hook. Não confirmado na documentação do Claude Code: o nome `MultiEdit` na lista de ferramentas, o schema de `tool_input` do `Edit` (validado aqui só com `file_path`) e se o bloco `env` do `settings.json` chega ao processo do hook; `APONTA_HOOKS=off` vale quando exportado no ambiente que lança o `claude`.
 
 ### 3.2 Fase 1b: efeito da formatação (2026-11-29, base a2a0bb45)
 
@@ -177,6 +197,7 @@ Regra: cada verificação tem uma configuração única; onde roda é só o luga
 - 2026-11-29, D5: `id-denylist` entra como aviso, não erro: `data` aparece 699 vezes (ex.: `const { data } = useQuery`), então erro quebraria tudo; o número de avisos é a catraca. Escopo do lint = produção (mesmo recorte do baseline).
 - 2026-11-29, D6: `max-lines-per-function` 150 e `complexity` 20, ambos como aviso (ver 3.1).
 - 2026-11-29, D7: o `lint` por projeto vem do plugin `@nx/eslint/plugin` (inferido, com cache do Nx), sem editar `project.json`.
+- 2026-11-30, D9: o hook só bloqueia em `error` do ESLint; aviso (legado, nomes genéricos) e Prettier informam, para o agente não "consertar" o que a entrega não toca. A mensagem é limitada a 10 linhas com erros primeiro: a execução real no `MyAccountPage.tsx` (legado) despejava dezenas de avisos no contexto. A lógica fica em `scripts/hooks/`, não em `.claude/`, para só o `settings.json` precisar de `git add -f`.
 - 2026-11-29, D8: os PRs desta série usam título `#N: ...` em vez de `DMTE-N`, por decisão do dono. Pendente, fora desta série: atualizar WORKFLOW.md, o template de PR e RELEASE.md para refletir a exceção (ou voltar à regra), em PR próprio; os 12 PRs anteriores (#579 a #597) já divergiam do contrato.
 
 ### Incidentes
