@@ -99,6 +99,8 @@ Calibragem dos limites (avisos por limite): `max-lines-per-function` 80/100/150/
 
 Dos 24 arquivos acima de 500 linhas brutas, 21 passam do limite pela contagem do lint (sem brancos e comentários) e 3 ficam abaixo dele; os 24 continuam na lista de legado.
 
+Depois do rebase sobre a `main` formatada (#608, `5a9de9da`), o ESLint apontou 4 arquivos novos acima do limite: `contracts.service.ts`, `permission-catalog.ts`, `ReportsPage.tsx` e `TicketDetailPage.tsx`. A formatação quebrou linhas e empurrou esses arquivos para cima de 500 linhas de código. Entraram na lista de legado (24 -> 28), como única exceção, registrada no cabeçalho de `eslint.legacy-grandes.mjs`. Verificado em 2026-11-30: `node --test scripts/test_eslint_regras.mjs` 10/10 e `eslint apps --quiet` sem erro.
+
 Tempos:
 
 | Medida | Valor | Limite |
