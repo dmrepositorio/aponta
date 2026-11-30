@@ -17,7 +17,8 @@ import {
 function createStore(prisma: PrismaClient): BackfillStore {
   return {
     countTotal: () => prisma.ticket.count(),
-    countPending: () => prisma.ticket.count({ where: { descriptionText: null } }),
+    countPending: () =>
+      prisma.ticket.count({ where: { descriptionText: null } }),
     readBatch: ({ afterId, take, all }) =>
       prisma.ticket.findMany({
         where: {
@@ -65,12 +66,21 @@ async function main(): Promise<number> {
   }
 
   const prisma = new PrismaClient({
-    adapter: new PrismaPg({ connectionString: process.env['DATABASE_URL'], max: 1 }),
+    adapter: new PrismaPg({
+      connectionString: process.env['DATABASE_URL'],
+      max: 1,
+    }),
   });
   try {
     const report = await runBackfill(createStore(prisma), options, console.log);
-    if (!options.dryRun && report.remaining > 0 && options.limit === undefined) {
-      console.error(`restantes = ${report.remaining}: linhas pendentes depois da execução; reexecute`);
+    if (
+      !options.dryRun &&
+      report.remaining > 0 &&
+      options.limit === undefined
+    ) {
+      console.error(
+        `restantes = ${report.remaining}: linhas pendentes depois da execução; reexecute`,
+      );
       return 2;
     }
     return 0;

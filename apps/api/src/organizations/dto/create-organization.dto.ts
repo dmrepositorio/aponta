@@ -1,6 +1,21 @@
-import { IsString, IsNotEmpty, IsOptional, IsEnum, IsBoolean, IsInt, Min, Max, Matches, ValidateIf } from 'class-validator';
+import {
+  IsString,
+  IsNotEmpty,
+  IsOptional,
+  IsEnum,
+  IsBoolean,
+  IsInt,
+  Min,
+  Max,
+  Matches,
+  ValidateIf,
+} from 'class-validator';
 import { DocumentType } from '@prisma/client';
-import { BlankToUndefined, CNPJ_MESSAGE, CnpjDigitsOrUndefined } from './blank-document.transform';
+import {
+  BlankToUndefined,
+  CNPJ_MESSAGE,
+  CnpjDigitsOrUndefined,
+} from './blank-document.transform';
 
 export class CreateOrganizationDto {
   @IsString()
@@ -12,7 +27,9 @@ export class CreateOrganizationDto {
   legalName?: string;
 
   // DMTE-559: obrigatório, salvo cliente PF (CPF) que não informa CNPJ.
-  @ValidateIf((o) => o.documentType !== DocumentType.CPF || o.cnpj !== undefined)
+  @ValidateIf(
+    (o) => o.documentType !== DocumentType.CPF || o.cnpj !== undefined,
+  )
   @Matches(/^\d{14}$/, { message: CNPJ_MESSAGE })
   @CnpjDigitsOrUndefined()
   cnpj?: string;

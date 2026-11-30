@@ -13,14 +13,14 @@ export const EzList = forwardRef<HTMLUListElement, EzListProps>(
         className={cn(
           'flex flex-col w-full bg-white rounded-[12px]',
           !flush && 'border border-gray-200 divide-y divide-gray-100',
-          className
+          className,
         )}
         {...props}
       >
         {children}
       </ul>
     );
-  }
+  },
 );
 EzList.displayName = 'EzList';
 
@@ -31,7 +31,10 @@ export interface EzListItemProps extends HTMLAttributes<HTMLLIElement> {
 }
 
 export const EzListItem = forwardRef<HTMLLIElement, EzListItemProps>(
-  ({ leading, description, trailing, onClick, className, children, ...props }, ref) => {
+  (
+    { leading, description, trailing, onClick, className, children, ...props },
+    ref,
+  ) => {
     return (
       <li
         ref={ref}
@@ -39,7 +42,7 @@ export const EzListItem = forwardRef<HTMLLIElement, EzListItemProps>(
         className={cn(
           'flex items-center justify-between w-full px-4 py-3 transition-colors text-left focus-visible:bg-gray-80 ez-focus-inset',
           onClick && 'cursor-pointer hover:bg-gray-90',
-          className
+          className,
         )}
         {...props}
       >
@@ -56,9 +59,13 @@ export const EzListItem = forwardRef<HTMLLIElement, EzListItemProps>(
             )}
           </div>
         </div>
-        {trailing && <div className="shrink-0 ml-4 flex items-center gap-2">{trailing}</div>}
+        {trailing && (
+          <div className="shrink-0 ml-4 flex items-center gap-2">
+            {trailing}
+          </div>
+        )}
       </li>
     );
-  }
+  },
 );
 EzListItem.displayName = 'EzListItem';

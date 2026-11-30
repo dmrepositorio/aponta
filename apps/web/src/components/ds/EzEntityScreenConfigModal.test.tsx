@@ -21,15 +21,19 @@ describe('EzEntityScreenConfigModal', () => {
         onFormLayoutChange={vi.fn()}
         onRestoreDefaults={vi.fn()}
         onClose={vi.fn()}
-      />
+      />,
     );
 
-    expect(screen.getByTestId('ez-entity-screen-config-modal')).toBeInTheDocument();
+    expect(
+      screen.getByTestId('ez-entity-screen-config-modal'),
+    ).toBeInTheDocument();
     expect(screen.getByText('Protocolo')).toBeInTheDocument();
     expect(screen.getByText('Título')).toBeInTheDocument();
     expect(screen.getByText('Prioridade')).toBeInTheDocument();
     expect(screen.getByTestId('ez-config-density-compact')).toBeInTheDocument();
-    expect(screen.getByTestId('ez-config-density-comfortable')).toBeInTheDocument();
+    expect(
+      screen.getByTestId('ez-config-density-comfortable'),
+    ).toBeInTheDocument();
   });
 
   it('toggles column visibility when checkbox clicked', async () => {
@@ -46,7 +50,7 @@ describe('EzEntityScreenConfigModal', () => {
         onFormLayoutChange={vi.fn()}
         onRestoreDefaults={vi.fn()}
         onClose={vi.fn()}
-      />
+      />,
     );
 
     await user.click(screen.getByTestId('ez-screen-config-toggle-protocol'));
@@ -67,12 +71,14 @@ describe('EzEntityScreenConfigModal', () => {
         onFormLayoutChange={onFormLayoutChange}
         onRestoreDefaults={vi.fn()}
         onClose={vi.fn()}
-      />
+      />,
     );
 
     // Click tab "Modo Formulário (Layout)"
     await user.click(screen.getByText(/Modo Formulário/i));
-    expect(screen.getByText('Distribuição dos Campos no Formulário')).toBeInTheDocument();
+    expect(
+      screen.getByText('Distribuição dos Campos no Formulário'),
+    ).toBeInTheDocument();
 
     // Click "Lado a lado"
     await user.click(screen.getByText('Lado a lado'));
@@ -93,7 +99,7 @@ describe('EzEntityScreenConfigModal', () => {
         onFormLayoutChange={vi.fn()}
         onRestoreDefaults={onRestore}
         onClose={vi.fn()}
-      />
+      />,
     );
 
     await user.click(screen.getByTestId('ez-screen-config-restore-defaults'));

@@ -24,7 +24,8 @@ export const Info: Story = {
   args: {
     variant: 'info',
     title: 'Novo chamado atribuído',
-    children: 'O chamado #4821 foi atribuído a você pela organização Social Tecnologia.',
+    children:
+      'O chamado #4821 foi atribuído a você pela organização Social Tecnologia.',
   },
 };
 
@@ -32,7 +33,8 @@ export const Sucesso: Story = {
   args: {
     variant: 'success',
     title: 'Chamado encerrado',
-    children: 'O chamado #4790 foi encerrado com sucesso e o cliente foi notificado.',
+    children:
+      'O chamado #4790 foi encerrado com sucesso e o cliente foi notificado.',
   },
 };
 
@@ -48,7 +50,8 @@ export const Erro: Story = {
   args: {
     variant: 'error',
     title: 'Falha ao salvar chamado',
-    children: 'Não foi possível salvar as alterações. Verifique sua conexão e tente novamente.',
+    children:
+      'Não foi possível salvar as alterações. Verifique sua conexão e tente novamente.',
   },
 };
 
@@ -56,7 +59,8 @@ export const ComAcaoEFechar: Story = {
   args: {
     variant: 'warning',
     title: 'Chamado sem resposta há 2 dias',
-    children: 'O cliente não respondeu à última interação. Deseja escalar para o supervisor?',
+    children:
+      'O cliente não respondeu à última interação. Deseja escalar para o supervisor?',
     action: (
       <button type="button" onClick={() => undefined}>
         Escalar chamado

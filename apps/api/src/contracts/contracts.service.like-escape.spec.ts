@@ -12,14 +12,20 @@ const cases: Array<[string, string]> = [
 ];
 
 describe('ContractsService busca: curingas do LIKE literais', () => {
-  it.each(cases)('search %s casa literalmente no nome do contrato e da organização', async (term, escaped) => {
-    const findMany = jest.fn().mockResolvedValue([]);
-    const service = new ContractsService({ contract: { findMany } } as any, legacyContractAccess());
-    await service.findAll({ id: 'u1', role: Role.ADMIN }, ' ' + term + ' ');
-    const where = findMany.mock.calls[0][0].where;
-    expect(where.OR).toEqual([
-      { name: { contains: escaped, mode: 'insensitive' } },
-      { organization: { name: { contains: escaped, mode: 'insensitive' } } },
-    ]);
-  });
+  it.each(cases)(
+    'search %s casa literalmente no nome do contrato e da organização',
+    async (term, escaped) => {
+      const findMany = jest.fn().mockResolvedValue([]);
+      const service = new ContractsService(
+        { contract: { findMany } } as any,
+        legacyContractAccess(),
+      );
+      await service.findAll({ id: 'u1', role: Role.ADMIN }, ' ' + term + ' ');
+      const where = findMany.mock.calls[0][0].where;
+      expect(where.OR).toEqual([
+        { name: { contains: escaped, mode: 'insensitive' } },
+        { organization: { name: { contains: escaped, mode: 'insensitive' } } },
+      ]);
+    },
+  );
 });

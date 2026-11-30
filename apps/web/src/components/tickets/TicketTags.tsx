@@ -21,23 +21,47 @@ export const ticketTagTokenPairs: Record<string, [string, string]> = {
 };
 
 /** Tokens dos glifos (ponto, anel, check e barras); o teste confere 3:1 contra o branco. */
-export const ticketGlyphTokens = ['petroleum-500', 'brand-600', 'yellow-800', 'red-600', 'green-600', 'gray-400'];
+export const ticketGlyphTokens = [
+  'petroleum-500',
+  'brand-600',
+  'yellow-800',
+  'red-600',
+  'green-600',
+  'gray-400',
+];
 
 const dot = (color: string) => (
-  <span data-glyph="dot" aria-hidden="true" className={`h-2 w-2 rounded-full ${color}`} />
+  <span
+    data-glyph="dot"
+    aria-hidden="true"
+    className={`h-2 w-2 rounded-full ${color}`}
+  />
 );
 
 const waiting = dot('bg-yellow-800');
 
 const statusGlyph: Record<TicketStatus, ReactElement> = {
-  OPEN: <span data-glyph="ring" aria-hidden="true" className="h-2 w-2 rounded-full border-2 border-petroleum-500" />,
+  OPEN: (
+    <span
+      data-glyph="ring"
+      aria-hidden="true"
+      className="h-2 w-2 rounded-full border-2 border-petroleum-500"
+    />
+  ),
   IN_PROGRESS: dot('bg-brand-600'),
   PENDING_CUSTOMER: waiting,
   ON_HOLD: waiting,
   PENDING_SANKHYA: waiting,
   PENDING_APPROVAL: waiting,
   ESCALATED: dot('bg-red-600'),
-  RESOLVED: <Check data-glyph="check" aria-hidden="true" className="h-3 w-3 text-green-600" strokeWidth={3} />,
+  RESOLVED: (
+    <Check
+      data-glyph="check"
+      aria-hidden="true"
+      className="h-3 w-3 text-green-600"
+      strokeWidth={3}
+    />
+  ),
   CLOSED: dot('bg-gray-400'),
 };
 
@@ -54,7 +78,10 @@ export function TicketStatusTag({ status }: { status: TicketStatus }) {
 }
 
 /** Por prioridade: barras acesas, cor das barras e variante da pílula (só Alta e Crítica coloridas). */
-const priorityStyle: Record<TicketPriority, { level: number; bar: string; variant: 'outline' | 'yellow' | 'red' }> = {
+const priorityStyle: Record<
+  TicketPriority,
+  { level: number; bar: string; variant: 'outline' | 'yellow' | 'red' }
+> = {
   LOW: { level: 1, bar: 'bg-gray-400', variant: 'outline' },
   MEDIUM: { level: 2, bar: 'bg-gray-400', variant: 'outline' },
   HIGH: { level: 3, bar: 'bg-yellow-800', variant: 'yellow' },
@@ -75,7 +102,11 @@ export function TicketPriorityGlyph({
       data-glyph={`bars-${priorityStyle[priority].level}`}
       {...(decorative
         ? { 'aria-hidden': true }
-        : { role: 'img', 'aria-label': `Prioridade ${priorityLabels[priority] ?? priority}`, title: `Prioridade ${priorityLabels[priority] ?? priority}` })}
+        : {
+            role: 'img',
+            'aria-label': `Prioridade ${priorityLabels[priority] ?? priority}`,
+            title: `Prioridade ${priorityLabels[priority] ?? priority}`,
+          })}
       className="inline-flex items-end gap-px"
     >
       {barHeights.map((height, index) => (

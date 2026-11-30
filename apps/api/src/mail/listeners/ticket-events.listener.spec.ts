@@ -32,21 +32,32 @@ describe('TicketEventsListener', () => {
 
   describe('handleTicketCreatedEvent', () => {
     it('sends a confirmation email to the requester', async () => {
-      const ticket = { id: 'ticket-1', protocol: '2026-0001', title: 'Impressora não funciona' };
+      const ticket = {
+        id: 'ticket-1',
+        protocol: '2026-0001',
+        title: 'Impressora não funciona',
+      };
 
-      await listener.handleTicketCreatedEvent({ ticket, requesterEmail: 'cliente@aponta.com' });
+      await listener.handleTicketCreatedEvent({
+        ticket,
+        requesterEmail: 'cliente@aponta.com',
+      });
 
       expect(mockMailService.sendEmail).toHaveBeenCalledWith(
         expect.objectContaining({
           to: 'cliente@aponta.com',
           subject: expect.stringContaining('2026-0001'),
-          text: expect.stringContaining('https://aponta.dmtecnologia.cloud/tickets/ticket-1'),
+          text: expect.stringContaining(
+            'https://aponta.dmtecnologia.cloud/tickets/ticket-1',
+          ),
         }),
       );
     });
 
     it('does nothing when there is no requesterEmail', async () => {
-      await listener.handleTicketCreatedEvent({ ticket: { id: 't', protocol: 'x', title: 'x' } });
+      await listener.handleTicketCreatedEvent({
+        ticket: { id: 't', protocol: 'x', title: 'x' },
+      });
 
       expect(mockMailService.sendEmail).not.toHaveBeenCalled();
     });
@@ -54,9 +65,16 @@ describe('TicketEventsListener', () => {
 
   describe('handleTicketAssignedEvent', () => {
     it('sends a notification email to the assigned agent', async () => {
-      const ticket = { id: 'ticket-1', protocol: '2026-0001', title: 'Impressora não funciona' };
+      const ticket = {
+        id: 'ticket-1',
+        protocol: '2026-0001',
+        title: 'Impressora não funciona',
+      };
 
-      await listener.handleTicketAssignedEvent({ ticket, agentEmail: 'agente@aponta.com' });
+      await listener.handleTicketAssignedEvent({
+        ticket,
+        agentEmail: 'agente@aponta.com',
+      });
 
       expect(mockMailService.sendEmail).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -67,14 +85,20 @@ describe('TicketEventsListener', () => {
     });
 
     it('does nothing when there is no agentEmail', async () => {
-      await listener.handleTicketAssignedEvent({ ticket: { id: 't', protocol: 'x', title: 'x' } });
+      await listener.handleTicketAssignedEvent({
+        ticket: { id: 't', protocol: 'x', title: 'x' },
+      });
 
       expect(mockMailService.sendEmail).not.toHaveBeenCalled();
     });
   });
 
   describe('handleTicketCommentedEvent', () => {
-    const ticket = { id: 'ticket-1', protocol: '2026-0001', title: 'Impressora não funciona' };
+    const ticket = {
+      id: 'ticket-1',
+      protocol: '2026-0001',
+      title: 'Impressora não funciona',
+    };
 
     it('notifies the requester when a different author (agent) comments publicly', async () => {
       await listener.handleTicketCommentedEvent({

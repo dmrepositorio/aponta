@@ -10,8 +10,17 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { useAuthStore } from '../stores/authStore';
-import { useEffectivePermissions, useHasPermission } from '../hooks/usePermissions';
-import { EzAlert, EzButton, EzCardItem, EzPageHeader, EzPageLayout } from '../components/ds';
+import {
+  useEffectivePermissions,
+  useHasPermission,
+} from '../hooks/usePermissions';
+import {
+  EzAlert,
+  EzButton,
+  EzCardItem,
+  EzPageHeader,
+  EzPageLayout,
+} from '../components/ds';
 
 interface SettingsLinkProps {
   to: string;
@@ -20,7 +29,12 @@ interface SettingsLinkProps {
   icon: LucideIcon;
 }
 
-function SettingsLink({ to, label, description, icon: Icon }: SettingsLinkProps) {
+function SettingsLink({
+  to,
+  label,
+  description,
+  icon: Icon,
+}: SettingsLinkProps) {
   const labelId = `settings-link-${to}-label`;
   const descriptionId = `settings-link-${to}-description`;
   return (
@@ -60,11 +74,14 @@ function SettingsLink({ to, label, description, icon: Icon }: SettingsLinkProps)
 export function SettingsPage() {
   const user = useAuthStore((state) => state.user);
   // failureCount > 0: a primeira falha já devolve a página (só Minha conta) em vez de esperar os retries do React Query.
-  const { isLoading, failureCount, isError, refetch } = useEffectivePermissions();
+  const { isLoading, failureCount, isError, refetch } =
+    useEffectivePermissions();
   const permissionsFailed = isError || failureCount > 0;
   const isAdmin = user?.role === 'ADMIN';
   const canManageUsers = useHasPermission('MANAGE_USERS');
-  const canManagePermissionGroups = useHasPermission('MANAGE_PERMISSION_GROUPS');
+  const canManagePermissionGroups = useHasPermission(
+    'MANAGE_PERMISSION_GROUPS',
+  );
   const canManageScheduledJobs = useHasPermission('MANAGE_SCHEDULED_JOBS');
 
   const allGroups = [
@@ -127,7 +144,10 @@ export function SettingsPage() {
     },
   ];
   const groups = allGroups
-    .map((group) => ({ ...group, links: group.links.filter((link) => link.visible) }))
+    .map((group) => ({
+      ...group,
+      links: group.links.filter((link) => link.visible),
+    }))
     .filter((group) => group.links.length > 0);
   // Dica só quando a lista está completa e algo ficou de fora; em falha de carga a lista está incompleta por erro, não por permissão.
   const hasHiddenLinks =
@@ -145,7 +165,14 @@ export function SettingsPage() {
           variant="error"
           title="Não foi possível carregar suas permissões"
           className="mb-4"
-          action={<EzButton variant="secondary" size="small" label="Tentar de novo" onClick={() => void refetch()} />}
+          action={
+            <EzButton
+              variant="secondary"
+              size="small"
+              label="Tentar de novo"
+              onClick={() => void refetch()}
+            />
+          }
         >
           Por enquanto só Minha conta está disponível.
         </EzAlert>
@@ -161,13 +188,18 @@ export function SettingsPage() {
             <section key={groupIndex}>
               <div className="px-4 pb-1 pt-3">
                 {/* sr-only dentro do 1º grupo: um irmão a mais no cartão ganharia o divisor do divide-y e mudaria a altura. */}
-                {groupIndex === 0 && <span className="sr-only">Carregando configurações</span>}
+                {groupIndex === 0 && (
+                  <span className="sr-only">Carregando configurações</span>
+                )}
                 <div className="h-4 w-16 animate-pulse rounded-control bg-gray-90" />
               </div>
               {/* box-content: o divisor de 1 px entra na altura da linha, como na linha real (SettingsLink dentro de <li>). */}
               <ul className="divide-y divide-gray-90">
                 {Array.from({ length: rowCount }, (_, row) => (
-                  <li key={row} className="box-content flex min-h-[var(--control-height-md)] items-center px-4 py-2">
+                  <li
+                    key={row}
+                    className="box-content flex min-h-[var(--control-height-md)] items-center px-4 py-2"
+                  >
                     {/* duas barras: rótulo e descrição, como a linha real de duas linhas. */}
                     <div className="flex w-full flex-col gap-1.5">
                       <div className="h-4 w-1/3 animate-pulse rounded-control bg-gray-90" />
@@ -180,7 +212,10 @@ export function SettingsPage() {
           ))}
         </EzCardItem>
       ) : (
-        <EzCardItem flat className="divide-y divide-gray-90 overflow-hidden p-0">
+        <EzCardItem
+          flat
+          className="divide-y divide-gray-90 overflow-hidden p-0"
+        >
           {groups.map(({ title, links }) => (
             <section key={title} aria-labelledby={`settings-${title}`}>
               <h2
@@ -192,7 +227,12 @@ export function SettingsPage() {
               <ul className="divide-y divide-gray-90">
                 {links.map((link) => (
                   <li key={link.to}>
-                    <SettingsLink to={link.to} label={link.label} description={link.description} icon={link.icon} />
+                    <SettingsLink
+                      to={link.to}
+                      label={link.label}
+                      description={link.description}
+                      icon={link.icon}
+                    />
                   </li>
                 ))}
               </ul>
@@ -202,7 +242,8 @@ export function SettingsPage() {
       )}
       {hasHiddenLinks && !isLoading && (
         <p className="mt-4 text-[13px] text-gray-500">
-          Algumas áreas dependem de permissão. Se faltar uma, peça acesso a um administrador.
+          Algumas áreas dependem de permissão. Se faltar uma, peça acesso a um
+          administrador.
         </p>
       )}
     </EzPageLayout>

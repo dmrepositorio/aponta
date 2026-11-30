@@ -1,8 +1,17 @@
-import { InputHTMLAttributes, forwardRef, useCallback, useRef, useId } from 'react';
+import {
+  InputHTMLAttributes,
+  forwardRef,
+  useCallback,
+  useRef,
+  useId,
+} from 'react';
 import { cn } from './utils';
 import { AlertCircle, Calendar } from 'lucide-react';
 
-export interface EzDateInputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'size'> {
+export interface EzDateInputProps extends Omit<
+  InputHTMLAttributes<HTMLInputElement>,
+  'type' | 'size'
+> {
   label?: string;
   message?: string;
   hasError?: boolean;
@@ -16,11 +25,27 @@ export interface EzDateInputProps extends Omit<InputHTMLAttributes<HTMLInputElem
  * asterisco de obrigatório fica `aria-hidden` e o controle recebe `aria-required`.
  */
 export const EzDateInput = forwardRef<HTMLInputElement, EzDateInputProps>(
-  ({ label, message, hasError = false, className, disabled, id: idProp, required, 'aria-describedby': describedByProp, ...props }, ref) => {
+  (
+    {
+      label,
+      message,
+      hasError = false,
+      className,
+      disabled,
+      id: idProp,
+      required,
+      'aria-describedby': describedByProp,
+      ...props
+    },
+    ref,
+  ) => {
     const generatedId = useId();
     const id = idProp ?? generatedId;
     const messageId = `${id}-message`;
-    const describedBy = [describedByProp, hasError && message ? messageId : undefined].filter(Boolean).join(' ') || undefined;
+    const describedBy =
+      [describedByProp, hasError && message ? messageId : undefined]
+        .filter(Boolean)
+        .join(' ') || undefined;
     // Referência interna para abrir o seletor; o ref do consumidor (objeto ou função) recebe o mesmo nó.
     const inputRef = useRef<HTMLInputElement | null>(null);
     const setRefs = useCallback(
@@ -29,7 +54,7 @@ export const EzDateInput = forwardRef<HTMLInputElement, EzDateInputProps>(
         if (typeof ref === 'function') ref(node);
         else if (ref) ref.current = node;
       },
-      [ref]
+      [ref],
     );
 
     const wrapperClasses = cn(
@@ -39,7 +64,7 @@ export const EzDateInput = forwardRef<HTMLInputElement, EzDateInputProps>(
       hasError
         ? 'border-red-600 [--color-focus:var(--color-red-600)]'
         : 'border-gray-200 hover:border-gray-300 focus-within:border-brand-600',
-      disabled && 'bg-gray-80 border-gray-100 cursor-not-allowed'
+      disabled && 'bg-gray-80 border-gray-100 cursor-not-allowed',
     );
 
     return (
@@ -50,7 +75,7 @@ export const EzDateInput = forwardRef<HTMLInputElement, EzDateInputProps>(
             className={cn(
               'text-[14px] font-medium leading-none mb-0.5 select-none',
               disabled ? 'text-gray-400' : 'text-gray-900',
-              hasError && 'text-red-700'
+              hasError && 'text-red-700',
             )}
           >
             {label}
@@ -62,10 +87,14 @@ export const EzDateInput = forwardRef<HTMLInputElement, EzDateInputProps>(
           </label>
         )}
 
-        <div 
+        <div
           className={wrapperClasses}
           onClick={() => {
-            if (!disabled && inputRef.current && 'showPicker' in HTMLInputElement.prototype) {
+            if (
+              !disabled &&
+              inputRef.current &&
+              'showPicker' in HTMLInputElement.prototype
+            ) {
               try {
                 inputRef.current.showPicker();
               } catch {
@@ -100,7 +129,8 @@ export const EzDateInput = forwardRef<HTMLInputElement, EzDateInputProps>(
               'pr-3',
               // Hide the native icon in webkit based browsers to use our custom one
               '[&::-webkit-calendar-picker-indicator]:opacity-0 [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:inset-0 [&::-webkit-calendar-picker-indicator]:cursor-pointer',
-              disabled && 'text-gray-400 placeholder:text-gray-300 cursor-not-allowed'
+              disabled &&
+                'text-gray-400 placeholder:text-gray-300 cursor-not-allowed',
             )}
             {...props}
           />
@@ -113,7 +143,7 @@ export const EzDateInput = forwardRef<HTMLInputElement, EzDateInputProps>(
             className={cn(
               'flex items-center gap-1.5 text-[12px] font-medium leading-none mt-0.5',
               hasError ? 'text-red-700' : 'text-gray-500',
-              disabled && 'text-gray-400'
+              disabled && 'text-gray-400',
             )}
           >
             {hasError && <AlertCircle className="w-3.5 h-3.5" />}
@@ -122,7 +152,7 @@ export const EzDateInput = forwardRef<HTMLInputElement, EzDateInputProps>(
         )}
       </div>
     );
-  }
+  },
 );
 
 EzDateInput.displayName = 'EzDateInput';

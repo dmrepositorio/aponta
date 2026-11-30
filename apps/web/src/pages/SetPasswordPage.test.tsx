@@ -15,7 +15,8 @@ vi.mock('../lib/api', () => ({
 
 // DMTE-550 D12/AC-19: a página pública /definir-senha. O token vem no fragmento (#t=…), sai da barra de
 // endereço e viaja só no corpo do POST /auth/password/set, junto com a senha e mais nada.
-const TOKEN = 'a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90';
+const TOKEN =
+  'a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90';
 const PASSWORD = 'Uma senha longa #123';
 
 function openLink(hash: string) {
@@ -34,7 +35,11 @@ const newPassword = () => screen.getByLabelText(/^nova senha/i);
 const confirmation = () => screen.getByLabelText(/^confirmar senha/i);
 const submit = () => screen.getByRole('button', { name: 'Definir senha' });
 
-async function fillAndSubmit(user: ReturnType<typeof userEvent.setup>, password = PASSWORD, again = password) {
+async function fillAndSubmit(
+  user: ReturnType<typeof userEvent.setup>,
+  password = PASSWORD,
+  again = password,
+) {
   await user.type(newPassword(), password);
   await user.type(confirmation(), again);
   await user.click(submit());
@@ -50,7 +55,9 @@ describe('SetPasswordPage', () => {
   it('AC-19: shows the Definir senha page with new password and confirmation, both new-password', () => {
     renderPage();
 
-    expect(screen.getByRole('heading', { name: 'Definir senha' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'Definir senha' }),
+    ).toBeInTheDocument();
     for (const field of [newPassword(), confirmation()]) {
       expect(field).toHaveAttribute('type', 'password');
       expect(field).toHaveAttribute('autocomplete', 'new-password');
@@ -81,7 +88,9 @@ describe('SetPasswordPage', () => {
 
     await user.click(submit());
 
-    expect(await screen.findByText(/a senha deve ter de 10 a 128 caracteres/i)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/a senha deve ter de 10 a 128 caracteres/i),
+    ).toBeInTheDocument();
     expect(newPassword()).toHaveFocus();
     expect(api.post).not.toHaveBeenCalled();
   });
@@ -91,12 +100,16 @@ describe('SetPasswordPage', () => {
     renderPage();
 
     await fillAndSubmit(user, 'curta1');
-    expect(await screen.findByText(/a senha deve ter de 10 a 128 caracteres/i)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/a senha deve ter de 10 a 128 caracteres/i),
+    ).toBeInTheDocument();
 
     await user.clear(newPassword());
     await user.clear(confirmation());
     await fillAndSubmit(user, PASSWORD, `${PASSWORD}x`);
-    expect(await screen.findByText(/as senhas não conferem/i)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/as senhas não conferem/i),
+    ).toBeInTheDocument();
     expect(api.post).not.toHaveBeenCalled();
   });
 
@@ -106,7 +119,9 @@ describe('SetPasswordPage', () => {
 
     await fillAndSubmit(user, 'a'.repeat(129));
 
-    expect(await screen.findByText(/a senha deve ter de 10 a 128 caracteres/i)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/a senha deve ter de 10 a 128 caracteres/i),
+    ).toBeInTheDocument();
     expect(api.post).not.toHaveBeenCalled();
   });
 
@@ -116,11 +131,15 @@ describe('SetPasswordPage', () => {
 
     await user.click(submit());
 
-    const message = await screen.findByText(/a senha deve ter de 10 a 128 caracteres/i);
+    const message = await screen.findByText(
+      /a senha deve ter de 10 a 128 caracteres/i,
+    );
     expect(message.closest('[role="alert"], [aria-live]')).not.toBeNull();
     expect(newPassword().closest('[aria-live]')).toBeNull();
     expect(confirmation().closest('[aria-live]')).toBeNull();
-    expect(newPassword()).toHaveAccessibleDescription(/a senha deve ter de 10 a 128 caracteres/i);
+    expect(newPassword()).toHaveAccessibleDescription(
+      /a senha deve ter de 10 a 128 caracteres/i,
+    );
   });
 
   it('SET-01: refuses a password with 10+ characters that breaks the listed rules, sends nothing and focuses the field', async () => {
@@ -129,7 +148,9 @@ describe('SetPasswordPage', () => {
 
     await fillAndSubmit(user, 'abcdefghij1');
 
-    expect(await screen.findByText(/não atende a todas as regras/i)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/não atende a todas as regras/i),
+    ).toBeInTheDocument();
     expect(api.post).not.toHaveBeenCalled();
     expect(newPassword()).toHaveFocus();
     expect(newPassword()).toHaveAttribute('aria-invalid', 'true');
@@ -143,7 +164,9 @@ describe('SetPasswordPage', () => {
     await fillAndSubmit(user, 'Abcdefghi1#');
 
     await waitFor(() => expect(api.post).toHaveBeenCalledTimes(1));
-    expect(screen.queryByText(/não atende a todas as regras/i)).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/não atende a todas as regras/i),
+    ).not.toBeInTheDocument();
   });
 
   it('AC-19, AC-27: posts only token and password to /auth/password/set, with no e-mail and no user id', async () => {
@@ -170,7 +193,9 @@ describe('SetPasswordPage', () => {
     expect(await screen.findByText(/senha definida/i)).toBeInTheDocument();
     const toLogin = screen.getByRole('button', { name: /ir para o login/i });
     expect(toLogin).toHaveFocus();
-    expect(screen.queryByRole('link', { name: /ir para o login/i })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('link', { name: /ir para o login/i }),
+    ).not.toBeInTheDocument();
     expect(screen.queryByLabelText(/^nova senha/i)).not.toBeInTheDocument();
     expect(useAuthStore.getState().token).toBeNull();
 
@@ -182,15 +207,23 @@ describe('SetPasswordPage', () => {
     openLink('#t=abc123');
     renderPage();
 
-    expect(screen.getByRole('heading', { level: 1, name: 'Link inválido' })).toBeInTheDocument();
-    expect(screen.getByRole('alert')).toHaveTextContent('Link inválido ou expirado.');
-    expect(screen.queryByRole('heading', { name: 'Definir senha' })).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Link inválido' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Link inválido ou expirado.',
+    );
+    expect(
+      screen.queryByRole('heading', { name: 'Definir senha' }),
+    ).not.toBeInTheDocument();
   });
 
   it('SET-07: o formulário mantém o título "Definir senha" e não tem alerta', () => {
     renderPage();
 
-    expect(screen.getByRole('heading', { level: 1, name: 'Definir senha' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Definir senha' }),
+    ).toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
@@ -198,54 +231,80 @@ describe('SetPasswordPage', () => {
     'AC-19: a %i from the server shows the fixed invalid-or-expired message with the way to ask for another link',
     async (status) => {
       const user = userEvent.setup();
-      vi.mocked(api.post).mockRejectedValueOnce({ isAxiosError: true, response: { status, data: { message: 'qualquer texto do servidor' } } });
+      vi.mocked(api.post).mockRejectedValueOnce({
+        isAxiosError: true,
+        response: { status, data: { message: 'qualquer texto do servidor' } },
+      });
       renderPage();
 
       await fillAndSubmit(user);
 
-      expect(await screen.findByText('Link inválido ou expirado.')).toBeInTheDocument();
+      expect(
+        await screen.findByText('Link inválido ou expirado.'),
+      ).toBeInTheDocument();
       expect(screen.getByText(/esqueci minha senha/i)).toBeInTheDocument();
-      expect(screen.queryByText(/qualquer texto do servidor/i)).not.toBeInTheDocument();
+      expect(
+        screen.queryByText(/qualquer texto do servidor/i),
+      ).not.toBeInTheDocument();
       expect(screen.queryByLabelText(/^nova senha/i)).not.toBeInTheDocument();
     },
   );
 
   it('AC-19: a failure that is not about the link keeps the form so the person can try again', async () => {
     const user = userEvent.setup();
-    vi.mocked(api.post).mockRejectedValueOnce({ isAxiosError: true, response: { status: 500 } });
+    vi.mocked(api.post).mockRejectedValueOnce({
+      isAxiosError: true,
+      response: { status: 500 },
+    });
     renderPage();
 
     await fillAndSubmit(user);
 
-    expect(await screen.findByText(/algo deu errado\. tente novamente/i)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/algo deu errado\. tente novamente/i),
+    ).toBeInTheDocument();
     expect(newPassword()).toBeInTheDocument();
-    expect(screen.queryByText('Link inválido ou expirado.')).not.toBeInTheDocument();
+    expect(
+      screen.queryByText('Link inválido ou expirado.'),
+    ).not.toBeInTheDocument();
   });
 
   it.each([
     ['with an empty token', '#t='],
-    ['with a token that is not 64 hex characters', '#t=<script>alert(1)</script>'],
+    [
+      'with a token that is not 64 hex characters',
+      '#t=<script>alert(1)</script>',
+    ],
     ['with a token that is too short', '#t=abc123'],
-  ])('AC-19, AC-26: a link %s shows the invalid message at once, with no form and no request', (_label, hash) => {
-    openLink(hash);
-    renderPage();
+  ])(
+    'AC-19, AC-26: a link %s shows the invalid message at once, with no form and no request',
+    (_label, hash) => {
+      openLink(hash);
+      renderPage();
 
-    expect(screen.getByText('Link inválido ou expirado.')).toBeInTheDocument();
-    expect(screen.queryByLabelText(/^nova senha/i)).not.toBeInTheDocument();
-    expect(document.body.querySelector('script')).toBeNull();
-    expect(document.body.innerHTML).not.toContain('alert(1)');
-    expect(api.post).not.toHaveBeenCalled();
-    expect(window.location.hash).toBe('');
-  });
+      expect(
+        screen.getByText('Link inválido ou expirado.'),
+      ).toBeInTheDocument();
+      expect(screen.queryByLabelText(/^nova senha/i)).not.toBeInTheDocument();
+      expect(document.body.querySelector('script')).toBeNull();
+      expect(document.body.innerHTML).not.toContain('alert(1)');
+      expect(api.post).not.toHaveBeenCalled();
+      expect(window.location.hash).toBe('');
+    },
+  );
 
   it('SET-02: a link opened without a fragment (for example after F5) asks to open the e-mailed link again, without saying expired', () => {
     openLink('');
     renderPage();
 
-    expect(screen.getByText(/abra de novo o link recebido por e-mail/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/abra de novo o link recebido por e-mail/i),
+    ).toBeInTheDocument();
     expect(screen.queryByText(/expirado/i)).not.toBeInTheDocument();
     expect(screen.queryByLabelText(/^nova senha/i)).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /voltar para o login/i })).toHaveAttribute('href', '/login');
+    expect(
+      screen.getByRole('link', { name: /voltar para o login/i }),
+    ).toHaveAttribute('href', '/login');
     expect(api.post).not.toHaveBeenCalled();
   });
 
@@ -260,13 +319,18 @@ describe('SetPasswordPage', () => {
     await screen.findByText(/senha definida/i);
     expect(container.querySelector('img')).toBeNull();
     expect(document.body.innerHTML).not.toContain('onerror');
-    expect(vi.mocked(api.post).mock.calls[0][1]).toEqual({ token: TOKEN, password: hostile });
+    expect(vi.mocked(api.post).mock.calls[0][1]).toEqual({
+      token: TOKEN,
+      password: hostile,
+    });
   });
 
   it('AC-19: disables the button while the password is being sent, so a double click sends once', async () => {
     const user = userEvent.setup();
     let release: (value: unknown) => void = () => undefined;
-    vi.mocked(api.post).mockReturnValueOnce(new Promise((resolve) => (release = resolve)));
+    vi.mocked(api.post).mockReturnValueOnce(
+      new Promise((resolve) => (release = resolve)),
+    );
     renderPage();
 
     await fillAndSubmit(user);

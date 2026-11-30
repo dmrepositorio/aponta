@@ -27,7 +27,8 @@ const KEY = ['worklog-approvals'];
 export function useWorklogApprovals() {
   return useQuery({
     queryKey: KEY,
-    queryFn: async () => (await api.get<WorklogApproval[]>('/worklog-approvals')).data,
+    queryFn: async () =>
+      (await api.get<WorklogApproval[]>('/worklog-approvals')).data,
   });
 }
 

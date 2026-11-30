@@ -15,9 +15,14 @@ export function registerVaultTools(server: McpServer, api: AxiosInstance) {
     async () => {
       try {
         const { data } = await api.get('/vault');
-        return { content: [{ type: 'text', text: JSON.stringify(data, null, 2) }] };
+        return {
+          content: [{ type: 'text', text: JSON.stringify(data, null, 2) }],
+        };
       } catch (error) {
-        return { content: [{ type: 'text', text: describeApiError(error) }], isError: true };
+        return {
+          content: [{ type: 'text', text: describeApiError(error) }],
+          isError: true,
+        };
       }
     },
   );
@@ -26,12 +31,16 @@ export function registerVaultTools(server: McpServer, api: AxiosInstance) {
     'create_vault_credential',
     {
       title: 'Criar Credencial no Cofre',
-      description: 'Cria uma nova credencial no Cofre de Senhas. Exige papel ADMIN no token.',
+      description:
+        'Cria uma nova credencial no Cofre de Senhas. Exige papel ADMIN no token.',
       inputSchema: {
         name: z.string().describe('Nome/identificação da credencial'),
         username: z.string(),
         password: z.string(),
-        organizationId: z.string().uuid().describe('Organização (CNPJ) à qual a credencial pertence'),
+        organizationId: z
+          .string()
+          .uuid()
+          .describe('Organização (CNPJ) à qual a credencial pertence'),
         url: z.string().optional(),
         notes: z.string().optional(),
       },
@@ -39,9 +48,14 @@ export function registerVaultTools(server: McpServer, api: AxiosInstance) {
     async (params) => {
       try {
         const { data } = await api.post('/vault', params);
-        return { content: [{ type: 'text', text: JSON.stringify(data, null, 2) }] };
+        return {
+          content: [{ type: 'text', text: JSON.stringify(data, null, 2) }],
+        };
       } catch (error) {
-        return { content: [{ type: 'text', text: describeApiError(error) }], isError: true };
+        return {
+          content: [{ type: 'text', text: describeApiError(error) }],
+          isError: true,
+        };
       }
     },
   );

@@ -1,7 +1,10 @@
 import { HTMLAttributes, forwardRef, ReactNode } from 'react';
 import { cn } from './utils';
 
-export interface EzListItemProps extends Omit<HTMLAttributes<HTMLDivElement>, 'title'> {
+export interface EzListItemProps extends Omit<
+  HTMLAttributes<HTMLDivElement>,
+  'title'
+> {
   /**
    * Main title text of the list item.
    */
@@ -30,7 +33,19 @@ export interface EzListItemProps extends Omit<HTMLAttributes<HTMLDivElement>, 't
  * optional trailing action/content. Use inside `EzList`, `EzScroller`, etc.
  */
 export const EzListItem = forwardRef<HTMLDivElement, EzListItemProps>(
-  ({ title, subtitle, icon, rightContent, selected = false, onClick, className, ...props }, ref) => {
+  (
+    {
+      title,
+      subtitle,
+      icon,
+      rightContent,
+      selected = false,
+      onClick,
+      className,
+      ...props
+    },
+    ref,
+  ) => {
     return (
       <div
         ref={ref}
@@ -47,7 +62,7 @@ export const EzListItem = forwardRef<HTMLDivElement, EzListItemProps>(
           'flex items-center justify-between w-full gap-3 px-4 py-3 transition-colors text-left outline-none rounded-[8px]',
           onClick && 'cursor-pointer hover:bg-gray-90 ez-focus-inset',
           selected && 'bg-brand-50 hover:bg-brand-50',
-          className
+          className,
         )}
         {...props}
       >
@@ -56,7 +71,9 @@ export const EzListItem = forwardRef<HTMLDivElement, EzListItemProps>(
             <div
               className={cn(
                 'shrink-0 flex items-center justify-center w-9 h-9 rounded-full',
-                selected ? 'bg-brand-100 text-brand-700' : 'bg-gray-90 text-gray-500'
+                selected
+                  ? 'bg-brand-100 text-brand-700'
+                  : 'bg-gray-90 text-gray-500',
               )}
             >
               {icon}
@@ -66,7 +83,7 @@ export const EzListItem = forwardRef<HTMLDivElement, EzListItemProps>(
             <span
               className={cn(
                 'text-[14px] font-medium truncate',
-                selected ? 'text-brand-700' : 'text-gray-900'
+                selected ? 'text-brand-700' : 'text-gray-900',
               )}
             >
               {title}
@@ -80,11 +97,13 @@ export const EzListItem = forwardRef<HTMLDivElement, EzListItemProps>(
         </div>
 
         {rightContent && (
-          <div className="shrink-0 ml-2 flex items-center gap-2">{rightContent}</div>
+          <div className="shrink-0 ml-2 flex items-center gap-2">
+            {rightContent}
+          </div>
         )}
       </div>
     );
-  }
+  },
 );
 
 EzListItem.displayName = 'EzListItem';

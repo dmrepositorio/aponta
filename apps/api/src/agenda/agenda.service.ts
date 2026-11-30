@@ -26,7 +26,9 @@ export class AgendaService {
   ) {}
 
   private appointmentWhere(user: CurrentUserPayload) {
-    return this.scope ? this.scope.appointmentWhere(user) : TenantHelper.getAppointmentWhere(user);
+    return this.scope
+      ? this.scope.appointmentWhere(user)
+      : TenantHelper.getAppointmentWhere(user);
   }
 
   async findAll(query: QueryAppointmentDto, user: CurrentUserPayload) {
@@ -46,7 +48,10 @@ export class AgendaService {
     }
 
     if (query.type) {
-      if (query.type === AppointmentType.ABSENCE && !(await this.access.canViewInternalAbsences(user))) {
+      if (
+        query.type === AppointmentType.ABSENCE &&
+        !(await this.access.canViewInternalAbsences(user))
+      ) {
         // Quem nao ve ausencias internas (hoje o CLIENT_MASTER) recebe lista vazia
         return [];
       }
@@ -116,7 +121,9 @@ export class AgendaService {
 
   async create(dto: CreateAppointmentDto, user: CurrentUserPayload) {
     if (user.role === Role.CLIENT) {
-      throw new ForbiddenException('Clientes não têm permissão para agendar compromissos');
+      throw new ForbiddenException(
+        'Clientes não têm permissão para agendar compromissos',
+      );
     }
 
     const start = new Date(dto.startTime);
@@ -127,7 +134,9 @@ export class AgendaService {
     }
 
     if (end <= start) {
-      throw new BadRequestException('A data de término deve ser posterior à data de início');
+      throw new BadRequestException(
+        'A data de término deve ser posterior à data de início',
+      );
     }
 
     let targetUserId = user.id;
@@ -186,8 +195,13 @@ export class AgendaService {
    * ticket's requester — both are authoritative on the ticket, not
    * independently editable on the appointment (DMTE-18 review feedback).
    */
-  private async resolveTicketLinkage(ticketId: string, user: CurrentUserPayload) {
-    const ticketWhere = this.scope ? await this.scope.ticketWhere(user) : TenantHelper.getTicketWhere(user);
+  private async resolveTicketLinkage(
+    ticketId: string,
+    user: CurrentUserPayload,
+  ) {
+    const ticketWhere = this.scope
+      ? await this.scope.ticketWhere(user)
+      : TenantHelper.getTicketWhere(user);
     const ticket = await this.prisma.ticket.findFirst({
       where: { id: ticketId, ...ticketWhere },
       select: {
@@ -214,21 +228,41 @@ export class AgendaService {
   }
 
   /** DMTE-462 T2: sem desvio por role; só a permissão do grupo marca, altera ou desmarca o compromisso que ignora a regra. */
-  private async assertMayMarkIgnoresRule(marked: boolean | undefined, user: CurrentUserPayload) {
-    if (marked && !(await this.permissions.hasPermission(user.id, 'RELEASE_WORKLOG_WITHOUT_SCHEDULE'))) {
-      throw new ForbiddenException('Sem permissão para liberar apontamento sem agenda');
+  private async assertMayMarkIgnoresRule(
+    marked: boolean | undefined,
+    user: CurrentUserPayload,
+  ) {
+    if (
+      marked &&
+      !(await this.permissions.hasPermission(
+        user.id,
+        'RELEASE_WORKLOG_WITHOUT_SCHEDULE',
+      ))
+    ) {
+      throw new ForbiddenException(
+        'Sem permissão para liberar apontamento sem agenda',
+      );
     }
   }
 
-  async update(id: string, dto: UpdateAppointmentDto, user: CurrentUserPayload) {
+  async update(
+    id: string,
+    dto: UpdateAppointmentDto,
+    user: CurrentUserPayload,
+  ) {
     const existing = await this.findOne(id, user);
     const canManage = await this.access.canManageSchedules(user);
 
     if (!canManage && existing.userId !== user.id) {
-      throw new ForbiddenException('Sem permissão para alterar este compromisso');
+      throw new ForbiddenException(
+        'Sem permissão para alterar este compromisso',
+      );
     }
 
-    await this.assertMayMarkIgnoresRule(dto.ignoresWorklogRule === true || existing.ignoresWorklogRule, user);
+    await this.assertMayMarkIgnoresRule(
+      dto.ignoresWorklogRule === true || existing.ignoresWorklogRule,
+      user,
+    );
 
     const start = dto.startTime ? new Date(dto.startTime) : existing.startTime;
     const end = dto.endTime ? new Date(dto.endTime) : existing.endTime;
@@ -238,7 +272,9 @@ export class AgendaService {
     }
 
     if (end <= start) {
-      throw new BadRequestException('A data de término deve ser posterior à data de início');
+      throw new BadRequestException(
+        'A data de término deve ser posterior à data de início',
+      );
     }
 
     let title = dto.title;
@@ -261,7 +297,8 @@ export class AgendaService {
         endTime: dto.endTime ? end : undefined,
         type: dto.type,
         userId: canManage && dto.userId ? dto.userId : undefined,
-        organizationId: organizationId !== undefined ? organizationId : undefined,
+        organizationId:
+          organizationId !== undefined ? organizationId : undefined,
         ticketId: dto.ticketId !== undefined ? dto.ticketId : undefined,
       },
       include: {
@@ -284,8 +321,13 @@ export class AgendaService {
   async remove(id: string, user: CurrentUserPayload) {
     const existing = await this.findOne(id, user);
 
-    if (!(await this.access.canManageSchedules(user)) && existing.userId !== user.id) {
-      throw new ForbiddenException('Sem permissão para excluir este compromisso');
+    if (
+      !(await this.access.canManageSchedules(user)) &&
+      existing.userId !== user.id
+    ) {
+      throw new ForbiddenException(
+        'Sem permissão para excluir este compromisso',
+      );
     }
 
     return this.prisma.appointment.delete({

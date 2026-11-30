@@ -49,11 +49,19 @@ export const ComValoresCustomizados: Story = {
       },
       {
         label: 'SLA do chamado',
-        value: <span className="font-medium text-red-700">Em risco — 15 min restantes</span>,
+        value: (
+          <span className="font-medium text-red-700">
+            Em risco — 15 min restantes
+          </span>
+        ),
       },
       {
         label: 'Observações',
-        value: <span className="text-gray-500 italic">Cliente solicitou retorno por telefone.</span>,
+        value: (
+          <span className="text-gray-500 italic">
+            Cliente solicitou retorno por telefone.
+          </span>
+        ),
       },
     ],
   },
@@ -61,6 +69,11 @@ export const ComValoresCustomizados: Story = {
 
 export const CampoUnico: Story = {
   args: {
-    fields: [{ label: 'Motivo do encerramento', value: 'Problema resolvido após reinício do servidor.' }],
+    fields: [
+      {
+        label: 'Motivo do encerramento',
+        value: 'Problema resolvido após reinício do servidor.',
+      },
+    ],
   },
 };

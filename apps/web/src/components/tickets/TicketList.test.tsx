@@ -35,11 +35,13 @@ beforeEach(() => {
   }) as never);
 });
 /** A gravação no servidor espera 400 ms (AC-14); dá tempo antes de remontar a tela. */
-const waitForSave = () => act(() => new Promise<void>((done) => setTimeout(done, 450)));
+const waitForSave = () =>
+  act(() => new Promise<void>((done) => setTimeout(done, 450)));
 
 /** A tela só desenha depois da leitura da preferência: espera os controles (ausentes no esqueleto e no erro). */
 async function waitForList(props: { isLoading?: boolean }) {
-  if (!props.isLoading) await screen.findByRole('combobox', { name: 'Agrupar por' });
+  if (!props.isLoading)
+    await screen.findByRole('combobox', { name: 'Agrupar por' });
 }
 
 const ticketA: Ticket = {
@@ -85,7 +87,9 @@ const ticketB: Ticket = {
   },
 };
 
-async function renderList(props: Partial<Parameters<typeof TicketList>[0]> = {}) {
+async function renderList(
+  props: Partial<Parameters<typeof TicketList>[0]> = {},
+) {
   const defaults: Parameters<typeof TicketList>[0] = {
     tickets: [ticketA, ticketB],
     isLoading: false,
@@ -104,33 +108,58 @@ describe('TicketList (D5: Lista agrupável)', () => {
     localStorage.clear();
     useAuthStore.setState({
       token: null,
-      user: { sub: 'u1', email: 'a@x.com', role: 'ADMIN', organizationId: null } as any,
+      user: {
+        sub: 'u1',
+        email: 'a@x.com',
+        role: 'ADMIN',
+        organizationId: null,
+      } as any,
     });
   });
 
   it('shows a loading indicator when isLoading is true', async () => {
     await renderList({ tickets: [], isLoading: true });
-    expect(screen.getByRole('status')).toHaveTextContent(/carregando chamados/i);
+    expect(screen.getByRole('status')).toHaveTextContent(
+      /carregando chamados/i,
+    );
   });
 
   it('TKT-06: sem filtros ativos o vazio diz "Nenhum chamado ainda" e oferece "Abrir chamado"', async () => {
     await renderList({ tickets: [] });
     expect(screen.getByText('Nenhum chamado ainda')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Abrir chamado' })).toBeInTheDocument();
-    expect(screen.queryByText(/tente ajustar os filtros/i)).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Abrir chamado' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText(/tente ajustar os filtros/i),
+    ).not.toBeInTheDocument();
   });
 
   it('renders status and priority with the new tags', async () => {
     const { container } = await renderList();
-    expect(container.querySelectorAll('[data-ticket-tag="status"] [data-glyph]')).toHaveLength(2);
-    expect(container.querySelectorAll('[data-ticket-tag="priority"] [data-glyph^="bars-"]')).toHaveLength(2);
+    expect(
+      container.querySelectorAll('[data-ticket-tag="status"] [data-glyph]'),
+    ).toHaveLength(2);
+    expect(
+      container.querySelectorAll(
+        '[data-ticket-tag="priority"] [data-glyph^="bars-"]',
+      ),
+    ).toHaveLength(2);
   });
 
   it('renders the default columns: Número, Título, Cliente, Origem, Prioridade, Status, Estágio (AC6)', async () => {
     await renderList();
     const headerRow = screen.getAllByRole('columnheader');
     const headerLabels = headerRow.map((h) => h.textContent);
-    for (const label of ['Número', 'Título', 'Cliente', 'Origem', 'Prioridade', 'Status', 'Estágio']) {
+    for (const label of [
+      'Número',
+      'Título',
+      'Cliente',
+      'Origem',
+      'Prioridade',
+      'Status',
+      'Estágio',
+    ]) {
       expect(headerLabels.some((h) => h?.includes(label))).toBe(true);
     }
     // Optional columns start hidden
@@ -153,7 +182,10 @@ describe('TicketList (D5: Lista agrupável)', () => {
     const user = userEvent.setup();
     await renderList();
 
-    await user.selectOptions(screen.getByLabelText(/agrupar por/i, { selector: 'select' }), 'organization');
+    await user.selectOptions(
+      screen.getByLabelText(/agrupar por/i, { selector: 'select' }),
+      'organization',
+    );
 
     const acmeGroup = screen.getByText(/Acme.*\(1\)|Acme — 1|Acme \(1\)/i);
     expect(acmeGroup).toBeInTheDocument();
@@ -170,7 +202,10 @@ describe('TicketList (D5: Lista agrupável)', () => {
     const user = userEvent.setup();
     await renderList();
 
-    await user.selectOptions(screen.getByLabelText(/agrupar por/i, { selector: 'select' }), 'organization');
+    await user.selectOptions(
+      screen.getByLabelText(/agrupar por/i, { selector: 'select' }),
+      'organization',
+    );
     const header = screen.getByRole('button', { name: /Acme \(1\)/ });
     expect(header).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByText('AP-2026-0001')).toBeInTheDocument();
@@ -188,8 +223,14 @@ describe('TicketList (D5: Lista agrupável)', () => {
     const user = userEvent.setup();
     await renderList();
 
-    await user.selectOptions(screen.getByLabelText(/agrupar por/i, { selector: 'select' }), 'organization');
-    await user.selectOptions(screen.getByLabelText(/agrupar por/i, { selector: 'select' }), 'none');
+    await user.selectOptions(
+      screen.getByLabelText(/agrupar por/i, { selector: 'select' }),
+      'organization',
+    );
+    await user.selectOptions(
+      screen.getByLabelText(/agrupar por/i, { selector: 'select' }),
+      'none',
+    );
 
     expect(screen.getByText('AP-2026-0001')).toBeInTheDocument();
     expect(screen.getByText('AP-2026-0002')).toBeInTheDocument();
@@ -202,16 +243,20 @@ describe('TicketList (D5: Lista agrupável)', () => {
     await user.click(screen.getByRole('button', { name: /exibir colunas/i }));
     await user.click(screen.getByRole('checkbox', { name: /responsável/i }));
 
-    expect(screen.getAllByRole('columnheader').some((h) => h.textContent?.includes('Responsável'))).toBe(
-      true,
-    );
+    expect(
+      screen
+        .getAllByRole('columnheader')
+        .some((h) => h.textContent?.includes('Responsável')),
+    ).toBe(true);
 
     await waitForSave();
     unmount();
     await renderList();
-    expect(screen.getAllByRole('columnheader').some((h) => h.textContent?.includes('Responsável'))).toBe(
-      true,
-    );
+    expect(
+      screen
+        .getAllByRole('columnheader')
+        .some((h) => h.textContent?.includes('Responsável')),
+    ).toBe(true);
   });
 
   it('GH-446 DET-02: as colunas de data usam o mesmo formato e fuso de Brasília do detalhe, não o fuso do navegador', async () => {
@@ -222,7 +267,9 @@ describe('TicketList (D5: Lista agrupável)', () => {
       await renderList({ tickets: [ticketA] });
 
       await user.click(screen.getByRole('button', { name: /exibir colunas/i }));
-      await user.click(screen.getByRole('checkbox', { name: /criado em|criação/i }));
+      await user.click(
+        screen.getByRole('checkbox', { name: /criado em|criação/i }),
+      );
 
       expect(screen.getByText('31/12/2025 21:00')).toBeInTheDocument();
     } finally {
@@ -235,9 +282,14 @@ describe('TicketList (D5: Lista agrupável)', () => {
     const user = userEvent.setup();
     await renderList({ totalPages: 3 });
 
-    await user.selectOptions(screen.getByLabelText(/agrupar por/i, { selector: 'select' }), 'organization');
+    await user.selectOptions(
+      screen.getByLabelText(/agrupar por/i, { selector: 'select' }),
+      'organization',
+    );
 
-    expect(screen.getByText(/agrupando os 2 chamados desta página/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/agrupando os 2 chamados desta página/i),
+    ).toBeInTheDocument();
   });
 
   it('clicking a sortable column header calls onSortChange, toggling direction on repeated clicks', async () => {
@@ -255,17 +307,31 @@ describe('TicketList (D5: Lista agrupável)', () => {
   describe('DMTE-502: controles na lista vazia e colunas do solicitante', () => {
     const ticketWithContact: Ticket = {
       ...ticketA,
-      requester: { ...ticketA.requester!, phone: '(11) 99999-0000', extension: '4321' },
+      requester: {
+        ...ticketA.requester!,
+        phone: '(11) 99999-0000',
+        extension: '4321',
+      },
       resourceGroup: 'Financeiro',
     };
-    const columnNames = ['E-mail do solicitante', 'Telefone do solicitante', 'Ramal do solicitante', 'Grupo de recursos'];
-    const headers = () => screen.queryAllByRole('columnheader').map((h) => h.textContent ?? '');
+    const columnNames = [
+      'E-mail do solicitante',
+      'Telefone do solicitante',
+      'Ramal do solicitante',
+      'Grupo de recursos',
+    ];
+    const headers = () =>
+      screen.queryAllByRole('columnheader').map((h) => h.textContent ?? '');
 
     it('AC-01: keeps "Agrupar por" and "Exibir colunas" next to the empty state, with no table', async () => {
       await renderList({ tickets: [] });
 
-      expect(screen.getByLabelText(/agrupar por/i, { selector: 'select' })).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: /exibir colunas/i })).toBeInTheDocument();
+      expect(
+        screen.getByLabelText(/agrupar por/i, { selector: 'select' }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: /exibir colunas/i }),
+      ).toBeInTheDocument();
       expect(screen.getByText('Nenhum chamado ainda')).toBeInTheDocument();
       expect(screen.queryByRole('table')).not.toBeInTheDocument();
     });
@@ -275,7 +341,9 @@ describe('TicketList (D5: Lista agrupável)', () => {
       const first = await renderList({ tickets: [] });
 
       await user.click(screen.getByRole('button', { name: /exibir colunas/i }));
-      expect(screen.getAllByRole('checkbox')).toHaveLength(15 + columnNames.length);
+      expect(screen.getAllByRole('checkbox')).toHaveLength(
+        15 + columnNames.length,
+      );
       await user.click(screen.getByRole('checkbox', { name: /responsável/i }));
       await waitForSave();
       first.unmount();
@@ -286,8 +354,12 @@ describe('TicketList (D5: Lista agrupável)', () => {
 
     it('AC-03: the loading state still renders without the controls', async () => {
       await renderList({ tickets: [], isLoading: true });
-      expect(screen.queryByRole('button', { name: /exibir colunas/i })).not.toBeInTheDocument();
-      expect(screen.queryByLabelText(/agrupar por/i, { selector: 'select' })).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole('button', { name: /exibir colunas/i }),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByLabelText(/agrupar por/i, { selector: 'select' }),
+      ).not.toBeInTheDocument();
     });
 
     it('AC-04: offers the four new columns hidden by default and shows their values (or "—") once enabled', async () => {
@@ -296,7 +368,16 @@ describe('TicketList (D5: Lista agrupável)', () => {
 
       expect(headers().some((h) => columnNames.includes(h))).toBe(false);
       await user.click(screen.getByRole('button', { name: /exibir colunas/i }));
-      for (const name of ['Número', 'Título', 'Cliente', 'Origem', 'Prioridade', 'Status', 'Estágio', 'SLA']) {
+      for (const name of [
+        'Número',
+        'Título',
+        'Cliente',
+        'Origem',
+        'Prioridade',
+        'Status',
+        'Estágio',
+        'SLA',
+      ]) {
         expect(screen.getByRole('checkbox', { name })).toBeChecked();
       }
       for (const name of columnNames) {
@@ -311,7 +392,9 @@ describe('TicketList (D5: Lista agrupável)', () => {
       expect(first).toContain('(11) 99999-0000');
       expect(first).toContain('4321');
       expect(first).toContain('Financeiro');
-      const second = within(rows[2]).getAllByRole('cell').map((c) => c.textContent);
+      const second = within(rows[2])
+        .getAllByRole('cell')
+        .map((c) => c.textContent);
       // Telefone, ramal e grupo de recursos vazios, mais o SLA (ticketB não traz estado de prazo).
       expect(second.filter((c) => c === '—')).toHaveLength(4);
       expect(second).toContain('joao@beta.com');
@@ -319,7 +402,12 @@ describe('TicketList (D5: Lista agrupável)', () => {
 
     it('AC-04: a configuration saved before the new columns existed keeps them hidden', async () => {
       // AC-14/AC-15: a configuração salva vem do servidor (não mais do localStorage).
-      serverPreference = { grid: { columnVisibility: { number: true, title: true, agent: true }, density: 'compact' } };
+      serverPreference = {
+        grid: {
+          columnVisibility: { number: true, title: true, agent: true },
+          density: 'compact',
+        },
+      };
       await renderList({ tickets: [ticketWithContact] });
 
       expect(headers().some((h) => h.includes('Responsável'))).toBe(true);
@@ -332,41 +420,86 @@ describe('TicketList (D5: Lista agrupável)', () => {
       await renderList();
 
       await user.click(screen.getByRole('button', { name: /exibir colunas/i }));
-      expect(screen.queryByRole('checkbox', { name: 'Telefone do solicitante' })).not.toBeInTheDocument();
-      expect(screen.queryByRole('checkbox', { name: 'Ramal do solicitante' })).not.toBeInTheDocument();
-      expect(screen.getByRole('checkbox', { name: 'E-mail do solicitante' })).toBeInTheDocument();
+      expect(
+        screen.queryByRole('checkbox', { name: 'Telefone do solicitante' }),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole('checkbox', { name: 'Ramal do solicitante' }),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.getByRole('checkbox', { name: 'E-mail do solicitante' }),
+      ).toBeInTheDocument();
     });
 
     it('AC-01: the page-grouping note is not shown when the list is empty', async () => {
       const user = userEvent.setup();
       await renderList({ tickets: [], totalPages: 3 });
 
-      await user.selectOptions(screen.getByLabelText(/agrupar por/i, { selector: 'select' }), 'organization');
+      await user.selectOptions(
+        screen.getByLabelText(/agrupar por/i, { selector: 'select' }),
+        'organization',
+      );
 
       expect(screen.queryByText(/agrupando os/i)).not.toBeInTheDocument();
     });
 
-    it.each(['ADMIN', 'AGENT_MASTER', 'AGENT'])('AC-06: %s sees the phone and extension columns in the menu', async (role) => {
-      useAuthStore.setState({ user: { sub: 'u1', email: 'a@x.com', role, organizationId: null } as any });
-      const user = userEvent.setup();
-      await renderList();
+    it.each(['ADMIN', 'AGENT_MASTER', 'AGENT'])(
+      'AC-06: %s sees the phone and extension columns in the menu',
+      async (role) => {
+        useAuthStore.setState({
+          user: {
+            sub: 'u1',
+            email: 'a@x.com',
+            role,
+            organizationId: null,
+          } as any,
+        });
+        const user = userEvent.setup();
+        await renderList();
 
-      await user.click(screen.getByRole('button', { name: /exibir colunas/i }));
-      expect(screen.getByRole('checkbox', { name: 'Telefone do solicitante' })).toBeInTheDocument();
-      expect(screen.getByRole('checkbox', { name: 'Ramal do solicitante' })).toBeInTheDocument();
-    });
+        await user.click(
+          screen.getByRole('button', { name: /exibir colunas/i }),
+        );
+        expect(
+          screen.getByRole('checkbox', { name: 'Telefone do solicitante' }),
+        ).toBeInTheDocument();
+        expect(
+          screen.getByRole('checkbox', { name: 'Ramal do solicitante' }),
+        ).toBeInTheDocument();
+      },
+    );
 
-    it.each(['CLIENT', 'CLIENT_MASTER'])('AC-06: %s does not get the phone and extension columns, and keeps the others', async (role) => {
-      useAuthStore.setState({ user: { sub: 'u1', email: 'a@x.com', role, organizationId: 'org-1' } as any });
-      const user = userEvent.setup();
-      await renderList();
+    it.each(['CLIENT', 'CLIENT_MASTER'])(
+      'AC-06: %s does not get the phone and extension columns, and keeps the others',
+      async (role) => {
+        useAuthStore.setState({
+          user: {
+            sub: 'u1',
+            email: 'a@x.com',
+            role,
+            organizationId: 'org-1',
+          } as any,
+        });
+        const user = userEvent.setup();
+        await renderList();
 
-      await user.click(screen.getByRole('button', { name: /exibir colunas/i }));
-      expect(screen.queryByRole('checkbox', { name: 'Telefone do solicitante' })).not.toBeInTheDocument();
-      expect(screen.queryByRole('checkbox', { name: 'Ramal do solicitante' })).not.toBeInTheDocument();
-      expect(screen.getByRole('checkbox', { name: 'E-mail do solicitante' })).toBeInTheDocument();
-      expect(screen.getByRole('checkbox', { name: 'Grupo de recursos' })).toBeInTheDocument();
-    });
+        await user.click(
+          screen.getByRole('button', { name: /exibir colunas/i }),
+        );
+        expect(
+          screen.queryByRole('checkbox', { name: 'Telefone do solicitante' }),
+        ).not.toBeInTheDocument();
+        expect(
+          screen.queryByRole('checkbox', { name: 'Ramal do solicitante' }),
+        ).not.toBeInTheDocument();
+        expect(
+          screen.getByRole('checkbox', { name: 'E-mail do solicitante' }),
+        ).toBeInTheDocument();
+        expect(
+          screen.getByRole('checkbox', { name: 'Grupo de recursos' }),
+        ).toBeInTheDocument();
+      },
+    );
   });
 });
 
@@ -378,7 +511,9 @@ describe('DMTE-526: abrir a linha por teclado e nova aba, e estado da ordenaçã
     visits.push(location.pathname);
     return <div data-testid="location-probe">{location.pathname}</div>;
   }
-  async function renderWithProbe(props: Partial<Parameters<typeof TicketList>[0]> = {}) {
+  async function renderWithProbe(
+    props: Partial<Parameters<typeof TicketList>[0]> = {},
+  ) {
     const view = render(
       <MemoryRouter>
         <TicketList tickets={[ticketA, ticketB]} isLoading={false} {...props} />
@@ -388,7 +523,8 @@ describe('DMTE-526: abrir a linha por teclado e nova aba, e estado da ordenaçã
     await waitForList(props);
     return view;
   }
-  const protocolLink = (protocol: string) => screen.getByRole('link', { name: protocol });
+  const protocolLink = (protocol: string) =>
+    screen.getByRole('link', { name: protocol });
   const headerOf = (name: string) => screen.getByRole('columnheader', { name });
 
   beforeEach(() => {
@@ -397,7 +533,12 @@ describe('DMTE-526: abrir a linha por teclado e nova aba, e estado da ordenaçã
     visits.length = 0;
     useAuthStore.setState({
       token: null,
-      user: { sub: 'u1', email: 'a@x.com', role: 'ADMIN', organizationId: null } as any,
+      user: {
+        sub: 'u1',
+        email: 'a@x.com',
+        role: 'ADMIN',
+        organizationId: null,
+      } as any,
     });
   });
 
@@ -414,7 +555,9 @@ describe('DMTE-526: abrir a linha por teclado e nova aba, e estado da ordenaçã
     link.focus();
     expect(link).toHaveFocus();
     await user.keyboard('{Enter}');
-    expect(screen.getByTestId('location-probe')).toHaveTextContent('/tickets/t1');
+    expect(screen.getByTestId('location-probe')).toHaveTextContent(
+      '/tickets/t1',
+    );
   });
 
   it('AC-02: a plain click opens the ticket once; Ctrl, Meta, Shift and middle click are left to the browser', async () => {
@@ -423,15 +566,24 @@ describe('DMTE-526: abrir a linha por teclado e nova aba, e estado da ordenaçã
     const before = visits.length;
 
     expect(fireEvent.click(link)).toBe(false);
-    expect(screen.getByTestId('location-probe')).toHaveTextContent('/tickets/t1');
+    expect(screen.getByTestId('location-probe')).toHaveTextContent(
+      '/tickets/t1',
+    );
     expect(visits.length - before).toBe(1);
 
     visits.length = 0;
     const other = protocolLink('AP-2026-0002');
-    for (const modifier of [{ ctrlKey: true }, { metaKey: true }, { shiftKey: true }, { button: 1 }]) {
+    for (const modifier of [
+      { ctrlKey: true },
+      { metaKey: true },
+      { shiftKey: true },
+      { button: 1 },
+    ]) {
       expect(fireEvent.click(other, modifier)).toBe(true);
     }
-    expect(screen.getByTestId('location-probe')).toHaveTextContent('/tickets/t1');
+    expect(screen.getByTestId('location-probe')).toHaveTextContent(
+      '/tickets/t1',
+    );
     expect(visits).toHaveLength(0);
   });
 
@@ -439,12 +591,19 @@ describe('DMTE-526: abrir a linha por teclado e nova aba, e estado da ordenaçã
     const user = userEvent.setup();
     await renderWithProbe();
     await user.click(screen.getByText('Email down'));
-    expect(screen.getByTestId('location-probe')).toHaveTextContent('/tickets/t2');
+    expect(screen.getByTestId('location-probe')).toHaveTextContent(
+      '/tickets/t2',
+    );
 
     visits.length = 0;
-    await user.selectOptions(screen.getByLabelText(/agrupar por/i, { selector: 'select' }), 'organization');
+    await user.selectOptions(
+      screen.getByLabelText(/agrupar por/i, { selector: 'select' }),
+      'organization',
+    );
     await user.click(screen.getByRole('button', { name: /Acme/ }));
-    expect(screen.getByTestId('location-probe')).toHaveTextContent('/tickets/t2');
+    expect(screen.getByTestId('location-probe')).toHaveTextContent(
+      '/tickets/t2',
+    );
     expect(visits).toHaveLength(0);
   });
 
@@ -453,14 +612,20 @@ describe('DMTE-526: abrir a linha por teclado e nova aba, e estado da ordenaçã
     await renderWithProbe({ sortBy: 'title', sortDir: 'desc' });
 
     expect(headerOf('Título')).toHaveAttribute('aria-sort', 'descending');
-    const sorted = screen.getAllByRole('columnheader').filter((th) => th.hasAttribute('aria-sort'));
+    const sorted = screen
+      .getAllByRole('columnheader')
+      .filter((th) => th.hasAttribute('aria-sort'));
     expect(sorted).toHaveLength(1);
-    expect(headerOf('Título').querySelector('svg[aria-hidden="true"]')).toHaveClass('lucide-arrow-down');
+    expect(
+      headerOf('Título').querySelector('svg[aria-hidden="true"]'),
+    ).toHaveClass('lucide-arrow-down');
     expect(headerOf('Número').querySelector('svg')).toBeNull();
 
     await user.click(screen.getByRole('button', { name: 'Título' }));
     expect(headerOf('Título')).toHaveAttribute('aria-sort', 'ascending');
-    expect(headerOf('Título').querySelector('svg')).toHaveClass('lucide-arrow-up');
+    expect(headerOf('Título').querySelector('svg')).toHaveClass(
+      'lucide-arrow-up',
+    );
 
     await user.click(screen.getByRole('button', { name: 'Número' }));
     expect(headerOf('Número')).toHaveAttribute('aria-sort', 'ascending');
@@ -470,16 +635,29 @@ describe('DMTE-526: abrir a linha por teclado e nova aba, e estado da ordenaçã
 
   it('AC-04: without sortBy no header has aria-sort', async () => {
     await renderWithProbe();
-    expect(screen.getAllByRole('columnheader').some((th) => th.hasAttribute('aria-sort'))).toBe(false);
+    expect(
+      screen
+        .getAllByRole('columnheader')
+        .some((th) => th.hasAttribute('aria-sort')),
+    ).toBe(false);
   });
 
   it('AC-05: the row uses the grid-row-hover token and the controls show a focus ring', async () => {
     await renderWithProbe();
     const row = protocolLink('AP-2026-0001').closest('tr') as HTMLElement;
-    expect(row).toHaveClass('hover:bg-grid-row-hover', 'focus-within:bg-grid-row-hover');
+    expect(row).toHaveClass(
+      'hover:bg-grid-row-hover',
+      'focus-within:bg-grid-row-hover',
+    );
     expect(row).not.toHaveClass('hover:bg-gray-80');
-    for (const control of [protocolLink('AP-2026-0001'), screen.getByRole('button', { name: 'Título' })]) {
-      expect(control).toHaveClass('focus-visible:ring-2', 'focus-visible:ring-brand-500');
+    for (const control of [
+      protocolLink('AP-2026-0001'),
+      screen.getByRole('button', { name: 'Título' }),
+    ]) {
+      expect(control).toHaveClass(
+        'focus-visible:ring-2',
+        'focus-visible:ring-brand-500',
+      );
     }
   });
 
@@ -487,7 +665,9 @@ describe('DMTE-526: abrir a linha por teclado e nova aba, e estado da ordenaçã
     await renderWithProbe();
     const css = readFileSync(resolve(__dirname, '../../styles.css'), 'utf8');
     const hex = (token: string) => {
-      const match = css.match(new RegExp(`--color-${token}:\\s*#([0-9a-f]{6})`, 'i'));
+      const match = css.match(
+        new RegExp(`--color-${token}:\\s*#([0-9a-f]{6})`, 'i'),
+      );
       if (!match) throw new Error('token not found: ' + token);
       return match[1];
     };
@@ -515,18 +695,29 @@ describe('DMTE-527 ticket 1: Lista com altura por faixa e tags sem quebra', () =
     localStorage.clear();
     useAuthStore.setState({
       token: null,
-      user: { sub: 'u1', email: 'a@x.com', role: 'ADMIN', organizationId: null } as any,
+      user: {
+        sub: 'u1',
+        email: 'a@x.com',
+        role: 'ADMIN',
+        organizationId: null,
+      } as any,
     });
   });
 
   it('AC-01: "Exibir colunas" usa 32 px a partir de sm e no mínimo 44 px abaixo', async () => {
     await renderList();
-    expect(heightContractProblems(screen.getByRole('button', { name: 'Exibir colunas' }).className, 'compact')).toEqual([]);
+    expect(
+      heightContractProblems(
+        screen.getByRole('button', { name: 'Exibir colunas' }).className,
+        'compact',
+      ),
+    ).toEqual([]);
   });
 
   it('AC-01: "Agrupar por" usa o controle compacto (32 px a partir de sm, 44 px abaixo)', async () => {
     await renderList();
-    const box = screen.getByRole('combobox', { name: 'Agrupar por' }).parentElement as HTMLElement;
+    const box = screen.getByRole('combobox', { name: 'Agrupar por' })
+      .parentElement as HTMLElement;
     expect(heightContractProblems(box.className, 'compact')).toEqual([]);
   });
 
@@ -556,7 +747,9 @@ describe('F3-10: SLA, linha por teclado e vazio da Lista', () => {
     visits.push(location.pathname);
     return <div data-testid="location-probe">{location.pathname}</div>;
   }
-  async function renderWithProbe(props: Partial<Parameters<typeof TicketList>[0]> = {}) {
+  async function renderWithProbe(
+    props: Partial<Parameters<typeof TicketList>[0]> = {},
+  ) {
     const view = render(
       <MemoryRouter>
         <TicketList tickets={[ticketA, ticketB]} isLoading={false} {...props} />
@@ -572,35 +765,56 @@ describe('F3-10: SLA, linha por teclado e vazio da Lista', () => {
     visits.length = 0;
     useAuthStore.setState({
       token: null,
-      user: { sub: 'u1', email: 'a@x.com', role: 'ADMIN', organizationId: null } as any,
+      user: {
+        sub: 'u1',
+        email: 'a@x.com',
+        role: 'ADMIN',
+        organizationId: null,
+      } as any,
     });
   });
 
   it('TKT-02: a coluna SLA aparece por padrão com o chip de resolução "vencido" do ticket estourado', async () => {
-    await renderWithProbe({ tickets: [{ ...ticketA, resolveSlaStatus: 'BREACHED' }, ticketB] });
-    expect(screen.getByRole('columnheader', { name: 'SLA' })).toBeInTheDocument();
+    await renderWithProbe({
+      tickets: [{ ...ticketA, resolveSlaStatus: 'BREACHED' }, ticketB],
+    });
+    expect(
+      screen.getByRole('columnheader', { name: 'SLA' }),
+    ).toBeInTheDocument();
     const row = screen.getByText('Printer broken').closest('tr') as HTMLElement;
-    expect(within(row).getByLabelText(/Resolução: vencido/)).toBeInTheDocument();
+    expect(
+      within(row).getByLabelText(/Resolução: vencido/),
+    ).toBeInTheDocument();
   });
 
   it('TKT-02: mostra o chip de atendimento quando há estado e "Pausado" quando slaPausedAt está preenchido', async () => {
     await renderWithProbe({
       tickets: [
-        { ...ticketA, responseSlaStatus: 'AT_RISK', slaPausedAt: '2026-01-01T12:00:00.000Z' },
+        {
+          ...ticketA,
+          responseSlaStatus: 'AT_RISK',
+          slaPausedAt: '2026-01-01T12:00:00.000Z',
+        },
         ticketB,
       ],
     });
     const row = screen.getByText('Printer broken').closest('tr') as HTMLElement;
-    expect(within(row).getByLabelText(/Resposta: em risco/)).toBeInTheDocument();
+    expect(
+      within(row).getByLabelText(/Resposta: em risco/),
+    ).toBeInTheDocument();
     expect(within(row).getByText('Pausado')).toBeInTheDocument();
     const other = screen.getByText('Email down').closest('tr') as HTMLElement;
     expect(within(other).queryByText('Pausado')).not.toBeInTheDocument();
   });
 
   it('TKT-02: quem já tinha preferência salva sem a coluna SLA passa a vê-la', async () => {
-    serverPreference = { grid: { columnVisibility: { number: true, title: true } } };
+    serverPreference = {
+      grid: { columnVisibility: { number: true, title: true } },
+    };
     await renderWithProbe();
-    expect(screen.getByRole('columnheader', { name: 'SLA' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('columnheader', { name: 'SLA' }),
+    ).toBeInTheDocument();
   });
 
   it('TKT-04: a linha é focável e Enter nela abre o ticket, como o clique', async () => {
@@ -611,7 +825,9 @@ describe('F3-10: SLA, linha por teclado e vazio da Lista', () => {
     row.focus();
     expect(row).toHaveFocus();
     await user.keyboard('{Enter}');
-    expect(screen.getByTestId('location-probe')).toHaveTextContent('/tickets/t2');
+    expect(screen.getByTestId('location-probe')).toHaveTextContent(
+      '/tickets/t2',
+    );
   });
 
   it('TKT-04: Enter no link do número abre o ticket uma vez só (a linha não duplica)', async () => {
@@ -622,7 +838,9 @@ describe('F3-10: SLA, linha por teclado e vazio da Lista', () => {
     visits.length = 0;
     screen.getByRole('link', { name: 'AP-2026-0002' }).focus();
     await user.keyboard('{Enter}');
-    expect(screen.getByTestId('location-probe')).toHaveTextContent('/tickets/t2');
+    expect(screen.getByTestId('location-probe')).toHaveTextContent(
+      '/tickets/t2',
+    );
     expect(visits).toHaveLength(1);
   });
 
@@ -636,7 +854,9 @@ describe('F3-10: SLA, linha por teclado e vazio da Lista', () => {
     const user = userEvent.setup();
     await renderWithProbe({ tickets: [] });
     await user.click(screen.getByRole('button', { name: 'Abrir chamado' }));
-    expect(screen.getByTestId('location-probe')).toHaveTextContent('/tickets/new');
+    expect(screen.getByTestId('location-probe')).toHaveTextContent(
+      '/tickets/new',
+    );
   });
 
   it('TKT-06: com filtros ativos o vazio diz "Nenhum chamado encontrado" e oferece "Redefinir filtros"', async () => {
@@ -644,7 +864,9 @@ describe('F3-10: SLA, linha por teclado e vazio da Lista', () => {
     const onResetFilters = vi.fn();
     await renderWithProbe({ tickets: [], hasFilters: true, onResetFilters });
     expect(screen.getByText('Nenhum chamado encontrado')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Abrir chamado' })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Abrir chamado' }),
+    ).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Redefinir filtros' }));
     expect(onResetFilters).toHaveBeenCalledTimes(1);
   });
@@ -673,12 +895,21 @@ describe('F3-11: menu de colunas, grupos e cartões da Lista', () => {
     localStorage.clear();
     useAuthStore.setState({
       token: null,
-      user: { sub: 'u1', email: 'a@x.com', role: 'ADMIN', organizationId: null } as any,
+      user: {
+        sub: 'u1',
+        email: 'a@x.com',
+        role: 'ADMIN',
+        organizationId: null,
+      } as any,
     });
   });
 
   afterEach(() => {
-    Object.defineProperty(window, 'matchMedia', { configurable: true, writable: true, value: originalMatchMedia });
+    Object.defineProperty(window, 'matchMedia', {
+      configurable: true,
+      writable: true,
+      value: originalMatchMedia,
+    });
   });
 
   it('TKT-11: "Exibir colunas" expõe aria-haspopup e aria-expanded, e Esc fecha o menu devolvendo o foco ao botão', async () => {
@@ -690,11 +921,15 @@ describe('F3-11: menu de colunas, grupos e cartões da Lista', () => {
 
     await user.click(button);
     expect(button).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByRole('checkbox', { name: 'Responsável' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('checkbox', { name: 'Responsável' }),
+    ).toBeInTheDocument();
 
     await user.keyboard('{Escape}');
     expect(button).toHaveAttribute('aria-expanded', 'false');
-    expect(screen.queryByRole('checkbox', { name: 'Responsável' })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('checkbox', { name: 'Responsável' }),
+    ).not.toBeInTheDocument();
     expect(button).toHaveFocus();
   });
 
@@ -706,7 +941,9 @@ describe('F3-11: menu de colunas, grupos e cartões da Lista', () => {
     await user.click(screen.getByRole('checkbox', { name: 'Responsável' }));
 
     await user.keyboard('{Escape}');
-    expect(screen.queryByRole('checkbox', { name: 'Responsável' })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('checkbox', { name: 'Responsável' }),
+    ).not.toBeInTheDocument();
     expect(button).toHaveFocus();
   });
 
@@ -721,13 +958,18 @@ describe('F3-11: menu de colunas, grupos e cartões da Lista', () => {
 
     await user.click(document.body);
     expect(button).toHaveAttribute('aria-expanded', 'false');
-    expect(screen.queryByRole('checkbox', { name: 'Responsável' })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('checkbox', { name: 'Responsável' }),
+    ).not.toBeInTheDocument();
   });
 
   it('TKT-12: com "Agrupar por" Status os dois grupos iniciam expandidos, sem clique', async () => {
     const user = userEvent.setup();
     await renderList();
-    await user.selectOptions(screen.getByLabelText(/agrupar por/i, { selector: 'select' }), 'status');
+    await user.selectOptions(
+      screen.getByLabelText(/agrupar por/i, { selector: 'select' }),
+      'status',
+    );
 
     expect(screen.getByText('AP-2026-0001')).toBeInTheDocument();
     expect(screen.getByText('AP-2026-0002')).toBeInTheDocument();
@@ -743,7 +985,10 @@ describe('F3-11: menu de colunas, grupos e cartões da Lista', () => {
   it('TKT-12: "Recolher tudo" fecha todos os grupos e "Expandir tudo" abre todos', async () => {
     const user = userEvent.setup();
     await renderList();
-    await user.selectOptions(screen.getByLabelText(/agrupar por/i, { selector: 'select' }), 'status');
+    await user.selectOptions(
+      screen.getByLabelText(/agrupar por/i, { selector: 'select' }),
+      'status',
+    );
 
     await user.click(screen.getByRole('button', { name: 'Recolher tudo' }));
     expect(screen.queryByText('AP-2026-0001')).not.toBeInTheDocument();
@@ -756,18 +1001,24 @@ describe('F3-11: menu de colunas, grupos e cartões da Lista', () => {
 
   it('TKT-12: sem agrupamento não há ação de expandir/recolher tudo', async () => {
     await renderList();
-    expect(screen.queryByRole('button', { name: /recolher tudo|expandir tudo/i })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /recolher tudo|expandir tudo/i }),
+    ).not.toBeInTheDocument();
   });
 
   it('TKT-14: em tela estreita a Lista vira cartões com número, título, status e SLA, sem tabela', async () => {
     mockViewport(true);
-    await renderList({ tickets: [{ ...ticketA, resolveSlaStatus: 'BREACHED' }, ticketB] });
+    await renderList({
+      tickets: [{ ...ticketA, resolveSlaStatus: 'BREACHED' }, ticketB],
+    });
 
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
     const cards = screen.getAllByRole('listitem');
     expect(cards).toHaveLength(2);
     const first = within(cards[0]);
-    expect(first.getByRole('link', { name: 'AP-2026-0001' })).toBeInTheDocument();
+    expect(
+      first.getByRole('link', { name: 'AP-2026-0001' }),
+    ).toBeInTheDocument();
     expect(first.getByText('Printer broken')).toBeInTheDocument();
     expect(first.getByText('Aberto')).toBeInTheDocument();
     expect(first.getByLabelText(/Resolução: vencido/)).toBeInTheDocument();
@@ -790,14 +1041,19 @@ describe('F3-11: menu de colunas, grupos e cartões da Lista', () => {
     const card = screen.getAllByRole('listitem')[1];
     card.focus();
     await user.keyboard('{Enter}');
-    expect(screen.getByTestId('location-probe')).toHaveTextContent('/tickets/t2');
+    expect(screen.getByTestId('location-probe')).toHaveTextContent(
+      '/tickets/t2',
+    );
   });
 
   it('TKT-14: em tela estreita o agrupamento também mostra cartões sob o cabeçalho do grupo', async () => {
     mockViewport(true);
     const user = userEvent.setup();
     await renderList();
-    await user.selectOptions(screen.getByLabelText(/agrupar por/i, { selector: 'select' }), 'organization');
+    await user.selectOptions(
+      screen.getByLabelText(/agrupar por/i, { selector: 'select' }),
+      'organization',
+    );
 
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
     expect(screen.getAllByRole('listitem')).toHaveLength(2);
@@ -811,12 +1067,24 @@ describe('F3-11: menu de colunas, grupos e cartões da Lista', () => {
 
     const field = screen.getByLabelText('Ordenar por', { selector: 'select' });
     expect(field).toHaveValue('title');
-    const labels = Array.from(field.querySelectorAll('option')).map((o) => o.textContent);
-    for (const label of ['Número', 'Título', 'Prioridade', 'Status', 'Responsável', 'Criado em', 'Atualizado em']) {
+    const labels = Array.from(field.querySelectorAll('option')).map(
+      (o) => o.textContent,
+    );
+    for (const label of [
+      'Número',
+      'Título',
+      'Prioridade',
+      'Status',
+      'Responsável',
+      'Criado em',
+      'Atualizado em',
+    ]) {
       expect(labels).toContain(label);
     }
     expect(labels).not.toContain('Cliente');
-    expect(screen.getByLabelText('Direção da ordenação', { selector: 'select' })).toHaveValue('desc');
+    expect(
+      screen.getByLabelText('Direção da ordenação', { selector: 'select' }),
+    ).toHaveValue('desc');
   });
 
   it('TKT-14: nos cartões escolher o campo e a direção chama onSortChange', async () => {
@@ -825,24 +1093,38 @@ describe('F3-11: menu de colunas, grupos e cartões da Lista', () => {
     const user = userEvent.setup();
     await renderList({ onSortChange, sortBy: 'title', sortDir: 'asc' });
 
-    await user.selectOptions(screen.getByLabelText('Ordenar por', { selector: 'select' }), 'status');
+    await user.selectOptions(
+      screen.getByLabelText('Ordenar por', { selector: 'select' }),
+      'status',
+    );
     expect(onSortChange).toHaveBeenLastCalledWith('status', 'asc');
 
-    await user.selectOptions(screen.getByLabelText('Direção da ordenação', { selector: 'select' }), 'desc');
+    await user.selectOptions(
+      screen.getByLabelText('Direção da ordenação', { selector: 'select' }),
+      'desc',
+    );
     expect(onSortChange).toHaveBeenLastCalledWith('status', 'desc');
   });
 
   it('TKT-14: nos cartões "Exibir colunas" não aparece; na tabela continua', async () => {
     mockViewport(true);
     const narrow = await renderList();
-    expect(screen.queryByRole('button', { name: 'Exibir colunas' })).not.toBeInTheDocument();
-    expect(screen.getByRole('combobox', { name: 'Agrupar por' })).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Exibir colunas' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('combobox', { name: 'Agrupar por' }),
+    ).toBeInTheDocument();
     narrow.unmount();
 
     mockViewport(false);
     await renderList();
-    expect(screen.getByRole('button', { name: 'Exibir colunas' })).toBeInTheDocument();
-    expect(screen.queryByRole('combobox', { name: 'Ordenar por' })).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Exibir colunas' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('combobox', { name: 'Ordenar por' }),
+    ).not.toBeInTheDocument();
   });
 
   it('TKT-14: em tela larga a tabela permanece e não há cartões', async () => {

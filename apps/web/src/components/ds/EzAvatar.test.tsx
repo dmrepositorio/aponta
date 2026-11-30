@@ -20,7 +20,9 @@ describe('EzAvatar', () => {
   });
 
   it('renders image if src is provided', () => {
-    const { container } = render(<EzAvatar name="User" src="http://example.com/img.jpg" />);
+    const { container } = render(
+      <EzAvatar name="User" src="http://example.com/img.jpg" />,
+    );
     const img = container.querySelector('img');
     expect(img).toBeInTheDocument();
     expect(img).toHaveAttribute('src', 'http://example.com/img.jpg');

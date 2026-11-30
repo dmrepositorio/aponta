@@ -1,4 +1,9 @@
-import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query';
+import {
+  useQuery,
+  useMutation,
+  useQueryClient,
+  keepPreviousData,
+} from '@tanstack/react-query';
 import { api } from '../lib/api';
 
 export interface VaultFolder {
@@ -68,10 +73,10 @@ export function useVaultCredentials(params: VaultCredentialsParams) {
   return useQuery({
     queryKey: ['vault', 'credentials', params],
     queryFn: async () => {
-      const { data } = await api.get<{ data: VaultCredential[]; meta: VaultListMeta }>(
-        '/vault/credentials',
-        { params },
-      );
+      const { data } = await api.get<{
+        data: VaultCredential[];
+        meta: VaultListMeta;
+      }>('/vault/credentials', { params });
       return data;
     },
     // Keeps the previous page's rows (and the search input's focus) on screen
@@ -89,7 +94,8 @@ export function useVaultCredentials(params: VaultCredentialsParams) {
  */
 export function useVaultMutations() {
   const queryClient = useQueryClient();
-  const invalidateVault = () => queryClient.invalidateQueries({ queryKey: ['vault'] });
+  const invalidateVault = () =>
+    queryClient.invalidateQueries({ queryKey: ['vault'] });
 
   const createFolderMutation = useMutation({
     mutationFn: async (name: string) => {
@@ -123,7 +129,10 @@ export function useVaultMutations() {
   });
 
   const updateCredentialMutation = useMutation({
-    mutationFn: async ({ id, ...dto }: CredentialUpdateInput & { id: string }) => {
+    mutationFn: async ({
+      id,
+      ...dto
+    }: CredentialUpdateInput & { id: string }) => {
       const { data } = await api.patch(`/vault/credentials/${id}`, dto);
       return data;
     },
@@ -159,11 +168,22 @@ export function useRevealCredential() {
   return useMutation({
     // The value is plaintext: do not let the mutation cache keep it after the caller used it.
     gcTime: 0,
-    mutationFn: async ({ id, field, intent }: { id: string; field: RevealField; intent: RevealIntent }) => {
-      const { data } = await api.post<{ value: string | null }>(`/vault/credentials/${id}/reveal`, {
-        field,
-        intent,
-      });
+    mutationFn: async ({
+      id,
+      field,
+      intent,
+    }: {
+      id: string;
+      field: RevealField;
+      intent: RevealIntent;
+    }) => {
+      const { data } = await api.post<{ value: string | null }>(
+        `/vault/credentials/${id}/reveal`,
+        {
+          field,
+          intent,
+        },
+      );
       return data.value;
     },
   });

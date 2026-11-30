@@ -112,7 +112,10 @@ export function useDeletePreAppointment(ticketId: string) {
   });
 }
 
-function usePreAppointmentControl(ticketId: string, action: 'pause' | 'resume') {
+function usePreAppointmentControl(
+  ticketId: string,
+  action: 'pause' | 'resume',
+) {
   const queryClient = useQueryClient();
 
   return useMutation({
@@ -130,5 +133,7 @@ function usePreAppointmentControl(ticketId: string, action: 'pause' | 'resume') 
   });
 }
 
-export const usePausePreAppointment = (ticketId: string) => usePreAppointmentControl(ticketId, 'pause');
-export const useResumePreAppointment = (ticketId: string) => usePreAppointmentControl(ticketId, 'resume');
+export const usePausePreAppointment = (ticketId: string) =>
+  usePreAppointmentControl(ticketId, 'pause');
+export const useResumePreAppointment = (ticketId: string) =>
+  usePreAppointmentControl(ticketId, 'resume');

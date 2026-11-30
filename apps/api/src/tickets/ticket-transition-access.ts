@@ -20,7 +20,10 @@ export class TicketTransitionAccess {
 
   async canReopenClosed(user: CurrentUserPayload): Promise<boolean> {
     if (!this.flags.isRbacPermissionOnly()) return user.role === Role.ADMIN;
-    return this.permissions.hasPermission(user.id, 'REVIEW_REOPEN_CLOSED_TICKETS');
+    return this.permissions.hasPermission(
+      user.id,
+      'REVIEW_REOPEN_CLOSED_TICKETS',
+    );
   }
 
   /**
@@ -29,9 +32,16 @@ export class TicketTransitionAccess {
    */
   async canReleasePendingApproval(user: CurrentUserPayload): Promise<boolean> {
     if (!this.flags.isRbacPermissionOnly()) {
-      return user.role === Role.ADMIN || user.role === Role.AGENT_MASTER || user.role === Role.CLIENT_MASTER;
+      return (
+        user.role === Role.ADMIN ||
+        user.role === Role.AGENT_MASTER ||
+        user.role === Role.CLIENT_MASTER
+      );
     }
-    return this.permissions.hasPermission(user.id, 'RELEASE_PENDING_APPROVAL_TICKETS');
+    return this.permissions.hasPermission(
+      user.id,
+      'RELEASE_PENDING_APPROVAL_TICKETS',
+    );
   }
 
   /**

@@ -3,7 +3,10 @@ import { cn } from './utils';
 import { useEscapeLayer } from '../../hooks/useEscapeLayer';
 import { LayoutList, AppWindow, ArrowLeft } from 'lucide-react';
 
-export interface EzPageHeaderProps extends Omit<HTMLAttributes<HTMLDivElement>, 'title'> {
+export interface EzPageHeaderProps extends Omit<
+  HTMLAttributes<HTMLDivElement>,
+  'title'
+> {
   title: ReactNode;
   breadcrumbs?: ReactNode;
   actions?: ReactNode;
@@ -21,19 +24,32 @@ export interface EzPageHeaderProps extends Omit<HTMLAttributes<HTMLDivElement>, 
  * Puxando o padrão visual do ERP (Alternância Modo Lista / Modo Formulário)
  */
 export const EzPageHeader = forwardRef<HTMLDivElement, EzPageHeaderProps>(
-  ({ title, breadcrumbs, actions, activeMode, onModeChange, showBackButton, onBack, className, ...props }, ref) => {
+  (
+    {
+      title,
+      breadcrumbs,
+      actions,
+      activeMode,
+      onModeChange,
+      showBackButton,
+      onBack,
+      className,
+      ...props
+    },
+    ref,
+  ) => {
     useEscapeLayer(() => onBack?.(), !!showBackButton && !!onBack, 'page');
     return (
       <div
         ref={ref}
         className={cn(
           'flex flex-col w-full bg-white border-b border-gray-200 px-4 py-2 sm:px-6 gap-3',
-          className
+          className,
         )}
         {...props}
       >
         {breadcrumbs && <div>{breadcrumbs}</div>}
-        
+
         <div className="flex items-center justify-between min-h-[32px]">
           <div className="flex items-center gap-3">
             {showBackButton && (
@@ -51,7 +67,9 @@ export const EzPageHeader = forwardRef<HTMLDivElement, EzPageHeaderProps>(
           </div>
 
           <div className="flex items-center gap-4">
-            {actions && <div className="flex items-center gap-2">{actions}</div>}
+            {actions && (
+              <div className="flex items-center gap-2">{actions}</div>
+            )}
 
             {activeMode && onModeChange && (
               <div className="flex items-center bg-gray-90 p-1 rounded-[8px] border border-gray-200">
@@ -59,9 +77,9 @@ export const EzPageHeader = forwardRef<HTMLDivElement, EzPageHeaderProps>(
                   onClick={() => onModeChange('list')}
                   className={cn(
                     'p-1.5 rounded-[6px] transition-colors',
-                    activeMode === 'list' 
-                      ? 'bg-white text-brand-600 shadow-sm border border-gray-200' 
-                      : 'text-gray-500 hover:text-gray-900 border border-transparent'
+                    activeMode === 'list'
+                      ? 'bg-white text-brand-600 shadow-sm border border-gray-200'
+                      : 'text-gray-500 hover:text-gray-900 border border-transparent',
                   )}
                   title="Modo Lista"
                 >
@@ -71,9 +89,9 @@ export const EzPageHeader = forwardRef<HTMLDivElement, EzPageHeaderProps>(
                   onClick={() => onModeChange('form')}
                   className={cn(
                     'p-1.5 rounded-[6px] transition-colors',
-                    activeMode === 'form' 
-                      ? 'bg-white text-brand-600 shadow-sm border border-gray-200' 
-                      : 'text-gray-500 hover:text-gray-900 border border-transparent'
+                    activeMode === 'form'
+                      ? 'bg-white text-brand-600 shadow-sm border border-gray-200'
+                      : 'text-gray-500 hover:text-gray-900 border border-transparent',
                   )}
                   title="Modo Formulário"
                 >
@@ -85,7 +103,7 @@ export const EzPageHeader = forwardRef<HTMLDivElement, EzPageHeaderProps>(
         </div>
       </div>
     );
-  }
+  },
 );
 EzPageHeader.displayName = 'EzPageHeader';
 
@@ -96,13 +114,15 @@ export interface EzPageLayoutProps extends HTMLAttributes<HTMLDivElement> {
 export const EzPageLayout = forwardRef<HTMLDivElement, EzPageLayoutProps>(
   ({ header, className, children, ...props }, ref) => {
     return (
-      <div ref={ref} className={cn('flex flex-col h-full bg-gray-80', className)} {...props}>
+      <div
+        ref={ref}
+        className={cn('flex flex-col h-full bg-gray-80', className)}
+        {...props}
+      >
         {header}
-        <div className="flex-1 overflow-auto p-6">
-          {children}
-        </div>
+        <div className="flex-1 overflow-auto p-6">{children}</div>
       </div>
     );
-  }
+  },
 );
 EzPageLayout.displayName = 'EzPageLayout';

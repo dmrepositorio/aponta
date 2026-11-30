@@ -53,7 +53,11 @@ describe('KnowledgeAttachmentsController multer pipeline (real HTTP)', () => {
   };
 
   const knowledgeAttachmentsService = {
-    create: jest.fn().mockImplementation((input: any) => Promise.resolve({ id: 'att-1', ...input })),
+    create: jest
+      .fn()
+      .mockImplementation((input: any) =>
+        Promise.resolve({ id: 'att-1', ...input }),
+      ),
     remove: jest.fn().mockResolvedValue({ success: true }),
   };
 
@@ -78,7 +82,10 @@ describe('KnowledgeAttachmentsController multer pipeline (real HTTP)', () => {
       imports: [
         ConfigModule.forRoot(),
         PassportModule,
-        JwtModule.register({ secret: 'test-secret', signOptions: { expiresIn: '1d' } }),
+        JwtModule.register({
+          secret: 'test-secret',
+          signOptions: { expiresIn: '1d' },
+        }),
       ],
       controllers: [KnowledgeAttachmentsController],
       providers: [
@@ -86,12 +93,23 @@ describe('KnowledgeAttachmentsController multer pipeline (real HTTP)', () => {
         ApiTokenStrategy,
         { provide: UsersService, useValue: usersService },
         { provide: ArticlesService, useValue: articlesService },
-        { provide: KnowledgeAttachmentsService, useValue: knowledgeAttachmentsService },
-        { provide: PrismaService, useValue: { apiToken: { findFirst: jest.fn().mockResolvedValue(null) } } },
+        {
+          provide: KnowledgeAttachmentsService,
+          useValue: knowledgeAttachmentsService,
+        },
+        {
+          provide: PrismaService,
+          useValue: {
+            apiToken: { findFirst: jest.fn().mockResolvedValue(null) },
+          },
+        },
         // This suite proves multer behavior, not RBAC — give the AGENT
         // caller MANAGE_KNOWLEDGE_BASE unconditionally so uploads/removals
         // reach the handler under test instead of being 403'd upstream.
-        { provide: PermissionsService, useValue: { hasPermission: jest.fn().mockResolvedValue(true) } },
+        {
+          provide: PermissionsService,
+          useValue: { hasPermission: jest.fn().mockResolvedValue(true) },
+        },
       ],
     }).compile();
 
@@ -113,7 +131,9 @@ describe('KnowledgeAttachmentsController multer pipeline (real HTTP)', () => {
       try {
         const leftover = await readdir(uploadsDir);
         await Promise.all(
-          leftover.map((f) => unlink(join(uploadsDir, f)).catch(() => undefined)),
+          leftover.map((f) =>
+            unlink(join(uploadsDir, f)).catch(() => undefined),
+          ),
         );
       } catch {
         // nothing to clean up
@@ -177,7 +197,10 @@ describe('KnowledgeAttachmentsController multer pipeline (real HTTP)', () => {
     const res = await request(app.getHttpServer())
       .post('/articles/article-1/attachments')
       .set('Authorization', `Bearer ${signFor(agentUser)}`)
-      .attach('file', oversized, { filename: 'big.txt', contentType: 'text/plain' });
+      .attach('file', oversized, {
+        filename: 'big.txt',
+        contentType: 'text/plain',
+      });
 
     expect(res.status).toBeGreaterThanOrEqual(400);
     expect(knowledgeAttachmentsService.create).not.toHaveBeenCalled();
@@ -199,7 +222,10 @@ describe('KnowledgeAttachmentsController multer pipeline (real HTTP)', () => {
   it('rejects an anonymous upload with 403 (RBAC still enforced ahead of the file pipeline)', async () => {
     const res = await request(app.getHttpServer())
       .post('/articles/article-1/attachments')
-      .attach('file', Buffer.from('x'), { filename: 'a.txt', contentType: 'text/plain' });
+      .attach('file', Buffer.from('x'), {
+        filename: 'a.txt',
+        contentType: 'text/plain',
+      });
 
     expect(res.status).toBe(403);
     expect(knowledgeAttachmentsService.create).not.toHaveBeenCalled();
@@ -211,7 +237,10 @@ describe('KnowledgeAttachmentsController multer pipeline (real HTTP)', () => {
     const res = await request(app.getHttpServer())
       .post('/articles/missing-article/attachments')
       .set('Authorization', `Bearer ${signFor(agentUser)}`)
-      .attach('file', Buffer.from('x'), { filename: 'a.txt', contentType: 'text/plain' });
+      .attach('file', Buffer.from('x'), {
+        filename: 'a.txt',
+        contentType: 'text/plain',
+      });
 
     expect(res.status).toBe(404);
     expect(knowledgeAttachmentsService.create).not.toHaveBeenCalled();

@@ -9,7 +9,12 @@ import {
 import { cn } from './utils';
 import { EzSpinner } from './EzSpinner';
 import { EzEmptyCard } from './EzEmptyCard';
-import { LayoutGrid, List as ListIcon, Network, Search as SearchIcon } from 'lucide-react';
+import {
+  LayoutGrid,
+  List as ListIcon,
+  Network,
+  Search as SearchIcon,
+} from 'lucide-react';
 
 /**
  * A single row returned by `searchLoader`, rendered in list/grid mode.
@@ -41,7 +46,10 @@ export type SearchTreeNode = {
 
 export type EzAdvancedSearchViewMode = 'list' | 'grid' | 'tree';
 
-export type EzAdvancedSearchProps = Omit<HTMLAttributes<HTMLDivElement>, 'onSelect'> & {
+export type EzAdvancedSearchProps = Omit<
+  HTMLAttributes<HTMLDivElement>,
+  'onSelect'
+> & {
   /**
    * Async function responsible for loading the search results for the given
    * text. Provided entirely by the consumer — no PesquisaFetcher/DataUnit
@@ -77,13 +85,15 @@ export type EzAdvancedSearchProps = Omit<HTMLAttributes<HTMLDivElement>, 'onSele
 function flattenVisibleTreeNodes(
   nodes: SearchTreeNode[],
   expanded: Set<string | number>,
-  level = 0
+  level = 0,
 ): { node: SearchTreeNode; level: number }[] {
   const result: { node: SearchTreeNode; level: number }[] = [];
   for (const node of nodes) {
     result.push({ node, level });
     if (node.children && node.children.length > 0 && expanded.has(node.id)) {
-      result.push(...flattenVisibleTreeNodes(node.children, expanded, level + 1));
+      result.push(
+        ...flattenVisibleTreeNodes(node.children, expanded, level + 1),
+      );
     }
   }
   return result;
@@ -96,7 +106,10 @@ function flattenVisibleTreeNodes(
  * fully delegated to consumer-provided async functions (`searchLoader`,
  * optional `treeLoader`) — no Sankhya `PesquisaFetcher`/`DataUnit` involved.
  */
-export const EzAdvancedSearch = forwardRef<HTMLDivElement, EzAdvancedSearchProps>(
+export const EzAdvancedSearch = forwardRef<
+  HTMLDivElement,
+  EzAdvancedSearchProps
+>(
   (
     {
       searchLoader,
@@ -108,17 +121,23 @@ export const EzAdvancedSearch = forwardRef<HTMLDivElement, EzAdvancedSearchProps
       className,
       ...props
     },
-    ref
+    ref,
   ) => {
     const [text, setText] = useState('');
-    const [viewMode, setViewMode] = useState<EzAdvancedSearchViewMode>(viewModeProp ?? 'list');
+    const [viewMode, setViewMode] = useState<EzAdvancedSearchViewMode>(
+      viewModeProp ?? 'list',
+    );
     const [results, setResults] = useState<SearchResultItem[]>([]);
     const [treeNodes, setTreeNodes] = useState<SearchTreeNode[]>([]);
     const [expanded, setExpanded] = useState<Set<string | number>>(new Set());
-    const [selectedId, setSelectedId] = useState<string | number | undefined>(undefined);
+    const [selectedId, setSelectedId] = useState<string | number | undefined>(
+      undefined,
+    );
     const [loading, setLoading] = useState(false);
     const [hasSearched, setHasSearched] = useState(false);
-    const debounceRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+    const debounceRef = useRef<ReturnType<typeof setTimeout> | undefined>(
+      undefined,
+    );
     const requestIdRef = useRef(0);
 
     useEffect(() => {
@@ -133,7 +152,8 @@ export const EzAdvancedSearch = forwardRef<HTMLDivElement, EzAdvancedSearchProps
         setLoading(true);
         setHasSearched(true);
 
-        const loader = viewMode === 'tree' && treeLoader ? treeLoader : searchLoader;
+        const loader =
+          viewMode === 'tree' && treeLoader ? treeLoader : searchLoader;
         Promise.resolve(loader(value))
           .then((data) => {
             if (requestIdRef.current !== requestId) return;
@@ -151,7 +171,7 @@ export const EzAdvancedSearch = forwardRef<HTMLDivElement, EzAdvancedSearchProps
             }
           });
       },
-      [searchLoader, treeLoader, viewMode]
+      [searchLoader, treeLoader, viewMode],
     );
 
     const handleTextChange = (value: string) => {
@@ -202,12 +222,17 @@ export const EzAdvancedSearch = forwardRef<HTMLDivElement, EzAdvancedSearchProps
     const isEmpty =
       !loading &&
       hasSearched &&
-      (viewMode === 'tree' ? visibleTreeRows.length === 0 : results.length === 0);
+      (viewMode === 'tree'
+        ? visibleTreeRows.length === 0
+        : results.length === 0);
 
     return (
       <div
         ref={ref}
-        className={cn('flex flex-col w-full gap-3 rounded-[12px] border border-gray-200 bg-white p-4', className)}
+        className={cn(
+          'flex flex-col w-full gap-3 rounded-[12px] border border-gray-200 bg-white p-4',
+          className,
+        )}
         {...props}
       >
         <div className="flex items-stretch gap-2 w-full">
@@ -215,7 +240,7 @@ export const EzAdvancedSearch = forwardRef<HTMLDivElement, EzAdvancedSearchProps
             className={cn(
               'relative flex items-center flex-1 overflow-hidden transition-colors border',
               'rounded-[12px] bg-white h-[42px] border-gray-200',
-              'focus-within:border-brand-600 focus-within:ring-1 focus-within:ring-brand-600 hover:border-gray-300'
+              'focus-within:border-brand-600 focus-within:ring-1 focus-within:ring-brand-600 hover:border-gray-300',
             )}
           >
             <div className="flex items-center justify-center shrink-0 pl-3 pr-2 text-gray-500">
@@ -238,7 +263,9 @@ export const EzAdvancedSearch = forwardRef<HTMLDivElement, EzAdvancedSearchProps
               onClick={() => switchViewMode('list')}
               className={cn(
                 'flex items-center justify-center w-8 h-8 rounded-[8px] transition-colors',
-                viewMode === 'list' ? 'bg-brand-50 text-brand-700' : 'text-gray-500 hover:bg-gray-90'
+                viewMode === 'list'
+                  ? 'bg-brand-50 text-brand-700'
+                  : 'text-gray-500 hover:bg-gray-90',
               )}
             >
               <ListIcon className="w-4 h-4" />
@@ -250,7 +277,9 @@ export const EzAdvancedSearch = forwardRef<HTMLDivElement, EzAdvancedSearchProps
               onClick={() => switchViewMode('grid')}
               className={cn(
                 'flex items-center justify-center w-8 h-8 rounded-[8px] transition-colors',
-                viewMode === 'grid' ? 'bg-brand-50 text-brand-700' : 'text-gray-500 hover:bg-gray-90'
+                viewMode === 'grid'
+                  ? 'bg-brand-50 text-brand-700'
+                  : 'text-gray-500 hover:bg-gray-90',
               )}
             >
               <LayoutGrid className="w-4 h-4" />
@@ -263,7 +292,9 @@ export const EzAdvancedSearch = forwardRef<HTMLDivElement, EzAdvancedSearchProps
                 onClick={() => switchViewMode('tree')}
                 className={cn(
                   'flex items-center justify-center w-8 h-8 rounded-[8px] transition-colors',
-                  viewMode === 'tree' ? 'bg-brand-50 text-brand-700' : 'text-gray-500 hover:bg-gray-90'
+                  viewMode === 'tree'
+                    ? 'bg-brand-50 text-brand-700'
+                    : 'text-gray-500 hover:bg-gray-90',
                 )}
               >
                 <Network className="w-4 h-4" />
@@ -282,7 +313,10 @@ export const EzAdvancedSearch = forwardRef<HTMLDivElement, EzAdvancedSearchProps
               <EzSpinner label="Buscando..." />
             </div>
           ) : isEmpty ? (
-            <EzEmptyCard title="Nenhum resultado encontrado" description="Tente ajustar os termos da pesquisa." />
+            <EzEmptyCard
+              title="Nenhum resultado encontrado"
+              description="Tente ajustar os termos da pesquisa."
+            />
           ) : viewMode === 'tree' ? (
             <div role="tree" className="flex flex-col w-full gap-0.5">
               {visibleTreeRows.map(({ node, level }) => {
@@ -300,7 +334,9 @@ export const EzAdvancedSearch = forwardRef<HTMLDivElement, EzAdvancedSearchProps
                     style={{ paddingLeft: `${level * 20 + 8}px` }}
                     className={cn(
                       'flex items-center gap-2 py-1.5 pr-2 rounded-[8px] cursor-pointer text-[14px] transition-colors select-none',
-                      isSelected ? 'bg-brand-50 text-brand-700 font-medium' : 'text-gray-900 hover:bg-gray-90'
+                      isSelected
+                        ? 'bg-brand-50 text-brand-700 font-medium'
+                        : 'text-gray-900 hover:bg-gray-90',
                     )}
                   >
                     {hasChildren && (
@@ -335,12 +371,16 @@ export const EzAdvancedSearch = forwardRef<HTMLDivElement, EzAdvancedSearchProps
                       'ez-focus',
                       isSelected
                         ? 'bg-brand-50 border-brand-500 text-brand-700'
-                        : 'bg-white border-gray-200 hover:bg-gray-80 hover:border-gray-300 text-gray-900'
+                        : 'bg-white border-gray-200 hover:bg-gray-80 hover:border-gray-300 text-gray-900',
                     )}
                   >
-                    <span className="text-[14px] font-medium truncate w-full">{item.title}</span>
+                    <span className="text-[14px] font-medium truncate w-full">
+                      {item.title}
+                    </span>
                     {item.subtitle && (
-                      <span className="text-[12px] text-gray-500 truncate w-full">{item.subtitle}</span>
+                      <span className="text-[12px] text-gray-500 truncate w-full">
+                        {item.subtitle}
+                      </span>
                     )}
                   </button>
                 );
@@ -358,14 +398,21 @@ export const EzAdvancedSearch = forwardRef<HTMLDivElement, EzAdvancedSearchProps
                     className={cn(
                       'flex flex-col items-start gap-0.5 w-full px-3 py-2.5 text-left transition-colors outline-none',
                       'ez-focus-inset',
-                      isSelected ? 'bg-brand-50' : 'hover:bg-gray-90'
+                      isSelected ? 'bg-brand-50' : 'hover:bg-gray-90',
                     )}
                   >
-                    <span className={cn('text-[14px] font-medium truncate w-full', isSelected ? 'text-brand-700' : 'text-gray-900')}>
+                    <span
+                      className={cn(
+                        'text-[14px] font-medium truncate w-full',
+                        isSelected ? 'text-brand-700' : 'text-gray-900',
+                      )}
+                    >
                       {item.title}
                     </span>
                     {item.subtitle && (
-                      <span className="text-[12px] text-gray-500 truncate w-full">{item.subtitle}</span>
+                      <span className="text-[12px] text-gray-500 truncate w-full">
+                        {item.subtitle}
+                      </span>
                     )}
                   </button>
                 );
@@ -375,7 +422,7 @@ export const EzAdvancedSearch = forwardRef<HTMLDivElement, EzAdvancedSearchProps
         </div>
       </div>
     );
-  }
+  },
 );
 
 EzAdvancedSearch.displayName = 'EzAdvancedSearch';

@@ -1,5 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { BadRequestException, ForbiddenException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 import { AttendanceType, Role, ValuationType } from '@prisma/client';
 import { WorklogsService } from './worklogs.service';
 import { PermissionsService } from '../permissions/permissions.service';
@@ -45,23 +49,68 @@ describe('WorklogsService', () => {
     };
   };
   let mockCommentsService: { create: jest.Mock; withTransaction: jest.Mock };
-  let mockTicketsService: { changeStage: jest.Mock; withTransaction: jest.Mock };
+  let mockTicketsService: {
+    changeStage: jest.Mock;
+    withTransaction: jest.Mock;
+  };
 
   const agentUser: CurrentUserPayload = { id: 'agent-1', role: Role.AGENT };
   const adminUser: CurrentUserPayload = { id: 'admin-1', role: Role.ADMIN };
   const clientUser: CurrentUserPayload = { id: 'client-1', role: Role.CLIENT };
 
-  const validTicket = { id: 'ticket-1', title: 'Problema no ERP', commercialOrganizationId: 'org-1', commercialOrganization: { id: 'org-1', name: 'Cliente' }, serviceDeskId: 'desk-1', serviceDesk: { listedGroupsOnly: false, agents: [], agentGroups: [] } };
+  const validTicket = {
+    id: 'ticket-1',
+    title: 'Problema no ERP',
+    commercialOrganizationId: 'org-1',
+    commercialOrganization: { id: 'org-1', name: 'Cliente' },
+    serviceDeskId: 'desk-1',
+    serviceDesk: { listedGroupsOnly: false, agents: [], agentGroups: [] },
+  };
   const validContract = {
-    id: 'contract-1', name: 'Suporte', organizationId: 'org-1', approved: true, active: true,
-    startsAt: new Date('2026-01-01T03:00:00Z'), endsAt: null,
-    type: 'MONTHLY_HOURS', includedMinutes: 600, hoursLimit: null, monthlyFeeCents: 10000, excessHourlyRateCents: 12000,
+    id: 'contract-1',
+    name: 'Suporte',
+    organizationId: 'org-1',
+    approved: true,
+    active: true,
+    startsAt: new Date('2026-01-01T03:00:00Z'),
+    endsAt: null,
+    type: 'MONTHLY_HOURS',
+    includedMinutes: 600,
+    hoursLimit: null,
+    monthlyFeeCents: 10000,
+    excessHourlyRateCents: 12000,
     serviceDesks: [{ id: 'desk-1' }],
-    lifecycleEvents: [{ effectiveFrom: new Date('2026-01-01T03:00:00Z'), approved: true, active: true, startsAt: new Date('2026-01-01T03:00:00Z'), endsAt: null }],
-    terms: [{ id: 'term-1', effectiveFrom: new Date('2026-01-01T03:00:00Z'), approved: true, active: true, startsAt: new Date('2026-01-01T03:00:00Z'), endsAt: null, type: 'MONTHLY_HOURS', includedMinutes: 600, monthlyFeeCents: 10000, excessHourlyRateCents: 12000, serviceDeskIds: ['desk-1'] }],
+    lifecycleEvents: [
+      {
+        effectiveFrom: new Date('2026-01-01T03:00:00Z'),
+        approved: true,
+        active: true,
+        startsAt: new Date('2026-01-01T03:00:00Z'),
+        endsAt: null,
+      },
+    ],
+    terms: [
+      {
+        id: 'term-1',
+        effectiveFrom: new Date('2026-01-01T03:00:00Z'),
+        approved: true,
+        active: true,
+        startsAt: new Date('2026-01-01T03:00:00Z'),
+        endsAt: null,
+        type: 'MONTHLY_HOURS',
+        includedMinutes: 600,
+        monthlyFeeCents: 10000,
+        excessHourlyRateCents: 12000,
+        serviceDeskIds: ['desk-1'],
+      },
+    ],
   };
 
-  let mockPermissions: { canViewTicketValues: jest.Mock; canEditWorklogStartTime: jest.Mock; hasPermission: jest.Mock };
+  let mockPermissions: {
+    canViewTicketValues: jest.Mock;
+    canEditWorklogStartTime: jest.Mock;
+    hasPermission: jest.Mock;
+  };
 
   beforeEach(async () => {
     mockPrisma = {
@@ -95,9 +144,19 @@ describe('WorklogsService', () => {
         delete: jest.fn(),
       },
     };
-    mockPermissions = { canViewTicketValues: jest.fn().mockResolvedValue(true), canEditWorklogStartTime: jest.fn().mockResolvedValue(true), hasPermission: jest.fn().mockResolvedValue(false) };
-    mockCommentsService = { create: jest.fn(), withTransaction: jest.fn(() => mockCommentsService) };
-    mockTicketsService = { changeStage: jest.fn(), withTransaction: jest.fn(() => mockTicketsService) };
+    mockPermissions = {
+      canViewTicketValues: jest.fn().mockResolvedValue(true),
+      canEditWorklogStartTime: jest.fn().mockResolvedValue(true),
+      hasPermission: jest.fn().mockResolvedValue(false),
+    };
+    mockCommentsService = {
+      create: jest.fn(),
+      withTransaction: jest.fn(() => mockCommentsService),
+    };
+    mockTicketsService = {
+      changeStage: jest.fn(),
+      withTransaction: jest.fn(() => mockTicketsService),
+    };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -106,8 +165,17 @@ describe('WorklogsService', () => {
         { provide: CommentsService, useValue: mockCommentsService },
         { provide: TicketsService, useValue: mockTicketsService },
         { provide: PermissionsService, useValue: mockPermissions },
-        { provide: FeatureFlagsService, useValue: { isEnabled: jest.fn().mockReturnValue(true), isRbacPermissionOnly: jest.fn().mockReturnValue(false) } },
-        { provide: WorklogApprovalsService, useValue: { notifyPending: jest.fn().mockResolvedValue(undefined) } },
+        {
+          provide: FeatureFlagsService,
+          useValue: {
+            isEnabled: jest.fn().mockReturnValue(true),
+            isRbacPermissionOnly: jest.fn().mockReturnValue(false),
+          },
+        },
+        {
+          provide: WorklogApprovalsService,
+          useValue: { notifyPending: jest.fn().mockResolvedValue(undefined) },
+        },
       ],
     }).compile();
 
@@ -183,7 +251,18 @@ describe('WorklogsService', () => {
           bonusReason: null,
           sourcePreAppointmentId: null,
           contractId: 'contract-1',
-          valuationSnapshot: expect.objectContaining({ version: 2, currency: 'BRL', organizationId: 'org-1', segments: [expect.objectContaining({ minutes: 60, amountCents: 0, costCents: null })] }),
+          valuationSnapshot: expect.objectContaining({
+            version: 2,
+            currency: 'BRL',
+            organizationId: 'org-1',
+            segments: [
+              expect.objectContaining({
+                minutes: 60,
+                amountCents: 0,
+                costCents: null,
+              }),
+            ],
+          }),
         },
         include: {
           author: { select: { id: true, name: true, email: true } },
@@ -208,7 +287,10 @@ describe('WorklogsService', () => {
 
       expect(mockPrisma.worklog.create).toHaveBeenCalledWith(
         expect.objectContaining({
-          data: expect.objectContaining({ attendanceType: AttendanceType.ON_SITE, minutes: 30 }),
+          data: expect.objectContaining({
+            attendanceType: AttendanceType.ON_SITE,
+            minutes: 30,
+          }),
         }),
       );
     });
@@ -236,7 +318,11 @@ describe('WorklogsService', () => {
       await expect(
         service.create(
           'ticket-1',
-          { startTime: 'not-a-date', endTime: '2026-10-13T08:00:00Z', description: 'Teste' },
+          {
+            startTime: 'not-a-date',
+            endTime: '2026-10-13T08:00:00Z',
+            description: 'Teste',
+          },
           agentUser,
         ),
       ).rejects.toThrow(BadRequestException);
@@ -262,7 +348,11 @@ describe('WorklogsService', () => {
 
     it('should allow ADMIN to log work for another user if authorId is provided', async () => {
       mockPrisma.ticket.findUnique.mockResolvedValue(validTicket);
-      mockPrisma.user.findUnique.mockResolvedValue({ id: 'agent-2', name: 'Agent Two', role: Role.AGENT });
+      mockPrisma.user.findUnique.mockResolvedValue({
+        id: 'agent-2',
+        name: 'Agent Two',
+        role: Role.AGENT,
+      });
       mockPrisma.worklog.create.mockResolvedValue({
         id: 'wl-2',
         ticketId: 'ticket-1',
@@ -303,7 +393,14 @@ describe('WorklogsService', () => {
           bonusReason: 'Retrabalho autorizado',
           sourcePreAppointmentId: null,
           contractId: 'contract-1',
-          valuationSnapshot: expect.objectContaining({ version: 2, currency: 'BRL', organizationId: 'org-1', segments: [expect.objectContaining({ minutes: 120, amountCents: 0 })] }),
+          valuationSnapshot: expect.objectContaining({
+            version: 2,
+            currency: 'BRL',
+            organizationId: 'org-1',
+            segments: [
+              expect.objectContaining({ minutes: 120, amountCents: 0 }),
+            ],
+          }),
         },
         include: {
           author: { select: { id: true, name: true, email: true } },
@@ -336,7 +433,11 @@ describe('WorklogsService', () => {
       await expect(
         service.create(
           'invalid-ticket',
-          { startTime: '2026-10-13T08:00:00Z', endTime: '2026-10-13T09:00:00Z', description: 'Task' },
+          {
+            startTime: '2026-10-13T08:00:00Z',
+            endTime: '2026-10-13T09:00:00Z',
+            description: 'Task',
+          },
           agentUser,
         ),
       ).rejects.toThrow(NotFoundException);
@@ -373,8 +474,15 @@ describe('WorklogsService', () => {
         agentUser,
       );
 
-      expect(mockTicketsService.changeStage).toHaveBeenCalledWith('ticket-1', 'stage-2', agentUser);
-      expect(mockTicketsService.withTransaction).toHaveBeenCalledWith(mockPrisma, expect.any(Array));
+      expect(mockTicketsService.changeStage).toHaveBeenCalledWith(
+        'ticket-1',
+        'stage-2',
+        agentUser,
+      );
+      expect(mockTicketsService.withTransaction).toHaveBeenCalledWith(
+        mockPrisma,
+        expect.any(Array),
+      );
     });
 
     it('should not touch the ticket stage when nextStageId is not provided', async () => {
@@ -383,7 +491,11 @@ describe('WorklogsService', () => {
 
       await service.create(
         'ticket-1',
-        { startTime: '2026-10-13T08:00:00Z', endTime: '2026-10-13T09:00:00Z', description: 'Sem mudança' },
+        {
+          startTime: '2026-10-13T08:00:00Z',
+          endTime: '2026-10-13T09:00:00Z',
+          description: 'Sem mudança',
+        },
         agentUser,
       );
 
@@ -419,7 +531,11 @@ describe('WorklogsService', () => {
 
       await service.create(
         'ticket-1',
-        { startTime: '2026-10-13T08:00:00Z', endTime: '2026-10-13T09:00:00Z', description: 'Sem resposta' },
+        {
+          startTime: '2026-10-13T08:00:00Z',
+          endTime: '2026-10-13T09:00:00Z',
+          description: 'Sem resposta',
+        },
         agentUser,
       );
 
@@ -443,7 +559,12 @@ describe('WorklogsService', () => {
       );
 
       expect(mockPrisma.worklog.create).toHaveBeenCalledWith(
-        expect.objectContaining({ data: expect.objectContaining({ valuationType: ValuationType.MANUAL, value: 250 }) }),
+        expect.objectContaining({
+          data: expect.objectContaining({
+            valuationType: ValuationType.MANUAL,
+            value: 250,
+          }),
+        }),
       );
     });
 
@@ -469,18 +590,23 @@ describe('WorklogsService', () => {
       mockPrisma.ticket.findUnique.mockResolvedValue(validTicket);
       mockPermissions.hasPermission.mockResolvedValue(false);
 
-      await expect(service.create(
-        'ticket-1',
-        {
-          startTime: '2026-10-13T08:00:00Z',
-          endTime: '2026-10-13T09:00:00Z',
-          description: 'Retrabalho em garantia',
-          valuationType: ValuationType.GUARANTEE,
-          bonusReason: 'Correção de erro técnico',
-        },
-        agentUser,
-      )).rejects.toThrow(ForbiddenException);
-      expect(mockPermissions.hasPermission).toHaveBeenCalledWith('agent-1', 'LAUNCH_WORKLOG_GUARANTEE');
+      await expect(
+        service.create(
+          'ticket-1',
+          {
+            startTime: '2026-10-13T08:00:00Z',
+            endTime: '2026-10-13T09:00:00Z',
+            description: 'Retrabalho em garantia',
+            valuationType: ValuationType.GUARANTEE,
+            bonusReason: 'Correção de erro técnico',
+          },
+          agentUser,
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockPermissions.hasPermission).toHaveBeenCalledWith(
+        'agent-1',
+        'LAUNCH_WORKLOG_GUARANTEE',
+      );
       expect(mockPrisma.worklog.create).not.toHaveBeenCalled();
     });
 
@@ -488,17 +614,19 @@ describe('WorklogsService', () => {
       mockPrisma.ticket.findUnique.mockResolvedValue(validTicket);
       mockPermissions.hasPermission.mockResolvedValue(false);
 
-      await expect(service.create(
-        'ticket-1',
-        {
-          startTime: '2026-10-13T08:00:00Z',
-          endTime: '2026-10-13T09:00:00Z',
-          description: 'Garantia faturável',
-          valuationType: ValuationType.GUARANTEE,
-          billable: true,
-        },
-        agentUser,
-      )).rejects.toThrow(ForbiddenException);
+      await expect(
+        service.create(
+          'ticket-1',
+          {
+            startTime: '2026-10-13T08:00:00Z',
+            endTime: '2026-10-13T09:00:00Z',
+            description: 'Garantia faturável',
+            valuationType: ValuationType.GUARANTEE,
+            billable: true,
+          },
+          agentUser,
+        ),
+      ).rejects.toThrow(ForbiddenException);
     });
 
     it('should zero the value and default billable to false when valuationType is GUARANTEE', async () => {
@@ -520,7 +648,11 @@ describe('WorklogsService', () => {
 
       expect(mockPrisma.worklog.create).toHaveBeenCalledWith(
         expect.objectContaining({
-          data: expect.objectContaining({ valuationType: ValuationType.GUARANTEE, value: 0, billable: false }),
+          data: expect.objectContaining({
+            valuationType: ValuationType.GUARANTEE,
+            value: 0,
+            billable: false,
+          }),
         }),
       );
     });
@@ -530,17 +662,19 @@ describe('WorklogsService', () => {
       mockPermissions.hasPermission.mockResolvedValue(true);
       mockPrisma.worklog.create.mockResolvedValue({ id: 'wl-10' });
 
-      await expect(service.create(
-        'ticket-1',
-        {
-          startTime: '2026-10-13T08:00:00Z',
-          endTime: '2026-10-13T09:00:00Z',
-          description: 'Garantia faturável por acordo',
-          valuationType: ValuationType.GUARANTEE,
-          billable: true,
-        },
-        agentUser,
-      )).rejects.toThrow(BadRequestException);
+      await expect(
+        service.create(
+          'ticket-1',
+          {
+            startTime: '2026-10-13T08:00:00Z',
+            endTime: '2026-10-13T09:00:00Z',
+            description: 'Garantia faturável por acordo',
+            valuationType: ValuationType.GUARANTEE,
+            billable: true,
+          },
+          agentUser,
+        ),
+      ).rejects.toThrow(BadRequestException);
       expect(mockPrisma.$transaction).not.toHaveBeenCalled();
     });
 
@@ -576,11 +710,22 @@ describe('WorklogsService', () => {
         agentUser,
       );
 
-      expect(mockPrisma.contract.findMany).toHaveBeenCalledWith(expect.objectContaining({
-        where: expect.objectContaining({ organizationId: 'org-1', active: true }),
-      }));
+      expect(mockPrisma.contract.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            organizationId: 'org-1',
+            active: true,
+          }),
+        }),
+      );
       expect(mockPrisma.worklog.create).toHaveBeenCalledWith(
-        expect.objectContaining({ data: expect.objectContaining({ valuationType: ValuationType.CONTRACT, value: 120, valueCents: 12000 }) }),
+        expect.objectContaining({
+          data: expect.objectContaining({
+            valuationType: ValuationType.CONTRACT,
+            value: 120,
+            valueCents: 12000,
+          }),
+        }),
       );
     });
 
@@ -593,158 +738,381 @@ describe('WorklogsService', () => {
       mockPrisma.contract.findMany.mockResolvedValue([]);
       mockPrisma.worklog.create.mockResolvedValue({ id: 'wl-12' });
 
-      await expect(service.create(
-        'ticket-1',
-        {
-          startTime: '2026-10-13T08:00:00Z',
-          endTime: '2026-10-13T09:00:00Z',
-          description: 'Sem contrato ativo',
-          valuationType: ValuationType.CONTRACT,
-        },
-        agentUser,
-      )).rejects.toThrow(BadRequestException);
+      await expect(
+        service.create(
+          'ticket-1',
+          {
+            startTime: '2026-10-13T08:00:00Z',
+            endTime: '2026-10-13T09:00:00Z',
+            description: 'Sem contrato ativo',
+            valuationType: ValuationType.CONTRACT,
+          },
+          agentUser,
+        ),
+      ).rejects.toThrow(BadRequestException);
       expect(mockPrisma.worklog.create).not.toHaveBeenCalled();
     });
 
     it('rejects omitted valuationType when commercial organization is missing', async () => {
-      mockPrisma.ticket.findUnique.mockResolvedValue({ ...validTicket, commercialOrganizationId: null });
+      mockPrisma.ticket.findUnique.mockResolvedValue({
+        ...validTicket,
+        commercialOrganizationId: null,
+      });
       mockPrisma.worklog.create.mockResolvedValue({ id: 'wl-13' });
 
-      await expect(service.create(
-        'ticket-1',
-        { startTime: '2026-10-13T08:00:00Z', endTime: '2026-10-13T09:00:00Z', description: 'Padrão' },
-        agentUser,
-      )).rejects.toThrow(BadRequestException);
+      await expect(
+        service.create(
+          'ticket-1',
+          {
+            startTime: '2026-10-13T08:00:00Z',
+            endTime: '2026-10-13T09:00:00Z',
+            description: 'Padrão',
+          },
+          agentUser,
+        ),
+      ).rejects.toThrow(BadRequestException);
       expect(mockPrisma.worklog.create).not.toHaveBeenCalled();
     });
   });
 
   describe('contract valuation and transaction boundaries', () => {
-    const dto = { startTime: '2026-10-13T08:00:00Z', endTime: '2026-10-13T09:00:00Z', description: 'Atendimento' };
+    const dto = {
+      startTime: '2026-10-13T08:00:00Z',
+      endTime: '2026-10-13T09:00:00Z',
+      description: 'Atendimento',
+    };
     const contract = validContract;
 
     beforeEach(() => {
-      mockPrisma.ticket.findUnique.mockResolvedValue({ ...validTicket, requester: { organization: { id: 'org-1', name: 'Cliente' } } });
+      mockPrisma.ticket.findUnique.mockResolvedValue({
+        ...validTicket,
+        requester: { organization: { id: 'org-1', name: 'Cliente' } },
+      });
       mockPrisma.contract.findMany.mockResolvedValue([contract]);
       mockPrisma.contract.findUniqueOrThrow.mockResolvedValue(contract);
-      mockPrisma.worklog.create.mockImplementation(async ({ data }) => ({ id: 'new', ...data }));
+      mockPrisma.worklog.create.mockImplementation(async ({ data }) => ({
+        id: 'new',
+        ...data,
+      }));
     });
 
     it('requires an explicit choice when several eligible contracts exist', async () => {
-      mockPrisma.contract.findMany.mockResolvedValue([contract, { ...contract, id: 'contract-2' }]);
-      await expect(service.create('ticket-1', dto, adminUser)).rejects.toThrow(BadRequestException);
+      mockPrisma.contract.findMany.mockResolvedValue([
+        contract,
+        { ...contract, id: 'contract-2' },
+      ]);
+      await expect(service.create('ticket-1', dto, adminUser)).rejects.toThrow(
+        BadRequestException,
+      );
       expect(mockPrisma.worklog.create).not.toHaveBeenCalled();
     });
 
     it('filters explicit contract by organization and entire interval, rejecting absent eligibility', async () => {
       mockPrisma.contract.findMany.mockResolvedValue([]);
-      await expect(service.create('ticket-1', { ...dto, contractId: 'foreign' }, adminUser)).rejects.toThrow(BadRequestException);
-      expect(mockPrisma.contract.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: {
-        organizationId: 'org-1', active: true, approved: true, id: 'foreign',
-        serviceDesks: { some: { id: 'desk-1' } },
-      } }));
+      await expect(
+        service.create(
+          'ticket-1',
+          { ...dto, contractId: 'foreign' },
+          adminUser,
+        ),
+      ).rejects.toThrow(BadRequestException);
+      expect(mockPrisma.contract.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            organizationId: 'org-1',
+            active: true,
+            approved: true,
+            id: 'foreign',
+            serviceDesks: { some: { id: 'desk-1' } },
+          },
+        }),
+      );
       expect(mockPrisma.worklog.create).not.toHaveBeenCalled();
     });
 
     it.each([
-      { active: false }, { organizationId: 'foreign' },
-      { startsAt: new Date('2026-11-01') }, { endsAt: new Date('2026-10-01') },
-    ])('revalidates eligibility after locking against concurrent edits: %j', async (change) => {
-      mockPrisma.contract.findUniqueOrThrow.mockResolvedValue({ ...contract, ...change });
-      await expect(service.create('ticket-1', dto, adminUser)).rejects.toThrow(BadRequestException);
-      expect(mockPrisma.$queryRaw).toHaveBeenCalledTimes(3);
-      expect(mockPrisma.worklog.create).not.toHaveBeenCalled();
-    });
+      { active: false },
+      { organizationId: 'foreign' },
+      { startsAt: new Date('2026-11-01') },
+      { endsAt: new Date('2026-10-01') },
+    ])(
+      'revalidates eligibility after locking against concurrent edits: %j',
+      async (change) => {
+        mockPrisma.contract.findUniqueOrThrow.mockResolvedValue({
+          ...contract,
+          ...change,
+        });
+        await expect(
+          service.create('ticket-1', dto, adminUser),
+        ).rejects.toThrow(BadRequestException);
+        expect(mockPrisma.$queryRaw).toHaveBeenCalledTimes(3);
+        expect(mockPrisma.worklog.create).not.toHaveBeenCalled();
+      },
+    );
 
     it('snapshots only excess minutes in cents after previous cycle consumption', async () => {
       mockPrisma.worklog.findMany.mockResolvedValue([
-        { valuationSnapshot: { segments: [{ cycleStart: '2026-10-01T03:00:00.000Z', minutes: 570 }] } },
-        { valuationSnapshot: { segments: [{ cycleStart: '2026-09-01T03:00:00.000Z', minutes: 600 }] } },
+        {
+          valuationSnapshot: {
+            segments: [
+              { cycleStart: '2026-10-01T03:00:00.000Z', minutes: 570 },
+            ],
+          },
+        },
+        {
+          valuationSnapshot: {
+            segments: [
+              { cycleStart: '2026-09-01T03:00:00.000Z', minutes: 600 },
+            ],
+          },
+        },
         { valuationSnapshot: null },
       ]);
       const result = await service.create('ticket-1', dto, adminUser);
-      expect(result).toMatchObject({ contractId: 'contract-1', value: 60, valueCents: 6000, valuationType: ValuationType.CONTRACT,
-        valuationSnapshot: { organizationId: 'org-1', includedMinutes: 600, segments: [
-          { minutes: 60, coveredMinutes: 30, excessMinutes: 30, amountCents: 6000, rateCents: 12000 },
-        ] },
+      expect(result).toMatchObject({
+        contractId: 'contract-1',
+        value: 60,
+        valueCents: 6000,
+        valuationType: ValuationType.CONTRACT,
+        valuationSnapshot: {
+          organizationId: 'org-1',
+          includedMinutes: 600,
+          segments: [
+            {
+              minutes: 60,
+              coveredMinutes: 30,
+              excessMinutes: 30,
+              amountCents: 6000,
+              rateCents: 12000,
+            },
+          ],
+        },
       });
     });
 
     it('rejects missing mandatory excess tariff instead of inventing a zero', async () => {
-      mockPrisma.contract.findUniqueOrThrow.mockResolvedValue({ ...contract, terms: [{ ...contract.terms[0], includedMinutes: 0, excessHourlyRateCents: null }] });
-      await expect(service.create('ticket-1', dto, adminUser)).rejects.toThrow(BadRequestException);
+      mockPrisma.contract.findUniqueOrThrow.mockResolvedValue({
+        ...contract,
+        terms: [
+          {
+            ...contract.terms[0],
+            includedMinutes: 0,
+            excessHourlyRateCents: null,
+          },
+        ],
+      });
+      await expect(service.create('ticket-1', dto, adminUser)).rejects.toThrow(
+        BadRequestException,
+      );
       expect(mockPrisma.worklog.create).not.toHaveBeenCalled();
     });
 
     it('retains the selected contract on nonbillable work without consuming allowance', async () => {
-      const result = await service.create('ticket-1', { ...dto, contractId: contract.id, valuationType: ValuationType.GUARANTEE, bonusReason: 'Correção', billable: false }, adminUser);
-      expect(result).toMatchObject({ contractId: contract.id, valueCents: 0,
-        valuationSnapshot: { segments: [{ minutes: 60, coveredMinutes: 0, excessMinutes: 0, amountCents: 0 }] } });
+      const result = await service.create(
+        'ticket-1',
+        {
+          ...dto,
+          contractId: contract.id,
+          valuationType: ValuationType.GUARANTEE,
+          bonusReason: 'Correção',
+          billable: false,
+        },
+        adminUser,
+      );
+      expect(result).toMatchObject({
+        contractId: contract.id,
+        valueCents: 0,
+        valuationSnapshot: {
+          segments: [
+            {
+              minutes: 60,
+              coveredMinutes: 0,
+              excessMinutes: 0,
+              amountCents: 0,
+            },
+          ],
+        },
+      });
       expect(mockPrisma.worklog.findMany).not.toHaveBeenCalled();
     });
 
     it('rejects an invalid explicit contract even for nonbillable work', async () => {
       mockPrisma.contract.findMany.mockResolvedValue([]);
-      await expect(service.create('ticket-1', { ...dto, contractId: 'foreign', valuationType: ValuationType.GUARANTEE, bonusReason: 'Correção', billable: false }, adminUser)).rejects.toThrow(BadRequestException);
+      await expect(
+        service.create(
+          'ticket-1',
+          {
+            ...dto,
+            contractId: 'foreign',
+            valuationType: ValuationType.GUARANTEE,
+            bonusReason: 'Correção',
+            billable: false,
+          },
+          adminUser,
+        ),
+      ).rejects.toThrow(BadRequestException);
       expect(mockPrisma.worklog.create).not.toHaveBeenCalled();
     });
 
     it('exposes the time convention without disclosing the financial snapshot', async () => {
       mockPermissions.canViewTicketValues.mockResolvedValue(false);
       const result = await service.create('ticket-1', dto, agentUser);
-      expect(result).toMatchObject({ timeConvention: 'UTC', valuationSnapshot: null, valueCents: null });
+      expect(result).toMatchObject({
+        timeConvention: 'UTC',
+        valuationSnapshot: null,
+        valueCents: null,
+      });
     });
 
     it('limits eligible contracts by ticket visibility, organization and execution interval', async () => {
-      mockPrisma.ticket.findUnique.mockResolvedValue({ ...validTicket, requester: { organizationId: 'org-1' } });
-      const eligible = await service.eligibleContracts('ticket-1', dto.startTime, dto.endTime, agentUser);
-      expect(mockPrisma.ticket.findUnique).toHaveBeenCalledWith(expect.objectContaining({ where: { id: 'ticket-1', AND: [TenantHelper.getTicketWhere(agentUser)] } }));
-      expect(mockPrisma.contract.findMany).toHaveBeenCalledWith(expect.objectContaining({
-        where: expect.objectContaining({ organizationId: 'org-1', active: true }),
-        include: { terms: true, lifecycleEvents: { orderBy: [{ effectiveFrom: 'asc' }, { createdAt: 'asc' }] }, serviceDesks: { select: { id: true } } },
-      }));
-      expect(eligible).toEqual([expect.objectContaining({ id: 'contract-1', excessHourlyRateCents: null })]);
+      mockPrisma.ticket.findUnique.mockResolvedValue({
+        ...validTicket,
+        requester: { organizationId: 'org-1' },
+      });
+      const eligible = await service.eligibleContracts(
+        'ticket-1',
+        dto.startTime,
+        dto.endTime,
+        agentUser,
+      );
+      expect(mockPrisma.ticket.findUnique).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            id: 'ticket-1',
+            AND: [TenantHelper.getTicketWhere(agentUser)],
+          },
+        }),
+      );
+      expect(mockPrisma.contract.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            organizationId: 'org-1',
+            active: true,
+          }),
+          include: {
+            terms: true,
+            lifecycleEvents: {
+              orderBy: [{ effectiveFrom: 'asc' }, { createdAt: 'asc' }],
+            },
+            serviceDesks: { select: { id: true } },
+          },
+        }),
+      );
+      expect(eligible).toEqual([
+        expect.objectContaining({
+          id: 'contract-1',
+          excessHourlyRateCents: null,
+        }),
+      ]);
     });
 
     it('rejects invalid eligible-contract intervals and missing tickets', async () => {
-      await expect(service.eligibleContracts('ticket-1', 'invalid', dto.endTime, agentUser)).rejects.toThrow(BadRequestException);
+      await expect(
+        service.eligibleContracts(
+          'ticket-1',
+          'invalid',
+          dto.endTime,
+          agentUser,
+        ),
+      ).rejects.toThrow(BadRequestException);
       mockPrisma.ticket.findUnique.mockResolvedValue(null);
-      await expect(service.eligibleContracts('missing', dto.startTime, dto.endTime, agentUser)).rejects.toThrow(NotFoundException);
+      await expect(
+        service.eligibleContracts(
+          'missing',
+          dto.startTime,
+          dto.endTime,
+          agentUser,
+        ),
+      ).rejects.toThrow(NotFoundException);
     });
 
-    it.each([Role.AGENT, Role.AGENT_MASTER])('hides cents and snapshot on create/list/delete for %s', async (role) => {
-      mockPermissions.canViewTicketValues.mockResolvedValue(false);
-      const user = { id: 'agent-1', role };
-      const created = await service.create('ticket-1', dto, user);
-      const financial = { id: 'wl-1', ticketId: 'ticket-1', authorId: 'agent-1', contractId: 'contract-1', value: 120, valueCents: 12000, valuationSnapshot: { rateCents: 12000 } };
-      mockPrisma.worklog.findMany.mockResolvedValue([financial]);
-      mockPrisma.worklog.findUnique.mockResolvedValue(financial);
-      mockPrisma.worklog.delete.mockResolvedValue(financial);
-      const [listed] = await service.findByTicket('ticket-1', user);
-      const deleted = await service.delete('ticket-1', 'wl-1', user);
-      for (const result of [created, listed, deleted]) expect(result).toMatchObject({ value: null, valueCents: null, valuationSnapshot: null });
-      expect(financial.valueCents).toBe(12000);
-    });
+    it.each([Role.AGENT, Role.AGENT_MASTER])(
+      'hides cents and snapshot on create/list/delete for %s',
+      async (role) => {
+        mockPermissions.canViewTicketValues.mockResolvedValue(false);
+        const user = { id: 'agent-1', role };
+        const created = await service.create('ticket-1', dto, user);
+        const financial = {
+          id: 'wl-1',
+          ticketId: 'ticket-1',
+          authorId: 'agent-1',
+          contractId: 'contract-1',
+          value: 120,
+          valueCents: 12000,
+          valuationSnapshot: { rateCents: 12000 },
+        };
+        mockPrisma.worklog.findMany.mockResolvedValue([financial]);
+        mockPrisma.worklog.findUnique.mockResolvedValue(financial);
+        mockPrisma.worklog.delete.mockResolvedValue(financial);
+        const [listed] = await service.findByTicket('ticket-1', user);
+        const deleted = await service.delete('ticket-1', 'wl-1', user);
+        for (const result of [created, listed, deleted])
+          expect(result).toMatchObject({
+            value: null,
+            valueCents: null,
+            valuationSnapshot: null,
+          });
+        expect(financial.valueCents).toBe(12000);
+      },
+    );
 
-    it.each([Role.AGENT, Role.AGENT_MASTER])('forbids manual values for %s', async (role) => {
-      await expect(service.create('ticket-1', { ...dto, valuationType: ValuationType.MANUAL, value: 10 }, { id: 'agent-1', role })).rejects.toThrow(ForbiddenException);
-      expect(mockPrisma.$transaction).not.toHaveBeenCalled();
-    });
+    it.each([Role.AGENT, Role.AGENT_MASTER])(
+      'forbids manual values for %s',
+      async (role) => {
+        await expect(
+          service.create(
+            'ticket-1',
+            { ...dto, valuationType: ValuationType.MANUAL, value: 10 },
+            { id: 'agent-1', role },
+          ),
+        ).rejects.toThrow(ForbiddenException);
+        expect(mockPrisma.$transaction).not.toHaveBeenCalled();
+      },
+    );
 
-    it.each([{ value: -1 }, { value: Number.NaN }, { value: Infinity }, { value: 1, billable: false }])('rejects invalid ADMIN manual valuation %j', async (fields) => {
-      await expect(service.create('ticket-1', { ...dto, ...fields, valuationType: ValuationType.MANUAL }, adminUser)).rejects.toThrow(BadRequestException);
+    it.each([
+      { value: -1 },
+      { value: Number.NaN },
+      { value: Infinity },
+      { value: 1, billable: false },
+    ])('rejects invalid ADMIN manual valuation %j', async (fields) => {
+      await expect(
+        service.create(
+          'ticket-1',
+          { ...dto, ...fields, valuationType: ValuationType.MANUAL },
+          adminUser,
+        ),
+      ).rejects.toThrow(BadRequestException);
     });
 
     it('passes scoped ticket reads to the database before returning data', async () => {
       await service.create('ticket-1', dto, agentUser);
-      expect(mockPrisma.ticket.findUnique).toHaveBeenCalledWith(expect.objectContaining({ where: { id: 'ticket-1', AND: [TenantHelper.getTicketWhere(agentUser)] } }));
+      expect(mockPrisma.ticket.findUnique).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            id: 'ticket-1',
+            AND: [TenantHelper.getTicketWhere(agentUser)],
+          },
+        }),
+      );
     });
 
     it('propagates transactional stage-change failures and does not send a reply or run after-commit effects', async () => {
       const effect = jest.fn();
-      mockTicketsService.withTransaction.mockImplementation((_db, effects) => { effects.push(effect); return mockTicketsService; });
-      mockTicketsService.changeStage.mockRejectedValue(new BadRequestException('Transição de estágio não permitida'));
-      await expect(service.create('ticket-1', { ...dto, nextStageId: 'stage-2', sendAsReply: true }, adminUser)).rejects.toThrow('Transição de estágio não permitida');
+      mockTicketsService.withTransaction.mockImplementation((_db, effects) => {
+        effects.push(effect);
+        return mockTicketsService;
+      });
+      mockTicketsService.changeStage.mockRejectedValue(
+        new BadRequestException('Transição de estágio não permitida'),
+      );
+      await expect(
+        service.create(
+          'ticket-1',
+          { ...dto, nextStageId: 'stage-2', sendAsReply: true },
+          adminUser,
+        ),
+      ).rejects.toThrow('Transição de estágio não permitida');
       expect(mockPrisma.$transaction).toHaveBeenCalled();
       expect(mockCommentsService.create).not.toHaveBeenCalled();
       expect(effect).not.toHaveBeenCalled();
@@ -752,20 +1120,31 @@ describe('WorklogsService', () => {
 
     it('runs deferred effects only after the transaction commits', async () => {
       const effect = jest.fn();
-      mockCommentsService.withTransaction.mockImplementation((_db, effects) => { effects.push(effect); return mockCommentsService; });
-      mockPrisma.$transaction.mockImplementation(async callback => {
+      mockCommentsService.withTransaction.mockImplementation((_db, effects) => {
+        effects.push(effect);
+        return mockCommentsService;
+      });
+      mockPrisma.$transaction.mockImplementation(async (callback) => {
         const result = await callback(mockPrisma);
         expect(effect).not.toHaveBeenCalled();
         return result;
       });
-      await service.create('ticket-1', { ...dto, sendAsReply: true }, adminUser);
+      await service.create(
+        'ticket-1',
+        { ...dto, sendAsReply: true },
+        adminUser,
+      );
       expect(effect).toHaveBeenCalledTimes(1);
     });
 
     it('blocks stopping and deleting preappointments on inaccessible tickets', async () => {
       mockPrisma.ticket.findUnique.mockResolvedValue(null);
-      await expect(service.stopPreAppointment('foreign', 'pre-1', {}, agentUser)).rejects.toThrow(NotFoundException);
-      await expect(service.deletePreAppointment('foreign', 'pre-1', agentUser)).rejects.toThrow(NotFoundException);
+      await expect(
+        service.stopPreAppointment('foreign', 'pre-1', {}, agentUser),
+      ).rejects.toThrow(NotFoundException);
+      await expect(
+        service.deletePreAppointment('foreign', 'pre-1', agentUser),
+      ).rejects.toThrow(NotFoundException);
       expect(mockPrisma.preAppointment.update).not.toHaveBeenCalled();
       expect(mockPrisma.preAppointment.delete).not.toHaveBeenCalled();
     });
@@ -791,18 +1170,24 @@ describe('WorklogsService', () => {
     it('should throw NotFoundException when ticket not found', async () => {
       mockPrisma.ticket.findUnique.mockResolvedValue(null);
 
-      await expect(service.findByTicket('none', agentUser)).rejects.toThrow(NotFoundException);
+      await expect(service.findByTicket('none', agentUser)).rejects.toThrow(
+        NotFoundException,
+      );
     });
 
     it('should throw ForbiddenException for CLIENT', async () => {
       mockPrisma.ticket.findUnique.mockResolvedValue(validTicket);
 
-      await expect(service.findByTicket('ticket-1', clientUser)).rejects.toThrow(ForbiddenException);
+      await expect(
+        service.findByTicket('ticket-1', clientUser),
+      ).rejects.toThrow(ForbiddenException);
     });
   });
 
   describe('delete', () => {
-    beforeEach(() => mockPrisma.ticket.findUnique.mockResolvedValue(validTicket));
+    beforeEach(() =>
+      mockPrisma.ticket.findUnique.mockResolvedValue(validTicket),
+    );
     it('should allow AGENT to delete their own worklog', async () => {
       mockPrisma.worklog.findUnique.mockResolvedValue({
         id: 'wl-1',
@@ -813,7 +1198,9 @@ describe('WorklogsService', () => {
 
       const result = await service.delete('ticket-1', 'wl-1', agentUser);
       expect(result.id).toBe('wl-1');
-      expect(mockPrisma.worklog.delete).toHaveBeenCalledWith({ where: { id: 'wl-1' } });
+      expect(mockPrisma.worklog.delete).toHaveBeenCalledWith({
+        where: { id: 'wl-1' },
+      });
     });
 
     it('should forbid AGENT from deleting another user worklog', async () => {
@@ -823,7 +1210,9 @@ describe('WorklogsService', () => {
         authorId: 'agent-2',
       });
 
-      await expect(service.delete('ticket-1', 'wl-1', agentUser)).rejects.toThrow(ForbiddenException);
+      await expect(
+        service.delete('ticket-1', 'wl-1', agentUser),
+      ).rejects.toThrow(ForbiddenException);
     });
 
     it('should allow ADMIN to delete any worklog', async () => {
@@ -845,12 +1234,16 @@ describe('WorklogsService', () => {
         authorId: 'agent-1',
       });
 
-      await expect(service.delete('ticket-1', 'wl-1', agentUser)).rejects.toThrow(NotFoundException);
+      await expect(
+        service.delete('ticket-1', 'wl-1', agentUser),
+      ).rejects.toThrow(NotFoundException);
     });
   });
 
   describe('pre-appointments', () => {
-    const authorInclude = { author: { select: { id: true, name: true, email: true } } };
+    const authorInclude = {
+      author: { select: { id: true, name: true, email: true } },
+    };
 
     it('creates a new pré-apontamento without replacing existing ones', async () => {
       mockPrisma.ticket.findUnique.mockResolvedValue(validTicket);
@@ -877,7 +1270,10 @@ describe('WorklogsService', () => {
 
     it('lists all pré-apontamentos of the ticket', async () => {
       mockPrisma.ticket.findUnique.mockResolvedValue(validTicket);
-      mockPrisma.preAppointment.findMany.mockResolvedValue([{ id: 'pre-1' }, { id: 'pre-2' }]);
+      mockPrisma.preAppointment.findMany.mockResolvedValue([
+        { id: 'pre-1' },
+        { id: 'pre-2' },
+      ]);
 
       const result = await service.findPreAppointments('ticket-1', agentUser);
 
@@ -937,22 +1333,28 @@ describe('WorklogsService', () => {
       mockPrisma.preAppointment.delete.mockResolvedValue({ id: 'pre-1' });
 
       await service.deletePreAppointment('ticket-1', 'pre-1', agentUser);
-      expect(mockPrisma.preAppointment.delete).toHaveBeenCalledWith({ where: { id: 'pre-1' } });
+      expect(mockPrisma.preAppointment.delete).toHaveBeenCalledWith({
+        where: { id: 'pre-1' },
+      });
     });
 
     it('forbids CLIENT from creating pré-apontamentos', async () => {
       mockPrisma.ticket.findUnique.mockResolvedValue(validTicket);
 
-      await expect(service.createPreAppointment('ticket-1', {}, clientUser)).rejects.toThrow(
-        ForbiddenException,
-      );
+      await expect(
+        service.createPreAppointment('ticket-1', {}, clientUser),
+      ).rejects.toThrow(ForbiddenException);
     });
 
     it('rejects an invalid beginning', async () => {
       mockPrisma.ticket.findUnique.mockResolvedValue(validTicket);
 
       await expect(
-        service.createPreAppointment('ticket-1', { beginning: 'not-a-date' }, agentUser),
+        service.createPreAppointment(
+          'ticket-1',
+          { beginning: 'not-a-date' },
+          agentUser,
+        ),
       ).rejects.toThrow(BadRequestException);
     });
 
@@ -988,9 +1390,9 @@ describe('WorklogsService', () => {
     it('throws when the ticket does not exist', async () => {
       mockPrisma.ticket.findUnique.mockResolvedValue(null);
 
-      await expect(service.findPreAppointments('missing', agentUser)).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(
+        service.findPreAppointments('missing', agentUser),
+      ).rejects.toThrow(NotFoundException);
     });
 
     it('creates using now and Brasília initTime when the payload is empty', async () => {
@@ -1038,9 +1440,9 @@ describe('WorklogsService', () => {
         },
       });
 
-      await expect(service.createPreAppointment('ticket-1', {}, agentUser)).rejects.toThrow(
-        ForbiddenException,
-      );
+      await expect(
+        service.createPreAppointment('ticket-1', {}, agentUser),
+      ).rejects.toThrow(ForbiddenException);
       expect(mockPrisma.preAppointment.create).not.toHaveBeenCalled();
     });
 
@@ -1095,7 +1497,12 @@ describe('WorklogsService', () => {
       });
 
       await expect(
-        service.stopPreAppointment('ticket-1', 'pre-1', { ending: 'not-a-date' }, agentUser),
+        service.stopPreAppointment(
+          'ticket-1',
+          'pre-1',
+          { ending: 'not-a-date' },
+          agentUser,
+        ),
       ).rejects.toThrow(BadRequestException);
     });
 
@@ -1118,7 +1525,9 @@ describe('WorklogsService', () => {
       await service.deletePreAppointment('ticket-1', 'pre-1', adminUser);
 
       expect(mockPrisma.preAppointment.update).toHaveBeenCalled();
-      expect(mockPrisma.preAppointment.delete).toHaveBeenCalledWith({ where: { id: 'pre-1' } });
+      expect(mockPrisma.preAppointment.delete).toHaveBeenCalledWith({
+        where: { id: 'pre-1' },
+      });
     });
 
     it('forbids AGENT from deleting another user pré-apontamento', async () => {
@@ -1128,9 +1537,9 @@ describe('WorklogsService', () => {
         authorId: 'agent-2',
       });
 
-      await expect(service.deletePreAppointment('ticket-1', 'pre-1', agentUser)).rejects.toThrow(
-        ForbiddenException,
-      );
+      await expect(
+        service.deletePreAppointment('ticket-1', 'pre-1', agentUser),
+      ).rejects.toThrow(ForbiddenException);
     });
 
     it('throws when the pré-apontamento belongs to another ticket', async () => {
@@ -1143,15 +1552,29 @@ describe('WorklogsService', () => {
       await expect(
         service.stopPreAppointment('ticket-1', 'pre-1', {}, agentUser),
       ).rejects.toThrow(NotFoundException);
-      await expect(service.deletePreAppointment('ticket-1', 'pre-1', agentUser)).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(
+        service.deletePreAppointment('ticket-1', 'pre-1', agentUser),
+      ).rejects.toThrow(NotFoundException);
     });
   });
 
   describe('valor por permissão VIEW_TICKET_VALUES (DMTE-464)', () => {
-    const dto = { startTime: '2026-10-13T08:00:00Z', endTime: '2026-10-13T09:00:00Z', description: 'Trabalho' };
-    const financial = { id: 'wl-1', ticketId: 'ticket-1', authorId: 'agent-1', contractId: 'contract-1', value: 120, valueCents: 12000, costCents: 8000, bonusReason: 'x', valuationSnapshot: { rateCents: 12000 } };
+    const dto = {
+      startTime: '2026-10-13T08:00:00Z',
+      endTime: '2026-10-13T09:00:00Z',
+      description: 'Trabalho',
+    };
+    const financial = {
+      id: 'wl-1',
+      ticketId: 'ticket-1',
+      authorId: 'agent-1',
+      contractId: 'contract-1',
+      value: 120,
+      valueCents: 12000,
+      costCents: 8000,
+      bonusReason: 'x',
+      valuationSnapshot: { rateCents: 12000 },
+    };
 
     it('AC-01: ADMIN sem a permissão não recebe valores na criação nem na listagem', async () => {
       mockPermissions.canViewTicketValues.mockResolvedValue(false);
@@ -1160,33 +1583,65 @@ describe('WorklogsService', () => {
       const created = await service.create('ticket-1', dto, adminUser);
       const [listed] = await service.findByTicket('ticket-1', adminUser);
       for (const result of [created, listed]) {
-        expect(result).toMatchObject({ value: null, valueCents: null, costCents: null, bonusReason: null, valuationSnapshot: null });
+        expect(result).toMatchObject({
+          value: null,
+          valueCents: null,
+          costCents: null,
+          bonusReason: null,
+          valuationSnapshot: null,
+        });
       }
-      expect(mockPermissions.canViewTicketValues).toHaveBeenCalledWith('admin-1');
+      expect(mockPermissions.canViewTicketValues).toHaveBeenCalledWith(
+        'admin-1',
+      );
     });
 
     it('AC-02: agente com a permissão recebe os valores', async () => {
       mockPermissions.canViewTicketValues.mockResolvedValue(true);
       mockPrisma.worklog.findMany.mockResolvedValue([financial]);
       const [listed] = await service.findByTicket('ticket-1', agentUser);
-      expect(listed).toMatchObject({ value: 120, valueCents: 12000, costCents: 8000 });
-      expect(mockPermissions.canViewTicketValues).toHaveBeenCalledWith('agent-1');
+      expect(listed).toMatchObject({
+        value: 120,
+        valueCents: 12000,
+        costCents: 8000,
+      });
+      expect(mockPermissions.canViewTicketValues).toHaveBeenCalledWith(
+        'agent-1',
+      );
     });
 
     it('AC-02: a tarifa de excesso do contrato só aparece com a permissão', async () => {
       mockPermissions.canViewTicketValues.mockResolvedValue(false);
-      const hidden = await service.eligibleContracts('ticket-1', dto.startTime, dto.endTime, adminUser);
-      expect(hidden).toEqual([expect.objectContaining({ excessHourlyRateCents: null })]);
+      const hidden = await service.eligibleContracts(
+        'ticket-1',
+        dto.startTime,
+        dto.endTime,
+        adminUser,
+      );
+      expect(hidden).toEqual([
+        expect.objectContaining({ excessHourlyRateCents: null }),
+      ]);
       mockPermissions.canViewTicketValues.mockResolvedValue(true);
-      const shown = await service.eligibleContracts('ticket-1', dto.startTime, dto.endTime, adminUser);
-      expect(shown).toEqual([expect.objectContaining({ excessHourlyRateCents: 12000 })]);
+      const shown = await service.eligibleContracts(
+        'ticket-1',
+        dto.startTime,
+        dto.endTime,
+        adminUser,
+      );
+      expect(shown).toEqual([
+        expect.objectContaining({ excessHourlyRateCents: 12000 }),
+      ]);
     });
 
     it('AC-03: valor manual é recusado para ADMIN sem a permissão', async () => {
       mockPermissions.canViewTicketValues.mockResolvedValue(false);
       mockPrisma.worklog.create.mockResolvedValue(financial);
       await expect(
-        service.create('ticket-1', { ...dto, valuationType: ValuationType.MANUAL, value: 250 }, adminUser),
+        service.create(
+          'ticket-1',
+          { ...dto, valuationType: ValuationType.MANUAL, value: 250 },
+          adminUser,
+        ),
       ).rejects.toThrow(ForbiddenException);
       expect(mockPrisma.worklog.create).not.toHaveBeenCalled();
     });
@@ -1194,7 +1649,9 @@ describe('WorklogsService', () => {
     it('auditoria financeira é recusada para ADMIN sem a permissão', async () => {
       mockPermissions.canViewTicketValues.mockResolvedValue(false);
       mockPrisma.ticket.findUnique.mockResolvedValue(validTicket);
-      await expect(service.auditByTicket('ticket-1', adminUser)).rejects.toThrow(ForbiddenException);
+      await expect(
+        service.auditByTicket('ticket-1', adminUser),
+      ).rejects.toThrow(ForbiddenException);
     });
   });
 });

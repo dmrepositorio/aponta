@@ -37,6 +37,9 @@ export class PermissionsGuard implements CanActivate {
       return true;
     }
 
-    return this.permissionsService.hasPermission(user.id, ...requiredPermissions);
+    return this.permissionsService.hasPermission(
+      user.id,
+      ...requiredPermissions,
+    );
   }
 }

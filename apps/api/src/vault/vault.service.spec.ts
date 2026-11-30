@@ -1,4 +1,8 @@
-import { ConflictException, ForbiddenException, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 import { VaultService } from './vault.service';
 import { VaultAccess } from './vault-access';
 import { CredentialAction, Role } from '@prisma/client';
@@ -37,7 +41,13 @@ describe('VaultService', () => {
         findUnique: jest.fn().mockResolvedValue({ name: 'Ana Admin' }),
       },
     };
-    service = new VaultService(mockPrisma as any, new VaultAccess({ isRbacPermissionOnly: () => false } as any, { hasPermission: jest.fn() } as any));
+    service = new VaultService(
+      mockPrisma as any,
+      new VaultAccess(
+        { isRbacPermissionOnly: () => false } as any,
+        { hasPermission: jest.fn() } as any,
+      ),
+    );
   });
 
   const adminUser = { id: 'admin-1', role: Role.ADMIN };
@@ -50,33 +60,62 @@ describe('VaultService', () => {
   // -------------------------------------------------------------------
   describe('findFolders', () => {
     it('throws ForbiddenException for CLIENT', async () => {
-      await expect(service.findFolders(clientUser)).rejects.toThrow(ForbiddenException);
+      await expect(service.findFolders(clientUser)).rejects.toThrow(
+        ForbiddenException,
+      );
     });
 
     it('throws ForbiddenException for CLIENT_MASTER', async () => {
-      await expect(service.findFolders(clientMasterUser)).rejects.toThrow(ForbiddenException);
+      await expect(service.findFolders(clientMasterUser)).rejects.toThrow(
+        ForbiddenException,
+      );
     });
 
     it('returns folders with credentialCount for ADMIN/AGENT', async () => {
       mockPrisma.credentialFolder.findMany.mockResolvedValue([
-        { id: 'f1', name: 'Servidores', organizationId: 'org-1', _count: { credentials: 3 }, createdAt: new Date(), updatedAt: new Date() },
+        {
+          id: 'f1',
+          name: 'Servidores',
+          organizationId: 'org-1',
+          _count: { credentials: 3 },
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        },
       ]);
       const result = await service.findFolders(agentUser);
       expect(result).toEqual([
-        expect.objectContaining({ id: 'f1', name: 'Servidores', credentialCount: 3 }),
+        expect.objectContaining({
+          id: 'f1',
+          name: 'Servidores',
+          credentialCount: 3,
+        }),
       ]);
     });
   });
 
   describe('createFolder', () => {
     it('throws ForbiddenException if user is not ADMIN', async () => {
-      await expect(service.createFolder({ name: 'Nova' }, agentUser)).rejects.toThrow(ForbiddenException);
+      await expect(
+        service.createFolder({ name: 'Nova' }, agentUser),
+      ).rejects.toThrow(ForbiddenException);
     });
 
     it('creates a folder and logs CREATE_FOLDER', async () => {
-      mockPrisma.credentialFolder.create.mockResolvedValue({ id: 'f1', name: 'Nova', organizationId: 'org-admin' });
-      const result = await service.createFolder({ name: 'Nova' }, adminUser, '127.0.0.1');
-      expect(result).toEqual({ id: 'f1', name: 'Nova', organizationId: 'org-admin' });
+      mockPrisma.credentialFolder.create.mockResolvedValue({
+        id: 'f1',
+        name: 'Nova',
+        organizationId: 'org-admin',
+      });
+      const result = await service.createFolder(
+        { name: 'Nova' },
+        adminUser,
+        '127.0.0.1',
+      );
+      expect(result).toEqual({
+        id: 'f1',
+        name: 'Nova',
+        organizationId: 'org-admin',
+      });
       expect(mockPrisma.credentialAuditLog.create).toHaveBeenCalledWith({
         data: expect.objectContaining({
           action: CredentialAction.CREATE_FOLDER,
@@ -92,31 +131,52 @@ describe('VaultService', () => {
 
   describe('updateFolder', () => {
     it('throws ForbiddenException if user is not ADMIN', async () => {
-      await expect(service.updateFolder('f1', { name: 'X' }, agentUser)).rejects.toThrow(ForbiddenException);
+      await expect(
+        service.updateFolder('f1', { name: 'X' }, agentUser),
+      ).rejects.toThrow(ForbiddenException);
     });
 
     it('throws NotFoundException if folder does not exist', async () => {
       mockPrisma.credentialFolder.findUnique.mockResolvedValue(null);
-      await expect(service.updateFolder('missing', { name: 'X' }, adminUser)).rejects.toThrow(NotFoundException);
+      await expect(
+        service.updateFolder('missing', { name: 'X' }, adminUser),
+      ).rejects.toThrow(NotFoundException);
     });
 
     it('renames an existing folder', async () => {
-      mockPrisma.credentialFolder.findUnique.mockResolvedValue({ id: 'f1', name: 'Old' });
-      mockPrisma.credentialFolder.update.mockResolvedValue({ id: 'f1', name: 'New' });
-      const result = await service.updateFolder('f1', { name: 'New' }, adminUser);
+      mockPrisma.credentialFolder.findUnique.mockResolvedValue({
+        id: 'f1',
+        name: 'Old',
+      });
+      mockPrisma.credentialFolder.update.mockResolvedValue({
+        id: 'f1',
+        name: 'New',
+      });
+      const result = await service.updateFolder(
+        'f1',
+        { name: 'New' },
+        adminUser,
+      );
       expect(result).toEqual({ id: 'f1', name: 'New' });
-      expect(mockPrisma.credentialFolder.update).toHaveBeenCalledWith({ where: { id: 'f1' }, data: { name: 'New' } });
+      expect(mockPrisma.credentialFolder.update).toHaveBeenCalledWith({
+        where: { id: 'f1' },
+        data: { name: 'New' },
+      });
     });
   });
 
   describe('removeFolder', () => {
     it('throws ForbiddenException if user is not ADMIN', async () => {
-      await expect(service.removeFolder('f1', agentUser)).rejects.toThrow(ForbiddenException);
+      await expect(service.removeFolder('f1', agentUser)).rejects.toThrow(
+        ForbiddenException,
+      );
     });
 
     it('throws NotFoundException if folder does not exist', async () => {
       mockPrisma.credentialFolder.findUnique.mockResolvedValue(null);
-      await expect(service.removeFolder('missing', adminUser)).rejects.toThrow(NotFoundException);
+      await expect(service.removeFolder('missing', adminUser)).rejects.toThrow(
+        NotFoundException,
+      );
     });
 
     it('refuses to delete a folder that still has credentials', async () => {
@@ -126,7 +186,9 @@ describe('VaultService', () => {
         organizationId: 'org-1',
         _count: { credentials: 2 },
       });
-      await expect(service.removeFolder('f1', adminUser)).rejects.toThrow(ConflictException);
+      await expect(service.removeFolder('f1', adminUser)).rejects.toThrow(
+        ConflictException,
+      );
       expect(mockPrisma.credentialFolder.delete).not.toHaveBeenCalled();
     });
 
@@ -139,9 +201,15 @@ describe('VaultService', () => {
       });
       const result = await service.removeFolder('f1', adminUser, '10.0.0.1');
       expect(result).toEqual({ success: true });
-      expect(mockPrisma.credentialFolder.delete).toHaveBeenCalledWith({ where: { id: 'f1' } });
+      expect(mockPrisma.credentialFolder.delete).toHaveBeenCalledWith({
+        where: { id: 'f1' },
+      });
       expect(mockPrisma.credentialAuditLog.create).toHaveBeenCalledWith({
-        data: expect.objectContaining({ action: CredentialAction.DELETE_FOLDER, folderId: 'f1', ipAddress: '10.0.0.1' }),
+        data: expect.objectContaining({
+          action: CredentialAction.DELETE_FOLDER,
+          folderId: 'f1',
+          ipAddress: '10.0.0.1',
+        }),
       });
     });
   });
@@ -151,11 +219,15 @@ describe('VaultService', () => {
   // -------------------------------------------------------------------
   describe('findCredentials', () => {
     it('throws ForbiddenException if user is CLIENT', async () => {
-      await expect(service.findCredentials({}, clientUser)).rejects.toThrow(ForbiddenException);
+      await expect(service.findCredentials({}, clientUser)).rejects.toThrow(
+        ForbiddenException,
+      );
     });
 
     it('throws ForbiddenException if user is CLIENT_MASTER', async () => {
-      await expect(service.findCredentials({}, clientMasterUser)).rejects.toThrow(ForbiddenException);
+      await expect(
+        service.findCredentials({}, clientMasterUser),
+      ).rejects.toThrow(ForbiddenException);
     });
 
     it('never includes raw password/username, only hasPassword/hasUsername booleans', async () => {
@@ -180,7 +252,12 @@ describe('VaultService', () => {
       expect(result.data).toHaveLength(1);
       expect(result.data[0]).not.toHaveProperty('password');
       expect(result.data[0]).not.toHaveProperty('username');
-      expect(result.data[0]).toMatchObject({ id: 'c1', name: 'Servidor FTP', hasUsername: true, hasPassword: true });
+      expect(result.data[0]).toMatchObject({
+        id: 'c1',
+        name: 'Servidor FTP',
+        hasUsername: true,
+        hasPassword: true,
+      });
       expect(JSON.stringify(result)).not.toContain('super-secret');
     });
 
@@ -188,19 +265,29 @@ describe('VaultService', () => {
       mockPrisma.credential.count.mockResolvedValue(45);
       mockPrisma.credential.findMany.mockResolvedValue([]);
 
-      const result = await service.findCredentials({ page: '2', limit: '10' }, adminUser);
+      const result = await service.findCredentials(
+        { page: '2', limit: '10' },
+        adminUser,
+      );
 
       expect(mockPrisma.credential.findMany).toHaveBeenCalledWith(
         expect.objectContaining({ skip: 10, take: 10 }),
       );
-      expect(result.meta).toEqual({ total: 45, page: 2, limit: 10, totalPages: 5 });
+      expect(result.meta).toEqual({
+        total: 45,
+        page: 2,
+        limit: 10,
+        totalPages: 5,
+      });
     });
 
     it('filters by folderId when provided', async () => {
       mockPrisma.credential.findMany.mockResolvedValue([]);
       await service.findCredentials({ folderId: 'f1' }, adminUser);
       expect(mockPrisma.credential.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({ where: expect.objectContaining({ folderId: 'f1' }) }),
+        expect.objectContaining({
+          where: expect.objectContaining({ folderId: 'f1' }),
+        }),
       );
     });
 
@@ -208,7 +295,9 @@ describe('VaultService', () => {
       mockPrisma.credential.findMany.mockResolvedValue([]);
       await service.findCredentials({ folderId: 'root' }, adminUser);
       expect(mockPrisma.credential.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({ where: expect.objectContaining({ folderId: null }) }),
+        expect.objectContaining({
+          where: expect.objectContaining({ folderId: null }),
+        }),
       );
     });
 
@@ -217,7 +306,9 @@ describe('VaultService', () => {
       await service.findCredentials({ search: 'vpn' }, adminUser);
       expect(mockPrisma.credential.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: expect.objectContaining({ name: { contains: 'vpn', mode: 'insensitive' } }),
+          where: expect.objectContaining({
+            name: { contains: 'vpn', mode: 'insensitive' },
+          }),
         }),
       );
     });
@@ -225,19 +316,38 @@ describe('VaultService', () => {
 
   describe('createCredential', () => {
     it('throws ForbiddenException if user is AGENT', async () => {
-      await expect(service.createCredential({ name: 'teste', password: 'fake-password-123' }, agentUser)).rejects.toThrow(
-        ForbiddenException,
-      );
+      await expect(
+        service.createCredential(
+          { name: 'teste', password: 'fake-password-123' },
+          agentUser,
+        ),
+      ).rejects.toThrow(ForbiddenException);
     });
 
     it('allows ADMIN to create and logs CREATE_CREDENTIAL', async () => {
-      mockPrisma.credential.create.mockResolvedValue({ id: 'cred', name: 'teste', organizationId: 'org-admin', folderId: null });
-      const result = await service.createCredential({ name: 'teste', password: 'fake-password-123' }, adminUser);
+      mockPrisma.credential.create.mockResolvedValue({
+        id: 'cred',
+        name: 'teste',
+        organizationId: 'org-admin',
+        folderId: null,
+      });
+      const result = await service.createCredential(
+        { name: 'teste', password: 'fake-password-123' },
+        adminUser,
+      );
       expect(result).toEqual(
-        expect.objectContaining({ id: 'cred', name: 'teste', organizationId: 'org-admin', folderId: null }),
+        expect.objectContaining({
+          id: 'cred',
+          name: 'teste',
+          organizationId: 'org-admin',
+          folderId: null,
+        }),
       );
       expect(mockPrisma.credentialAuditLog.create).toHaveBeenCalledWith({
-        data: expect.objectContaining({ action: CredentialAction.CREATE_CREDENTIAL, credentialId: 'cred' }),
+        data: expect.objectContaining({
+          action: CredentialAction.CREATE_CREDENTIAL,
+          credentialId: 'cred',
+        }),
       });
     });
 
@@ -268,35 +378,70 @@ describe('VaultService', () => {
 
       expect(result).not.toHaveProperty('password');
       expect(result).not.toHaveProperty('username');
-      expect(result).toMatchObject({ id: 'cred', hasUsername: true, hasPassword: true });
+      expect(result).toMatchObject({
+        id: 'cred',
+        hasUsername: true,
+        hasPassword: true,
+      });
       expect(JSON.stringify(result)).not.toContain('fake-password-123');
     });
 
     it('throws NotFoundException when folderId does not exist', async () => {
       mockPrisma.credentialFolder.findUnique.mockResolvedValue(null);
       await expect(
-        service.createCredential({ name: 'teste', password: 'fake-password-123', folderId: 'missing' }, adminUser),
+        service.createCredential(
+          { name: 'teste', password: 'fake-password-123', folderId: 'missing' },
+          adminUser,
+        ),
       ).rejects.toThrow(NotFoundException);
     });
   });
 
   describe('updateCredential', () => {
     it('throws ForbiddenException if user is not ADMIN', async () => {
-      await expect(service.updateCredential('c1', { name: 'x' }, agentUser)).rejects.toThrow(ForbiddenException);
+      await expect(
+        service.updateCredential('c1', { name: 'x' }, agentUser),
+      ).rejects.toThrow(ForbiddenException);
     });
 
     it('throws NotFoundException if credential does not exist', async () => {
       mockPrisma.credential.findUnique.mockResolvedValue(null);
-      await expect(service.updateCredential('missing', { name: 'x' }, adminUser)).rejects.toThrow(NotFoundException);
+      await expect(
+        service.updateCredential('missing', { name: 'x' }, adminUser),
+      ).rejects.toThrow(NotFoundException);
     });
 
     it('updates the credential and logs UPDATE_CREDENTIAL', async () => {
-      mockPrisma.credential.findUnique.mockResolvedValue({ id: 'c1', name: 'Old', organizationId: 'org-1', folderId: null });
-      mockPrisma.credential.update.mockResolvedValue({ id: 'c1', name: 'New', organizationId: 'org-1', folderId: null });
-      const result = await service.updateCredential('c1', { name: 'New' }, adminUser);
-      expect(result).toEqual(expect.objectContaining({ id: 'c1', name: 'New', organizationId: 'org-1', folderId: null }));
+      mockPrisma.credential.findUnique.mockResolvedValue({
+        id: 'c1',
+        name: 'Old',
+        organizationId: 'org-1',
+        folderId: null,
+      });
+      mockPrisma.credential.update.mockResolvedValue({
+        id: 'c1',
+        name: 'New',
+        organizationId: 'org-1',
+        folderId: null,
+      });
+      const result = await service.updateCredential(
+        'c1',
+        { name: 'New' },
+        adminUser,
+      );
+      expect(result).toEqual(
+        expect.objectContaining({
+          id: 'c1',
+          name: 'New',
+          organizationId: 'org-1',
+          folderId: null,
+        }),
+      );
       expect(mockPrisma.credentialAuditLog.create).toHaveBeenCalledWith({
-        data: expect.objectContaining({ action: CredentialAction.UPDATE_CREDENTIAL, credentialId: 'c1' }),
+        data: expect.objectContaining({
+          action: CredentialAction.UPDATE_CREDENTIAL,
+          credentialId: 'c1',
+        }),
       });
     });
 
@@ -329,26 +474,47 @@ describe('VaultService', () => {
       });
 
       // Renaming only — the PATCH body never mentions username/password.
-      const result = await service.updateCredential('c1', { name: 'New' }, adminUser);
+      const result = await service.updateCredential(
+        'c1',
+        { name: 'New' },
+        adminUser,
+      );
 
       expect(result).not.toHaveProperty('password');
       expect(result).not.toHaveProperty('username');
-      expect(result).toMatchObject({ id: 'c1', name: 'New', hasUsername: true, hasPassword: true });
+      expect(result).toMatchObject({
+        id: 'c1',
+        name: 'New',
+        hasUsername: true,
+        hasPassword: true,
+      });
       expect(JSON.stringify(result)).not.toContain('fake-password-123');
     });
   });
 
   describe('removeCredential', () => {
     it('throws ForbiddenException if user is CLIENT_MASTER', async () => {
-      await expect(service.removeCredential('cred-123', clientMasterUser)).rejects.toThrow(ForbiddenException);
+      await expect(
+        service.removeCredential('cred-123', clientMasterUser),
+      ).rejects.toThrow(ForbiddenException);
     });
 
     it('allows ADMIN to remove and logs DELETE_CREDENTIAL', async () => {
-      mockPrisma.credential.findFirst.mockResolvedValue({ id: 'cred-123', name: 'Servidor', organizationId: 'org-1', folderId: null });
+      mockPrisma.credential.findFirst.mockResolvedValue({
+        id: 'cred-123',
+        name: 'Servidor',
+        organizationId: 'org-1',
+        folderId: null,
+      });
       await service.removeCredential('cred-123', adminUser);
-      expect(mockPrisma.credential.delete).toHaveBeenCalledWith({ where: { id: 'cred-123' } });
+      expect(mockPrisma.credential.delete).toHaveBeenCalledWith({
+        where: { id: 'cred-123' },
+      });
       expect(mockPrisma.credentialAuditLog.create).toHaveBeenCalledWith({
-        data: expect.objectContaining({ action: CredentialAction.DELETE_CREDENTIAL, credentialId: 'cred-123' }),
+        data: expect.objectContaining({
+          action: CredentialAction.DELETE_CREDENTIAL,
+          credentialId: 'cred-123',
+        }),
       });
     });
   });
@@ -358,16 +524,24 @@ describe('VaultService', () => {
   // -------------------------------------------------------------------
   describe('reveal', () => {
     it('throws ForbiddenException for CLIENT', async () => {
-      await expect(service.reveal('c1', { field: 'password', intent: 'reveal' }, clientUser)).rejects.toThrow(
-        ForbiddenException,
-      );
+      await expect(
+        service.reveal(
+          'c1',
+          { field: 'password', intent: 'reveal' },
+          clientUser,
+        ),
+      ).rejects.toThrow(ForbiddenException);
     });
 
     it('throws NotFoundException when credential does not exist', async () => {
       mockPrisma.credential.findFirst.mockResolvedValue(null);
-      await expect(service.reveal('missing', { field: 'password', intent: 'reveal' }, adminUser)).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(
+        service.reveal(
+          'missing',
+          { field: 'password', intent: 'reveal' },
+          adminUser,
+        ),
+      ).rejects.toThrow(NotFoundException);
     });
 
     it('reveals the password and logs REVEAL_CREDENTIAL', async () => {
@@ -379,10 +553,19 @@ describe('VaultService', () => {
         username: 'root',
         password: 'fake-password-123',
       });
-      const result = await service.reveal('c1', { field: 'password', intent: 'reveal' }, agentUser, '10.0.0.2');
+      const result = await service.reveal(
+        'c1',
+        { field: 'password', intent: 'reveal' },
+        agentUser,
+        '10.0.0.2',
+      );
       expect(result).toEqual({ value: 'fake-password-123' });
       expect(mockPrisma.credentialAuditLog.create).toHaveBeenCalledWith({
-        data: expect.objectContaining({ action: CredentialAction.REVEAL_CREDENTIAL, credentialId: 'c1', ipAddress: '10.0.0.2' }),
+        data: expect.objectContaining({
+          action: CredentialAction.REVEAL_CREDENTIAL,
+          credentialId: 'c1',
+          ipAddress: '10.0.0.2',
+        }),
       });
     });
 
@@ -395,9 +578,15 @@ describe('VaultService', () => {
         username: 'root',
         password: 'fake-password-123',
       });
-      await service.reveal('c1', { field: 'password', intent: 'copy' }, agentUser);
+      await service.reveal(
+        'c1',
+        { field: 'password', intent: 'copy' },
+        agentUser,
+      );
       expect(mockPrisma.credentialAuditLog.create).toHaveBeenCalledWith({
-        data: expect.objectContaining({ action: CredentialAction.COPY_PASSWORD }),
+        data: expect.objectContaining({
+          action: CredentialAction.COPY_PASSWORD,
+        }),
       });
     });
 
@@ -410,10 +599,16 @@ describe('VaultService', () => {
         username: 'root',
         password: 'fake-password-123',
       });
-      const result = await service.reveal('c1', { field: 'username', intent: 'copy' }, agentUser);
+      const result = await service.reveal(
+        'c1',
+        { field: 'username', intent: 'copy' },
+        agentUser,
+      );
       expect(result).toEqual({ value: 'root' });
       expect(mockPrisma.credentialAuditLog.create).toHaveBeenCalledWith({
-        data: expect.objectContaining({ action: CredentialAction.COPY_USERNAME }),
+        data: expect.objectContaining({
+          action: CredentialAction.COPY_USERNAME,
+        }),
       });
     });
   });
@@ -423,22 +618,37 @@ describe('VaultService', () => {
   // -------------------------------------------------------------------
   describe('findAudit', () => {
     it('throws ForbiddenException if user is not ADMIN', async () => {
-      await expect(service.findAudit({}, agentUser)).rejects.toThrow(ForbiddenException);
+      await expect(service.findAudit({}, agentUser)).rejects.toThrow(
+        ForbiddenException,
+      );
     });
 
     it('returns paginated audit entries for ADMIN', async () => {
       mockPrisma.credentialAuditLog.count.mockResolvedValue(1);
       mockPrisma.credentialAuditLog.findMany.mockResolvedValue([
-        { id: 'log-1', action: CredentialAction.REVEAL_CREDENTIAL, targetName: 'Servidor', actorName: 'Ana Admin' },
+        {
+          id: 'log-1',
+          action: CredentialAction.REVEAL_CREDENTIAL,
+          targetName: 'Servidor',
+          actorName: 'Ana Admin',
+        },
       ]);
       const result = await service.findAudit({}, adminUser);
       expect(result.data).toHaveLength(1);
-      expect(result.meta).toEqual({ total: 1, page: 1, limit: 20, totalPages: 1 });
+      expect(result.meta).toEqual({
+        total: 1,
+        page: 1,
+        limit: 20,
+        totalPages: 1,
+      });
     });
 
     it('filters by actorId, action and query (targetName)', async () => {
       mockPrisma.credentialAuditLog.findMany.mockResolvedValue([]);
-      await service.findAudit({ actorId: 'u1', action: CredentialAction.COPY_PASSWORD, query: 'VPN' }, adminUser);
+      await service.findAudit(
+        { actorId: 'u1', action: CredentialAction.COPY_PASSWORD, query: 'VPN' },
+        adminUser,
+      );
       expect(mockPrisma.credentialAuditLog.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: expect.objectContaining({
@@ -452,11 +662,17 @@ describe('VaultService', () => {
 
     it('filters by date range (from/to)', async () => {
       mockPrisma.credentialAuditLog.findMany.mockResolvedValue([]);
-      await service.findAudit({ from: '2026-01-01T00:00:00.000Z', to: '2026-01-31T23:59:59.000Z' }, adminUser);
+      await service.findAudit(
+        { from: '2026-01-01T00:00:00.000Z', to: '2026-01-31T23:59:59.000Z' },
+        adminUser,
+      );
       expect(mockPrisma.credentialAuditLog.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: expect.objectContaining({
-            createdAt: { gte: new Date('2026-01-01T00:00:00.000Z'), lte: new Date('2026-01-31T23:59:59.000Z') },
+            createdAt: {
+              gte: new Date('2026-01-01T00:00:00.000Z'),
+              lte: new Date('2026-01-31T23:59:59.000Z'),
+            },
           }),
         }),
       );

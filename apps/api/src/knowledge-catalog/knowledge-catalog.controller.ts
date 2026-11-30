@@ -1,4 +1,14 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  Patch,
+  Post,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
 import { KnowledgeCatalogService } from './knowledge-catalog.service';
 import { OptionalJwtOrTokenAuthGuard } from '../auth/guards/optional-jwt-or-token-auth.guard';
 import { PermissionsGuard } from '../auth/guards/permissions.guard';
@@ -17,7 +27,9 @@ import { KnowledgeCatalogQueryDto } from './dto/knowledge-catalog-query.dto';
 @UseGuards(OptionalJwtOrTokenAuthGuard)
 @Controller('service-catalog-items')
 export class KnowledgeCatalogController {
-  constructor(private readonly knowledgeCatalogService: KnowledgeCatalogService) {}
+  constructor(
+    private readonly knowledgeCatalogService: KnowledgeCatalogService,
+  ) {}
 
   @Get()
   findAll(@Query() query: KnowledgeCatalogQueryDto) {

@@ -29,7 +29,11 @@ const TECHNICIANS = [Role.ADMIN, Role.AGENT, Role.AGENT_MASTER] as const;
 export const WORKLOG_RULES: Record<WorklogCapability, Rule> = {
   OPERATE: { key: 'CREATE_EDIT_WORKLOGS', roles: TECHNICIANS },
   ON_BEHALF: { key: 'LAUNCH_WORKLOG_ON_BEHALF', roles: [Role.ADMIN] },
-  GUARANTEE: { key: 'LAUNCH_WORKLOG_GUARANTEE', roles: [Role.ADMIN], orHasKey: true },
+  GUARANTEE: {
+    key: 'LAUNCH_WORKLOG_GUARANTEE',
+    roles: [Role.ADMIN],
+    orHasKey: true,
+  },
   BONUS: { key: 'AUTHORIZE_WORKLOG_BONUS', roles: [Role.ADMIN] },
   MANUAL_VALUE: { key: 'SET_WORKLOG_MANUAL_VALUE', roles: [Role.ADMIN] },
   COMMERCIAL_ORGANIZATION: { key: 'MANAGE_BILLING', roles: [Role.ADMIN] },
@@ -44,7 +48,11 @@ export interface WorklogAccessDeps {
   hasPermission: (userId: string, key: string) => Promise<boolean>;
 }
 
-export async function mayWorklog(capability: WorklogCapability, user: { id: string; role: Role }, deps: WorklogAccessDeps): Promise<boolean> {
+export async function mayWorklog(
+  capability: WorklogCapability,
+  user: { id: string; role: Role },
+  deps: WorklogAccessDeps,
+): Promise<boolean> {
   const rule = WORKLOG_RULES[capability];
   if (deps.permissionOnly) return deps.hasPermission(user.id, rule.key);
   if (rule.roles.includes(user.role)) return true;

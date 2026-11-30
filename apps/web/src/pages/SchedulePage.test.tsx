@@ -22,8 +22,22 @@ const mockAppointments = [
     id: 'app-1',
     title: 'Alinhamento Semanal',
     description: 'Sprint Review',
-    startTime: new Date(now.getFullYear(), now.getMonth(), now.getDate(), 10, 0, 0).toISOString(),
-    endTime: new Date(now.getFullYear(), now.getMonth(), now.getDate(), 11, 0, 0).toISOString(),
+    startTime: new Date(
+      now.getFullYear(),
+      now.getMonth(),
+      now.getDate(),
+      10,
+      0,
+      0,
+    ).toISOString(),
+    endTime: new Date(
+      now.getFullYear(),
+      now.getMonth(),
+      now.getDate(),
+      11,
+      0,
+      0,
+    ).toISOString(),
     type: 'AGENDA',
     userId: 'agent-1',
     user: { id: 'agent-1', name: 'Agente Silva', email: 'silva@aponta.com' },
@@ -69,10 +83,14 @@ describe('SchedulePage', () => {
     loginAs('AGENT');
     renderPage();
 
-    expect(screen.getByRole('heading', { level: 1, name: 'Agenda' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Agenda' }),
+    ).toBeInTheDocument();
     expect(screen.queryByText('Agenda & Alocação')).not.toBeInTheDocument();
     expect(screen.getByText('Hoje')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /novo agendamento/i })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /novo agendamento/i }),
+    ).toBeInTheDocument();
   });
 
   it('renders appointments list on the current week', async () => {
@@ -82,7 +100,9 @@ describe('SchedulePage', () => {
 
     await waitFor(() => {
       expect(screen.getByText('Alinhamento Semanal')).toBeInTheDocument();
-      expect(screen.getAllByText('Agente Silva').length).toBeGreaterThanOrEqual(1);
+      expect(screen.getAllByText('Agente Silva').length).toBeGreaterThanOrEqual(
+        1,
+      );
       expect(screen.getByText('Acme Corp')).toBeInTheDocument();
       expect(screen.getAllByText('Agenda').length).toBeGreaterThanOrEqual(2);
     });
@@ -97,14 +117,25 @@ describe('SchedulePage', () => {
     const newBtn = screen.getByRole('button', { name: /novo agendamento/i });
     await user.click(newBtn);
 
-    expect(screen.getAllByText('Novo Agendamento').length).toBeGreaterThanOrEqual(2);
-    expect(screen.getByPlaceholderText(/ex: reunião com cliente/i)).toBeInTheDocument();
+    expect(
+      screen.getAllByText('Novo Agendamento').length,
+    ).toBeGreaterThanOrEqual(2);
+    expect(
+      screen.getByPlaceholderText(/ex: reunião com cliente/i),
+    ).toBeInTheDocument();
   });
 
   it('filtra por tipo pelo painel de checkboxes, sem seletor oculto', async () => {
     const user = userEvent.setup();
-    const vacation = { ...mockAppointments[0], id: 'app-2', title: 'Férias de Verão', type: 'VACATION' };
-    vi.mocked(api.get).mockResolvedValue({ data: [...mockAppointments, vacation] });
+    const vacation = {
+      ...mockAppointments[0],
+      id: 'app-2',
+      title: 'Férias de Verão',
+      type: 'VACATION',
+    };
+    vi.mocked(api.get).mockResolvedValue({
+      data: [...mockAppointments, vacation],
+    });
     loginAs('ADMIN');
     renderPage();
 
@@ -113,7 +144,9 @@ describe('SchedulePage', () => {
 
     await user.click(screen.getByRole('checkbox', { name: 'Férias' }));
 
-    await waitFor(() => expect(screen.queryByText('Férias de Verão')).not.toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.queryByText('Férias de Verão')).not.toBeInTheDocument(),
+    );
     expect(screen.getByText('Alinhamento Semanal')).toBeInTheDocument();
     expect(screen.queryAllByLabelText('Filtrar por tipo')).toHaveLength(0);
   });
@@ -122,7 +155,11 @@ describe('SchedulePage', () => {
     const user = userEvent.setup();
     vi.mocked(api.get).mockImplementation(async (url: string) => {
       if (url === '/users/agents') {
-        return { data: [{ id: 'agent-9', name: 'Maria Souza', email: 'maria@aponta.com' }] };
+        return {
+          data: [
+            { id: 'agent-9', name: 'Maria Souza', email: 'maria@aponta.com' },
+          ],
+        };
       }
       return { data: [] };
     });
@@ -130,15 +167,21 @@ describe('SchedulePage', () => {
     renderPage();
 
     const combo = await screen.findByRole('combobox', { name: 'Atendente' });
-    expect(screen.queryByPlaceholderText(/filtrar id do técnico/i)).not.toBeInTheDocument();
+    expect(
+      screen.queryByPlaceholderText(/filtrar id do técnico/i),
+    ).not.toBeInTheDocument();
 
     await user.click(combo);
-    await user.click(await screen.findByRole('option', { name: 'Maria Souza' }));
+    await user.click(
+      await screen.findByRole('option', { name: 'Maria Souza' }),
+    );
 
     await waitFor(() =>
       expect(api.get).toHaveBeenCalledWith(
         '/appointments',
-        expect.objectContaining({ params: expect.objectContaining({ userId: 'agent-9' }) }),
+        expect.objectContaining({
+          params: expect.objectContaining({ userId: 'agent-9' }),
+        }),
       ),
     );
   });
@@ -148,8 +191,12 @@ describe('SchedulePage', () => {
     loginAs('AGENT');
     renderPage();
 
-    expect(screen.queryByPlaceholderText(/filtrar id do técnico/i)).not.toBeInTheDocument();
-    expect(screen.queryByRole('combobox', { name: 'Atendente' })).not.toBeInTheDocument();
+    expect(
+      screen.queryByPlaceholderText(/filtrar id do técnico/i),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('combobox', { name: 'Atendente' }),
+    ).not.toBeInTheDocument();
   });
 
   it('switches to Dia view and shows a single-day grid', async () => {
@@ -164,7 +211,9 @@ describe('SchedulePage', () => {
       expect(screen.getByText('Alinhamento Semanal')).toBeInTheDocument();
       // Dia view's header title is a single full date (e.g. "Terça-feira, 13 de ...")
       // instead of the week range title ("11 – 17 de outubro de 2026") shown in Semana.
-      expect(screen.getByText(/^[A-ZÀ-Ú][a-zà-ú-]+, \d{2} de /)).toBeInTheDocument();
+      expect(
+        screen.getByText(/^[A-ZÀ-Ú][a-zà-ú-]+, \d{2} de /),
+      ).toBeInTheDocument();
     });
   });
 
@@ -193,7 +242,9 @@ describe('SchedulePage', () => {
 
     await waitFor(() => {
       expect(screen.getByText('Alinhamento Semanal')).toBeInTheDocument();
-      expect(screen.getAllByText('Agente Silva').length).toBeGreaterThanOrEqual(1);
+      expect(screen.getAllByText('Agente Silva').length).toBeGreaterThanOrEqual(
+        1,
+      );
     });
   });
 
@@ -205,7 +256,9 @@ describe('SchedulePage', () => {
 
     await user.click(screen.getByRole('button', { name: 'Lista' }));
 
-    expect(screen.getByText(/nenhum compromisso no período selecionado/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/nenhum compromisso no período selecionado/i),
+    ).toBeInTheDocument();
   });
 
   it('SCH-15: o estado vazio da Lista oferece Novo agendamento para AGENT e ADMIN e abre o modal de criação', async () => {
@@ -215,12 +268,24 @@ describe('SchedulePage', () => {
       loginAs(role);
       const view = renderPage();
       await user.click(screen.getByRole('button', { name: 'Lista' }));
-      await screen.findByText(/nenhum compromisso no período selecionado/i, {}, { timeout: 5000 });
+      await screen.findByText(
+        /nenhum compromisso no período selecionado/i,
+        {},
+        { timeout: 5000 },
+      );
       // O botão do cabeçalho mais o do estado vazio (último na ordem do documento).
-      const buttons = screen.getAllByRole('button', { name: /novo agendamento/i });
+      const buttons = screen.getAllByRole('button', {
+        name: /novo agendamento/i,
+      });
       expect(buttons).toHaveLength(2);
       await user.click(buttons[1]);
-      expect(await screen.findByPlaceholderText(/ex: reunião com cliente/i, {}, { timeout: 5000 })).toBeInTheDocument();
+      expect(
+        await screen.findByPlaceholderText(
+          /ex: reunião com cliente/i,
+          {},
+          { timeout: 5000 },
+        ),
+      ).toBeInTheDocument();
       view.unmount();
     }
   });
@@ -231,8 +296,14 @@ describe('SchedulePage', () => {
     loginAs('CLIENT');
     renderPage();
     await user.click(screen.getByRole('button', { name: 'Lista' }));
-    const text = await screen.findByText(/nenhum compromisso no período selecionado/i, {}, { timeout: 5000 });
-    expect(screen.queryAllByRole('button', { name: /novo agendamento/i })).toHaveLength(0);
+    const text = await screen.findByText(
+      /nenhum compromisso no período selecionado/i,
+      {},
+      { timeout: 5000 },
+    );
+    expect(
+      screen.queryAllByRole('button', { name: /novo agendamento/i }),
+    ).toHaveLength(0);
     expect(text.className).not.toContain('text-gray-400');
   });
 
@@ -276,12 +347,20 @@ describe('SchedulePage', () => {
       renderPage();
 
       const alert = await screen.findByRole('alert');
-      expect(within(alert).getByRole('button', { name: 'Tentar novamente' })).toBeInTheDocument();
-      expect(screen.queryAllByRole('button', { name: /adicionar compromisso às/i })).toHaveLength(0);
+      expect(
+        within(alert).getByRole('button', { name: 'Tentar novamente' }),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryAllByRole('button', { name: /adicionar compromisso às/i }),
+      ).toHaveLength(0);
 
-      await user.click(within(alert).getByRole('button', { name: 'Tentar novamente' }));
+      await user.click(
+        within(alert).getByRole('button', { name: 'Tentar novamente' }),
+      );
 
-      await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
+      await waitFor(() =>
+        expect(screen.queryByRole('alert')).not.toBeInTheDocument(),
+      );
       expect(appointmentCalls).toBe(2);
     });
 
@@ -290,7 +369,9 @@ describe('SchedulePage', () => {
       loginAs('AGENT');
       renderPage();
 
-      expect(screen.getByRole('status', { name: 'Carregando agenda' })).toBeInTheDocument();
+      expect(
+        screen.getByRole('status', { name: 'Carregando agenda' }),
+      ).toBeInTheDocument();
     });
   });
 
@@ -312,7 +393,9 @@ describe('SchedulePage', () => {
       loginAs('AGENT');
       renderPage();
 
-      const card = await screen.findByRole('button', { name: /alinhamento semanal/i });
+      const card = await screen.findByRole('button', {
+        name: /alinhamento semanal/i,
+      });
       expect(card.style.backgroundColor).toBe('');
       expect(card.className).toMatch(/\bbg-petroleum-500\b/);
       expect(document.querySelector('[class*="bg-[#"]')).toBeNull();
@@ -333,9 +416,15 @@ describe('SchedulePage', () => {
       await user.click(trigger);
       expect(trigger).toHaveAttribute('aria-expanded', 'true');
       expect(screen.getByRole('menu')).toBeInTheDocument();
-      expect(screen.getByRole('menuitem', { name: /novas férias/i })).toBeInTheDocument();
-      expect(screen.getByRole('menuitem', { name: /nova ausência/i })).toBeInTheDocument();
-      expect(screen.queryByRole('menuitem', { name: /nova agenda/i })).not.toBeInTheDocument();
+      expect(
+        screen.getByRole('menuitem', { name: /novas férias/i }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole('menuitem', { name: /nova ausência/i }),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole('menuitem', { name: /nova agenda/i }),
+      ).not.toBeInTheDocument();
 
       await user.keyboard('{Escape}');
       expect(screen.queryByRole('menu')).not.toBeInTheDocument();
@@ -347,7 +436,9 @@ describe('SchedulePage', () => {
       loginAs('AGENT');
       renderPage();
 
-      expect(screen.getByRole('button', { name: /novo agendamento/i }).className).not.toMatch(/00a884/i);
+      expect(
+        screen.getByRole('button', { name: /novo agendamento/i }).className,
+      ).not.toMatch(/00a884/i);
     });
   });
 
@@ -359,15 +450,29 @@ describe('SchedulePage', () => {
       renderPage();
 
       await user.click(screen.getByRole('button', { name: 'Dia' }));
-      expect(screen.getByRole('button', { name: 'Dia anterior' })).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: 'Próximo dia' })).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: 'Dia' })).toHaveAttribute('aria-pressed', 'true');
-      expect(screen.getByRole('button', { name: 'Semana' })).toHaveAttribute('aria-pressed', 'false');
+      expect(
+        screen.getByRole('button', { name: 'Dia anterior' }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: 'Próximo dia' }),
+      ).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Dia' })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
+      expect(screen.getByRole('button', { name: 'Semana' })).toHaveAttribute(
+        'aria-pressed',
+        'false',
+      );
       expect(screen.getByRole('group', { name: /vista/i })).toBeInTheDocument();
 
       await user.click(screen.getByRole('button', { name: 'Mês' }));
-      expect(screen.getByRole('button', { name: 'Mês anterior' })).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: 'Próximo mês' })).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: 'Mês anterior' }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: 'Próximo mês' }),
+      ).toBeInTheDocument();
     });
   });
 
@@ -379,8 +484,12 @@ describe('SchedulePage', () => {
         loginAs(role);
         renderPage();
 
-        expect(screen.getByRole('button', { name: /novo agendamento/i })).toBeInTheDocument();
-        expect(screen.getByRole('button', { name: /ações/i })).toBeInTheDocument();
+        expect(
+          screen.getByRole('button', { name: /novo agendamento/i }),
+        ).toBeInTheDocument();
+        expect(
+          screen.getByRole('button', { name: /ações/i }),
+        ).toBeInTheDocument();
       },
     );
 
@@ -389,8 +498,12 @@ describe('SchedulePage', () => {
       loginAs('CLIENT');
       renderPage();
 
-      expect(screen.queryByRole('button', { name: /novo agendamento/i })).not.toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: /ações/i })).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole('button', { name: /novo agendamento/i }),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole('button', { name: /ações/i }),
+      ).not.toBeInTheDocument();
     });
 
     it.each(['AGENT', 'CLIENT', 'CLIENT_MASTER'] as const)(
@@ -400,8 +513,15 @@ describe('SchedulePage', () => {
         loginAs(role);
         renderPage();
 
-        await waitFor(() => expect(api.get).toHaveBeenCalledWith('/appointments', expect.anything()));
-        expect(vi.mocked(api.get).mock.calls.map(([url]) => url)).not.toContain('/users/agents');
+        await waitFor(() =>
+          expect(api.get).toHaveBeenCalledWith(
+            '/appointments',
+            expect.anything(),
+          ),
+        );
+        expect(vi.mocked(api.get).mock.calls.map(([url]) => url)).not.toContain(
+          '/users/agents',
+        );
       },
     );
 
@@ -411,13 +531,18 @@ describe('SchedulePage', () => {
       renderPage();
 
       await waitFor(() =>
-        expect(vi.mocked(api.get).mock.calls.map(([url]) => url)).toContain('/users/agents'),
+        expect(vi.mocked(api.get).mock.calls.map(([url]) => url)).toContain(
+          '/users/agents',
+        ),
       );
     });
   });
 
   describe('operação por teclado (SCH-01)', () => {
-    async function tabUntilFocused(user: ReturnType<typeof userEvent.setup>, el: HTMLElement) {
+    async function tabUntilFocused(
+      user: ReturnType<typeof userEvent.setup>,
+      el: HTMLElement,
+    ) {
       for (let i = 0; i < 60 && document.activeElement !== el; i += 1) {
         await user.tab();
       }
@@ -430,11 +555,15 @@ describe('SchedulePage', () => {
       loginAs('AGENT');
       renderPage();
 
-      const card = await screen.findByRole('button', { name: /alinhamento semanal/i });
+      const card = await screen.findByRole('button', {
+        name: /alinhamento semanal/i,
+      });
       await tabUntilFocused(user, card);
       await user.keyboard('{Enter}');
 
-      expect(await screen.findByRole('button', { name: 'Editar' })).toBeInTheDocument();
+      expect(
+        await screen.findByRole('button', { name: 'Editar' }),
+      ).toBeInTheDocument();
     });
 
     it('abre o detalhe com Espaço no cartão da vista Dia', async () => {
@@ -444,11 +573,15 @@ describe('SchedulePage', () => {
       renderPage();
 
       await user.click(screen.getByRole('button', { name: 'Dia' }));
-      const card = await screen.findByRole('button', { name: /alinhamento semanal/i });
+      const card = await screen.findByRole('button', {
+        name: /alinhamento semanal/i,
+      });
       await tabUntilFocused(user, card);
       await user.keyboard(' ');
 
-      expect(await screen.findByRole('button', { name: 'Editar' })).toBeInTheDocument();
+      expect(
+        await screen.findByRole('button', { name: 'Editar' }),
+      ).toBeInTheDocument();
     });
 
     it('cria compromisso pela célula de hora com Enter', async () => {
@@ -457,13 +590,22 @@ describe('SchedulePage', () => {
       loginAs('AGENT');
       renderPage();
 
-      const slots = await screen.findAllByRole('button', { name: /adicionar compromisso às/i });
-      await tabUntilFocused(user, slots.find((s) => s.tabIndex === 0) as HTMLElement);
+      const slots = await screen.findAllByRole('button', {
+        name: /adicionar compromisso às/i,
+      });
+      await tabUntilFocused(
+        user,
+        slots.find((s) => s.tabIndex === 0) as HTMLElement,
+      );
       await user.keyboard('{ArrowDown}');
-      expect(document.activeElement).toHaveAccessibleName(/adicionar compromisso às 09:00/i);
+      expect(document.activeElement).toHaveAccessibleName(
+        /adicionar compromisso às 09:00/i,
+      );
       await user.keyboard('{Enter}');
 
-      expect(await screen.findByPlaceholderText(/ex: reunião com cliente/i)).toBeInTheDocument();
+      expect(
+        await screen.findByPlaceholderText(/ex: reunião com cliente/i),
+      ).toBeInTheDocument();
     });
 
     it('mantém um único ponto de Tab entre as células de hora e navega com setas', async () => {
@@ -472,7 +614,9 @@ describe('SchedulePage', () => {
       loginAs('AGENT');
       renderPage();
 
-      const slots = await screen.findAllByRole('button', { name: /adicionar compromisso às/i });
+      const slots = await screen.findAllByRole('button', {
+        name: /adicionar compromisso às/i,
+      });
       expect(slots.length).toBe(7 * 24);
       const tabStops = slots.filter((s) => s.tabIndex === 0);
       expect(tabStops).toHaveLength(1);
@@ -494,7 +638,9 @@ describe('SchedulePage', () => {
       loginAs('CLIENT');
       renderPage();
 
-      expect(screen.queryAllByRole('button', { name: /adicionar compromisso às/i })).toHaveLength(0);
+      expect(
+        screen.queryAllByRole('button', { name: /adicionar compromisso às/i }),
+      ).toHaveLength(0);
     });
 
     it('abre o dia pelo teclado no botão do número do dia da vista Mês', async () => {
@@ -504,13 +650,20 @@ describe('SchedulePage', () => {
       renderPage();
 
       await user.click(screen.getByRole('button', { name: 'Mês' }));
-      const todayLabel = new Date().toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' });
-      const dayButton = await screen.findByRole('button', { name: new RegExp(`abrir dia ${todayLabel}`, 'i') });
+      const todayLabel = new Date().toLocaleDateString('pt-BR', {
+        day: 'numeric',
+        month: 'long',
+      });
+      const dayButton = await screen.findByRole('button', {
+        name: new RegExp(`abrir dia ${todayLabel}`, 'i'),
+      });
       await tabUntilFocused(user, dayButton);
       await user.keyboard('{Enter}');
 
       expect(
-        await screen.findAllByRole('button', { name: /adicionar compromisso às 09:00/i }),
+        await screen.findAllByRole('button', {
+          name: /adicionar compromisso às 09:00/i,
+        }),
       ).toHaveLength(1);
     });
   });
@@ -519,10 +672,26 @@ describe('SchedulePage', () => {
       ...mockAppointments[0],
       id: `app-${n}`,
       title,
-      startTime: new Date(now.getFullYear(), now.getMonth(), now.getDate(), hour, 0, 0).toISOString(),
-      endTime: new Date(now.getFullYear(), now.getMonth(), now.getDate(), hour, 30, 0).toISOString(),
+      startTime: new Date(
+        now.getFullYear(),
+        now.getMonth(),
+        now.getDate(),
+        hour,
+        0,
+        0,
+      ).toISOString(),
+      endTime: new Date(
+        now.getFullYear(),
+        now.getMonth(),
+        now.getDate(),
+        hour,
+        30,
+        0,
+      ).toISOString(),
     });
-    const fiveToday = [8, 9, 10, 11, 12].map((h, i) => sameDay(`Compromisso ${i + 1}`, h, i + 1));
+    const fiveToday = [8, 9, 10, 11, 12].map((h, i) =>
+      sameDay(`Compromisso ${i + 1}`, h, i + 1),
+    );
 
     it('"+N mais" é botão que abre o dia na vista Dia', async () => {
       const user = userEvent.setup();
@@ -537,11 +706,21 @@ describe('SchedulePage', () => {
       await user.click(more as HTMLElement);
 
       await waitFor(
-        () => expect(screen.getByRole('button', { name: 'Dia' })).toHaveAttribute('aria-pressed', 'true'),
+        () =>
+          expect(screen.getByRole('button', { name: 'Dia' })).toHaveAttribute(
+            'aria-pressed',
+            'true',
+          ),
         { timeout: 5000 },
       );
-      const full = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long' });
-      expect(screen.getByText(new RegExp(`^${full.split(',')[0]}`, 'i'))).toBeInTheDocument();
+      const full = new Date().toLocaleDateString('pt-BR', {
+        weekday: 'long',
+        day: '2-digit',
+        month: 'long',
+      });
+      expect(
+        screen.getByText(new RegExp(`^${full.split(',')[0]}`, 'i')),
+      ).toBeInTheDocument();
     });
 
     it('chips de compromisso têm altura mínima de 24 px', async () => {
@@ -552,7 +731,9 @@ describe('SchedulePage', () => {
 
       await user.click(screen.getByRole('button', { name: 'Mês' }));
       await screen.findByText('Compromisso 1', {}, { timeout: 5000 });
-      expect(screen.getByRole('button', { name: 'Compromisso 1' })).toHaveClass('min-h-6');
+      expect(screen.getByRole('button', { name: 'Compromisso 1' })).toHaveClass(
+        'min-h-6',
+      );
     });
 
     it('cada célula do dia tem rótulo com a data completa e a quantidade de compromissos', async () => {
@@ -569,7 +750,9 @@ describe('SchedulePage', () => {
         year: 'numeric',
       });
       await screen.findByText('Compromisso 1', {}, { timeout: 5000 });
-      expect(screen.queryByRole('group', { name: `${full}, 5 compromissos` })).toBeInTheDocument();
+      expect(
+        screen.queryByRole('group', { name: `${full}, 5 compromissos` }),
+      ).toBeInTheDocument();
     });
   });
 
@@ -600,8 +783,14 @@ describe('SchedulePage', () => {
       loginAs('AGENT');
       renderPage();
 
-      expect(screen.getByRole('button', { name: 'Dia' })).toHaveAttribute('aria-pressed', 'true');
-      expect(screen.getByRole('button', { name: 'Semana' })).toHaveAttribute('aria-pressed', 'false');
+      expect(screen.getByRole('button', { name: 'Dia' })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
+      expect(screen.getByRole('button', { name: 'Semana' })).toHaveAttribute(
+        'aria-pressed',
+        'false',
+      );
     });
 
     it('esconde os filtros por padrão e os revela no botão Filtros', async () => {
@@ -610,10 +799,14 @@ describe('SchedulePage', () => {
       loginAs('AGENT');
       renderPage();
 
-      const toggle = screen.queryByRole('button', { name: /^filtros$/i }) as HTMLElement;
+      const toggle = screen.queryByRole('button', {
+        name: /^filtros$/i,
+      }) as HTMLElement;
       expect(toggle).toBeInTheDocument();
       expect(toggle).toHaveAttribute('aria-expanded', 'false');
-      expect(screen.queryByRole('checkbox', { name: /agenda/i })).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole('checkbox', { name: /agenda/i }),
+      ).not.toBeInTheDocument();
 
       await user.click(toggle);
 
@@ -627,15 +820,23 @@ describe('SchedulePage', () => {
     loginAs('AGENT');
     renderPage();
 
-    expect(screen.getByRole('button', { name: 'Semana' })).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.queryByRole('button', { name: /^filtros$/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Semana' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(
+      screen.queryByRole('button', { name: /^filtros$/i }),
+    ).not.toBeInTheDocument();
     expect(screen.getAllByRole('checkbox').length).toBeGreaterThan(0);
   });
 });
 
 describe('SchedulePage: rolagem, filtros e estados (P3-E)', () => {
   const scrollTopOf = new WeakMap<Element, number>();
-  const original = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollTop');
+  const original = Object.getOwnPropertyDescriptor(
+    Element.prototype,
+    'scrollTop',
+  );
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -654,10 +855,14 @@ describe('SchedulePage: rolagem, filtros e estados (P3-E)', () => {
 
   afterEach(() => {
     vi.useRealTimers();
-    if (original) Object.defineProperty(Element.prototype, 'scrollTop', original);
+    if (original)
+      Object.defineProperty(Element.prototype, 'scrollTop', original);
   });
 
-  const timeGrid = () => document.querySelector('[class~="overflow-y-auto"][class~="max-h-[640px]"]') as HTMLElement;
+  const timeGrid = () =>
+    document.querySelector(
+      '[class~="overflow-y-auto"][class~="max-h-[640px]"]',
+    ) as HTMLElement;
 
   it('SCH-11: a rolagem inicial do grid é 06:00, mesmo quando a agenda carrega depois do primeiro render', async () => {
     vi.mocked(api.get).mockResolvedValue({ data: [] });
@@ -668,7 +873,10 @@ describe('SchedulePage: rolagem, filtros e estados (P3-E)', () => {
   });
 
   it('SCH-11: ao clicar em Hoje às 15:00 o grid rola até a hora atual menos uma folga, além das 06:00', async () => {
-    vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 10, 12, 15, 0, 0) });
+    vi.useFakeTimers({
+      toFake: ['Date'],
+      now: new Date(2026, 10, 12, 15, 0, 0),
+    });
     vi.mocked(api.get).mockResolvedValue({ data: [] });
     loginAs('AGENT');
     renderPage();
@@ -702,15 +910,21 @@ describe('SchedulePage: rolagem, filtros e estados (P3-E)', () => {
       userId: 'agent-2',
       user: { id: 'agent-2', name: 'Bia Souza', email: 'bia@aponta.com' },
     };
-    vi.mocked(api.get).mockResolvedValue({ data: [...mockAppointments, other] });
+    vi.mocked(api.get).mockResolvedValue({
+      data: [...mockAppointments, other],
+    });
     loginAs('AGENT');
     renderPage();
     const atendentes = screen.getByLabelText('Atendentes') as HTMLInputElement;
-    expect(await screen.findByLabelText('Bia Souza', {}, { timeout: 5000 })).toBeInTheDocument();
+    expect(
+      await screen.findByLabelText('Bia Souza', {}, { timeout: 5000 }),
+    ).toBeInTheDocument();
     expect(atendentes.indeterminate).toBe(false);
 
     await userEvent.setup().click(screen.getByLabelText('Bia Souza'));
 
-    await waitFor(() => expect(atendentes.indeterminate).toBe(true), { timeout: 5000 });
+    await waitFor(() => expect(atendentes.indeterminate).toBe(true), {
+      timeout: 5000,
+    });
   });
 });

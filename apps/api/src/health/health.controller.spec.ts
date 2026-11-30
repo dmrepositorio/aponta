@@ -40,18 +40,27 @@ describe('HealthController', () => {
         error: {},
         details: { database: { status: 'up' } },
       };
-      healthCheckService.check.mockImplementation(async (checks: Array<() => unknown>) => {
-        // Exercise every indicator function passed in, proving the
-        // controller actually wires the Prisma ping check (not a no-op).
-        await Promise.all(checks.map((fn) => fn()));
-        return expected;
+      healthCheckService.check.mockImplementation(
+        async (checks: Array<() => unknown>) => {
+          // Exercise every indicator function passed in, proving the
+          // controller actually wires the Prisma ping check (not a no-op).
+          await Promise.all(checks.map((fn) => fn()));
+          return expected;
+        },
+      );
+      prismaHealthIndicator.pingCheck.mockResolvedValue({
+        database: { status: 'up' },
       });
-      prismaHealthIndicator.pingCheck.mockResolvedValue({ database: { status: 'up' } });
 
       const result = await controller.check();
 
-      expect(healthCheckService.check).toHaveBeenCalledWith([expect.any(Function)]);
-      expect(prismaHealthIndicator.pingCheck).toHaveBeenCalledWith('database', expect.anything());
+      expect(healthCheckService.check).toHaveBeenCalledWith([
+        expect.any(Function),
+      ]);
+      expect(prismaHealthIndicator.pingCheck).toHaveBeenCalledWith(
+        'database',
+        expect.anything(),
+      );
       expect(result).toEqual(expected);
     });
 

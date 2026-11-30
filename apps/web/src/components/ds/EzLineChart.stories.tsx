@@ -20,13 +20,27 @@ export default meta;
 
 type Story = StoryObj<typeof EzLineChart>;
 
-const week = ['09/11/2026', '10/11/2026', '11/11/2026', '12/11/2026', '13/11/2026', '14/11/2026', '15/11/2026'];
+const week = [
+  '09/11/2026',
+  '10/11/2026',
+  '11/11/2026',
+  '12/11/2026',
+  '13/11/2026',
+  '14/11/2026',
+  '15/11/2026',
+];
 
 export const HorasPorDia: Story = {
   args: {
     ariaLabel: 'Horas apontadas por dia',
     xLabels: week,
-    series: [{ name: 'Horas apontadas', color: 'brand-600', values: [6, 7.5, 8, 4, 8.5, 0, 3] }],
+    series: [
+      {
+        name: 'Horas apontadas',
+        color: 'brand-600',
+        values: [6, 7.5, 8, 4, 8.5, 0, 3],
+      },
+    ],
     formatValue: (value) => `${value.toFixed(1).replace('.', ',')} h`,
     partialLast: true,
   },
@@ -35,11 +49,26 @@ export const HorasPorDia: Story = {
 export const TresSeries: Story = {
   args: {
     ariaLabel: 'Tickets nos últimos dias',
-    xLabels: Array.from({ length: 30 }, (_, i) => `${String((i % 28) + 1).padStart(2, '0')}/10/2026`),
+    xLabels: Array.from(
+      { length: 30 },
+      (_, i) => `${String((i % 28) + 1).padStart(2, '0')}/10/2026`,
+    ),
     series: [
-      { name: 'Criados', color: 'brand-600', values: Array.from({ length: 30 }, (_, i) => 3 + (i % 7)) },
-      { name: 'Fechados', color: 'green-600', values: Array.from({ length: 30 }, (_, i) => 2 + (i % 5)) },
-      { name: 'Cancelados', color: 'gray-500', values: Array.from({ length: 30 }, (_, i) => i % 3) },
+      {
+        name: 'Criados',
+        color: 'brand-600',
+        values: Array.from({ length: 30 }, (_, i) => 3 + (i % 7)),
+      },
+      {
+        name: 'Fechados',
+        color: 'green-600',
+        values: Array.from({ length: 30 }, (_, i) => 2 + (i % 5)),
+      },
+      {
+        name: 'Cancelados',
+        color: 'gray-500',
+        values: Array.from({ length: 30 }, (_, i) => i % 3),
+      },
     ],
   },
 };

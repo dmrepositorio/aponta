@@ -80,7 +80,10 @@ declare module '@tanstack/react-table' {
  * `SnkApplication` / `DataUnit` / `configName` — the screen owns `data`/`columns`
  * and reacts to the callbacks below.
  */
-export type EzEntityGridProps<T> = Omit<HTMLAttributes<HTMLDivElement>, 'children'> & {
+export type EzEntityGridProps<T> = Omit<
+  HTMLAttributes<HTMLDivElement>,
+  'children'
+> & {
   /** Column definitions, in the exact shape expected by `@tanstack/react-table`. */
   columns: ColumnDef<T>[];
   /** Nome acessível da tabela (obrigatório); repassado ao `EzGridWrapper`. */
@@ -116,7 +119,11 @@ export type EzEntityGridProps<T> = Omit<HTMLAttributes<HTMLDivElement>, 'childre
    * não há linhas) na montagem e sempre que algum deles muda (página, tamanho, filtros, dados).
    * Permite à toolbar do consumidor mostrar o mesmo contador do rodapé. O rodapé não muda.
    */
-  onPaginationInfoChange?: (info: { inicio: number; fim: number; total: number }) => void;
+  onPaginationInfoChange?: (info: {
+    inicio: number;
+    fim: number;
+    total: number;
+  }) => void;
   /**
    * Whether to display the persistent AG Grid style horizontal scrollbar on overflow.
    * @default true
@@ -239,7 +246,8 @@ export type EzEntityGridProps<T> = Omit<HTMLAttributes<HTMLDivElement>, 'childre
 const inArrayFilter: FilterFn<any> = (row, columnId, filterValue: unknown) => {
   if (!filterValue || !Array.isArray(filterValue)) return true;
   const raw = row.getValue(columnId);
-  const formatted = raw === undefined || raw === null || raw === '' ? '(Vazio)' : String(raw);
+  const formatted =
+    raw === undefined || raw === null || raw === '' ? '(Vazio)' : String(raw);
   return (filterValue as string[]).includes(formatted);
 };
 
@@ -263,15 +271,20 @@ function EzColumnFilterPopover({
   onApply,
   onClose,
 }: EzColumnFilterPopoverProps) {
-  const allValues = useMemo(() => uniqueValues.map((v) => v.value), [uniqueValues]);
+  const allValues = useMemo(
+    () => uniqueValues.map((v) => v.value),
+    [uniqueValues],
+  );
   const [selected, setSelected] = useState<Set<string>>(
-    () => new Set(currentFilter !== undefined ? currentFilter : allValues)
+    () => new Set(currentFilter !== undefined ? currentFilter : allValues),
   );
   const [search, setSearch] = useState('');
   const [activeTab, setActiveTab] = useState<'all' | 'filtered'>('all');
   const popoverRef = useRef<HTMLDivElement>(null);
   useEscapeLayer(onClose);
-  const [coords, setCoords] = useState<{ top: number; left: number } | null>(null);
+  const [coords, setCoords] = useState<{ top: number; left: number } | null>(
+    null,
+  );
 
   useLayoutEffect(() => {
     if (triggerElement) {
@@ -319,7 +332,8 @@ function EzColumnFilterPopover({
   }, [uniqueValues, activeTab, selected, search]);
 
   const isAllVisibleSelected =
-    visibleValues.length > 0 && visibleValues.every((v) => selected.has(v.value));
+    visibleValues.length > 0 &&
+    visibleValues.every((v) => selected.has(v.value));
 
   const toggleSelectAll = () => {
     setSelected((prev) => {
@@ -400,7 +414,7 @@ function EzColumnFilterPopover({
             'flex-1 py-1 text-center font-medium border-b-2 transition-colors cursor-pointer',
             activeTab === 'all'
               ? 'border-brand-600 text-brand-700 font-semibold'
-              : 'border-transparent text-gray-500 hover:text-gray-700'
+              : 'border-transparent text-gray-500 hover:text-gray-700',
           )}
         >
           Todos
@@ -413,7 +427,7 @@ function EzColumnFilterPopover({
             'flex-1 py-1 text-center font-medium border-b-2 transition-colors cursor-pointer',
             activeTab === 'filtered'
               ? 'border-brand-600 text-brand-700 font-semibold'
-              : 'border-transparent text-gray-500 hover:text-gray-700'
+              : 'border-transparent text-gray-500 hover:text-gray-700',
           )}
         >
           Filtrados ({selected.size})
@@ -442,14 +456,19 @@ function EzColumnFilterPopover({
           data-testid="ez-grid-column-filter-select-all"
           className="w-3.5 h-3.5 rounded border-gray-300 text-brand-600 accent-brand-600 focus:ring-brand-500 cursor-pointer"
         />
-        <label htmlFor={`filter-select-all-${columnTitle}`} className="cursor-pointer font-medium">
+        <label
+          htmlFor={`filter-select-all-${columnTitle}`}
+          className="cursor-pointer font-medium"
+        >
           (Selecionar tudo)
         </label>
       </div>
 
       <div className="max-h-40 overflow-y-auto space-y-0.5 pr-1 text-[12px] border-y border-gray-100 py-1.5">
         {visibleValues.length === 0 ? (
-          <div className="text-gray-400 text-center py-2 text-[12px]">Nenhum valor encontrado</div>
+          <div className="text-gray-400 text-center py-2 text-[12px]">
+            Nenhum valor encontrado
+          </div>
         ) : (
           visibleValues.map((item) => (
             <label
@@ -468,7 +487,9 @@ function EzColumnFilterPopover({
                   {item.value}
                 </span>
               </div>
-              <span className="text-gray-400 text-[11px] shrink-0">({item.count})</span>
+              <span className="text-gray-400 text-[11px] shrink-0">
+                ({item.count})
+              </span>
             </label>
           ))
         )}
@@ -502,7 +523,7 @@ function EzColumnFilterPopover({
         </div>
       </div>
     </div>,
-    document.body
+    document.body,
   );
 }
 
@@ -546,7 +567,9 @@ function EzColumnMenuPopover({
 }: EzColumnMenuPopoverProps) {
   const popoverRef = useRef<HTMLDivElement>(null);
   useEscapeLayer(onClose);
-  const [coords, setCoords] = useState<{ top: number; left: number } | null>(null);
+  const [coords, setCoords] = useState<{ top: number; left: number } | null>(
+    null,
+  );
 
   useLayoutEffect(() => {
     if (triggerElement) {
@@ -618,7 +641,8 @@ function EzColumnMenuPopover({
             }}
             className={cn(
               'flex items-center gap-2 px-2.5 py-1.5 rounded-[6px] text-[12px] text-gray-700 hover:bg-gray-100 transition-colors cursor-pointer w-full text-left',
-              sortDirection === 'asc' && 'font-semibold text-brand-700 bg-brand-50'
+              sortDirection === 'asc' &&
+                'font-semibold text-brand-700 bg-brand-50',
             )}
           >
             <ArrowUp className="w-3.5 h-3.5 text-brand-600" />
@@ -633,7 +657,8 @@ function EzColumnMenuPopover({
             }}
             className={cn(
               'flex items-center gap-2 px-2.5 py-1.5 rounded-[6px] text-[12px] text-gray-700 hover:bg-gray-100 transition-colors cursor-pointer w-full text-left',
-              sortDirection === 'desc' && 'font-semibold text-red-700 bg-red-50'
+              sortDirection === 'desc' &&
+                'font-semibold text-red-700 bg-red-50',
             )}
           >
             <ArrowDown className="w-3.5 h-3.5 text-red-600" />
@@ -680,19 +705,19 @@ function EzColumnMenuPopover({
       </button>
 
       {onToggleGroup && (
-<button
-        type="button"
-        data-testid="ez-grid-column-menu-group"
-        onClick={() => {
-          onToggleGroup();
-          onClose();
-        }}
-        className="flex items-center gap-2 px-2.5 py-1.5 rounded-[6px] text-[12px] text-gray-700 hover:bg-gray-100 transition-colors cursor-pointer w-full text-left"
-      >
-        <Rows className="w-3.5 h-3.5 text-gray-500" />
-        {isGrouped ? 'Desagrupar' : 'Agrupar por este campo'}
-      </button>
-)}
+        <button
+          type="button"
+          data-testid="ez-grid-column-menu-group"
+          onClick={() => {
+            onToggleGroup();
+            onClose();
+          }}
+          className="flex items-center gap-2 px-2.5 py-1.5 rounded-[6px] text-[12px] text-gray-700 hover:bg-gray-100 transition-colors cursor-pointer w-full text-left"
+        >
+          <Rows className="w-3.5 h-3.5 text-gray-500" />
+          {isGrouped ? 'Desagrupar' : 'Agrupar por este campo'}
+        </button>
+      )}
 
       {onHideColumn && (
         <button
@@ -724,7 +749,7 @@ function EzColumnMenuPopover({
         </button>
       )}
     </div>,
-    document.body
+    document.body,
   );
 }
 
@@ -756,7 +781,9 @@ function EzGridCornerMenuPopover({
 }: EzGridCornerMenuProps) {
   const popoverRef = useRef<HTMLDivElement>(null);
   useEscapeLayer(onClose);
-  const [coords, setCoords] = useState<{ top: number; left: number } | null>(null);
+  const [coords, setCoords] = useState<{ top: number; left: number } | null>(
+    null,
+  );
   const [searchTerm, setSearchTerm] = useState('');
 
   useLayoutEffect(() => {
@@ -871,7 +898,9 @@ function EzGridCornerMenuPopover({
         className="flex items-center gap-2 px-2.5 py-1.5 rounded-[6px] text-[12px] text-gray-700 hover:bg-gray-100 transition-colors cursor-pointer w-full text-left"
       >
         <SlidersHorizontal className="w-3.5 h-3.5 text-gray-500" />
-        {density === 'compact' ? 'Modo Confortável (40px)' : 'Modo Compacto (20px)'}
+        {density === 'compact'
+          ? 'Modo Confortável (40px)'
+          : 'Modo Compacto (20px)'}
       </button>
 
       <button
@@ -913,7 +942,7 @@ function EzGridCornerMenuPopover({
         Estatísticas da Grade...
       </button>
     </div>,
-    document.body
+    document.body,
   );
 }
 
@@ -934,13 +963,19 @@ interface EzGridStatisticsModalProps {
   onClose: () => void;
 }
 
-function EzGridStatisticsModal({ statistics, onClose }: EzGridStatisticsModalProps) {
+function EzGridStatisticsModal({
+  statistics,
+  onClose,
+}: EzGridStatisticsModalProps) {
   useEscapeLayer(onClose);
 
   if (typeof document === 'undefined') return null;
 
   const formatNumber = (v: number) =>
-    v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    v.toLocaleString('pt-BR', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
 
   return createPortal(
     <div
@@ -957,7 +992,9 @@ function EzGridStatisticsModal({ statistics, onClose }: EzGridStatisticsModalPro
         <div className="flex items-center justify-between px-5 py-3.5 border-b border-gray-200 bg-gray-50">
           <div className="flex items-center gap-2">
             <BarChart3 className="w-4 h-4 text-brand-600" />
-            <h3 className="text-[14px] font-semibold text-gray-800">Estatísticas da Grade</h3>
+            <h3 className="text-[14px] font-semibold text-gray-800">
+              Estatísticas da Grade
+            </h3>
           </div>
           <button
             type="button"
@@ -989,15 +1026,28 @@ function EzGridStatisticsModal({ statistics, onClose }: EzGridStatisticsModalPro
                 </thead>
                 <tbody className="divide-y divide-gray-100">
                   {statistics.map((s) => (
-                    <tr key={s.columnName} className="hover:bg-gray-50 transition-colors">
-                      <td className="px-3.5 py-2 font-medium text-gray-900">{s.columnName}</td>
-                      <td className="px-3 py-2 text-right text-gray-600">{s.count}</td>
+                    <tr
+                      key={s.columnName}
+                      className="hover:bg-gray-50 transition-colors"
+                    >
+                      <td className="px-3.5 py-2 font-medium text-gray-900">
+                        {s.columnName}
+                      </td>
+                      <td className="px-3 py-2 text-right text-gray-600">
+                        {s.count}
+                      </td>
                       <td className="px-3 py-2 text-right font-medium text-gray-900">
                         {formatNumber(s.sum)}
                       </td>
-                      <td className="px-3 py-2 text-right text-gray-600">{formatNumber(s.avg)}</td>
-                      <td className="px-3 py-2 text-right text-gray-600">{formatNumber(s.min)}</td>
-                      <td className="px-3 py-2 text-right text-gray-600">{formatNumber(s.max)}</td>
+                      <td className="px-3 py-2 text-right text-gray-600">
+                        {formatNumber(s.avg)}
+                      </td>
+                      <td className="px-3 py-2 text-right text-gray-600">
+                        {formatNumber(s.min)}
+                      </td>
+                      <td className="px-3 py-2 text-right text-gray-600">
+                        {formatNumber(s.max)}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -1017,7 +1067,7 @@ function EzGridStatisticsModal({ statistics, onClose }: EzGridStatisticsModalPro
         </div>
       </div>
     </div>,
-    document.body
+    document.body,
   );
 }
 
@@ -1064,7 +1114,9 @@ function EzGridColumnConfigModal({
         <div className="flex items-center justify-between px-5 py-3.5 border-b border-gray-200 bg-gray-50">
           <div className="flex items-center gap-2">
             <Eye className="w-4 h-4 text-brand-600" />
-            <h3 className="text-[14px] font-semibold text-gray-800">Configuração de Colunas</h3>
+            <h3 className="text-[14px] font-semibold text-gray-800">
+              Configuração de Colunas
+            </h3>
           </div>
           <button
             type="button"
@@ -1103,7 +1155,9 @@ function EzGridColumnConfigModal({
                     data-testid={`ez-grid-config-toggle-${c.id}`}
                     className="w-3.5 h-3.5 rounded border-gray-300 text-brand-600 accent-brand-600 focus:ring-brand-500 cursor-pointer"
                   />
-                  <span className="text-[12px] text-gray-800 font-medium">{c.label}</span>
+                  <span className="text-[12px] text-gray-800 font-medium">
+                    {c.label}
+                  </span>
                 </div>
                 {c.isVisible ? (
                   <Eye className="w-3.5 h-3.5 text-brand-600" />
@@ -1135,15 +1189,15 @@ function EzGridColumnConfigModal({
         </div>
       </div>
     </div>,
-    document.body
+    document.body,
   );
 }
 
 /* =========================================================================
    6. MAIN COMPONENT (EzEntityGridInner)
    ========================================================================= */
-type EzEntityGridComponent = <T,>(
-  props: EzEntityGridProps<T> & { ref?: Ref<HTMLDivElement> }
+type EzEntityGridComponent = <T>(
+  props: EzEntityGridProps<T> & { ref?: Ref<HTMLDivElement> },
 ) => React.ReactElement | null;
 
 function EzEntityGridInner<T>(
@@ -1189,9 +1243,11 @@ function EzEntityGridInner<T>(
     className,
     ...props
   }: EzEntityGridProps<T>,
-  ref: Ref<HTMLDivElement>
+  ref: Ref<HTMLDivElement>,
 ) {
-  const [currentDensity, setCurrentDensity] = useState<'compact' | 'comfortable'>(density);
+  const [currentDensity, setCurrentDensity] = useState<
+    'compact' | 'comfortable'
+  >(density);
 
   useEffect(() => {
     setCurrentDensity(density);
@@ -1201,18 +1257,20 @@ function EzEntityGridInner<T>(
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>(
-    initialColumnVisibility ?? {}
+    initialColumnVisibility ?? {},
   );
-  const [columnOrderState, setColumnOrderState] = useState<string[]>(() => columnOrder ?? []);
+  const [columnOrderState, setColumnOrderState] = useState<string[]>(
+    () => columnOrder ?? [],
+  );
   useEffect(() => {
     if (columnOrder) {
       setColumnOrderState(columnOrder);
     }
   }, [columnOrder]);
 
-  const [columnSizingState, setColumnSizingState] = useState<Record<string, number>>(
-    () => columnSizing ?? {}
-  );
+  const [columnSizingState, setColumnSizingState] = useState<
+    Record<string, number>
+  >(() => columnSizing ?? {});
   useEffect(() => {
     if (columnSizing) {
       setColumnSizingState(columnSizing);
@@ -1222,7 +1280,10 @@ function EzEntityGridInner<T>(
   const [draggedColId, setDraggedColId] = useState<string | null>(null);
   const [dragOverColId, setDragOverColId] = useState<string | null>(null);
 
-  const [localPinnedColumns, setLocalPinnedColumns] = useState<{ left: string[]; right: string[] }>({
+  const [localPinnedColumns, setLocalPinnedColumns] = useState<{
+    left: string[];
+    right: string[];
+  }>({
     left: pinnedColumns?.left ?? [],
     right: pinnedColumns?.right ?? [],
   });
@@ -1239,8 +1300,12 @@ function EzEntityGridInner<T>(
     setLocalGroupBy(groupBy ?? []);
   }, [groupBy]);
 
-  const [activeFilterColumnId, setActiveFilterColumnId] = useState<string | null>(null);
-  const [activeMenuColumnId, setActiveMenuColumnId] = useState<string | null>(null);
+  const [activeFilterColumnId, setActiveFilterColumnId] = useState<
+    string | null
+  >(null);
+  const [activeMenuColumnId, setActiveMenuColumnId] = useState<string | null>(
+    null,
+  );
   const [isCornerMenuOpen, setIsCornerMenuOpen] = useState(false);
   const [isStatisticsModalOpen, setIsStatisticsModalOpen] = useState(false);
   const [isColumnConfigModalOpen, setIsColumnConfigModalOpen] = useState(false);
@@ -1253,7 +1318,9 @@ function EzEntityGridInner<T>(
 
   useEffect(() => {
     if (pageSize !== undefined) {
-      setPagination((prev) => (prev.pageSize === pageSize ? prev : { ...prev, pageSize }));
+      setPagination((prev) =>
+        prev.pageSize === pageSize ? prev : { ...prev, pageSize },
+      );
     }
   }, [pageSize]);
 
@@ -1274,12 +1341,12 @@ function EzEntityGridInner<T>(
 
   const columnPinning = useMemo<ColumnPinningState>(
     () => ({ left: localPinnedColumns.left, right: localPinnedColumns.right }),
-    [localPinnedColumns]
+    [localPinnedColumns],
   );
 
   const grouping = useMemo<GroupingState>(
     () => (localGroupBy && localGroupBy.length > 0 ? [localGroupBy[0]] : []),
-    [localGroupBy]
+    [localGroupBy],
   );
   const [expanded, setExpanded] = useState<ExpandedState>({});
 
@@ -1295,7 +1362,9 @@ function EzEntityGridInner<T>(
         minSize: 56,
         maxSize: 56,
         header: () => (
-          <span className="text-gray-400 font-mono text-[11px] select-none text-center block min-w-6">{rowNumberLabel}</span>
+          <span className="text-gray-400 font-mono text-[11px] select-none text-center block min-w-6">
+            {rowNumberLabel}
+          </span>
         ),
         cell: ({ row }) => (
           <span
@@ -1364,12 +1433,14 @@ function EzEntityGridInner<T>(
     onColumnFiltersChange: setColumnFilters,
     onColumnVisibilityChange: setColumnVisibility,
     onColumnOrderChange: (updater) => {
-      const nextOrder = typeof updater === 'function' ? updater(columnOrderState) : updater;
+      const nextOrder =
+        typeof updater === 'function' ? updater(columnOrderState) : updater;
       setColumnOrderState(nextOrder);
       onColumnOrderChange?.(nextOrder);
     },
     onColumnSizingChange: (updater) => {
-      const nextSizing = typeof updater === 'function' ? updater(columnSizingState) : updater;
+      const nextSizing =
+        typeof updater === 'function' ? updater(columnSizingState) : updater;
       setColumnSizingState(nextSizing);
       onColumnSizingChange?.(nextSizing);
     },
@@ -1399,7 +1470,11 @@ function EzEntityGridInner<T>(
   };
 
   const handleDragOver = (e: React.DragEvent, colId: string) => {
-    if (enableColumnReorder && colId !== '__rowNumber__' && colId !== 'select') {
+    if (
+      enableColumnReorder &&
+      colId !== '__rowNumber__' &&
+      colId !== 'select'
+    ) {
       e.preventDefault();
       e.dataTransfer.dropEffect = 'move';
       if (dragOverColId !== colId) {
@@ -1435,7 +1510,9 @@ function EzEntityGridInner<T>(
   };
 
   const filterButtonRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
-  const columnMenuButtonRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
+  const columnMenuButtonRefs = useRef<Map<string, HTMLButtonElement>>(
+    new Map(),
+  );
   const cornerMenuButtonRef = useRef<HTMLButtonElement>(null);
 
   const getColumnUniqueValues = useCallback(
@@ -1443,14 +1520,17 @@ function EzEntityGridInner<T>(
       const counts = new Map<string, number>();
       for (const row of table.getCoreRowModel().rows) {
         const raw = row.getValue(columnId);
-        const val = raw === undefined || raw === null || raw === '' ? '(Vazio)' : String(raw);
+        const val =
+          raw === undefined || raw === null || raw === ''
+            ? '(Vazio)'
+            : String(raw);
         counts.set(val, (counts.get(val) ?? 0) + 1);
       }
       return Array.from(counts.entries())
         .map(([value, count]) => ({ value, count }))
         .sort((a, b) => a.value.localeCompare(b.value));
     },
-    [table]
+    [table],
   );
 
   const isInitialSelectionRender = useRef(true);
@@ -1460,7 +1540,9 @@ function EzEntityGridInner<T>(
       return;
     }
     if (!onSelectionChange) return;
-    const selectedRows = table.getSelectedRowModel().rows.map((row) => row.original);
+    const selectedRows = table
+      .getSelectedRowModel()
+      .rows.map((row) => row.original);
     onSelectionChange(selectedRows);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rowSelection]);
@@ -1468,7 +1550,8 @@ function EzEntityGridInner<T>(
   const showTaskbar = !!taskbarButtons && taskbarButtons.length > 0;
   const showFilterBar = !!filters;
   const showPagination = pageSize !== undefined;
-  const showFooter = !!footerAggregations && Object.keys(footerAggregations).length > 0;
+  const showFooter =
+    !!footerAggregations && Object.keys(footerAggregations).length > 0;
 
   // MSA-13: expõe faixa e total filtrado para a toolbar do consumidor (mesma conta do rodapé).
   const paginationInfoCallbackRef = useRef(onPaginationInfoChange);
@@ -1477,16 +1560,25 @@ function EzEntityGridInner<T>(
   const infoPageIndex = pagination.pageIndex;
   const infoPageSize = pagination.pageSize;
   const infoInicio = infoTotal === 0 ? 0 : infoPageIndex * infoPageSize + 1;
-  const infoFim = infoTotal === 0 ? 0 : Math.min((infoPageIndex + 1) * infoPageSize, infoTotal);
+  const infoFim =
+    infoTotal === 0
+      ? 0
+      : Math.min((infoPageIndex + 1) * infoPageSize, infoTotal);
   useEffect(() => {
-    paginationInfoCallbackRef.current?.({ inicio: infoInicio, fim: infoFim, total: infoTotal });
+    paginationInfoCallbackRef.current?.({
+      inicio: infoInicio,
+      fim: infoFim,
+      total: infoTotal,
+    });
   }, [infoInicio, infoFim, infoTotal]);
 
   const footerValues = useMemo<Record<string, number>>(() => {
     if (!showFooter) return {};
     const result: Record<string, number> = {};
     const filteredRows = table.getFilteredRowModel().rows;
-    for (const [columnId, aggregation] of Object.entries(footerAggregations ?? {})) {
+    for (const [columnId, aggregation] of Object.entries(
+      footerAggregations ?? {},
+    )) {
       const values = filteredRows
         .map((row) => (row.original as Record<string, unknown>)[columnId])
         .filter((value): value is number => typeof value === 'number');
@@ -1501,7 +1593,8 @@ function EzEntityGridInner<T>(
           result[columnId] = values.reduce((acc, value) => acc + value, 0);
           break;
         case 'avg':
-          result[columnId] = values.reduce((acc, value) => acc + value, 0) / values.length;
+          result[columnId] =
+            values.reduce((acc, value) => acc + value, 0) / values.length;
           break;
         case 'min':
           result[columnId] = Math.min(...values);
@@ -1522,13 +1615,15 @@ function EzEntityGridInner<T>(
     const selectedRows = table.getSelectedRowModel().rows;
     if (selectedRows.length === 0) return null;
 
-    const aggregationKeys = footerAggregations ? Object.keys(footerAggregations) : [];
+    const aggregationKeys = footerAggregations
+      ? Object.keys(footerAggregations)
+      : [];
     const firstRow = data[0] as Record<string, unknown> | undefined;
 
     let candidateKeys = aggregationKeys;
     if (candidateKeys.length === 0 && firstRow) {
       candidateKeys = Object.keys(firstRow).filter(
-        (key) => typeof firstRow[key] === 'number' && key !== 'id'
+        (key) => typeof firstRow[key] === 'number' && key !== 'id',
       );
     }
 
@@ -1591,7 +1686,10 @@ function EzEntityGridInner<T>(
   }, [table, data]);
 
   const formatFooterValue = (value: number) =>
-    value.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    value.toLocaleString('pt-BR', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
 
   const orderedHeaders = useMemo(
     () => [
@@ -1600,17 +1698,19 @@ function EzEntityGridInner<T>(
       ...table.getRightHeaderGroups().flatMap((group) => group.headers),
     ],
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [table, columnPinning, resolvedColumns, columnVisibility]
+    [table, columnPinning, resolvedColumns, columnVisibility],
   );
 
   const headerCellRefs = useRef<Map<string, HTMLTableCellElement>>(new Map());
-  const [pinnedOffsets, setPinnedOffsets] = useState<Record<string, number>>({});
+  const [pinnedOffsets, setPinnedOffsets] = useState<Record<string, number>>(
+    {},
+  );
   const registerHeaderCellRef = useCallback(
     (columnId: string) => (el: HTMLTableCellElement | null) => {
       if (el) headerCellRefs.current.set(columnId, el);
       else headerCellRefs.current.delete(columnId);
     },
-    []
+    [],
   );
 
   const pinnedColumnsKey = useMemo(() => {
@@ -1624,7 +1724,10 @@ function EzEntityGridInner<T>(
   }, [orderedHeaders]);
 
   useLayoutEffect(() => {
-    const { left, right } = JSON.parse(pinnedColumnsKey) as { left: string[]; right: string[] };
+    const { left, right } = JSON.parse(pinnedColumnsKey) as {
+      left: string[];
+      right: string[];
+    };
     const offsets: Record<string, number> = {};
 
     let leftAcc = 0;
@@ -1668,7 +1771,11 @@ function EzEntityGridInner<T>(
   const handleScrollToColumn = (colId: string) => {
     const el = headerCellRefs.current.get(colId);
     if (el) {
-      el.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+      el.scrollIntoView({
+        behavior: 'smooth',
+        inline: 'center',
+        block: 'nearest',
+      });
     }
   };
 
@@ -1682,7 +1789,9 @@ function EzEntityGridInner<T>(
 
     if (e.key === 'ArrowDown') {
       e.preventDefault();
-      setFocusedRowIndex((prev) => (prev === null ? 0 : Math.min(prev + 1, rows.length - 1)));
+      setFocusedRowIndex((prev) =>
+        prev === null ? 0 : Math.min(prev + 1, rows.length - 1),
+      );
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
       setFocusedRowIndex((prev) => (prev === null ? 0 : Math.max(prev - 1, 0)));
@@ -1696,7 +1805,11 @@ function EzEntityGridInner<T>(
   };
 
   return (
-    <div ref={ref} className={cn('flex flex-col gap-3 w-full', className)} {...props}>
+    <div
+      ref={ref}
+      className={cn('flex flex-col gap-3 w-full', className)}
+      {...props}
+    >
       {showFilterBar && (
         <EzFilterBar
           filters={filters ?? []}
@@ -1744,7 +1857,11 @@ function EzEntityGridInner<T>(
                 const canSort = header.column.getCanSort();
                 const sortDirection = header.column.getIsSorted();
                 const SortIcon =
-                  sortDirection === 'asc' ? ArrowUp : sortDirection === 'desc' ? ArrowDown : ArrowUpDown;
+                  sortDirection === 'asc'
+                    ? ArrowUp
+                    : sortDirection === 'desc'
+                      ? ArrowDown
+                      : ArrowUpDown;
                 const pinned = header.column.getIsPinned();
                 const isLast = headerIndex === orderedHeaders.length - 1;
                 const columnHeader = header.column.columnDef.header;
@@ -1757,10 +1874,14 @@ function EzEntityGridInner<T>(
                   header.column.id !== 'select' &&
                   header.column.getCanFilter();
                 const isFiltered = header.column.getIsFiltered();
-                const isSpecialCol = header.column.id === '__rowNumber__' || header.column.id === 'select';
+                const isSpecialCol =
+                  header.column.id === '__rowNumber__' ||
+                  header.column.id === 'select';
                 const isDraggable = enableColumnReorder && !isSpecialCol;
                 const canResizeColumn =
-                  enableColumnResize && !isSpecialCol && header.column.getCanResize();
+                  enableColumnResize &&
+                  !isSpecialCol &&
+                  header.column.getCanResize();
 
                 return (
                   <th
@@ -1768,12 +1889,28 @@ function EzEntityGridInner<T>(
                     ref={registerHeaderCellRef(header.column.id)}
                     data-pinned={pinned || undefined}
                     draggable={isDraggable}
-                    onDragStart={isDraggable ? (e) => handleDragStart(e, header.column.id) : undefined}
-                    onDragOver={isDraggable ? (e) => handleDragOver(e, header.column.id) : undefined}
-                    onDrop={isDraggable ? (e) => handleDrop(e, header.column.id) : undefined}
+                    onDragStart={
+                      isDraggable
+                        ? (e) => handleDragStart(e, header.column.id)
+                        : undefined
+                    }
+                    onDragOver={
+                      isDraggable
+                        ? (e) => handleDragOver(e, header.column.id)
+                        : undefined
+                    }
+                    onDrop={
+                      isDraggable
+                        ? (e) => handleDrop(e, header.column.id)
+                        : undefined
+                    }
                     onDragEnd={isDraggable ? handleDragEnd : undefined}
-                    data-dragged={draggedColId === header.column.id ? 'true' : undefined}
-                    data-dragover={dragOverColId === header.column.id ? 'true' : undefined}
+                    data-dragged={
+                      draggedColId === header.column.id ? 'true' : undefined
+                    }
+                    data-dragover={
+                      dragOverColId === header.column.id ? 'true' : undefined
+                    }
                     style={{
                       ...pinnedStyle(header.column.id, pinned),
                       width: header.getSize(),
@@ -1784,17 +1921,26 @@ function EzEntityGridInner<T>(
                       currentDensity === 'compact' ? 'py-1.5' : 'py-3',
                       !isLast && 'border-r border-gray-100',
                       isLast && showGridCornerMenu && 'pr-10',
-                      header.column.columnDef.meta?.hideBelowSm && 'hidden sm:table-cell',
-                      header.column.columnDef.meta?.align === 'right' && 'text-right',
+                      header.column.columnDef.meta?.hideBelowSm &&
+                        'hidden sm:table-cell',
+                      header.column.columnDef.meta?.align === 'right' &&
+                        'text-right',
                       canSort && 'cursor-pointer',
                       isDraggable && 'cursor-grab active:cursor-grabbing',
-                      dragOverColId === header.column.id && 'border-l-2 border-l-brand-600 bg-brand-50/50',
+                      dragOverColId === header.column.id &&
+                        'border-l-2 border-l-brand-600 bg-brand-50/50',
                       draggedColId === header.column.id && 'opacity-40',
                       pinned && 'sticky z-10',
-                      pinned === 'left' && 'shadow-[2px_0_4px_-2px_rgba(0,0,0,0.15)]',
-                      pinned === 'right' && 'shadow-[-2px_0_4px_-2px_rgba(0,0,0,0.15)]'
+                      pinned === 'left' &&
+                        'shadow-[2px_0_4px_-2px_rgba(0,0,0,0.15)]',
+                      pinned === 'right' &&
+                        'shadow-[-2px_0_4px_-2px_rgba(0,0,0,0.15)]',
                     )}
-                    onClick={canSort ? header.column.getToggleSortingHandler() : undefined}
+                    onClick={
+                      canSort
+                        ? header.column.getToggleSortingHandler()
+                        : undefined
+                    }
                   >
                     {/* Sankhya AG Grid sort indicator borders (sk-col-orderned-asc / desc) */}
                     {sortDirection === 'asc' && (
@@ -1814,10 +1960,14 @@ function EzEntityGridInner<T>(
                       <span
                         className={cn(
                           'inline-flex items-center gap-1 truncate',
-                          header.column.columnDef.meta?.align === 'right' && 'flex-1 justify-end'
+                          header.column.columnDef.meta?.align === 'right' &&
+                            'flex-1 justify-end',
                         )}
                       >
-                        {flexRender(header.column.columnDef.header, header.getContext())}
+                        {flexRender(
+                          header.column.columnDef.header,
+                          header.getContext(),
+                        )}
                         {canSort && (
                           <SortIcon
                             aria-hidden="true"
@@ -1827,7 +1977,7 @@ function EzEntityGridInner<T>(
                                 ? 'text-brand-600'
                                 : sortDirection === 'desc'
                                   ? 'text-red-600'
-                                  : 'text-gray-400'
+                                  : 'text-gray-400',
                             )}
                           />
                         )}
@@ -1837,8 +1987,15 @@ function EzEntityGridInner<T>(
                         {canFilter && (
                           <button
                             ref={(el) => {
-                              if (el) filterButtonRefs.current.set(header.column.id, el);
-                              else filterButtonRefs.current.delete(header.column.id);
+                              if (el)
+                                filterButtonRefs.current.set(
+                                  header.column.id,
+                                  el,
+                                );
+                              else
+                                filterButtonRefs.current.delete(
+                                  header.column.id,
+                                );
                             }}
                             type="button"
                             aria-hidden="true"
@@ -1848,14 +2005,16 @@ function EzEntityGridInner<T>(
                             onClick={(e) => {
                               e.stopPropagation();
                               setActiveFilterColumnId(
-                                activeFilterColumnId === header.column.id ? null : header.column.id
+                                activeFilterColumnId === header.column.id
+                                  ? null
+                                  : header.column.id,
                               );
                             }}
                             className={cn(
                               'p-1 rounded hover:bg-gray-200 transition-colors cursor-pointer',
                               isFiltered
                                 ? 'text-brand-600 bg-brand-50 hover:bg-brand-100'
-                                : 'text-gray-400 hover:text-gray-600'
+                                : 'text-gray-400 hover:text-gray-600',
                             )}
                           >
                             <Filter className="w-3.5 h-3.5" />
@@ -1865,8 +2024,15 @@ function EzEntityGridInner<T>(
                         {enableColumnMenu && header.column.id !== 'select' && (
                           <button
                             ref={(el) => {
-                              if (el) columnMenuButtonRefs.current.set(header.column.id, el);
-                              else columnMenuButtonRefs.current.delete(header.column.id);
+                              if (el)
+                                columnMenuButtonRefs.current.set(
+                                  header.column.id,
+                                  el,
+                                );
+                              else
+                                columnMenuButtonRefs.current.delete(
+                                  header.column.id,
+                                );
                             }}
                             type="button"
                             aria-hidden="true"
@@ -1876,7 +2042,9 @@ function EzEntityGridInner<T>(
                             onClick={(e) => {
                               e.stopPropagation();
                               setActiveMenuColumnId(
-                                activeMenuColumnId === header.column.id ? null : header.column.id
+                                activeMenuColumnId === header.column.id
+                                  ? null
+                                  : header.column.id,
                               );
                             }}
                             className="p-1 rounded text-gray-400 hover:text-gray-600 hover:bg-gray-200 transition-colors cursor-pointer"
@@ -1893,10 +2061,12 @@ function EzEntityGridInner<T>(
                         onTouchStart={header.getResizeHandler()}
                         onClick={(e) => e.stopPropagation()}
                         data-testid={`ez-entity-grid-resize-handle-${header.column.id}`}
-                        data-resizing={header.column.getIsResizing() ? 'true' : undefined}
+                        data-resizing={
+                          header.column.getIsResizing() ? 'true' : undefined
+                        }
                         className={cn(
                           'absolute top-0 right-0 h-full w-1.5 cursor-col-resize select-none touch-none z-20 hover:bg-brand-300/50',
-                          header.column.getIsResizing() && 'bg-brand-500/60'
+                          header.column.getIsResizing() && 'bg-brand-500/60',
                         )}
                       />
                     )}
@@ -1913,7 +2083,9 @@ function EzEntityGridInner<T>(
             {table.getRowModel().rows.map((row, rowIndex) => {
               if (row.getIsGrouped()) {
                 const toggleExpanded = row.getToggleExpandedHandler();
-                const rawGroupingValue = row.getValue(row.groupingColumnId ?? '');
+                const rawGroupingValue = row.getValue(
+                  row.groupingColumnId ?? '',
+                );
                 const groupLabel =
                   rawGroupingValue === undefined || rawGroupingValue === null
                     ? '(Sem valor)'
@@ -1937,14 +2109,20 @@ function EzEntityGridInner<T>(
                       colSpan={orderedHeaders.length}
                       className={cn(
                         'px-4 text-[13px] font-semibold text-gray-900',
-                        currentDensity === 'compact' ? 'py-1' : 'py-3'
+                        currentDensity === 'compact' ? 'py-1' : 'py-3',
                       )}
                     >
                       <span className="inline-flex items-center gap-2">
                         {row.getIsExpanded() ? (
-                          <ChevronDown aria-hidden className="w-3.5 h-3.5 text-gray-500" />
+                          <ChevronDown
+                            aria-hidden
+                            className="w-3.5 h-3.5 text-gray-500"
+                          />
                         ) : (
-                          <ChevronRight aria-hidden className="w-3.5 h-3.5 text-gray-500" />
+                          <ChevronRight
+                            aria-hidden
+                            className="w-3.5 h-3.5 text-gray-500"
+                          />
                         )}
                         {groupLabel}
                         <span className="inline-flex items-center justify-center min-w-[1.25rem] px-1.5 py-0.5 rounded-full bg-gray-200 text-[11px] font-medium text-gray-700">
@@ -1965,7 +2143,11 @@ function EzEntityGridInner<T>(
                   key={row.id}
                   data-selected={isSelected || undefined}
                   onClick={() => setFocusedRowIndex(rowIndex)}
-                  onDoubleClick={onRowDoubleClick ? () => onRowDoubleClick(row.original) : undefined}
+                  onDoubleClick={
+                    onRowDoubleClick
+                      ? () => onRowDoubleClick(row.original)
+                      : undefined
+                  }
                   className={cn(
                     'border-t border-gray-200 group transition-colors',
                     onRowDoubleClick && 'cursor-pointer',
@@ -1974,7 +2156,8 @@ function EzEntityGridInner<T>(
                       : zebraStriping && isEven
                         ? 'bg-gray-50/60 hover:bg-grid-row-hover'
                         : 'bg-white hover:bg-grid-row-hover',
-                    isFocused && 'outline-1 outline-brand-500 outline-offset-[-1px]'
+                    isFocused &&
+                      'outline-1 outline-brand-500 outline-offset-[-1px]',
                   )}
                 >
                   {[
@@ -1989,12 +2172,18 @@ function EzEntityGridInner<T>(
                       <td
                         key={cell.id}
                         data-pinned={pinned || undefined}
-                        title={meta?.truncate ? String(cell.getValue() ?? '') : undefined}
+                        title={
+                          meta?.truncate
+                            ? String(cell.getValue() ?? '')
+                            : undefined
+                        }
                         style={{
                           ...pinnedStyle(cell.column.id, pinned),
                           width: cell.column.getSize(),
                           minWidth: cell.column.getSize(),
-                          maxWidth: meta?.truncate ? cell.column.getSize() : undefined,
+                          maxWidth: meta?.truncate
+                            ? cell.column.getSize()
+                            : undefined,
                         }}
                         className={cn(
                           'px-4 text-[13px] text-gray-900',
@@ -2008,11 +2197,16 @@ function EzEntityGridInner<T>(
                             (isSelected
                               ? 'bg-brand-50'
                               : 'bg-white group-hover:bg-grid-row-hover'),
-                          pinned === 'left' && 'shadow-[2px_0_4px_-2px_rgba(0,0,0,0.15)]',
-                          pinned === 'right' && 'shadow-[-2px_0_4px_-2px_rgba(0,0,0,0.15)]'
+                          pinned === 'left' &&
+                            'shadow-[2px_0_4px_-2px_rgba(0,0,0,0.15)]',
+                          pinned === 'right' &&
+                            'shadow-[-2px_0_4px_-2px_rgba(0,0,0,0.15)]',
                         )}
                       >
-                        {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                        {flexRender(
+                          cell.column.columnDef.cell,
+                          cell.getContext(),
+                        )}
                       </td>
                     );
                   })}
@@ -2051,8 +2245,10 @@ function EzEntityGridInner<T>(
                         currentDensity === 'compact' ? 'py-1' : 'py-3',
                         !isLastCell && 'border-r border-gray-100',
                         pinned && 'sticky z-10 bg-gray-80',
-                        pinned === 'left' && 'shadow-[2px_0_4px_-2px_rgba(0,0,0,0.15)]',
-                        pinned === 'right' && 'shadow-[-2px_0_4px_-2px_rgba(0,0,0,0.15)]'
+                        pinned === 'left' &&
+                          'shadow-[2px_0_4px_-2px_rgba(0,0,0,0.15)]',
+                        pinned === 'right' &&
+                          'shadow-[-2px_0_4px_-2px_rgba(0,0,0,0.15)]',
                       )}
                     >
                       {value !== undefined ? formatFooterValue(value) : ''}
@@ -2072,7 +2268,10 @@ function EzEntityGridInner<T>(
           className="flex flex-wrap items-center justify-between gap-3 px-3.5 py-2 bg-gray-50 border border-gray-200 rounded-[8px] text-[12px] text-gray-600 select-none"
         >
           <div className="flex items-center gap-3">
-            <span data-testid="ez-entity-grid-total-count" className="font-medium text-gray-700">
+            <span
+              data-testid="ez-entity-grid-total-count"
+              className="font-medium text-gray-700"
+            >
               {table.getState().columnFilters.length > 0
                 ? `Filtradas: ${table.getFilteredRowModel().rows.length} de ${data.length} linhas`
                 : `Total: ${data.length} linha${data.length !== 1 ? 's' : ''}`}
@@ -2126,59 +2325,67 @@ function EzEntityGridInner<T>(
       )}
 
       {/* Column Filter Popover */}
-      {activeFilterColumnId && (() => {
-        const activeCol = table.getColumn(activeFilterColumnId);
-        if (!activeCol) return null;
-        const columnHeader = activeCol.columnDef.header;
-        const label =
-          typeof columnHeader === 'string'
-            ? columnHeader
-            : (activeCol.columnDef.id ?? activeCol.id);
-        const triggerEl = filterButtonRefs.current.get(activeFilterColumnId);
+      {activeFilterColumnId &&
+        (() => {
+          const activeCol = table.getColumn(activeFilterColumnId);
+          if (!activeCol) return null;
+          const columnHeader = activeCol.columnDef.header;
+          const label =
+            typeof columnHeader === 'string'
+              ? columnHeader
+              : (activeCol.columnDef.id ?? activeCol.id);
+          const triggerEl = filterButtonRefs.current.get(activeFilterColumnId);
 
-        return (
-          <EzColumnFilterPopover
-            triggerElement={triggerEl}
-            columnTitle={label}
-            uniqueValues={getColumnUniqueValues(activeFilterColumnId)}
-            currentFilter={activeCol.getFilterValue() as string[] | undefined}
-            onApply={(selectedValues) => {
-              activeCol.setFilterValue(selectedValues);
-              setActiveFilterColumnId(null);
-            }}
-            onClose={() => setActiveFilterColumnId(null)}
-          />
-        );
-      })()}
+          return (
+            <EzColumnFilterPopover
+              triggerElement={triggerEl}
+              columnTitle={label}
+              uniqueValues={getColumnUniqueValues(activeFilterColumnId)}
+              currentFilter={activeCol.getFilterValue() as string[] | undefined}
+              onApply={(selectedValues) => {
+                activeCol.setFilterValue(selectedValues);
+                setActiveFilterColumnId(null);
+              }}
+              onClose={() => setActiveFilterColumnId(null)}
+            />
+          );
+        })()}
 
       {/* Column Menu Popover */}
-      {activeMenuColumnId && (() => {
-        const col = table.getColumn(activeMenuColumnId);
-        if (!col) return null;
-        const header = col.columnDef.header;
-        const title = typeof header === 'string' ? header : (col.columnDef.id ?? col.id);
-        const triggerEl = columnMenuButtonRefs.current.get(activeMenuColumnId);
+      {activeMenuColumnId &&
+        (() => {
+          const col = table.getColumn(activeMenuColumnId);
+          if (!col) return null;
+          const header = col.columnDef.header;
+          const title =
+            typeof header === 'string' ? header : (col.columnDef.id ?? col.id);
+          const triggerEl =
+            columnMenuButtonRefs.current.get(activeMenuColumnId);
 
-        return (
-          <EzColumnMenuPopover
-            triggerElement={triggerEl}
-            columnTitle={title}
-            canSort={col.getCanSort()}
-            sortDirection={col.getIsSorted()}
-            canFilter={col.getCanFilter()}
-            isPinned={col.getIsPinned()}
-            isGrouped={localGroupBy.includes(col.id)}
-            onSortAsc={() => col.toggleSorting(false)}
-            onSortDesc={() => col.toggleSorting(true)}
-            onOpenFilter={() => setActiveFilterColumnId(activeMenuColumnId)}
-            onTogglePin={() => handleToggleColumnPin(col.id)}
-            onToggleGroup={enableColumnGrouping ? () => handleToggleColumnGroup(col.id) : undefined}
-            onHideColumn={() => col.toggleVisibility(false)}
-            onOpenColumnConfig={() => setIsColumnConfigModalOpen(true)}
-            onClose={() => setActiveMenuColumnId(null)}
-          />
-        );
-      })()}
+          return (
+            <EzColumnMenuPopover
+              triggerElement={triggerEl}
+              columnTitle={title}
+              canSort={col.getCanSort()}
+              sortDirection={col.getIsSorted()}
+              canFilter={col.getCanFilter()}
+              isPinned={col.getIsPinned()}
+              isGrouped={localGroupBy.includes(col.id)}
+              onSortAsc={() => col.toggleSorting(false)}
+              onSortDesc={() => col.toggleSorting(true)}
+              onOpenFilter={() => setActiveFilterColumnId(activeMenuColumnId)}
+              onTogglePin={() => handleToggleColumnPin(col.id)}
+              onToggleGroup={
+                enableColumnGrouping
+                  ? () => handleToggleColumnGroup(col.id)
+                  : undefined
+              }
+              onHideColumn={() => col.toggleVisibility(false)}
+              onOpenColumnConfig={() => setIsColumnConfigModalOpen(true)}
+              onClose={() => setActiveMenuColumnId(null)}
+            />
+          );
+        })()}
 
       {/* Corner Menu Popover */}
       {isCornerMenuOpen && (
@@ -2186,7 +2393,9 @@ function EzEntityGridInner<T>(
           triggerElement={cornerMenuButtonRef.current}
           density={currentDensity}
           onToggleDensity={() =>
-            setCurrentDensity((prev) => (prev === 'compact' ? 'comfortable' : 'compact'))
+            setCurrentDensity((prev) =>
+              prev === 'compact' ? 'comfortable' : 'compact',
+            )
           }
           onClearAllFilters={() => table.resetColumnFilters()}
           onOpenColumnConfig={() => setIsColumnConfigModalOpen(true)}
@@ -2196,7 +2405,10 @@ function EzEntityGridInner<T>(
             .filter((c) => c.id !== 'select' && c.id !== '__rowNumber__')
             .map((c) => ({
               id: c.id,
-              label: typeof c.columnDef.header === 'string' ? c.columnDef.header : c.id,
+              label:
+                typeof c.columnDef.header === 'string'
+                  ? c.columnDef.header
+                  : c.id,
             }))}
           onSelectColumn={handleScrollToColumn}
           onClose={() => setIsCornerMenuOpen(false)}
@@ -2219,7 +2431,10 @@ function EzEntityGridInner<T>(
             .filter((c) => c.id !== 'select' && c.id !== '__rowNumber__')
             .map((c) => ({
               id: c.id,
-              label: typeof c.columnDef.header === 'string' ? c.columnDef.header : c.id,
+              label:
+                typeof c.columnDef.header === 'string'
+                  ? c.columnDef.header
+                  : c.id,
               isVisible: c.getIsVisible(),
             }))}
           onToggleColumn={(colId) => {
@@ -2232,82 +2447,87 @@ function EzEntityGridInner<T>(
       )}
 
       {/* Rich Pagination Controls */}
-      {showPagination && (() => {
-        const totalCount = table.getFilteredRowModel().rows.length;
-        const currentPageIndex = table.getState().pagination.pageIndex;
-        const currentPageSize = table.getState().pagination.pageSize;
-        const recordStart = totalCount === 0 ? 0 : currentPageIndex * currentPageSize + 1;
-        const recordEnd =
-          totalCount === 0 ? 0 : Math.min((currentPageIndex + 1) * currentPageSize, totalCount);
-        const recordCountText = `${recordStart}-${recordEnd} de ${totalCount}`;
+      {showPagination &&
+        (() => {
+          const totalCount = table.getFilteredRowModel().rows.length;
+          const currentPageIndex = table.getState().pagination.pageIndex;
+          const currentPageSize = table.getState().pagination.pageSize;
+          const recordStart =
+            totalCount === 0 ? 0 : currentPageIndex * currentPageSize + 1;
+          const recordEnd =
+            totalCount === 0
+              ? 0
+              : Math.min((currentPageIndex + 1) * currentPageSize, totalCount);
+          const recordCountText = `${recordStart}-${recordEnd} de ${totalCount}`;
 
-        return (
-          <div className="flex flex-col items-stretch gap-3 pt-1 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-            <div className="flex items-center gap-2">
-              <label
-                htmlFor="ez-entity-grid-page-size-select"
-                className="text-[13px] text-gray-500 select-none"
-              >
-                Linhas por página:
-              </label>
-              <EzSelect
-                id="ez-entity-grid-page-size-select"
-                aria-label="Linhas por página:"
-                variant="compact"
-                className="w-auto"
-                value={table.getState().pagination.pageSize}
-                onChange={handlePageSizeChange}
-              >
-                {resolvedPageSizeOptions.map((option) => (
-                  <option key={option} value={option}>
-                    {option}
-                  </option>
-                ))}
-              </EzSelect>
-            </div>
+          return (
+            <div className="flex flex-col items-stretch gap-3 pt-1 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+              <div className="flex items-center gap-2">
+                <label
+                  htmlFor="ez-entity-grid-page-size-select"
+                  className="text-[13px] text-gray-500 select-none"
+                >
+                  Linhas por página:
+                </label>
+                <EzSelect
+                  id="ez-entity-grid-page-size-select"
+                  aria-label="Linhas por página:"
+                  variant="compact"
+                  className="w-auto"
+                  value={table.getState().pagination.pageSize}
+                  onChange={handlePageSizeChange}
+                >
+                  {resolvedPageSizeOptions.map((option) => (
+                    <option key={option} value={option}>
+                      {option}
+                    </option>
+                  ))}
+                </EzSelect>
+              </div>
 
-            <div className="flex items-center gap-3">
-              <span
-                data-testid="ez-entity-grid-pagination-count"
-                className="text-[13px] text-gray-500 font-medium select-none"
-              >
-                {recordCountText}
-              </span>
-              <span className="text-[13px] text-gray-500 select-none">
-                Página {table.getState().pagination.pageIndex + 1} de {Math.max(table.getPageCount(), 1)}
-              </span>
-              <button
-                type="button"
-                aria-label="Página anterior"
-                title="Página anterior"
-                disabled={!table.getCanPreviousPage()}
-                onClick={() => table.previousPage()}
-                className={cn(
-                  'inline-flex items-center justify-center h-11 w-11 sm:h-[32px] sm:w-[32px] rounded-[8px] text-gray-500 transition-colors',
-                  'hover:bg-gray-80 hover:text-gray-900',
-                  'disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none'
-                )}
-              >
-                <ChevronLeft className="w-4 h-4" />
-              </button>
-              <button
-                type="button"
-                aria-label="Próxima página"
-                title="Próxima página"
-                disabled={!table.getCanNextPage()}
-                onClick={() => table.nextPage()}
-                className={cn(
-                  'inline-flex items-center justify-center h-11 w-11 sm:h-[32px] sm:w-[32px] rounded-[8px] text-gray-500 transition-colors',
-                  'hover:bg-gray-80 hover:text-gray-900',
-                  'disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none'
-                )}
-              >
-                <ChevronRight className="w-4 h-4" />
-              </button>
+              <div className="flex items-center gap-3">
+                <span
+                  data-testid="ez-entity-grid-pagination-count"
+                  className="text-[13px] text-gray-500 font-medium select-none"
+                >
+                  {recordCountText}
+                </span>
+                <span className="text-[13px] text-gray-500 select-none">
+                  Página {table.getState().pagination.pageIndex + 1} de{' '}
+                  {Math.max(table.getPageCount(), 1)}
+                </span>
+                <button
+                  type="button"
+                  aria-label="Página anterior"
+                  title="Página anterior"
+                  disabled={!table.getCanPreviousPage()}
+                  onClick={() => table.previousPage()}
+                  className={cn(
+                    'inline-flex items-center justify-center h-11 w-11 sm:h-[32px] sm:w-[32px] rounded-[8px] text-gray-500 transition-colors',
+                    'hover:bg-gray-80 hover:text-gray-900',
+                    'disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none',
+                  )}
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  aria-label="Próxima página"
+                  title="Próxima página"
+                  disabled={!table.getCanNextPage()}
+                  onClick={() => table.nextPage()}
+                  className={cn(
+                    'inline-flex items-center justify-center h-11 w-11 sm:h-[32px] sm:w-[32px] rounded-[8px] text-gray-500 transition-colors',
+                    'hover:bg-gray-80 hover:text-gray-900',
+                    'disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none',
+                  )}
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
             </div>
-          </div>
-        );
-      })()}
+          );
+        })()}
     </div>
   );
 }
@@ -2320,5 +2540,8 @@ function EzEntityGridInner<T>(
  * distinct-value filters with tabs, persistent AG Grid scrollbar, status bar,
  * AG Grid corner menu, grid statistics, and column configurator.
  */
-export const EzEntityGrid = forwardRef(EzEntityGridInner) as EzEntityGridComponent;
-(EzEntityGrid as unknown as { displayName?: string }).displayName = 'EzEntityGrid';
+export const EzEntityGrid = forwardRef(
+  EzEntityGridInner,
+) as EzEntityGridComponent;
+(EzEntityGrid as unknown as { displayName?: string }).displayName =
+  'EzEntityGrid';

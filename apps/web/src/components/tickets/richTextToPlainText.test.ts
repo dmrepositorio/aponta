@@ -3,17 +3,23 @@ import { richTextToPlainText } from './richTextToPlainText';
 
 describe('richTextToPlainText', () => {
   it('AC-01: remove as tags de um parágrafo e apara o texto', () => {
-    expect(richTextToPlainText('<p>Erro no emissão da TOP 1100 </p>')).toBe('Erro no emissão da TOP 1100');
+    expect(richTextToPlainText('<p>Erro no emissão da TOP 1100 </p>')).toBe(
+      'Erro no emissão da TOP 1100',
+    );
   });
 
   it('AC-02: parágrafos, br e itens de lista viram quebras de linha, sem tag', () => {
     const html =
       '<p>Primeira <strong>linha</strong> com <em>ênfase</em></p><p>Segunda<br>quebrada</p><ul><li>item um</li><li>item dois</li></ul>';
-    expect(richTextToPlainText(html)).toBe('Primeira linha com ênfase\nSegunda\nquebrada\n- item um\n- item dois');
+    expect(richTextToPlainText(html)).toBe(
+      'Primeira linha com ênfase\nSegunda\nquebrada\n- item um\n- item dois',
+    );
   });
 
   it('AC-02: colapsa mais de uma linha em branco seguida', () => {
-    expect(richTextToPlainText('<p>a</p><p></p><p></p><p>b</p>')).toBe('a\n\nb');
+    expect(richTextToPlainText('<p>a</p><p></p><p></p><p>b</p>')).toBe(
+      'a\n\nb',
+    );
   });
 
   it('AC-04: decodifica &amp;, &lt; e &nbsp;', () => {
@@ -43,7 +49,9 @@ describe('richTextToPlainText', () => {
   });
 
   it('AC-05: texto puro curto é devolvido intacto', () => {
-    expect(richTextToPlainText('Detalhe do chamado de teste')).toBe('Detalhe do chamado de teste');
+    expect(richTextToPlainText('Detalhe do chamado de teste')).toBe(
+      'Detalhe do chamado de teste',
+    );
   });
 
   it('AC-05: texto puro preserva quebras, < e & soltos e markdown de imagem', () => {

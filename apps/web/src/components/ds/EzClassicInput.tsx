@@ -2,8 +2,10 @@ import { forwardRef, InputHTMLAttributes, ReactNode, useId } from 'react';
 import { cn } from './utils';
 import { AlertCircle } from 'lucide-react';
 
-export interface EzClassicInputProps
-  extends Omit<InputHTMLAttributes<HTMLInputElement>, 'size'> {
+export interface EzClassicInputProps extends Omit<
+  InputHTMLAttributes<HTMLInputElement>,
+  'size'
+> {
   /**
    * The text label displayed above the input.
    */
@@ -32,11 +34,27 @@ export interface EzClassicInputProps
  */
 export const EzClassicInput = forwardRef<HTMLInputElement, EzClassicInputProps>(
   (
-    { label, message, hasError = false, leftIcon, rightIcon, className, disabled, type = 'text', required, id, 'aria-describedby': describedByProp, ...props },
-    ref
+    {
+      label,
+      message,
+      hasError = false,
+      leftIcon,
+      rightIcon,
+      className,
+      disabled,
+      type = 'text',
+      required,
+      id,
+      'aria-describedby': describedByProp,
+      ...props
+    },
+    ref,
   ) => {
     const messageId = useId();
-    const describedBy = [describedByProp, hasError && message ? messageId : undefined].filter(Boolean).join(' ') || undefined;
+    const describedBy =
+      [describedByProp, hasError && message ? messageId : undefined]
+        .filter(Boolean)
+        .join(' ') || undefined;
     const wrapperClasses = cn(
       'relative flex items-center w-full overflow-hidden transition-colors border',
       'rounded-none bg-white group h-[32px]',
@@ -44,7 +62,7 @@ export const EzClassicInput = forwardRef<HTMLInputElement, EzClassicInputProps>(
       hasError
         ? 'border-red-600 [--color-focus:var(--color-red-600)]'
         : 'border-gray-300 hover:border-gray-400 focus-within:border-brand-600',
-      disabled && 'bg-gray-80 border-gray-200 cursor-not-allowed'
+      disabled && 'bg-gray-80 border-gray-200 cursor-not-allowed',
     );
 
     return (
@@ -55,7 +73,7 @@ export const EzClassicInput = forwardRef<HTMLInputElement, EzClassicInputProps>(
             className={cn(
               'text-[13px] font-medium leading-none mb-0.5 select-none',
               disabled ? 'text-gray-400' : 'text-gray-900',
-              hasError && 'text-red-700'
+              hasError && 'text-red-700',
             )}
           >
             {label}
@@ -68,10 +86,12 @@ export const EzClassicInput = forwardRef<HTMLInputElement, EzClassicInputProps>(
             <div
               className={cn(
                 'flex items-center justify-center shrink-0 pl-2 pr-1.5 text-gray-500',
-                disabled && 'text-gray-300'
+                disabled && 'text-gray-300',
               )}
             >
-              <span className="w-4 h-4 flex items-center justify-center">{leftIcon}</span>
+              <span className="w-4 h-4 flex items-center justify-center">
+                {leftIcon}
+              </span>
             </div>
           )}
 
@@ -87,7 +107,8 @@ export const EzClassicInput = forwardRef<HTMLInputElement, EzClassicInputProps>(
               'flex-1 w-full bg-transparent border-none outline-none text-[13px] text-gray-900 placeholder:text-gray-400 h-full',
               !leftIcon && 'pl-2',
               !rightIcon && 'pr-2',
-              disabled && 'text-gray-400 placeholder:text-gray-300 cursor-not-allowed'
+              disabled &&
+                'text-gray-400 placeholder:text-gray-300 cursor-not-allowed',
             )}
             {...props}
           />
@@ -96,10 +117,12 @@ export const EzClassicInput = forwardRef<HTMLInputElement, EzClassicInputProps>(
             <div
               className={cn(
                 'flex items-center justify-center shrink-0 pr-2 pl-1.5 text-gray-500',
-                disabled && 'text-gray-300'
+                disabled && 'text-gray-300',
               )}
             >
-              <span className="w-4 h-4 flex items-center justify-center">{rightIcon}</span>
+              <span className="w-4 h-4 flex items-center justify-center">
+                {rightIcon}
+              </span>
             </div>
           )}
         </div>
@@ -111,7 +134,7 @@ export const EzClassicInput = forwardRef<HTMLInputElement, EzClassicInputProps>(
             className={cn(
               'flex items-center gap-1.5 text-[11px] font-medium leading-none mt-0.5',
               hasError ? 'text-red-700' : 'text-gray-500',
-              disabled && 'text-gray-400'
+              disabled && 'text-gray-400',
             )}
           >
             {hasError && <AlertCircle className="w-3 h-3" />}
@@ -120,7 +143,7 @@ export const EzClassicInput = forwardRef<HTMLInputElement, EzClassicInputProps>(
         )}
       </div>
     );
-  }
+  },
 );
 
 EzClassicInput.displayName = 'EzClassicInput';

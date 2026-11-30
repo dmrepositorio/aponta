@@ -85,17 +85,25 @@ describe('CommentForm (GH-448 DET-14)', () => {
   it('preserva o rascunho por ticket em sessionStorage ao remontar o formulário', async () => {
     const user = userEvent.setup();
     const first = renderForm('t-1');
-    await user.type(screen.getByLabelText(/adicionar um comentário/i), 'rascunho em andamento');
+    await user.type(
+      screen.getByLabelText(/adicionar um comentário/i),
+      'rascunho em andamento',
+    );
     first.unmount();
 
     renderForm('t-1');
-    expect(screen.getByLabelText(/adicionar um comentário/i)).toHaveValue('rascunho em andamento');
+    expect(screen.getByLabelText(/adicionar um comentário/i)).toHaveValue(
+      'rascunho em andamento',
+    );
   });
 
   it('o rascunho de um ticket não aparece em outro ticket', async () => {
     const user = userEvent.setup();
     const first = renderForm('t-1');
-    await user.type(screen.getByLabelText(/adicionar um comentário/i), 'só do t-1');
+    await user.type(
+      screen.getByLabelText(/adicionar um comentário/i),
+      'só do t-1',
+    );
     first.unmount();
 
     renderForm('t-2');
@@ -105,10 +113,17 @@ describe('CommentForm (GH-448 DET-14)', () => {
   it('descarta o rascunho depois de publicar com sucesso', async () => {
     const user = userEvent.setup();
     const first = renderForm('t-1');
-    await user.type(screen.getByLabelText(/adicionar um comentário/i), 'vai ser publicado');
-    await user.click(screen.getByRole('button', { name: /publicar comentário/i }));
+    await user.type(
+      screen.getByLabelText(/adicionar um comentário/i),
+      'vai ser publicado',
+    );
+    await user.click(
+      screen.getByRole('button', { name: /publicar comentário/i }),
+    );
     await waitFor(() => expect(api.post).toHaveBeenCalled());
-    await waitFor(() => expect(screen.getByLabelText(/adicionar um comentário/i)).toHaveValue(''));
+    await waitFor(() =>
+      expect(screen.getByLabelText(/adicionar um comentário/i)).toHaveValue(''),
+    );
     first.unmount();
 
     renderForm('t-1');
@@ -118,7 +133,10 @@ describe('CommentForm (GH-448 DET-14)', () => {
   it('rascunho do usuário A não aparece para o usuário B no mesmo ticket (troca de usuário sem recarregar)', async () => {
     const user = userEvent.setup();
     const first = renderForm('t-1');
-    await user.type(screen.getByLabelText(/adicionar um comentário/i), 'rascunho do A');
+    await user.type(
+      screen.getByLabelText(/adicionar um comentário/i),
+      'rascunho do A',
+    );
     first.unmount();
 
     setRole('AGENT', 'u-2');
@@ -130,16 +148,26 @@ describe('CommentForm (GH-448 DET-14)', () => {
     const user = userEvent.setup();
     useAuthStore.setState({ token: null, user: null });
     renderForm('t-1');
-    await user.type(screen.getByLabelText(/adicionar um comentário/i), 'sem login');
+    await user.type(
+      screen.getByLabelText(/adicionar um comentário/i),
+      'sem login',
+    );
 
-    expect(Object.keys(window.sessionStorage).filter((k) => k.startsWith('aponta:comment-draft:'))).toEqual([]);
+    expect(
+      Object.keys(window.sessionStorage).filter((k) =>
+        k.startsWith('aponta:comment-draft:'),
+      ),
+    ).toEqual([]);
   });
 
   it('rascunho de nota interna não é guardado (o flag não é restaurado, então não pode virar comentário público)', async () => {
     const user = userEvent.setup();
     const first = renderForm('t-1');
     await user.click(screen.getByRole('checkbox', { name: /nota interna/i }));
-    await user.type(screen.getByLabelText(/adicionar um comentário/i), 'segredo interno');
+    await user.type(
+      screen.getByLabelText(/adicionar um comentário/i),
+      'segredo interno',
+    );
     first.unmount();
 
     renderForm('t-1');

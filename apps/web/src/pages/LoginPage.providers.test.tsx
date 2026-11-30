@@ -11,10 +11,23 @@ vi.mock('../lib/api', () => ({ api: { get: vi.fn(), post: vi.fn() } }));
 describe('LoginPage: botões de Google e GitHub', () => {
   it('AC-22: mostra um botão por provedor oferecido, na ordem recebida, com o nome certo', async () => {
     vi.mocked(api.get).mockImplementation((url: string) =>
-      Promise.resolve({ data: url === '/auth/social/providers' ? { providers: ['google', 'github'] } : {} }),
+      Promise.resolve({
+        data:
+          url === '/auth/social/providers'
+            ? { providers: ['google', 'github'] }
+            : {},
+      }),
     );
-    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    render(<QueryClientProvider client={client}><MemoryRouter><LoginPage /></MemoryRouter></QueryClientProvider>);
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    render(
+      <QueryClientProvider client={client}>
+        <MemoryRouter>
+          <LoginPage />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
 
     const links = await screen.findAllByRole('link', { name: /entrar com/i });
 
@@ -26,10 +39,20 @@ describe('LoginPage: botões de Google e GitHub', () => {
 
   const renderWith = (providers: Promise<unknown>) => {
     vi.mocked(api.get).mockImplementation((url: string) =>
-      url === '/auth/social/providers' ? (providers as Promise<never>) : Promise.resolve({ data: {} }),
+      url === '/auth/social/providers'
+        ? (providers as Promise<never>)
+        : Promise.resolve({ data: {} }),
     );
-    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    render(<QueryClientProvider client={client}><MemoryRouter><LoginPage /></MemoryRouter></QueryClientProvider>);
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    render(
+      <QueryClientProvider client={client}>
+        <MemoryRouter>
+          <LoginPage />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
   };
 
   it('LOG-08: ao clicar no botão do provedor mostra "Redirecionando…" com aria-busy e ignora o segundo clique', async () => {
@@ -49,17 +72,31 @@ describe('LoginPage: botões de Google e GitHub', () => {
 
     fireEvent.click(link, { ctrlKey: true });
 
-    expect(screen.getByRole('link', { name: 'Entrar com Google' })).not.toHaveAttribute('aria-busy');
+    expect(
+      screen.getByRole('link', { name: 'Entrar com Google' }),
+    ).not.toHaveAttribute('aria-busy');
   });
 
   it('LOG-09: enquanto a consulta de provedores está pendente existe um placeholder que some quando ela chega', async () => {
     let resolve!: (v: unknown) => void;
     renderWith(new Promise((r) => (resolve = r)));
 
-    expect(screen.getByTestId('social-providers-placeholder')).toBeInTheDocument();
+    expect(
+      screen.getByTestId('social-providers-placeholder'),
+    ).toBeInTheDocument();
 
     resolve({ data: { providers: ['google'] } });
-    await screen.findByRole('link', { name: 'Entrar com Google' }, { timeout: 5000 });
-    await waitFor(() => expect(screen.queryByTestId('social-providers-placeholder')).not.toBeInTheDocument(), { timeout: 5000 });
+    await screen.findByRole(
+      'link',
+      { name: 'Entrar com Google' },
+      { timeout: 5000 },
+    );
+    await waitFor(
+      () =>
+        expect(
+          screen.queryByTestId('social-providers-placeholder'),
+        ).not.toBeInTheDocument(),
+      { timeout: 5000 },
+    );
   });
 });

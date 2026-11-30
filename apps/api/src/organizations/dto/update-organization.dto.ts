@@ -1,6 +1,21 @@
-import { IsString, IsNotEmpty, IsOptional, IsEnum, IsBoolean, IsInt, Min, Max, Matches, ValidateIf } from 'class-validator';
+import {
+  IsString,
+  IsNotEmpty,
+  IsOptional,
+  IsEnum,
+  IsBoolean,
+  IsInt,
+  Min,
+  Max,
+  Matches,
+  ValidateIf,
+} from 'class-validator';
 import { DocumentType } from '@prisma/client';
-import { BlankToNull, CNPJ_MESSAGE, CnpjDigits } from './blank-document.transform';
+import {
+  BlankToNull,
+  CNPJ_MESSAGE,
+  CnpjDigits,
+} from './blank-document.transform';
 
 export class UpdateOrganizationDto {
   @IsOptional()

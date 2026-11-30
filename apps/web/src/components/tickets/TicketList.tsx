@@ -1,8 +1,23 @@
-import { Fragment, useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
+import {
+  Fragment,
+  useEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type MouseEvent,
+  type ReactNode,
+} from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowDown, ArrowUp, ChevronDown, ChevronRight } from 'lucide-react';
 import type { Ticket } from '../../hooks/useTickets';
-import { EzButton, EzEmptyCard, EzSelect, EzSlaChip, EzSpinner, EzTag } from '../ds';
+import {
+  EzButton,
+  EzEmptyCard,
+  EzSelect,
+  EzSlaChip,
+  EzSpinner,
+  EzTag,
+} from '../ds';
 import { priorityLabels, statusLabels } from './TicketCard';
 import { TicketPriorityTag, TicketStatusTag } from './TicketTags';
 import { effectiveDeadline } from './TicketKanbanCard';
@@ -34,13 +49,15 @@ interface ColumnDef {
 }
 
 const ticketPath = (ticket: Ticket) => `/tickets/${ticket.id}`;
-const ticketTabTitle = (ticket: Ticket) => `#${ticket.protocol} - ${ticket.title}`;
+const ticketTabTitle = (ticket: Ticket) =>
+  `#${ticket.protocol} - ${ticket.title}`;
 
 /** Same click contract as the Kanban card: modifiers and middle click stay with the browser (new tab). */
 function TicketNumberLink({ ticket }: { ticket: Ticket }) {
   const openInTab = useOpenInTab();
   const handleClick = (event: MouseEvent<HTMLAnchorElement>) => {
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0)
+      return;
     event.preventDefault();
     openInTab(ticketPath(ticket), ticketTabTitle(ticket));
   };
@@ -59,7 +76,8 @@ function TicketNumberLink({ ticket }: { ticket: Ticket }) {
 function TicketSlaCell({ ticket }: { ticket: Ticket }) {
   const now = new Date();
   const hasChips = Boolean(ticket.responseSlaStatus || ticket.resolveSlaStatus);
-  if (!hasChips && !ticket.slaPausedAt) return <span className="text-gray-400">—</span>;
+  if (!hasChips && !ticket.slaPausedAt)
+    return <span className="text-gray-400">—</span>;
   return (
     <div className="flex flex-wrap items-center gap-1">
       <EzSlaChip
@@ -74,7 +92,9 @@ function TicketSlaCell({ ticket }: { ticket: Ticket }) {
         deadline={effectiveDeadline(ticket.resolveDeadline, ticket, now)}
         now={now}
       />
-      {ticket.slaPausedAt && <EzTag label="Pausado" variant="gray" className="whitespace-nowrap" />}
+      {ticket.slaPausedAt && (
+        <EzTag label="Pausado" variant="gray" className="whitespace-nowrap" />
+      )}
     </div>
   );
 }
@@ -97,7 +117,11 @@ const COLUMNS: ColumnDef[] = [
     label: 'Título',
     sortField: 'title',
     defaultVisible: true,
-    render: (t) => <span className="block min-w-[14rem] font-medium text-gray-900">{t.title}</span>,
+    render: (t) => (
+      <span className="block min-w-[14rem] font-medium text-gray-900">
+        {t.title}
+      </span>
+    ),
   },
   {
     id: 'client',
@@ -141,7 +165,9 @@ const COLUMNS: ColumnDef[] = [
     id: 'serviceDesk',
     label: 'Mesa de serviço',
     defaultVisible: false,
-    render: (t) => <span>{t.serviceDesk?.displayName ?? t.serviceDesk?.name ?? '—'}</span>,
+    render: (t) => (
+      <span>{t.serviceDesk?.displayName ?? t.serviceDesk?.name ?? '—'}</span>
+    ),
   },
   {
     id: 'resourceGroup',
@@ -212,10 +238,13 @@ const COLUMNS: ColumnDef[] = [
   },
 ];
 
-const DEFAULT_COLUMN_VISIBILITY = COLUMNS.reduce<Record<string, boolean>>((acc, col) => {
-  acc[col.id] = col.defaultVisible;
-  return acc;
-}, {});
+const DEFAULT_COLUMN_VISIBILITY = COLUMNS.reduce<Record<string, boolean>>(
+  (acc, col) => {
+    acc[col.id] = col.defaultVisible;
+    return acc;
+  },
+  {},
+);
 
 interface GroupOption {
   id: string;
@@ -225,13 +254,38 @@ interface GroupOption {
 
 const GROUP_OPTIONS: GroupOption[] = [
   { id: 'none', label: 'Nenhum', keyOf: () => '' },
-  { id: 'organization', label: 'Cliente', keyOf: (t) => t.requester?.organization?.name ?? 'Sem cliente' },
-  { id: 'stage', label: 'Estágio', keyOf: (t) => t.stage?.name ?? 'Sem estágio' },
+  {
+    id: 'organization',
+    label: 'Cliente',
+    keyOf: (t) => t.requester?.organization?.name ?? 'Sem cliente',
+  },
+  {
+    id: 'stage',
+    label: 'Estágio',
+    keyOf: (t) => t.stage?.name ?? 'Sem estágio',
+  },
   { id: 'status', label: 'Status', keyOf: (t) => statusLabels[t.status] },
-  { id: 'priority', label: 'Prioridade', keyOf: (t) => priorityLabels[t.priority] },
-  { id: 'agent', label: 'Responsável', keyOf: (t) => t.agent?.name ?? 'Não atribuído' },
-  { id: 'serviceDesk', label: 'Mesa de serviço', keyOf: (t) => t.serviceDesk?.displayName ?? t.serviceDesk?.name ?? 'Sem mesa' },
-  { id: 'requester', label: 'Solicitante', keyOf: (t) => t.requester?.name ?? 'Sem solicitante' },
+  {
+    id: 'priority',
+    label: 'Prioridade',
+    keyOf: (t) => priorityLabels[t.priority],
+  },
+  {
+    id: 'agent',
+    label: 'Responsável',
+    keyOf: (t) => t.agent?.name ?? 'Não atribuído',
+  },
+  {
+    id: 'serviceDesk',
+    label: 'Mesa de serviço',
+    keyOf: (t) =>
+      t.serviceDesk?.displayName ?? t.serviceDesk?.name ?? 'Sem mesa',
+  },
+  {
+    id: 'requester',
+    label: 'Solicitante',
+    keyOf: (t) => t.requester?.name ?? 'Sem solicitante',
+  },
 ];
 
 interface TicketListProps {
@@ -259,26 +313,31 @@ export function TicketList({
 }: TicketListProps) {
   const openInTab = useOpenInTab();
   const role = useAuthStore((state) => state.user?.role);
-  const isStaff = role === 'ADMIN' || role === 'AGENT_MASTER' || role === 'AGENT';
+  const isStaff =
+    role === 'ADMIN' || role === 'AGENT_MASTER' || role === 'AGENT';
   const columns = isStaff ? COLUMNS : COLUMNS.filter((col) => !col.staffOnly);
-  const { config, isLoading: isConfigLoading, setGroupBy, setColumnVisibility } = useUserScreenConfig('tickets-list', {
+  const {
+    config,
+    isLoading: isConfigLoading,
+    setGroupBy,
+    setColumnVisibility,
+  } = useUserScreenConfig('tickets-list', {
     groupBy: 'none',
     grid: { columnVisibility: DEFAULT_COLUMN_VISIBILITY, density: 'compact' },
   });
   // Os grupos nascem expandidos: guarda só os que o usuário recolheu.
-  const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(new Set());
+  const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(
+    new Set(),
+  );
   const [isColumnMenuOpen, setIsColumnMenuOpen] = useState(false);
   const columnMenuRef = useRef<HTMLDivElement>(null);
   const columnButtonRef = useRef<HTMLButtonElement>(null);
   const isNarrow = useMediaQuery(NARROW_QUERY);
 
-  useEscapeLayer(
-    () => {
-      setIsColumnMenuOpen(false);
-      columnButtonRef.current?.focus();
-    },
-    isColumnMenuOpen && !isNarrow,
-  );
+  useEscapeLayer(() => {
+    setIsColumnMenuOpen(false);
+    columnButtonRef.current?.focus();
+  }, isColumnMenuOpen && !isNarrow);
 
   useEffect(() => {
     if (!isColumnMenuOpen) return undefined;
@@ -295,7 +354,8 @@ export function TicketList({
   });
 
   const handleSortClick = (field: string) => {
-    const nextDir: 'asc' | 'desc' = sort.field === field && sort.dir === 'asc' ? 'desc' : 'asc';
+    const nextDir: 'asc' | 'desc' =
+      sort.field === field && sort.dir === 'asc' ? 'desc' : 'asc';
     setSort({ field, dir: nextDir });
     onSortChange?.(field, nextDir);
   };
@@ -330,8 +390,11 @@ export function TicketList({
     );
   }
 
-  const visibleColumns = columns.filter((col) => config.grid.columnVisibility[col.id] !== false);
-  const groupOption = GROUP_OPTIONS.find((g) => g.id === config.groupBy) ?? GROUP_OPTIONS[0];
+  const visibleColumns = columns.filter(
+    (col) => config.grid.columnVisibility[col.id] !== false,
+  );
+  const groupOption =
+    GROUP_OPTIONS.find((g) => g.id === config.groupBy) ?? GROUP_OPTIONS[0];
   const isGrouped = groupOption.id !== 'none';
 
   const groups = isGrouped
@@ -386,7 +449,9 @@ export function TicketList({
         <TicketNumberLink ticket={ticket} />
         <TicketStatusTag status={ticket.status} />
       </div>
-      <p className="break-words text-[14px] font-medium text-gray-900">{ticket.title}</p>
+      <p className="break-words text-[14px] font-medium text-gray-900">
+        {ticket.title}
+      </p>
       <div className="flex flex-wrap items-center gap-2 text-[12px] text-gray-600">
         <span>SLA</span>
         <TicketSlaCell ticket={ticket} />
@@ -394,11 +459,19 @@ export function TicketList({
     </li>
   );
 
-  const allExpanded = groups ? Array.from(groups.keys()).every((key) => !collapsedGroups.has(key)) : true;
+  const allExpanded = groups
+    ? Array.from(groups.keys()).every((key) => !collapsedGroups.has(key))
+    : true;
   const toggleAllGroups = () =>
-    setCollapsedGroups(allExpanded && groups ? new Set(groups.keys()) : new Set());
+    setCollapsedGroups(
+      allExpanded && groups ? new Set(groups.keys()) : new Set(),
+    );
 
-  const renderGroupHeader = (groupKey: string, count: number, isExpanded: boolean) => (
+  const renderGroupHeader = (
+    groupKey: string,
+    count: number,
+    isExpanded: boolean,
+  ) => (
     <button
       type="button"
       aria-expanded={isExpanded}
@@ -406,9 +479,15 @@ export function TicketList({
       className="flex w-full cursor-pointer items-center gap-2 rounded-control text-left text-[13px] font-semibold text-gray-900 outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
     >
       {isExpanded ? (
-        <ChevronDown aria-hidden="true" className="h-4 w-4 shrink-0 text-gray-500" />
+        <ChevronDown
+          aria-hidden="true"
+          className="h-4 w-4 shrink-0 text-gray-500"
+        />
       ) : (
-        <ChevronRight aria-hidden="true" className="h-4 w-4 shrink-0 text-gray-500" />
+        <ChevronRight
+          aria-hidden="true"
+          className="h-4 w-4 shrink-0 text-gray-500"
+        />
       )}
       <span>
         {groupKey} ({count})
@@ -419,7 +498,10 @@ export function TicketList({
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-3">
-        <label htmlFor="ticket-list-group-by" className="text-[13px] font-medium text-gray-700">
+        <label
+          htmlFor="ticket-list-group-by"
+          className="text-[13px] font-medium text-gray-700"
+        >
           Agrupar por
         </label>
         <EzSelect
@@ -453,38 +535,44 @@ export function TicketList({
 
         {/* Nos cartões as colunas não existem: o menu de colunas não teria efeito. */}
         {!isNarrow && (
-        <div ref={columnMenuRef} className="relative">
-          <button
-            ref={columnButtonRef}
-            type="button"
-            aria-haspopup="true"
-            aria-expanded={isColumnMenuOpen}
-            onClick={() => setIsColumnMenuOpen((prev) => !prev)}
-            className="max-sm:h-11 sm:h-[var(--control-height-compact)] rounded-control border border-gray-200 bg-white px-3 text-[13px] font-medium text-gray-700 hover:bg-gray-90"
-          >
-            Exibir colunas
-          </button>
-          {isColumnMenuOpen && (
-            <div
-              role="group"
-              aria-label="Colunas visíveis"
-              className="absolute z-10 mt-1 w-56 rounded-control border border-gray-200 bg-white p-2 shadow-popover"
+          <div ref={columnMenuRef} className="relative">
+            <button
+              ref={columnButtonRef}
+              type="button"
+              aria-haspopup="true"
+              aria-expanded={isColumnMenuOpen}
+              onClick={() => setIsColumnMenuOpen((prev) => !prev)}
+              className="max-sm:h-11 sm:h-[var(--control-height-compact)] rounded-control border border-gray-200 bg-white px-3 text-[13px] font-medium text-gray-700 hover:bg-gray-90"
             >
-              {columns.map((col) => (
-                <label key={col.id} className="flex items-center gap-2 px-1 py-1 text-[13px]">
-                  <input
-                    type="checkbox"
-                    checked={config.grid.columnVisibility[col.id] !== false}
-                    onChange={(e) =>
-                      setColumnVisibility((prev) => ({ ...prev, [col.id]: e.target.checked }))
-                    }
-                  />
-                  {col.label}
-                </label>
-              ))}
-            </div>
-          )}
-        </div>
+              Exibir colunas
+            </button>
+            {isColumnMenuOpen && (
+              <div
+                role="group"
+                aria-label="Colunas visíveis"
+                className="absolute z-10 mt-1 w-56 rounded-control border border-gray-200 bg-white p-2 shadow-popover"
+              >
+                {columns.map((col) => (
+                  <label
+                    key={col.id}
+                    className="flex items-center gap-2 px-1 py-1 text-[13px]"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={config.grid.columnVisibility[col.id] !== false}
+                      onChange={(e) =>
+                        setColumnVisibility((prev) => ({
+                          ...prev,
+                          [col.id]: e.target.checked,
+                        }))
+                      }
+                    />
+                    {col.label}
+                  </label>
+                ))}
+              </div>
+            )}
+          </div>
         )}
 
         {/* Sem cabeçalho de coluna nos cartões, a ordenação vem destes dois campos. */}
@@ -512,7 +600,9 @@ export function TicketList({
               className="w-auto"
               value={sort.dir}
               disabled={!sort.field}
-              onChange={(e) => handleSortDirChange(e.target.value as 'asc' | 'desc')}
+              onChange={(e) =>
+                handleSortDirChange(e.target.value as 'asc' | 'desc')
+              }
             >
               <option value="asc">Crescente</option>
               <option value="desc">Decrescente</option>
@@ -534,7 +624,12 @@ export function TicketList({
             description="Nenhum chamado corresponde aos filtros ativos."
             action={
               onResetFilters && (
-                <EzButton variant="secondary" size="small" label="Redefinir filtros" onClick={onResetFilters} />
+                <EzButton
+                  variant="secondary"
+                  size="small"
+                  label="Redefinir filtros"
+                  onClick={onResetFilters}
+                />
               )
             }
           />
@@ -560,7 +655,11 @@ export function TicketList({
               return (
                 <div key={groupKey} className="space-y-2">
                   <div className="rounded-control bg-gray-80 px-3 py-2">
-                    {renderGroupHeader(groupKey, groupTickets.length, isExpanded)}
+                    {renderGroupHeader(
+                      groupKey,
+                      groupTickets.length,
+                      isExpanded,
+                    )}
                   </div>
                   {isExpanded && (
                     <ul aria-label={groupKey} className="space-y-2">
@@ -626,8 +725,15 @@ export function TicketList({
                     return (
                       <Fragment key={groupKey}>
                         <tr className="bg-gray-80">
-                          <td colSpan={visibleColumns.length} className="px-3 py-2">
-                            {renderGroupHeader(groupKey, groupTickets.length, isExpanded)}
+                          <td
+                            colSpan={visibleColumns.length}
+                            className="px-3 py-2"
+                          >
+                            {renderGroupHeader(
+                              groupKey,
+                              groupTickets.length,
+                              isExpanded,
+                            )}
                           </td>
                         </tr>
                         {isExpanded && groupTickets.map(renderRow)}

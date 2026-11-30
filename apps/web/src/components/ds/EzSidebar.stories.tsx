@@ -1,6 +1,12 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
-import { LayoutDashboard, Ticket, Users, Building2, CalendarClock } from 'lucide-react';
+import {
+  LayoutDashboard,
+  Ticket,
+  Users,
+  Building2,
+  CalendarClock,
+} from 'lucide-react';
 import { EzSidebarNavigator, EzSidebarButton } from './EzSidebar';
 
 /**
@@ -24,11 +30,33 @@ type Story = StoryObj<typeof EzSidebarNavigator>;
 export const Expandido: Story = {
   render: () => (
     <EzSidebarNavigator>
-      <EzSidebarButton label="Painel" icon={<LayoutDashboard size={18} />} active onClick={() => undefined} />
-      <EzSidebarButton label="Chamados" icon={<Ticket size={18} />} onClick={() => undefined} />
-      <EzSidebarButton label="Clientes" icon={<Users size={18} />} onClick={() => undefined} />
-      <EzSidebarButton label="Organizações" icon={<Building2 size={18} />} onClick={() => undefined} />
-      <EzSidebarButton label="Agenda" icon={<CalendarClock size={18} />} disabled onClick={() => undefined} />
+      <EzSidebarButton
+        label="Painel"
+        icon={<LayoutDashboard size={18} />}
+        active
+        onClick={() => undefined}
+      />
+      <EzSidebarButton
+        label="Chamados"
+        icon={<Ticket size={18} />}
+        onClick={() => undefined}
+      />
+      <EzSidebarButton
+        label="Clientes"
+        icon={<Users size={18} />}
+        onClick={() => undefined}
+      />
+      <EzSidebarButton
+        label="Organizações"
+        icon={<Building2 size={18} />}
+        onClick={() => undefined}
+      />
+      <EzSidebarButton
+        label="Agenda"
+        icon={<CalendarClock size={18} />}
+        disabled
+        onClick={() => undefined}
+      />
     </EzSidebarNavigator>
   ),
 };
@@ -36,10 +64,32 @@ export const Expandido: Story = {
 export const Recolhido: Story = {
   render: () => (
     <EzSidebarNavigator collapsed>
-      <EzSidebarButton label="Painel" collapsed icon={<LayoutDashboard size={18} />} active onClick={() => undefined} />
-      <EzSidebarButton label="Chamados" collapsed icon={<Ticket size={18} />} onClick={() => undefined} />
-      <EzSidebarButton label="Clientes" collapsed icon={<Users size={18} />} onClick={() => undefined} />
-      <EzSidebarButton label="Agenda" collapsed icon={<CalendarClock size={18} />} disabled onClick={() => undefined} />
+      <EzSidebarButton
+        label="Painel"
+        collapsed
+        icon={<LayoutDashboard size={18} />}
+        active
+        onClick={() => undefined}
+      />
+      <EzSidebarButton
+        label="Chamados"
+        collapsed
+        icon={<Ticket size={18} />}
+        onClick={() => undefined}
+      />
+      <EzSidebarButton
+        label="Clientes"
+        collapsed
+        icon={<Users size={18} />}
+        onClick={() => undefined}
+      />
+      <EzSidebarButton
+        label="Agenda"
+        collapsed
+        icon={<CalendarClock size={18} />}
+        disabled
+        onClick={() => undefined}
+      />
     </EzSidebarNavigator>
   ),
 };
@@ -47,8 +97,18 @@ export const Recolhido: Story = {
 export const ItemAtivoVsItemDesabilitado: Story = {
   render: () => (
     <EzSidebarNavigator>
-      <EzSidebarButton label="Chamados" icon={<Ticket size={18} />} active onClick={() => undefined} />
-      <EzSidebarButton label="Agenda (em desenvolvimento)" icon={<CalendarClock size={18} />} disabled onClick={() => undefined} />
+      <EzSidebarButton
+        label="Chamados"
+        icon={<Ticket size={18} />}
+        active
+        onClick={() => undefined}
+      />
+      <EzSidebarButton
+        label="Agenda (em desenvolvimento)"
+        icon={<CalendarClock size={18} />}
+        disabled
+        onClick={() => undefined}
+      />
     </EzSidebarNavigator>
   ),
 };
@@ -65,7 +125,11 @@ export const Interativo: Story = {
         { id: 'painel', label: 'Painel', icon: <LayoutDashboard size={18} /> },
         { id: 'chamados', label: 'Chamados', icon: <Ticket size={18} /> },
         { id: 'clientes', label: 'Clientes', icon: <Users size={18} /> },
-        { id: 'organizacoes', label: 'Organizações', icon: <Building2 size={18} /> },
+        {
+          id: 'organizacoes',
+          label: 'Organizações',
+          icon: <Building2 size={18} />,
+        },
       ];
       return (
         <EzSidebarNavigator>

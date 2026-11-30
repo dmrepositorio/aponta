@@ -31,27 +31,36 @@ describe('UserScreenPreference: migração e schema (DMTE-527 T2, AC-10)', () =>
 
   it('AC-10: é único por (userId, screen)', () => {
     const sql = migrationsForTable()[0]?.sql ?? '';
-    expect(sql).toMatch(/CREATE UNIQUE INDEX "UserScreenPreference_userId_screen_key" ON "UserScreenPreference"\("userId", "screen"\)/);
+    expect(sql).toMatch(
+      /CREATE UNIQUE INDEX "UserScreenPreference_userId_screen_key" ON "UserScreenPreference"\("userId", "screen"\)/,
+    );
   });
 
   it('AC-10: a chave estrangeira para "User" é ON DELETE CASCADE', () => {
     const sql = migrationsForTable()[0]?.sql ?? '';
-    expect(sql).toMatch(/FOREIGN KEY \("userId"\) REFERENCES "User"\("id"\) ON DELETE CASCADE/);
+    expect(sql).toMatch(
+      /FOREIGN KEY \("userId"\) REFERENCES "User"\("id"\) ON DELETE CASCADE/,
+    );
   });
 
   it('AC-10: é aditiva: só cria a tabela nova (sem DROP, sem backfill, sem ALTER em outra tabela)', () => {
     const sql = migrationsForTable()[0]?.sql ?? '';
     expect(sql).not.toBe('');
-    expect(sql).not.toMatch(/\bDROP\b|\bINSERT\b|\bUPDATE\b|\bDELETE FROM\b|\bTRUNCATE\b/i);
+    expect(sql).not.toMatch(
+      /\bDROP\b|\bINSERT\b|\bUPDATE\b|\bDELETE FROM\b|\bTRUNCATE\b/i,
+    );
     const alters = [...sql.matchAll(/ALTER TABLE "(\w+)"/g)].map((m) => m[1]);
-    expect(alters.every((table) => table === 'UserScreenPreference')).toBe(true);
+    expect(alters.every((table) => table === 'UserScreenPreference')).toBe(
+      true,
+    );
     const creates = [...sql.matchAll(/CREATE TABLE "(\w+)"/g)].map((m) => m[1]);
     expect(creates).toEqual(['UserScreenPreference']);
   });
 
   it('AC-10: o schema.prisma tem o model com @@unique([userId, screen]) e onDelete: Cascade', () => {
     const schema = readFileSync(join(prismaDir, 'schema.prisma'), 'utf8');
-    const model = schema.match(/model UserScreenPreference \{[^}]*\}/)?.[0] ?? '';
+    const model =
+      schema.match(/model UserScreenPreference \{[^}]*\}/)?.[0] ?? '';
     expect(model).not.toBe('');
     expect(model).toMatch(/@@unique\(\[userId, screen\]\)/);
     expect(model).toMatch(/onDelete: Cascade/);

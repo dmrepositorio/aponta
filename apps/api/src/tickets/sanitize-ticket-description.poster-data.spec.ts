@@ -14,7 +14,10 @@ describe('sanitizeTicketDescription: poster e data em tag desconhecida (GH-390 i
     ['poster javascript:', '<foo poster="javascript:alert(1)">x</foo>'],
     ['data javascript:', '<foo data="javascript:alert(1)">x</foo>'],
     ['data data:', '<x-obj data="data:text/html,x">x</x-obj>'],
-    ['poster com entidade sem ;', '<foo poster="&#106avascript:alert(1)">x</foo>'],
+    [
+      'poster com entidade sem ;',
+      '<foo poster="&#106avascript:alert(1)">x</foo>',
+    ],
   ])('%s: a tag e o esquema não são gravados', (_nome, input) => {
     expect(hasHtmlMarkup(input)).toBe(true);
     expect(sanitize(input)).not.toMatch(DANGEROUS_RE);

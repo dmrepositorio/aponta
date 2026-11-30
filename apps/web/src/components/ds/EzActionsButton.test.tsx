@@ -30,7 +30,12 @@ describe('EzActionsButton', () => {
   it('calls onClick and closes the menu when an action is selected', async () => {
     const onClick = vi.fn();
     const user = userEvent.setup();
-    render(<EzActionsButton label="Ações" actions={[{ label: 'Editar', onClick }]} />);
+    render(
+      <EzActionsButton
+        label="Ações"
+        actions={[{ label: 'Editar', onClick }]}
+      />,
+    );
 
     await user.click(screen.getByText('Ações'));
     await user.click(screen.getByText('Editar'));
@@ -44,7 +49,9 @@ describe('EzActionsButton', () => {
     render(<EzActionsButton label="Ações" actions={defaultActions} />);
 
     await user.click(screen.getByText('Ações'));
-    expect(screen.getByText('Excluir').closest('button')).toHaveClass('text-red-700');
+    expect(screen.getByText('Excluir').closest('button')).toHaveClass(
+      'text-red-700',
+    );
   });
 
   it('closes the menu with Escape and returns focus to the trigger', async () => {

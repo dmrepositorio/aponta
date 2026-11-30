@@ -9,9 +9,11 @@ export class ChecklistsService {
   constructor(private prisma: PrismaService) {}
 
   async getChecklists(ticketId: string) {
-    const ticket = await this.prisma.ticket.findUnique({ where: { id: ticketId } });
+    const ticket = await this.prisma.ticket.findUnique({
+      where: { id: ticketId },
+    });
     if (!ticket) throw new NotFoundException('Ticket not found');
-    
+
     return this.prisma.ticketChecklist.findMany({
       where: { ticketId },
       include: { items: { orderBy: { id: 'asc' } } },
@@ -20,7 +22,9 @@ export class ChecklistsService {
   }
 
   async createChecklist(ticketId: string, dto: CreateChecklistDto) {
-    const ticket = await this.prisma.ticket.findUnique({ where: { id: ticketId } });
+    const ticket = await this.prisma.ticket.findUnique({
+      where: { id: ticketId },
+    });
     if (!ticket) throw new NotFoundException('Ticket not found');
 
     return this.prisma.ticketChecklist.create({
@@ -32,7 +36,11 @@ export class ChecklistsService {
     });
   }
 
-  async addChecklistItem(ticketId: string, checklistId: string, dto: AddChecklistItemDto) {
+  async addChecklistItem(
+    ticketId: string,
+    checklistId: string,
+    dto: AddChecklistItemDto,
+  ) {
     const checklist = await this.prisma.ticketChecklist.findUnique({
       where: { id: checklistId, ticketId },
     });
@@ -46,7 +54,12 @@ export class ChecklistsService {
     });
   }
 
-  async updateChecklistItem(ticketId: string, checklistId: string, itemId: string, dto: UpdateChecklistItemDto) {
+  async updateChecklistItem(
+    ticketId: string,
+    checklistId: string,
+    itemId: string,
+    dto: UpdateChecklistItemDto,
+  ) {
     const item = await this.prisma.ticketChecklistItem.findUnique({
       where: { id: itemId, checklistId },
       include: { checklist: true },
@@ -62,7 +75,11 @@ export class ChecklistsService {
     });
   }
 
-  async deleteChecklistItem(ticketId: string, checklistId: string, itemId: string) {
+  async deleteChecklistItem(
+    ticketId: string,
+    checklistId: string,
+    itemId: string,
+  ) {
     const item = await this.prisma.ticketChecklistItem.findUnique({
       where: { id: itemId, checklistId },
       include: { checklist: true },
@@ -79,7 +96,7 @@ export class ChecklistsService {
     const checklist = await this.prisma.ticketChecklist.findUnique({
       where: { id: checklistId, ticketId },
     });
-    
+
     if (!checklist) throw new NotFoundException('Checklist not found');
 
     await this.prisma.ticketChecklist.delete({ where: { id: checklistId } });

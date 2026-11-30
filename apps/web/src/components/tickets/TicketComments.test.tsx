@@ -31,7 +31,8 @@ describe('TicketComments', () => {
       data: [
         {
           id: 'c-1',
-          content: '<p>Atualização do atendimento:</p><img src="/uploads/evidencia.png" alt="Print da correção">',
+          content:
+            '<p>Atualização do atendimento:</p><img src="/uploads/evidencia.png" alt="Print da correção">',
           isInternal: false,
           ticketId: 't-1',
           authorId: 'agent-1',
@@ -43,7 +44,9 @@ describe('TicketComments', () => {
     renderComments();
 
     await waitFor(() => {
-      expect(screen.getByText('Atualização do atendimento:')).toBeInTheDocument();
+      expect(
+        screen.getByText('Atualização do atendimento:'),
+      ).toBeInTheDocument();
     });
     expect(screen.getByAltText('Print da correção')).toBeInTheDocument();
     expect(screen.queryByText(/<img/i)).not.toBeInTheDocument();
@@ -80,9 +83,24 @@ describe('TicketComments', () => {
     it('mostra o nome do autor com a etiqueta Equipe para papéis da equipe', async () => {
       vi.mocked(api.get).mockResolvedValueOnce({
         data: [
-          { ...base, id: 'c-a', authorId: 'u-1', author: { id: 'u-1', name: 'Maria', role: 'AGENT' } },
-          { ...base, id: 'c-b', authorId: 'u-2', author: { id: 'u-2', name: 'Admin Teste', role: 'ADMIN' } },
-          { ...base, id: 'c-c', authorId: 'u-3', author: { id: 'u-3', name: 'Chefe Teste', role: 'AGENT_MASTER' } },
+          {
+            ...base,
+            id: 'c-a',
+            authorId: 'u-1',
+            author: { id: 'u-1', name: 'Maria', role: 'AGENT' },
+          },
+          {
+            ...base,
+            id: 'c-b',
+            authorId: 'u-2',
+            author: { id: 'u-2', name: 'Admin Teste', role: 'ADMIN' },
+          },
+          {
+            ...base,
+            id: 'c-c',
+            authorId: 'u-3',
+            author: { id: 'u-3', name: 'Chefe Teste', role: 'AGENT_MASTER' },
+          },
         ],
       });
 
@@ -98,8 +116,18 @@ describe('TicketComments', () => {
     it('mostra a etiqueta Cliente para CLIENT e CLIENT_MASTER', async () => {
       vi.mocked(api.get).mockResolvedValueOnce({
         data: [
-          { ...base, id: 'c-a', authorId: 'u-1', author: { id: 'u-1', name: 'Carla', role: 'CLIENT' } },
-          { ...base, id: 'c-b', authorId: 'u-2', author: { id: 'u-2', name: 'Cleo', role: 'CLIENT_MASTER' } },
+          {
+            ...base,
+            id: 'c-a',
+            authorId: 'u-1',
+            author: { id: 'u-1', name: 'Carla', role: 'CLIENT' },
+          },
+          {
+            ...base,
+            id: 'c-b',
+            authorId: 'u-2',
+            author: { id: 'u-2', name: 'Cleo', role: 'CLIENT_MASTER' },
+          },
         ],
       });
 
@@ -114,7 +142,12 @@ describe('TicketComments', () => {
     it('com nome oculto (null) mostra só a etiqueta do papel', async () => {
       vi.mocked(api.get).mockResolvedValueOnce({
         data: [
-          { ...base, id: 'c-a', authorId: 'u-1', author: { id: 'u-1', name: null, role: 'AGENT' } },
+          {
+            ...base,
+            id: 'c-a',
+            authorId: 'u-1',
+            author: { id: 'u-1', name: null, role: 'AGENT' },
+          },
         ],
       });
 

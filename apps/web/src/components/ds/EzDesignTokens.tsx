@@ -6,12 +6,28 @@
  */
 export function EzDesignTokens() {
   const heights = [
-    { token: '--control-height-md', value: '42px', label: 'Altura padrão de controle' },
-    { token: '--control-height-compact', value: '32px', label: 'Altura compacta de controle' },
+    {
+      token: '--control-height-md',
+      value: '42px',
+      label: 'Altura padrão de controle',
+    },
+    {
+      token: '--control-height-compact',
+      value: '32px',
+      label: 'Altura compacta de controle',
+    },
   ] as const;
   const radii = [
-    { token: 'rounded-control (--radius-control)', value: '10px', label: 'Raio de controles da toolbar' },
-    { token: 'rounded-card (--radius-card)', value: '16px', label: 'Raio de cartões' },
+    {
+      token: 'rounded-control (--radius-control)',
+      value: '10px',
+      label: 'Raio de controles da toolbar',
+    },
+    {
+      token: 'rounded-card (--radius-card)',
+      value: '16px',
+      label: 'Raio de cartões',
+    },
   ];
   const shadows = [
     { token: 'shadow-card (--shadow-card)', label: 'Sombra de cartão' },

@@ -55,12 +55,18 @@ const tickets = [
 
 function mockApiGet(ticketData: unknown[] = tickets) {
   vi.mocked(api.get).mockImplementation((url: string) => {
-    if (url.startsWith('/me/screen-preferences/')) return Promise.resolve({ data: {} });
+    if (url.startsWith('/me/screen-preferences/'))
+      return Promise.resolve({ data: {} });
     if (url === '/service-desks') {
       return Promise.resolve({ data: serviceDesks });
     }
     if (url === '/tickets') {
-      return Promise.resolve({ data: { data: ticketData, meta: { total: ticketData.length, page: 1, totalPages: 1 } } });
+      return Promise.resolve({
+        data: {
+          data: ticketData,
+          meta: { total: ticketData.length, page: 1, totalPages: 1 },
+        },
+      });
     }
     return Promise.reject(new Error(`Unexpected GET ${url}`));
   });
@@ -68,7 +74,11 @@ function mockApiGet(ticketData: unknown[] = tickets) {
 
 function LocationProbe() {
   const location = useLocation();
-  return <div data-testid="location-probe">{location.pathname + location.search}</div>;
+  return (
+    <div data-testid="location-probe">
+      {location.pathname + location.search}
+    </div>
+  );
 }
 
 function renderDashboard(initialEntries: string[] = ['/']) {
@@ -147,7 +157,9 @@ describe('TicketsPage', () => {
 
     // DMTE-527 T2: o Kanban espera a leitura da preferência; o esqueleto também tem o título da coluna, então espera o quadro.
     await screen.findAllByTestId('kanban-column');
-    expect(await screen.findByRole('heading', { name: 'Aberto' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { name: 'Aberto' }),
+    ).toBeInTheDocument();
   });
 
   it('should render a Kanban card per ticket with protocol and title, without the status tag the column already shows (D7, DMTE-527 AC-05)', async () => {
@@ -190,20 +202,33 @@ describe('TicketsPage', () => {
 
     // DMTE-527 T2: o Kanban espera a leitura da preferência; o esqueleto também tem o título da coluna, então espera o quadro.
     await screen.findAllByTestId('kanban-column');
-    expect(await screen.findByRole('heading', { name: 'Aberto' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { name: 'Aberto' }),
+    ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Kanban' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Kanban' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Kanban' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
 
     await user.click(screen.getByRole('button', { name: 'Lista' }));
-    expect(screen.getByRole('button', { name: 'Lista' })).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByRole('button', { name: 'Kanban' })).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByRole('button', { name: 'Lista' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(screen.getByRole('button', { name: 'Kanban' })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
 
     // Switching to List view renders the ticket cards as a flat list
     // instead of Kanban columns; the Kanban-only "Aberto" column heading
     // disappears (the status badge text "Aberto" on cards is a <span>,
     // not a heading, so this still disambiguates reliably).
     await waitFor(() => {
-      expect(screen.queryByRole('heading', { name: 'Aberto' })).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole('heading', { name: 'Aberto' }),
+      ).not.toBeInTheDocument();
     });
     expect(await screen.findByText('Printer not working')).toBeInTheDocument();
   });
@@ -211,16 +236,29 @@ describe('TicketsPage', () => {
   it('shows the "Tickets" title and hides the view toggle entirely for CLIENT users (AC2)', async () => {
     useAuthStore.setState({
       token: 'tok',
-      user: { sub: 'u1', email: 'client@example.com', role: 'CLIENT', organizationId: null },
+      user: {
+        sub: 'u1',
+        email: 'client@example.com',
+        role: 'CLIENT',
+        organizationId: null,
+      },
     });
     mockApiGet();
     renderDashboard();
 
-    expect(await screen.findByRole('heading', { name: 'Tickets' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Kanban' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Lista' })).not.toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { name: 'Tickets' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Kanban' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Lista' }),
+    ).not.toBeInTheDocument();
     // CLIENT always gets the flat list, never the Kanban columns.
-    expect(screen.queryByRole('heading', { name: 'Aberto' })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('heading', { name: 'Aberto' }),
+    ).not.toBeInTheDocument();
     expect(await screen.findByText('Printer not working')).toBeInTheDocument();
   });
 
@@ -254,7 +292,9 @@ describe('TicketsPage', () => {
     await waitFor(() => {
       expect(api.get).toHaveBeenCalledWith(
         expect.stringContaining('/tickets'),
-        expect.objectContaining({ params: expect.objectContaining({ page: 2 }) }),
+        expect.objectContaining({
+          params: expect.objectContaining({ page: 2 }),
+        }),
       );
     });
   });
@@ -289,7 +329,9 @@ describe('TicketsPage', () => {
     await user.click(screen.getByRole('button', { name: 'Lista' }));
     await screen.findByText('Printer not working');
 
-    expect(screen.queryByRole('navigation', { name: /paginação/i })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('navigation', { name: /paginação/i }),
+    ).not.toBeInTheDocument();
   });
 
   it('navigates to the previous page when "Anterior" is clicked', async () => {
@@ -317,7 +359,9 @@ describe('TicketsPage', () => {
     await waitFor(() => {
       expect(api.get).toHaveBeenCalledWith(
         expect.stringContaining('/tickets'),
-        expect.objectContaining({ params: expect.objectContaining({ page: 2 }) }),
+        expect.objectContaining({
+          params: expect.objectContaining({ page: 2 }),
+        }),
       );
     });
 
@@ -329,7 +373,9 @@ describe('TicketsPage', () => {
     await waitFor(() => {
       expect(api.get).toHaveBeenCalledWith(
         expect.stringContaining('/tickets'),
-        expect.objectContaining({ params: expect.objectContaining({ page: 1 }) }),
+        expect.objectContaining({
+          params: expect.objectContaining({ page: 1 }),
+        }),
       );
     });
   });
@@ -340,9 +386,15 @@ describe('TicketsPage', () => {
 
     await screen.findByText('Printer not working');
 
-    expect(screen.queryByRole('button', { name: 'Grade' })).not.toBeInTheDocument();
-    expect(screen.queryByTestId('tickets-viewmode-grid')).not.toBeInTheDocument();
-    expect(screen.queryByTestId('ez-entity-grid-group-row')).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Grade' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId('tickets-viewmode-grid'),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId('ez-entity-grid-group-row'),
+    ).not.toBeInTheDocument();
   });
 
   it('never renders the old TicketFilters panel (AC5: migrated to Busca avançada, not duplicated)', async () => {
@@ -363,7 +415,9 @@ describe('TicketsPage', () => {
 
     expect(api.get).toHaveBeenCalledWith(
       expect.stringContaining('/tickets'),
-      expect.objectContaining({ params: expect.objectContaining({ mine: 'true' }) }),
+      expect.objectContaining({
+        params: expect.objectContaining({ mine: 'true' }),
+      }),
     );
   });
 
@@ -375,7 +429,9 @@ describe('TicketsPage', () => {
 
     expect(api.get).toHaveBeenCalledWith(
       expect.stringContaining('/tickets'),
-      expect.objectContaining({ params: expect.objectContaining({ overdue: 'true' }) }),
+      expect.objectContaining({
+        params: expect.objectContaining({ overdue: 'true' }),
+      }),
     );
   });
 
@@ -385,32 +441,51 @@ describe('TicketsPage', () => {
     renderDashboard(['/?view=list&status=OPEN']);
 
     await screen.findByText('Printer not working');
-    expect(screen.getByRole('group', { name: /filtros ativos/i })).toHaveTextContent('Status: Aberto');
+    expect(
+      screen.getByRole('group', { name: /filtros ativos/i }),
+    ).toHaveTextContent('Status: Aberto');
 
     vi.mocked(api.get).mockClear();
     mockApiGet();
     await user.click(screen.getByRole('button', { name: 'Redefinir filtros' }));
 
     await waitFor(() =>
-      expect(screen.queryByRole('group', { name: /filtros ativos/i })).not.toBeInTheDocument(),
+      expect(
+        screen.queryByRole('group', { name: /filtros ativos/i }),
+      ).not.toBeInTheDocument(),
     );
     await waitFor(() => {
-      const ticketCalls = vi.mocked(api.get).mock.calls.filter(([url]) => url === '/tickets');
+      const ticketCalls = vi
+        .mocked(api.get)
+        .mock.calls.filter(([url]) => url === '/tickets');
       expect(ticketCalls.length).toBeGreaterThan(0);
-      expect((ticketCalls[ticketCalls.length - 1][1] as { params: Record<string, unknown> }).params.status).toBeUndefined();
+      expect(
+        (
+          ticketCalls[ticketCalls.length - 1][1] as {
+            params: Record<string, unknown>;
+          }
+        ).params.status,
+      ).toBeUndefined();
     });
   });
 
   it('AC-10: keeps "Redefinir filtros" available when the fetch fails, so a bad filter can be cleared', async () => {
     vi.mocked(api.get).mockImplementation((url: string) => {
-      if (url === '/service-desks') return Promise.resolve({ data: serviceDesks });
+      if (url === '/service-desks')
+        return Promise.resolve({ data: serviceDesks });
       return Promise.reject(new Error('boom'));
     });
     renderDashboard(['/?view=list&status=OPEN']);
 
-    expect(await screen.findByText(/falha ao carregar os chamados/i)).toBeInTheDocument();
-    expect(screen.queryByRole('group', { name: /filtros ativos/i })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Redefinir filtros' })).toBeInTheDocument();
+    expect(
+      await screen.findByText(/falha ao carregar os chamados/i),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('group', { name: /filtros ativos/i }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Redefinir filtros' }),
+    ).toBeInTheDocument();
   });
 
   it('AC-10: "Redefinir filtros" also clears the search text typed in the header', async () => {
@@ -422,7 +497,9 @@ describe('TicketsPage', () => {
     expect(screen.getByLabelText(/buscar/i)).toHaveValue('impressora');
 
     await user.click(screen.getByRole('button', { name: 'Redefinir filtros' }));
-    await waitFor(() => expect(screen.getByLabelText(/buscar/i)).toHaveValue(''));
+    await waitFor(() =>
+      expect(screen.getByLabelText(/buscar/i)).toHaveValue(''),
+    );
   });
 
   it('RODADA 2: stays at "/" on initial load (no ?view=) and only writes ?view= once the user switches views', async () => {
@@ -439,7 +516,9 @@ describe('TicketsPage', () => {
 
     await user.click(screen.getByRole('button', { name: 'Lista' }));
     await waitFor(() =>
-      expect(screen.getByTestId('location-probe')).toHaveTextContent('view=list'),
+      expect(screen.getByTestId('location-probe')).toHaveTextContent(
+        'view=list',
+      ),
     );
   });
 
@@ -457,7 +536,9 @@ describe('TicketsPage', () => {
     renderDashboard(['/?view=list']);
 
     await screen.findByText('Printer not working');
-    expect(screen.queryByRole('heading', { name: 'Aberto' })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('heading', { name: 'Aberto' }),
+    ).not.toBeInTheDocument();
   });
 
   it('reflects a search typed in the header back into the URL (bookmarkable/shareable)', async () => {
@@ -472,11 +553,15 @@ describe('TicketsPage', () => {
 
     await user.type(screen.getByLabelText(/buscar/i), 'printer');
     await waitFor(() => {
-      expect(screen.getByTestId('location-probe')).toHaveTextContent('search=printer');
+      expect(screen.getByTestId('location-probe')).toHaveTextContent(
+        'search=printer',
+      );
     });
     expect(api.get).toHaveBeenCalledWith(
       expect.stringContaining('/tickets'),
-      expect.objectContaining({ params: expect.objectContaining({ search: 'printer' }) }),
+      expect.objectContaining({
+        params: expect.objectContaining({ search: 'printer' }),
+      }),
     );
   });
 
@@ -486,11 +571,17 @@ describe('TicketsPage', () => {
     renderDashboard(['/?view=list']);
 
     await screen.findByText('Printer not working');
-    expect(screen.queryByRole('status')).toHaveTextContent('2 chamados encontrados');
+    expect(screen.queryByRole('status')).toHaveTextContent(
+      '2 chamados encontrados',
+    );
 
     mockApiGet([tickets[0]]);
     await user.type(screen.getByLabelText(/buscar/i), 'printer');
-    await waitFor(() => expect(screen.queryByRole('status')).toHaveTextContent('1 chamado encontrado'));
+    await waitFor(() =>
+      expect(screen.queryByRole('status')).toHaveTextContent(
+        '1 chamado encontrado',
+      ),
+    );
     expect(screen.getByRole('status')).toHaveAttribute('aria-live', 'polite');
   });
 
@@ -500,14 +591,23 @@ describe('TicketsPage', () => {
     renderDashboard(['/?view=list']);
 
     await screen.findByText('Printer not working');
-    expect(screen.getByLabelText(/buscar/i)).toHaveAttribute('aria-busy', 'false');
+    expect(screen.getByLabelText(/buscar/i)).toHaveAttribute(
+      'aria-busy',
+      'false',
+    );
 
     vi.mocked(api.get).mockImplementation((url: string) => {
-      if (url.startsWith('/me/screen-preferences/')) return Promise.resolve({ data: {} });
+      if (url.startsWith('/me/screen-preferences/'))
+        return Promise.resolve({ data: {} });
       return new Promise(() => undefined);
     });
     await user.type(screen.getByLabelText(/buscar/i), 'vpn');
-    await waitFor(() => expect(screen.getByLabelText(/buscar/i)).toHaveAttribute('aria-busy', 'true'));
+    await waitFor(() =>
+      expect(screen.getByLabelText(/buscar/i)).toHaveAttribute(
+        'aria-busy',
+        'true',
+      ),
+    );
   });
 
   it('refetches with sortBy/sortDir when a List column header is clicked (D5)', async () => {
@@ -523,7 +623,9 @@ describe('TicketsPage', () => {
     await waitFor(() => {
       expect(api.get).toHaveBeenCalledWith(
         expect.stringContaining('/tickets'),
-        expect.objectContaining({ params: expect.objectContaining({ sortBy: 'title', sortDir: 'asc' }) }),
+        expect.objectContaining({
+          params: expect.objectContaining({ sortBy: 'title', sortDir: 'asc' }),
+        }),
       );
     });
   });
@@ -537,7 +639,9 @@ describe('TicketsPage', () => {
     await user.click(screen.getByRole('button', { name: 'Busca avançada' }));
 
     await waitFor(() =>
-      expect(screen.getByTestId('location-probe')).toHaveTextContent('/tickets/search'),
+      expect(screen.getByTestId('location-probe')).toHaveTextContent(
+        '/tickets/search',
+      ),
     );
   });
 
@@ -563,37 +667,61 @@ describe('TicketsPage', () => {
     function loginAs(role: Role) {
       useAuthStore.setState({
         token: 'tok',
-        user: { sub: 'u1', email: 'u1@example.com', role, organizationId: null },
+        user: {
+          sub: 'u1',
+          email: 'u1@example.com',
+          role,
+          organizationId: null,
+        },
       });
     }
 
     /** Lista (limit 20) e contador (limit 1) saem do mesmo GET /tickets; o mock os separa pelo `limit`. */
     function mockTickets(authorizationTotal: number | 'loading' | 'error' = 3) {
-      vi.mocked(api.get).mockImplementation((url: string, config?: { params?: unknown }) => {
-        if (url === '/service-desks') return Promise.resolve({ data: serviceDesks });
-        if (url !== '/tickets') return Promise.reject(new Error(`Unexpected GET ${url}`));
-        if ((config?.params as { limit?: number } | undefined)?.limit === 1) {
-          if (authorizationTotal === 'loading') {
-            return new Promise(() => {
-              // Never resolves, keeping the counter query in its loading state.
+      vi.mocked(api.get).mockImplementation(
+        (url: string, config?: { params?: unknown }) => {
+          if (url === '/service-desks')
+            return Promise.resolve({ data: serviceDesks });
+          if (url !== '/tickets')
+            return Promise.reject(new Error(`Unexpected GET ${url}`));
+          if ((config?.params as { limit?: number } | undefined)?.limit === 1) {
+            if (authorizationTotal === 'loading') {
+              return new Promise(() => {
+                // Never resolves, keeping the counter query in its loading state.
+              });
+            }
+            if (authorizationTotal === 'error')
+              return Promise.reject(new Error('Network Error'));
+            return Promise.resolve({
+              data: {
+                data: [],
+                meta: { total: authorizationTotal, page: 1, totalPages: 1 },
+              },
             });
           }
-          if (authorizationTotal === 'error') return Promise.reject(new Error('Network Error'));
-          return Promise.resolve({ data: { data: [], meta: { total: authorizationTotal, page: 1, totalPages: 1 } } });
-        }
-        return Promise.resolve({ data: { data: tickets, meta: { total: 2, page: 1, totalPages: 1 } } });
-      });
+          return Promise.resolve({
+            data: { data: tickets, meta: { total: 2, page: 1, totalPages: 1 } },
+          });
+        },
+      );
     }
 
     function listParams() {
-      const calls = vi.mocked(api.get).mock.calls.filter(
-        ([url, config]) => url === '/tickets' && (config as { params?: { limit?: number } })?.params?.limit === 20,
-      );
-      return (calls[calls.length - 1][1] as { params: Record<string, unknown> }).params;
+      const calls = vi
+        .mocked(api.get)
+        .mock.calls.filter(
+          ([url, config]) =>
+            url === '/tickets' &&
+            (config as { params?: { limit?: number } })?.params?.limit === 20,
+        );
+      return (calls[calls.length - 1][1] as { params: Record<string, unknown> })
+        .params;
     }
 
-    const fechados = () => screen.getByRole('button', { name: /^Tickets fechados/ });
-    const autorizacoes = () => screen.getByRole('button', { name: /^Autorizações/ });
+    const fechados = () =>
+      screen.getByRole('button', { name: /^Tickets fechados/ });
+    const autorizacoes = () =>
+      screen.getByRole('button', { name: /^Autorizações/ });
     const url = () => screen.getByTestId('location-probe');
 
     it.each([
@@ -614,7 +742,9 @@ describe('TicketsPage', () => {
         if (seesAuthorizations) {
           expect(autorizacoes()).toBeInTheDocument();
         } else {
-          expect(screen.queryByRole('button', { name: /^Autorizações/ })).not.toBeInTheDocument();
+          expect(
+            screen.queryByRole('button', { name: /^Autorizações/ }),
+          ).not.toBeInTheDocument();
         }
       },
     );
@@ -628,14 +758,22 @@ describe('TicketsPage', () => {
       expect(fechados()).toHaveAttribute('aria-pressed', 'false');
 
       await user.click(fechados());
-      await waitFor(() => expect(listParams()).toMatchObject({ closedOnly: 'true' }));
+      await waitFor(() =>
+        expect(listParams()).toMatchObject({ closedOnly: 'true' }),
+      );
       expect(listParams()).not.toHaveProperty('status');
       expect(url()).toHaveTextContent('closedOnly=true');
       expect(fechados()).toHaveAttribute('aria-pressed', 'true');
-      expect(within(screen.getByRole('group', { name: 'Filtros ativos' })).getByText('Fechados')).toBeInTheDocument();
+      expect(
+        within(screen.getByRole('group', { name: 'Filtros ativos' })).getByText(
+          'Fechados',
+        ),
+      ).toBeInTheDocument();
 
       await user.click(fechados());
-      await waitFor(() => expect(listParams()).not.toHaveProperty('closedOnly'));
+      await waitFor(() =>
+        expect(listParams()).not.toHaveProperty('closedOnly'),
+      );
       expect(url()).not.toHaveTextContent('closedOnly');
       expect(fechados()).toHaveAttribute('aria-pressed', 'false');
     });
@@ -649,13 +787,17 @@ describe('TicketsPage', () => {
       expect(fechados()).toHaveAttribute('aria-pressed', 'true');
 
       await user.click(autorizacoes());
-      await waitFor(() => expect(listParams()).toMatchObject({ status: 'PENDING_APPROVAL' }));
+      await waitFor(() =>
+        expect(listParams()).toMatchObject({ status: 'PENDING_APPROVAL' }),
+      );
       expect(listParams()).not.toHaveProperty('closedOnly');
       expect(url()).toHaveTextContent('status=PENDING_APPROVAL');
       expect(autorizacoes()).toHaveAttribute('aria-pressed', 'true');
       expect(fechados()).toHaveAttribute('aria-pressed', 'false');
       expect(
-        within(screen.getByRole('group', { name: 'Filtros ativos' })).getByText('Status: Aguardando Aprovação'),
+        within(screen.getByRole('group', { name: 'Filtros ativos' })).getByText(
+          'Status: Aguardando Aprovação',
+        ),
       ).toBeInTheDocument();
 
       await user.click(autorizacoes());
@@ -672,7 +814,9 @@ describe('TicketsPage', () => {
         loginAs('ADMIN');
         mockTickets();
         const user = userEvent.setup();
-        renderDashboard(['/?view=list&notClosed=true&paused=true&overdue=true&unassigned=true&search=printer']);
+        renderDashboard([
+          '/?view=list&notClosed=true&paused=true&overdue=true&unassigned=true&search=printer',
+        ]);
         await screen.findByText('Printer not working');
 
         await user.click(shortcut());
@@ -693,8 +837,14 @@ describe('TicketsPage', () => {
       expect(listParams()).toMatchObject({ page: 2 });
 
       await user.click(fechados());
-      await waitFor(() => expect(listParams()).toMatchObject({ closedOnly: 'true' }));
-      expect(listParams()).toMatchObject({ search: 'printer', serviceDeskId: 'sd-1', page: 1 });
+      await waitFor(() =>
+        expect(listParams()).toMatchObject({ closedOnly: 'true' }),
+      );
+      expect(listParams()).toMatchObject({
+        search: 'printer',
+        serviceDeskId: 'sd-1',
+        page: 1,
+      });
     });
 
     it('DMTE-503 AC-05: contador de Autorizações mostra o total de PENDING_APPROVAL, sem os outros filtros', async () => {
@@ -702,9 +852,13 @@ describe('TicketsPage', () => {
       mockTickets(3);
       renderDashboard(['/?view=list&search=printer']);
 
-      const button = await screen.findByRole('button', { name: /^Autorizações/ });
+      const button = await screen.findByRole('button', {
+        name: /^Autorizações/,
+      });
       expect(await within(button).findByText('3')).toBeInTheDocument();
-      expect(api.get).toHaveBeenCalledWith('/tickets', { params: { status: 'PENDING_APPROVAL', limit: 1 } });
+      expect(api.get).toHaveBeenCalledWith('/tickets', {
+        params: { status: 'PENDING_APPROVAL', limit: 1 },
+      });
     });
 
     it.each([
@@ -722,7 +876,9 @@ describe('TicketsPage', () => {
         await screen.findByText('Printer not working');
         expect(autorizacoes()).toHaveAccessibleName('Autorizações');
         await user.click(autorizacoes());
-        await waitFor(() => expect(autorizacoes()).toHaveAttribute('aria-pressed', 'true'));
+        await waitFor(() =>
+          expect(autorizacoes()).toHaveAttribute('aria-pressed', 'true'),
+        );
       },
     );
 
@@ -733,9 +889,12 @@ describe('TicketsPage', () => {
 
       await screen.findByText('Printer not working');
       expect(
-        vi.mocked(api.get).mock.calls.some(
-          ([, config]) => (config as { params?: { limit?: number } })?.params?.limit === 1,
-        ),
+        vi
+          .mocked(api.get)
+          .mock.calls.some(
+            ([, config]) =>
+              (config as { params?: { limit?: number } })?.params?.limit === 1,
+          ),
       ).toBe(false);
     });
 
@@ -745,9 +904,15 @@ describe('TicketsPage', () => {
       const first = renderDashboard(['/?view=kanban']);
       // DMTE-527 T2: o Kanban espera a leitura da preferência; o esqueleto também tem o título da coluna, então espera o quadro.
       await screen.findAllByTestId('kanban-column');
-      expect(await screen.findByRole('heading', { name: 'Aberto' })).toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: /^Tickets fechados/ })).not.toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: /^Autorizações/ })).not.toBeInTheDocument();
+      expect(
+        await screen.findByRole('heading', { name: 'Aberto' }),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole('button', { name: /^Tickets fechados/ }),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole('button', { name: /^Autorizações/ }),
+      ).not.toBeInTheDocument();
       first.unmount();
 
       const second = renderDashboard(['/?view=list&closedOnly=true']);
@@ -771,9 +936,14 @@ describe('TicketsPage', () => {
 
       await user.click(screen.getByRole('button', { name: 'Vencidos' }));
 
-      await waitFor(() => expect(listParams()).toMatchObject({ overdue: 'true', page: 1 }));
+      await waitFor(() =>
+        expect(listParams()).toMatchObject({ overdue: 'true', page: 1 }),
+      );
       expect(url()).toHaveTextContent('overdue=true');
-      expect(screen.getByRole('button', { name: 'Vencidos' })).toHaveAttribute('aria-pressed', 'true');
+      expect(screen.getByRole('button', { name: 'Vencidos' })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
 
       await user.click(screen.getByRole('button', { name: 'Vencidos' }));
       await waitFor(() => expect(listParams()).not.toHaveProperty('overdue'));
@@ -784,11 +954,16 @@ describe('TicketsPage', () => {
       mockTickets(3);
       renderDashboard(['/?view=list']);
 
-      const button = await screen.findByRole('button', { name: /^Autorizações/ });
+      const button = await screen.findByRole('button', {
+        name: /^Autorizações/,
+      });
       expect(button.tagName).toBe('BUTTON');
       expect(button).toHaveAttribute('type', 'button');
       expect(button).toHaveAttribute('aria-pressed');
-      expect(button.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+      expect(button.querySelector('svg')).toHaveAttribute(
+        'aria-hidden',
+        'true',
+      );
       const count = await within(button).findByText('3');
       const live = count.closest('[aria-live]');
       expect(live).toHaveAttribute('aria-live', 'polite');
@@ -803,16 +978,29 @@ describe('TKT-10: contagem total sempre visível', () => {
     useAuthStore.setState({ token: null, user: null });
   });
 
-  const tickets3 = [tickets[0], tickets[1], { ...tickets[0], id: 't-3', protocol: 'AP-000003', title: 'Terceiro chamado' }];
+  const tickets3 = [
+    tickets[0],
+    tickets[1],
+    {
+      ...tickets[0],
+      id: 't-3',
+      protocol: 'AP-000003',
+      title: 'Terceiro chamado',
+    },
+  ];
 
   it('TKT-10: na Lista com uma só página mostra "3 chamados"', async () => {
     mockApiGet(tickets3);
     renderDashboard(['/?view=list']);
 
-    await screen.findByText('Printer not working', undefined, { timeout: 5000 });
+    await screen.findByText('Printer not working', undefined, {
+      timeout: 5000,
+    });
 
     expect(screen.getByText('3 chamados')).toBeInTheDocument();
-    expect(screen.queryByRole('navigation', { name: /paginação/i })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('navigation', { name: /paginação/i }),
+    ).not.toBeInTheDocument();
   });
 
   it('TKT-10: no Kanban sem aviso de corte também mostra "3 chamados"', async () => {
@@ -821,7 +1009,9 @@ describe('TKT-10: contagem total sempre visível', () => {
 
     await screen.findAllByTestId('kanban-column', undefined, { timeout: 5000 });
 
-    expect(await screen.findByText('3 chamados', undefined, { timeout: 5000 })).toBeInTheDocument();
+    expect(
+      await screen.findByText('3 chamados', undefined, { timeout: 5000 }),
+    ).toBeInTheDocument();
   });
 });
 
@@ -830,7 +1020,12 @@ describe('F3-10: TicketsPage parte 1 (TKT-01, 05, 07, 08)', () => {
     vi.clearAllMocks();
     useAuthStore.setState({
       token: 'tok',
-      user: { sub: 'u1', email: 'admin@example.com', role: 'ADMIN', organizationId: null },
+      user: {
+        sub: 'u1',
+        email: 'admin@example.com',
+        role: 'ADMIN',
+        organizationId: null,
+      },
     });
   });
 
@@ -842,14 +1037,23 @@ describe('F3-10: TicketsPage parte 1 (TKT-01, 05, 07, 08)', () => {
       title: `Chamado em massa ${i}`,
     }));
 
-  function mockPage(ticketData: unknown[], total: number, extra: Record<string, unknown> = {}) {
+  function mockPage(
+    ticketData: unknown[],
+    total: number,
+    extra: Record<string, unknown> = {},
+  ) {
     vi.mocked(api.get).mockImplementation((url: string) => {
-      if (url.startsWith('/me/screen-preferences/')) return Promise.resolve({ data: {} });
-      if (url === '/service-desks') return Promise.resolve({ data: serviceDesks });
+      if (url.startsWith('/me/screen-preferences/'))
+        return Promise.resolve({ data: {} });
+      if (url === '/service-desks')
+        return Promise.resolve({ data: serviceDesks });
       if (url in extra) return Promise.resolve({ data: extra[url] });
       if (url === '/tickets') {
         return Promise.resolve({
-          data: { data: ticketData, meta: { total, page: 1, totalPages: Math.ceil(total / 20) } },
+          data: {
+            data: ticketData,
+            meta: { total, page: 1, totalPages: Math.ceil(total / 20) },
+          },
         });
       }
       return Promise.reject(new Error(`Unexpected GET ${url}`));
@@ -857,17 +1061,24 @@ describe('F3-10: TicketsPage parte 1 (TKT-01, 05, 07, 08)', () => {
   }
 
   /** O atalho Autorizações consulta /tickets com limit 1 só para contar. */
-  const isCountCall = (config?: { params?: unknown }) => (config?.params as { limit?: number } | undefined)?.limit === 1;
+  const isCountCall = (config?: { params?: unknown }) =>
+    (config?.params as { limit?: number } | undefined)?.limit === 1;
   const ticketCalls = () =>
-    vi.mocked(api.get).mock.calls.filter(
-      ([url, config]) => url === '/tickets' && (config as { params?: { limit?: number } })?.params?.limit === 20,
-    );
+    vi
+      .mocked(api.get)
+      .mock.calls.filter(
+        ([url, config]) =>
+          url === '/tickets' &&
+          (config as { params?: { limit?: number } })?.params?.limit === 20,
+      );
 
   it('TKT-01: no Kanban avisa "Mostrando 20 de 57" quando o total passa do que veio na página', async () => {
     mockPage(manyTickets(20), 57);
     renderDashboard();
 
-    expect(await screen.findByText(/Mostrando 20 de 57 chamados, refine os filtros/)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/Mostrando 20 de 57 chamados, refine os filtros/),
+    ).toBeInTheDocument();
   });
 
   it('TKT-01: sem aviso quando o total cabe no que está exibido', async () => {
@@ -881,17 +1092,26 @@ describe('F3-10: TicketsPage parte 1 (TKT-01, 05, 07, 08)', () => {
   it('TKT-05: ao trocar de página a tabela anterior continua visível, marcada como ocupada, até a resposta chegar', async () => {
     const user = userEvent.setup();
     let calls = 0;
-    vi.mocked(api.get).mockImplementation((url: string, config?: { params?: unknown }) => {
-      if (url.startsWith('/me/screen-preferences/')) return Promise.resolve({ data: {} });
-      // O atalho Autorizações também consulta /tickets (limit 1); só a lista principal conta.
-      if (url === '/tickets' && isCountCall(config)) return Promise.resolve({ data: { meta: { total: 0 } } });
-      if (url === '/tickets') {
-        calls += 1;
-        if (calls > 1) return new Promise(() => undefined);
-        return Promise.resolve({ data: { data: tickets, meta: { total: 45, page: 1, totalPages: 3 } } });
-      }
-      return Promise.reject(new Error(`Unexpected GET ${url}`));
-    });
+    vi.mocked(api.get).mockImplementation(
+      (url: string, config?: { params?: unknown }) => {
+        if (url.startsWith('/me/screen-preferences/'))
+          return Promise.resolve({ data: {} });
+        // O atalho Autorizações também consulta /tickets (limit 1); só a lista principal conta.
+        if (url === '/tickets' && isCountCall(config))
+          return Promise.resolve({ data: { meta: { total: 0 } } });
+        if (url === '/tickets') {
+          calls += 1;
+          if (calls > 1) return new Promise(() => undefined);
+          return Promise.resolve({
+            data: {
+              data: tickets,
+              meta: { total: 45, page: 1, totalPages: 3 },
+            },
+          });
+        }
+        return Promise.reject(new Error(`Unexpected GET ${url}`));
+      },
+    );
     renderDashboard(['/?view=list']);
 
     await screen.findByText('Printer not working');
@@ -899,13 +1119,17 @@ describe('F3-10: TicketsPage parte 1 (TKT-01, 05, 07, 08)', () => {
     await waitFor(() => expect(calls).toBe(2));
 
     expect(screen.getByText('Printer not working')).toBeInTheDocument();
-    expect(screen.getByRole('table').closest('[aria-busy]')).toHaveAttribute('aria-busy', 'true');
+    expect(screen.getByRole('table').closest('[aria-busy]')).toHaveAttribute(
+      'aria-busy',
+      'true',
+    );
     expect(screen.queryByText(/carregando chamados/i)).not.toBeInTheDocument();
   });
 
   it('TKT-05: o carregamento inicial mostra um indicador só', () => {
     vi.mocked(api.get).mockImplementation((url: string) => {
-      if (url.startsWith('/me/screen-preferences/')) return Promise.resolve({ data: {} });
+      if (url.startsWith('/me/screen-preferences/'))
+        return Promise.resolve({ data: {} });
       return new Promise(() => undefined);
     });
     renderDashboard(['/?view=list']);
@@ -916,17 +1140,24 @@ describe('F3-10: TicketsPage parte 1 (TKT-01, 05, 07, 08)', () => {
   it('TKT-07: em falha de rede mostra um único alerta com "Tentar novamente", que busca de novo', async () => {
     const user = userEvent.setup();
     let calls = 0;
-    vi.mocked(api.get).mockImplementation((url: string, config?: { params?: unknown }) => {
-      if (url.startsWith('/me/screen-preferences/')) return Promise.resolve({ data: {} });
-      if (url === '/service-desks') return Promise.resolve({ data: serviceDesks });
-      if (url === '/tickets' && isCountCall(config)) return Promise.resolve({ data: { meta: { total: 0 } } });
-      if (url === '/tickets') {
-        calls += 1;
-        if (calls === 1) return Promise.reject(new Error('Network Error'));
-        return Promise.resolve({ data: { data: tickets, meta: { total: 2, page: 1, totalPages: 1 } } });
-      }
-      return Promise.reject(new Error(`Unexpected GET ${url}`));
-    });
+    vi.mocked(api.get).mockImplementation(
+      (url: string, config?: { params?: unknown }) => {
+        if (url.startsWith('/me/screen-preferences/'))
+          return Promise.resolve({ data: {} });
+        if (url === '/service-desks')
+          return Promise.resolve({ data: serviceDesks });
+        if (url === '/tickets' && isCountCall(config))
+          return Promise.resolve({ data: { meta: { total: 0 } } });
+        if (url === '/tickets') {
+          calls += 1;
+          if (calls === 1) return Promise.reject(new Error('Network Error'));
+          return Promise.resolve({
+            data: { data: tickets, meta: { total: 2, page: 1, totalPages: 1 } },
+          });
+        }
+        return Promise.reject(new Error(`Unexpected GET ${url}`));
+      },
+    );
     renderDashboard(['/?view=list']);
 
     expect(await screen.findAllByRole('alert')).toHaveLength(1);
@@ -939,25 +1170,39 @@ describe('F3-10: TicketsPage parte 1 (TKT-01, 05, 07, 08)', () => {
 
   it('TKT-07: 403 diz que falta permissão, sem culpar a rede', async () => {
     vi.mocked(api.get).mockImplementation((url: string) => {
-      if (url.startsWith('/me/screen-preferences/')) return Promise.resolve({ data: {} });
-      if (url === '/tickets') return Promise.reject({ isAxiosError: true, response: { status: 403 } });
+      if (url.startsWith('/me/screen-preferences/'))
+        return Promise.resolve({ data: {} });
+      if (url === '/tickets')
+        return Promise.reject({
+          isAxiosError: true,
+          response: { status: 403 },
+        });
       return Promise.resolve({ data: [] });
     });
     renderDashboard(['/?view=list']);
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(/não tem permissão/i);
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      /não tem permissão/i,
+    );
     expect(screen.getByRole('alert')).not.toHaveTextContent(/conexão/i);
   });
 
   it('TKT-07: falha de servidor (5xx) orienta a verificar a conexão e tentar de novo', async () => {
     vi.mocked(api.get).mockImplementation((url: string) => {
-      if (url.startsWith('/me/screen-preferences/')) return Promise.resolve({ data: {} });
-      if (url === '/tickets') return Promise.reject({ isAxiosError: true, response: { status: 503 } });
+      if (url.startsWith('/me/screen-preferences/'))
+        return Promise.resolve({ data: {} });
+      if (url === '/tickets')
+        return Promise.reject({
+          isAxiosError: true,
+          response: { status: 503 },
+        });
       return Promise.resolve({ data: [] });
     });
     renderDashboard(['/?view=list']);
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(/falha ao carregar os chamados.*conexão/i);
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      /falha ao carregar os chamados.*conexão/i,
+    );
   });
 
   it('TKT-08: os filtros por id mostram o nome resolvido de mesa, cliente, atendente e estágio', async () => {
@@ -966,11 +1211,18 @@ describe('F3-10: TicketsPage parte 1 (TKT-01, 05, 07, 08)', () => {
       '/users/agents': [{ id: 'ag-1', name: 'Ana Agente' }],
       '/service-desks/sd-1/stages': [{ id: 'st-1', name: 'Triagem' }],
     });
-    renderDashboard(['/?view=list&serviceDeskId=sd-1&organizationId=org-1&agentId=ag-1&stageId=st-1']);
+    renderDashboard([
+      '/?view=list&serviceDeskId=sd-1&organizationId=org-1&agentId=ag-1&stageId=st-1',
+    ]);
 
     const group = await screen.findByRole('group', { name: /filtros ativos/i });
     await waitFor(() => {
-      for (const text of ['Mesa de serviço: Suporte N1', 'Cliente: Acme', 'Atendente: Ana Agente', 'Estágio: Triagem']) {
+      for (const text of [
+        'Mesa de serviço: Suporte N1',
+        'Cliente: Acme',
+        'Atendente: Ana Agente',
+        'Estágio: Triagem',
+      ]) {
         expect(group).toHaveTextContent(text);
       }
     });
@@ -981,10 +1233,16 @@ describe('F3-10: TicketsPage parte 1 (TKT-01, 05, 07, 08)', () => {
     mockPage(tickets, 2, { '/organizations': [{ id: 'org-1', name: 'Acme' }] });
     renderDashboard(['/?view=list&status=OPEN&organizationId=org-1']);
 
-    await user.click(await screen.findByRole('button', { name: 'Remover filtro Cliente: Acme' }));
+    await user.click(
+      await screen.findByRole('button', {
+        name: 'Remover filtro Cliente: Acme',
+      }),
+    );
 
     await waitFor(() => {
-      const last = ticketCalls()[ticketCalls().length - 1][1] as { params: Record<string, unknown> };
+      const last = ticketCalls()[ticketCalls().length - 1][1] as {
+        params: Record<string, unknown>;
+      };
       expect(last.params.organizationId).toBeUndefined();
       expect(last.params.status).toBe('OPEN');
     });
@@ -996,7 +1254,12 @@ describe('F3-10: TicketsPage parte 1 (TKT-01, 05, 07, 08)', () => {
   it('TKT-08: CLIENT não consulta a lista de organizações nem a de atendentes (a API recusa com 403)', async () => {
     useAuthStore.setState({
       token: 'tok',
-      user: { sub: 'u2', email: 'client@example.com', role: 'CLIENT', organizationId: 'org-1' },
+      user: {
+        sub: 'u2',
+        email: 'client@example.com',
+        role: 'CLIENT',
+        organizationId: 'org-1',
+      },
     });
     mockPage(tickets, 2);
     renderDashboard(['/?organizationId=org-1&agentId=ag-1']);

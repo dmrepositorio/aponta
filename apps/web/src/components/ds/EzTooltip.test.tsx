@@ -7,7 +7,7 @@ describe('EzTooltip', () => {
     render(
       <EzTooltip content="Tooltip message">
         <button>Hover me</button>
-      </EzTooltip>
+      </EzTooltip>,
     );
     expect(screen.getByText('Hover me')).toBeInTheDocument();
   });
@@ -16,9 +16,9 @@ describe('EzTooltip', () => {
     const { container } = render(
       <EzTooltip content="Tooltip message">
         <button>Hover me</button>
-      </EzTooltip>
+      </EzTooltip>,
     );
-    
+
     // The tooltip's inner element is present and has the content
     expect(screen.getByText('Tooltip message')).toBeInTheDocument();
     // The inner container has opacity-0 initially and group-hover:opacity-100
@@ -27,9 +27,7 @@ describe('EzTooltip', () => {
   });
 
   it('applies position classes (e.g. bottom)', () => {
-    render(
-      <EzTooltip content="Bottom relative" position="bottom" />
-    );
+    render(<EzTooltip content="Bottom relative" position="bottom" />);
     // Looking for a class partial used in bottom position
     const tipContainer = screen.getByText('Bottom relative').closest('div');
     expect(tipContainer).toHaveClass('top-full');

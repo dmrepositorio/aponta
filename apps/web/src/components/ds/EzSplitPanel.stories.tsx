@@ -26,7 +26,10 @@ const listaChamados = (
       ['#4823', 'VPN não conecta no home office'],
       ['#4824', 'Notebook não liga após atualização'],
     ].map(([numero, assunto]) => (
-      <div key={numero} className="flex flex-col rounded-[8px] border border-gray-200 bg-white p-2">
+      <div
+        key={numero}
+        className="flex flex-col rounded-[8px] border border-gray-200 bg-white p-2"
+      >
         <span className="font-medium text-gray-900">Chamado {numero}</span>
         <span className="text-gray-500">{assunto}</span>
       </div>
@@ -43,8 +46,9 @@ const detalheChamado = (
       Aberto por Maria Silva · Prioridade alta · SLA de 4h
     </span>
     <p className="text-gray-700">
-      Cliente reporta que a impressora do setor financeiro está sem toner e não há
-      reposição no estoque local. Solicitada visita técnica com peça de reposição.
+      Cliente reporta que a impressora do setor financeiro está sem toner e não
+      há reposição no estoque local. Solicitada visita técnica com peça de
+      reposição.
     </p>
   </div>
 );
@@ -53,7 +57,8 @@ export const Default: Story = {
   args: {
     left: listaChamados,
     right: detalheChamado,
-    className: 'h-[320px] rounded-[12px] border border-gray-200 overflow-hidden',
+    className:
+      'h-[320px] rounded-[12px] border border-gray-200 overflow-hidden',
   },
 };
 
@@ -62,7 +67,8 @@ export const SplitInicial30: Story = {
     left: listaChamados,
     right: detalheChamado,
     defaultSplit: 30,
-    className: 'h-[320px] rounded-[12px] border border-gray-200 overflow-hidden',
+    className:
+      'h-[320px] rounded-[12px] border border-gray-200 overflow-hidden',
   },
 };
 
@@ -73,6 +79,7 @@ export const LimitesDeRedimensionamento: Story = {
     defaultSplit: 50,
     minSplit: 25,
     maxSplit: 75,
-    className: 'h-[320px] rounded-[12px] border border-gray-200 overflow-hidden',
+    className:
+      'h-[320px] rounded-[12px] border border-gray-200 overflow-hidden',
   },
 };

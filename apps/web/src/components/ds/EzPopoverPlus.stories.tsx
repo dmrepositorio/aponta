@@ -46,7 +46,8 @@ export const PosicaoTopo: Story = {
     open: true,
     onClose: () => undefined,
     position: 'top',
-    children: 'Aguardando retorno do cliente há 2 dias. Última interação em 04/10/2026.',
+    children:
+      'Aguardando retorno do cliente há 2 dias. Última interação em 04/10/2026.',
   },
 };
 
@@ -67,8 +68,8 @@ export const Interactive: Story = {
           open={open}
           onClose={() => setOpen(false)}
         >
-          Cliente desde 2021. 12 contratos ativos, faturamento quarteirizado habilitado
-          e SLA de 4h para chamados críticos.
+          Cliente desde 2021. 12 contratos ativos, faturamento quarteirizado
+          habilitado e SLA de 4h para chamados críticos.
         </EzPopoverPlus>
       );
     }

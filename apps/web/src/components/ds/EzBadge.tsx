@@ -38,14 +38,14 @@ export const EzBadge = forwardRef<HTMLSpanElement, EzBadgeProps>(
           size === 'small' && 'min-w-[16px] h-[16px] text-[11px] px-1.5',
           size === 'medium' && 'min-w-[20px] h-[20px] text-[12px] px-2',
           size === 'large' && 'min-w-[24px] h-[24px] text-[14px] px-2.5',
-          className
+          className,
         )}
         {...props}
       >
         {children}
       </span>
     );
-  }
+  },
 );
 
 EzBadge.displayName = 'EzBadge';

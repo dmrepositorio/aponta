@@ -9,7 +9,9 @@ describe('VersionController', () => {
 
   it('answers the commit the image was built from', () => {
     process.env['APONTA_COMMIT'] = 'a'.repeat(40);
-    expect(new VersionController().version()).toEqual({ commit: 'a'.repeat(40) });
+    expect(new VersionController().version()).toEqual({
+      commit: 'a'.repeat(40),
+    });
   });
 
   it('answers "unknown" for a build without a commit', () => {

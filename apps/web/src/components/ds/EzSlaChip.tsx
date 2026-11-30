@@ -21,7 +21,10 @@ export const slaChipTokenPairs: Record<SlaStatus, [string, string]> = {
 };
 
 const STATE = {
-  ON_TRACK: { text: 'dentro do prazo', className: 'bg-green-100 text-green-800' },
+  ON_TRACK: {
+    text: 'dentro do prazo',
+    className: 'bg-green-100 text-green-800',
+  },
   AT_RISK: { text: 'em risco', className: 'bg-yellow-100 text-yellow-800' },
   BREACHED: { text: 'vencido', className: 'bg-red-100 text-red-800' },
 } satisfies Record<SlaStatus, { text: string; className: string }>;
@@ -31,7 +34,8 @@ function formatRemaining(ms: number): string {
   const days = Math.floor(abs / 86400000);
   if (days >= 1) return `${days}d`;
   const hours = Math.floor(abs / 3600000);
-  if (hours >= 1) return `${hours}h${String(Math.floor((abs % 3600000) / 60000)).padStart(2, '0')}`;
+  if (hours >= 1)
+    return `${hours}h${String(Math.floor((abs % 3600000) / 60000)).padStart(2, '0')}`;
   return `${Math.floor(abs / 60000)}min`;
 }
 
@@ -40,14 +44,21 @@ function formatRemaining(ms: number): string {
  * cor semântica do DS e o texto completo no nome acessível e no tooltip.
  * Não renderiza nada sem estado, então pode ser usado sem condicional.
  */
-export function EzSlaChip({ kind, status, deadline, now = new Date() }: EzSlaChipProps) {
+export function EzSlaChip({
+  kind,
+  status,
+  deadline,
+  now = new Date(),
+}: EzSlaChipProps) {
   if (!status) return null;
 
   const { text, className } = STATE[status];
   const kindLabel = kind === 'response' ? 'Resposta' : 'Resolução';
   const shortLabel = kind === 'response' ? 'Resp.' : 'Solução';
   const Icon = kind === 'response' ? MessageCircle : CheckCircle2;
-  const remaining = deadline ? new Date(deadline).getTime() - now.getTime() : null;
+  const remaining = deadline
+    ? new Date(deadline).getTime() - now.getTime()
+    : null;
   const time = remaining === null ? null : formatRemaining(remaining);
   const label =
     time === null
@@ -67,7 +78,8 @@ export function EzSlaChip({ kind, status, deadline, now = new Date() }: EzSlaChi
     >
       <Icon aria-hidden="true" className="h-3 w-3" />
       {shortLabel}
-      {time !== null && ` ${remaining !== null && remaining < 0 ? `-${time}` : time}`}
+      {time !== null &&
+        ` ${remaining !== null && remaining < 0 ? `-${time}` : time}`}
     </span>
   );
 }

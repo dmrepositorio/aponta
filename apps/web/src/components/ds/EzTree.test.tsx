@@ -32,7 +32,9 @@ describe('EzTree', () => {
     const handleSelect = vi.fn();
     render(<EzTree nodes={nodes} onSelect={handleSelect} />);
     await userEvent.click(screen.getByText('Departamentos'));
-    expect(handleSelect).toHaveBeenCalledWith(expect.objectContaining({ id: 'root' }));
+    expect(handleSelect).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'root' }),
+    );
   });
 
   it('applies the brand selected classes when selectedId matches a node', () => {
@@ -56,15 +58,30 @@ describe('EzTree', () => {
 
     it('mantém tabIndex=0 só no item ativo (roving tabindex)', () => {
       render(<EzTree nodes={tree} />);
-      expect(screen.getByTestId('tree-node-a')).toHaveAttribute('tabindex', '0');
-      expect(screen.getByTestId('tree-node-b')).toHaveAttribute('tabindex', '-1');
-      expect(screen.getByTestId('tree-node-c')).toHaveAttribute('tabindex', '-1');
+      expect(screen.getByTestId('tree-node-a')).toHaveAttribute(
+        'tabindex',
+        '0',
+      );
+      expect(screen.getByTestId('tree-node-b')).toHaveAttribute(
+        'tabindex',
+        '-1',
+      );
+      expect(screen.getByTestId('tree-node-c')).toHaveAttribute(
+        'tabindex',
+        '-1',
+      );
     });
 
     it('começa o foco no item selecionado', () => {
       render(<EzTree nodes={tree} selectedId="b" />);
-      expect(screen.getByTestId('tree-node-b')).toHaveAttribute('tabindex', '0');
-      expect(screen.getByTestId('tree-node-a')).toHaveAttribute('tabindex', '-1');
+      expect(screen.getByTestId('tree-node-b')).toHaveAttribute(
+        'tabindex',
+        '0',
+      );
+      expect(screen.getByTestId('tree-node-a')).toHaveAttribute(
+        'tabindex',
+        '-1',
+      );
     });
 
     it('ArrowDown move o foco e Enter seleciona o nó seguinte', async () => {
@@ -74,10 +91,18 @@ describe('EzTree', () => {
       screen.getByTestId('tree-node-a').focus();
       await user.keyboard('{ArrowDown}');
       expect(screen.getByTestId('tree-node-b')).toHaveFocus();
-      expect(screen.getByTestId('tree-node-b')).toHaveAttribute('tabindex', '0');
-      expect(screen.getByTestId('tree-node-a')).toHaveAttribute('tabindex', '-1');
+      expect(screen.getByTestId('tree-node-b')).toHaveAttribute(
+        'tabindex',
+        '0',
+      );
+      expect(screen.getByTestId('tree-node-a')).toHaveAttribute(
+        'tabindex',
+        '-1',
+      );
       await user.keyboard('{Enter}');
-      expect(onSelect).toHaveBeenCalledWith(expect.objectContaining({ id: 'b' }));
+      expect(onSelect).toHaveBeenCalledWith(
+        expect.objectContaining({ id: 'b' }),
+      );
     });
 
     it('Espaço seleciona o item focado', async () => {
@@ -86,7 +111,9 @@ describe('EzTree', () => {
       render(<EzTree nodes={tree} onSelect={onSelect} />);
       screen.getByTestId('tree-node-a').focus();
       await user.keyboard(' ');
-      expect(onSelect).toHaveBeenCalledWith(expect.objectContaining({ id: 'a' }));
+      expect(onSelect).toHaveBeenCalledWith(
+        expect.objectContaining({ id: 'a' }),
+      );
     });
 
     it('ArrowUp volta ao item anterior', async () => {
@@ -138,7 +165,10 @@ describe('EzTree', () => {
 
     it('o chevron não entra na ordem de Tab e o item usa o foco do DS', () => {
       render(<EzTree nodes={tree} />);
-      expect(screen.getAllByLabelText('Expandir')[0]).toHaveAttribute('tabindex', '-1');
+      expect(screen.getAllByLabelText('Expandir')[0]).toHaveAttribute(
+        'tabindex',
+        '-1',
+      );
       expect(screen.getByTestId('tree-node-a')).toHaveClass('ez-focus-inset');
     });
   });

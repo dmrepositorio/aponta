@@ -1,5 +1,10 @@
 import { Logger } from '@nestjs/common';
-import { buildHarness, Harness, ID, OLD_PASSWORD } from '../testing/users-http-harness';
+import {
+  buildHarness,
+  Harness,
+  ID,
+  OLD_PASSWORD,
+} from '../testing/users-http-harness';
 import { totpAt } from './totp';
 
 /**
@@ -18,19 +23,28 @@ describe('Segundo fator em Minha Conta (DMTE-551)', () => {
     jest.spyOn(Date, 'now').mockImplementation(() => now);
     h = await buildHarness();
   });
-  afterEach(async () => { await h.close(); jest.restoreAllMocks(); });
+  afterEach(async () => {
+    await h.close();
+    jest.restoreAllMocks();
+  });
 
   const setup = (userId = ID.ana) => h.as('post', '/auth/2fa/setup', userId);
-  const confirm = (code: string, userId = ID.ana) => h.as('post', '/auth/2fa/confirm', userId).send({ code });
-  const disable = (body: object, userId = ID.ana) => h.as('post', '/auth/2fa/disable', userId).send(body);
+  const confirm = (code: string, userId = ID.ana) =>
+    h.as('post', '/auth/2fa/confirm', userId).send({ code });
+  const disable = (body: object, userId = ID.ana) =>
+    h.as('post', '/auth/2fa/disable', userId).send(body);
   const status = (userId = ID.ana) => h.as('get', '/auth/2fa/status', userId);
-  const row = (userId = ID.ana) => h.prisma.tables.userTwoFactor.find((r) => r.userId === userId);
+  const row = (userId = ID.ana) =>
+    h.prisma.tables.userTwoFactor.find((r) => r.userId === userId);
 
   /** Ativa o segundo fator da Ana e devolve o segredo e os códigos de recuperação. */
   const activate = async () => {
     const { body } = await setup();
     const res = await confirm(totpAt(body.secret, now));
-    return { secret: body.secret as string, codes: res.body.recoveryCodes as string[] };
+    return {
+      secret: body.secret as string,
+      codes: res.body.recoveryCodes as string[],
+    };
   };
 
   it('AC-08: a ativação gera um segredo pendente e a URI para o aplicativo autenticador', async () => {
@@ -38,7 +52,9 @@ describe('Segundo fator em Minha Conta (DMTE-551)', () => {
 
     expect(res.status).toBe(201);
     expect(res.body.secret).toMatch(/^[A-Z2-7]{32}$/);
-    expect(res.body.otpauthUri).toBe(`otpauth://totp/Aponta:ana%40aponta.test?secret=${res.body.secret}&issuer=Aponta`);
+    expect(res.body.otpauthUri).toBe(
+      `otpauth://totp/Aponta:ana%40aponta.test?secret=${res.body.secret}&issuer=Aponta`,
+    );
     expect(row()).toMatchObject({ userId: ID.ana, enabled: false });
     expect((await status()).body).toEqual({ enabled: false });
   });
@@ -70,7 +86,9 @@ describe('Segundo fator em Minha Conta (DMTE-551)', () => {
   });
 
   it('AC-08: segredo e códigos de recuperação nunca aparecem em respostas seguintes nem em log', async () => {
-    const spies = (['log', 'warn', 'error', 'debug', 'verbose'] as const).map((m) => jest.spyOn(Logger.prototype, m));
+    const spies = (['log', 'warn', 'error', 'debug', 'verbose'] as const).map(
+      (m) => jest.spyOn(Logger.prototype, m),
+    );
     const { secret, codes } = await activate();
 
     const later = JSON.stringify([(await status()).body, (await setup()).body]);
@@ -87,7 +105,9 @@ describe('Segundo fator em Minha Conta (DMTE-551)', () => {
 
     expect(row()?.secretEnc).toBeTruthy();
     expect(row()?.secretEnc).not.toContain(secret);
-    const stored = h.prisma.tables.twoFactorRecoveryCode.filter((r) => r.userId === ID.ana);
+    const stored = h.prisma.tables.twoFactorRecoveryCode.filter(
+      (r) => r.userId === ID.ana,
+    );
     expect(stored).toHaveLength(10);
     for (const code of codes) {
       expect(JSON.stringify(stored)).not.toContain(code);
@@ -104,7 +124,9 @@ describe('Segundo fator em Minha Conta (DMTE-551)', () => {
     expect(res.status).toBe(503);
     expect(h.prisma.tables.userTwoFactor).toHaveLength(0);
 
-    const login = await h.as('post', '/auth/login', ID.ana).send({ email: 'ana@aponta.test', password: OLD_PASSWORD });
+    const login = await h
+      .as('post', '/auth/login', ID.ana)
+      .send({ email: 'ana@aponta.test', password: OLD_PASSWORD });
     expect(login.status).toBe(201);
     expect(login.body.access_token).toBeDefined();
   });
@@ -115,7 +137,9 @@ describe('Segundo fator em Minha Conta (DMTE-551)', () => {
     const code = totpAt(secret, now);
 
     expect((await disable({ password: 'errada', code })).status).toBe(400);
-    expect((await disable({ password: OLD_PASSWORD, code: '000000' })).status).toBe(400);
+    expect(
+      (await disable({ password: OLD_PASSWORD, code: '000000' })).status,
+    ).toBe(400);
     expect((await disable({ password: OLD_PASSWORD })).status).toBe(400);
     expect((await status()).body).toEqual({ enabled: true });
 
@@ -124,24 +148,35 @@ describe('Segundo fator em Minha Conta (DMTE-551)', () => {
     expect(ok.status).toBe(201);
     expect((await status()).body).toEqual({ enabled: false });
     expect(row()).toBeUndefined();
-    expect(h.prisma.tables.twoFactorRecoveryCode.filter((r) => r.userId === ID.ana)).toHaveLength(0);
+    expect(
+      h.prisma.tables.twoFactorRecoveryCode.filter((r) => r.userId === ID.ana),
+    ).toHaveLength(0);
   });
 
   it('AC-12: um código de recuperação também serve para desativar, uma vez só', async () => {
     const { codes } = await activate();
 
-    expect((await disable({ password: OLD_PASSWORD, code: codes[0] })).status).toBe(201);
-    expect((await disable({ password: OLD_PASSWORD, code: codes[0] })).status).toBe(409); // já desativado
+    expect(
+      (await disable({ password: OLD_PASSWORD, code: codes[0] })).status,
+    ).toBe(201);
+    expect(
+      (await disable({ password: OLD_PASSWORD, code: codes[0] })).status,
+    ).toBe(409); // já desativado
   });
 
   it('AC-12: sem segundo fator ativo, desativar responde 409', async () => {
-    expect((await disable({ password: OLD_PASSWORD, code: '123456' })).status).toBe(409);
+    expect(
+      (await disable({ password: OLD_PASSWORD, code: '123456' })).status,
+    ).toBe(409);
   });
 
   it('AC-11: o código da ativação não serve de novo para desativar no mesmo passo', async () => {
     const { secret } = await activate();
 
-    const replay = await disable({ password: OLD_PASSWORD, code: totpAt(secret, now) });
+    const replay = await disable({
+      password: OLD_PASSWORD,
+      code: totpAt(secret, now),
+    });
 
     expect(replay.status).toBe(400);
     expect((await status()).body).toEqual({ enabled: true });
@@ -161,12 +196,21 @@ describe('Segundo fator em Minha Conta (DMTE-551)', () => {
     h.setTwoFactorFlag(false);
     now += 2 * STEP;
 
-    expect((await disable({ password: OLD_PASSWORD, code: totpAt(secret, now) })).status).toBe(201);
+    expect(
+      (await disable({ password: OLD_PASSWORD, code: totpAt(secret, now) }))
+        .status,
+    ).toBe(201);
   });
 
   it('AC-06: payloads de injeção nos campos de código e senha dão erro de validação, nunca 500', async () => {
     await setup();
-    for (const code of ["' OR '1'='1", "123456'; DROP TABLE \"User\";--", '1'.repeat(5000), { $ne: null }, ['123456']]) {
+    for (const code of [
+      "' OR '1'='1",
+      '123456\'; DROP TABLE "User";--',
+      '1'.repeat(5000),
+      { $ne: null },
+      ['123456'],
+    ]) {
       const res = await h.as('post', '/auth/2fa/confirm').send({ code });
       expect(res.status).toBe(400);
     }
@@ -179,7 +223,8 @@ describe('Segundo fator em Minha Conta (DMTE-551)', () => {
     h = await buildHarness({ limit: 1000 });
     await setup(ID.bruno);
     const statuses: number[] = [];
-    for (let i = 0; i < 8; i += 1) statuses.push((await confirm('000000', ID.bruno)).status);
+    for (let i = 0; i < 8; i += 1)
+      statuses.push((await confirm('000000', ID.bruno)).status);
 
     expect(statuses.slice(0, 5)).toEqual([400, 400, 400, 400, 400]);
     expect(statuses).toContain(429);

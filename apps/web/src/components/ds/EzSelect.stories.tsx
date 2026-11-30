@@ -31,17 +31,32 @@ const statuses = (
 );
 
 export const Default: Story = {
-  args: { id: 'sel-default', label: 'Status', defaultValue: 'IN_PROGRESS', children: statuses },
+  args: {
+    id: 'sel-default',
+    label: 'Status',
+    defaultValue: 'IN_PROGRESS',
+    children: statuses,
+  },
 };
 
 export const Selecionado: Story = {
-  args: { id: 'sel-selected', label: 'Status', defaultValue: 'PENDING_SANKHYA', children: statuses },
+  args: {
+    id: 'sel-selected',
+    label: 'Status',
+    defaultValue: 'PENDING_SANKHYA',
+    children: statuses,
+  },
 };
 
 function ControladoExemplo() {
   const [value, setValue] = useState('OPEN');
   return (
-    <EzSelect id="sel-controlled" label="Status" value={value} onChange={(e) => setValue(e.target.value)}>
+    <EzSelect
+      id="sel-controlled"
+      label="Status"
+      value={value}
+      onChange={(e) => setValue(e.target.value)}
+    >
       {statuses}
     </EzSelect>
   );
@@ -52,14 +67,26 @@ export const Controlado: Story = {
 };
 
 export const Desabilitado: Story = {
-  args: { id: 'sel-disabled', label: 'Status', defaultValue: 'CLOSED', disabled: true, children: statuses },
+  args: {
+    id: 'sel-disabled',
+    label: 'Status',
+    defaultValue: 'CLOSED',
+    disabled: true,
+    children: statuses,
+  },
 };
 
 /** `aria-describedby` vai ao controle visível: o leitor de tela lê o motivo do campo desabilitado. */
 export const DesabilitadoComMotivo: Story = {
   render: () => (
     <div className="flex flex-col gap-1">
-      <EzSelect id="sel-reason" label="Status" defaultValue="CLOSED" disabled aria-describedby="sel-reason-why">
+      <EzSelect
+        id="sel-reason"
+        label="Status"
+        defaultValue="CLOSED"
+        disabled
+        aria-describedby="sel-reason-why"
+      >
         {statuses}
       </EzSelect>
       <p id="sel-reason-why" className="text-xs text-gray-700">
@@ -71,7 +98,13 @@ export const DesabilitadoComMotivo: Story = {
 
 /** `required` marca o asterisco e expõe `aria-required` no controle visível (leitor de tela anuncia "obrigatório"). */
 export const Obrigatorio: Story = {
-  args: { id: 'sel-required', label: 'Status', required: true, defaultValue: 'OPEN', children: statuses },
+  args: {
+    id: 'sel-required',
+    label: 'Status',
+    required: true,
+    defaultValue: 'OPEN',
+    children: statuses,
+  },
 };
 
 export const ComErro: Story = {
@@ -86,7 +119,13 @@ export const ComErro: Story = {
 };
 
 export const Classico: Story = {
-  args: { id: 'sel-classic', label: 'Status', variant: 'classic', defaultValue: 'OPEN', children: statuses },
+  args: {
+    id: 'sel-classic',
+    label: 'Status',
+    variant: 'classic',
+    defaultValue: 'OPEN',
+    children: statuses,
+  },
 };
 
 export const ListaLonga: Story = {

@@ -4,11 +4,26 @@ import { ArrowLeft } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../lib/api';
 import { useAuthStore } from '../stores/authStore';
-import { filtersToSearchParams, parseFiltersFromSearchParams } from '../lib/ticketFilterParams';
-import type { TicketFiltersInput, TicketPriority, TicketStatus } from '../hooks/useTickets';
+import {
+  filtersToSearchParams,
+  parseFiltersFromSearchParams,
+} from '../lib/ticketFilterParams';
+import type {
+  TicketFiltersInput,
+  TicketPriority,
+  TicketStatus,
+} from '../hooks/useTickets';
 import { statusLabels, priorityLabels } from '../components/tickets/TicketCard';
 import type { DeskStage } from '../components/MesaStagesEditor';
-import { EzAlert, EzCheck, EzCollapsibleBox, EzComboBox, EzSearch, EzTextInput, EzButton } from '../components/ds';
+import {
+  EzAlert,
+  EzCheck,
+  EzCollapsibleBox,
+  EzComboBox,
+  EzSearch,
+  EzTextInput,
+  EzButton,
+} from '../components/ds';
 
 interface PickerOption {
   id: string;
@@ -104,36 +119,60 @@ export function TicketAdvancedSearchPage() {
   const isClientMaster = user?.role === 'CLIENT_MASTER';
   const location = useLocation();
   const [form, setForm] = useState<AdvancedSearchForm>(() =>
-    formFromFilters(parseFiltersFromSearchParams(new URLSearchParams(location.search))),
+    formFromFilters(
+      parseFiltersFromSearchParams(new URLSearchParams(location.search)),
+    ),
   );
   const [submitAttempted, setSubmitAttempted] = useState(false);
 
-  const { data: serviceDesks = [], isLoading: desksLoading, isError: desksError } = useQuery({
+  const {
+    data: serviceDesks = [],
+    isLoading: desksLoading,
+    isError: desksError,
+  } = useQuery({
     queryKey: ['service-desks', 'advanced-search'],
     queryFn: async () => (await api.get<PickerOption[]>('/service-desks')).data,
   });
-  const { data: organizations = [], isLoading: orgsLoading, isError: orgsError } = useQuery({
+  const {
+    data: organizations = [],
+    isLoading: orgsLoading,
+    isError: orgsError,
+  } = useQuery({
     queryKey: ['organizations', 'advanced-search'],
     queryFn: async () => (await api.get<PickerOption[]>('/organizations')).data,
     enabled: !isClient && !isClientMaster,
   });
-  const { data: agents = [], isLoading: agentsLoading, isError: agentsError } = useQuery({
+  const {
+    data: agents = [],
+    isLoading: agentsLoading,
+    isError: agentsError,
+  } = useQuery({
     queryKey: ['agents', 'advanced-search'],
     queryFn: async () => (await api.get<PickerOption[]>('/users/agents')).data,
     // GET /users/agents rejects CLIENT_MASTER with 403 (it's an agent-scoped
     // endpoint) — hide the field instead of leaving it permanently empty.
     enabled: !isClient && !isClientMaster,
   });
-  const { data: stages = [], isLoading: stagesLoading, isError: stagesError } = useQuery({
+  const {
+    data: stages = [],
+    isLoading: stagesLoading,
+    isError: stagesError,
+  } = useQuery({
     queryKey: ['service-desk-stages', 'advanced-search', form.serviceDeskId],
     queryFn: async () =>
-      (await api.get<DeskStage[]>(`/service-desks/${form.serviceDeskId}/stages`)).data,
+      (
+        await api.get<DeskStage[]>(
+          `/service-desks/${form.serviceDeskId}/stages`,
+        )
+      ).data,
     enabled: Boolean(form.serviceDeskId),
   });
 
   const filters = filtersFromForm(form);
   const hasAnyFilter = Object.keys(filters).length > 0;
-  const dateRangeInvalid = Boolean(form.dateFrom && form.dateTo && form.dateTo < form.dateFrom);
+  const dateRangeInvalid = Boolean(
+    form.dateFrom && form.dateTo && form.dateTo < form.dateFrom,
+  );
 
   const handleSearch = (event: React.FormEvent) => {
     event.preventDefault();
@@ -152,10 +191,15 @@ export function TicketAdvancedSearchPage() {
 
   return (
     <div className="space-y-6">
-      <Link to="/" className="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-gray-900">
+      <Link
+        to="/"
+        className="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-gray-900"
+      >
         <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Voltar para Tickets
       </Link>
-      <h1 className="text-[20px] font-semibold text-gray-900">Busca avançada</h1>
+      <h1 className="text-[20px] font-semibold text-gray-900">
+        Busca avançada
+      </h1>
 
       <form onSubmit={handleSearch} className="space-y-4">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -164,7 +208,10 @@ export function TicketAdvancedSearchPage() {
             label="Data"
             value={form.dateField}
             onChange={(e) =>
-              setForm((f) => ({ ...f, dateField: e.target.value as 'createdAt' | 'closedAt' }))
+              setForm((f) => ({
+                ...f,
+                dateField: e.target.value as 'createdAt' | 'closedAt',
+              }))
             }
           >
             <option value="createdAt">Abertura</option>
@@ -176,7 +223,9 @@ export function TicketAdvancedSearchPage() {
               label="De"
               type="date"
               value={form.dateFrom}
-              onChange={(e) => setForm((f) => ({ ...f, dateFrom: e.target.value }))}
+              onChange={(e) =>
+                setForm((f) => ({ ...f, dateFrom: e.target.value }))
+              }
             />
             <EzTextInput
               id="adv-search-date-to"
@@ -184,8 +233,14 @@ export function TicketAdvancedSearchPage() {
               type="date"
               value={form.dateTo}
               hasError={dateRangeInvalid}
-              message={dateRangeInvalid ? 'A data final não pode ser anterior à data inicial' : undefined}
-              onChange={(e) => setForm((f) => ({ ...f, dateTo: e.target.value }))}
+              message={
+                dateRangeInvalid
+                  ? 'A data final não pode ser anterior à data inicial'
+                  : undefined
+              }
+              onChange={(e) =>
+                setForm((f) => ({ ...f, dateTo: e.target.value }))
+              }
             />
           </div>
 
@@ -199,14 +254,21 @@ export function TicketAdvancedSearchPage() {
             id="adv-search-title"
             label="Título"
             value={form.titleContains}
-            onChange={(e) => setForm((f) => ({ ...f, titleContains: e.target.value }))}
+            onChange={(e) =>
+              setForm((f) => ({ ...f, titleContains: e.target.value }))
+            }
           />
 
           <EzComboBox
             id="adv-search-status"
             label="Status"
             value={form.status}
-            onChange={(e) => setForm((f) => ({ ...f, status: e.target.value as StatusFieldValue }))}
+            onChange={(e) =>
+              setForm((f) => ({
+                ...f,
+                status: e.target.value as StatusFieldValue,
+              }))
+            }
           >
             <option value="">Qualquer status</option>
             <optgroup label="Atalhos">
@@ -226,7 +288,12 @@ export function TicketAdvancedSearchPage() {
             id="adv-search-priority"
             label="Prioridade"
             value={form.priority}
-            onChange={(e) => setForm((f) => ({ ...f, priority: e.target.value as TicketPriority | '' }))}
+            onChange={(e) =>
+              setForm((f) => ({
+                ...f,
+                priority: e.target.value as TicketPriority | '',
+              }))
+            }
           >
             <option value="">Qualquer prioridade</option>
             {ticketPriorities.map((priority) => (
@@ -240,13 +307,25 @@ export function TicketAdvancedSearchPage() {
             <EzSearch
               id="adv-search-organization"
               label="Cliente"
-              placeholder={orgsLoading ? 'Carregando clientes…' : 'Todos os clientes'}
+              placeholder={
+                orgsLoading ? 'Carregando clientes…' : 'Todos os clientes'
+              }
               disabled={orgsLoading}
               hasError={orgsError}
-              message={orgsError ? 'Não foi possível carregar os clientes' : undefined}
-              options={organizations.map((org) => ({ label: org.name, value: org.id }))}
+              message={
+                orgsError ? 'Não foi possível carregar os clientes' : undefined
+              }
+              options={organizations.map((org) => ({
+                label: org.name,
+                value: org.id,
+              }))}
               value={form.organizationId || null}
-              onChange={(value) => setForm((f) => ({ ...f, organizationId: value ? String(value) : '' }))}
+              onChange={(value) =>
+                setForm((f) => ({
+                  ...f,
+                  organizationId: value ? String(value) : '',
+                }))
+              }
             />
           )}
 
@@ -256,7 +335,9 @@ export function TicketAdvancedSearchPage() {
               label="Solicitante"
               placeholder="Nome ou e-mail"
               value={form.requesterQuery}
-              onChange={(e) => setForm((f) => ({ ...f, requesterQuery: e.target.value }))}
+              onChange={(e) =>
+                setForm((f) => ({ ...f, requesterQuery: e.target.value }))
+              }
             />
           )}
 
@@ -264,13 +345,24 @@ export function TicketAdvancedSearchPage() {
             <EzSearch
               id="adv-search-agent"
               label="Atendente"
-              placeholder={agentsLoading ? 'Carregando atendentes…' : 'Todos os atendentes'}
+              placeholder={
+                agentsLoading ? 'Carregando atendentes…' : 'Todos os atendentes'
+              }
               disabled={agentsLoading}
               hasError={agentsError}
-              message={agentsError ? 'Não foi possível carregar os atendentes' : undefined}
-              options={agents.map((agent) => ({ label: agent.name, value: agent.id }))}
+              message={
+                agentsError
+                  ? 'Não foi possível carregar os atendentes'
+                  : undefined
+              }
+              options={agents.map((agent) => ({
+                label: agent.name,
+                value: agent.id,
+              }))}
               value={form.agentId || null}
-              onChange={(value) => setForm((f) => ({ ...f, agentId: value ? String(value) : '' }))}
+              onChange={(value) =>
+                setForm((f) => ({ ...f, agentId: value ? String(value) : '' }))
+              }
             />
           )}
 
@@ -280,12 +372,20 @@ export function TicketAdvancedSearchPage() {
             value={form.serviceDeskId}
             disabled={desksLoading}
             hasError={desksError}
-            message={desksError ? 'Não foi possível carregar as mesas' : undefined}
+            message={
+              desksError ? 'Não foi possível carregar as mesas' : undefined
+            }
             onChange={(e) =>
-              setForm((f) => ({ ...f, serviceDeskId: e.target.value, stageId: '' }))
+              setForm((f) => ({
+                ...f,
+                serviceDeskId: e.target.value,
+                stageId: '',
+              }))
             }
           >
-            <option value="">{desksLoading ? 'Carregando mesas…' : 'Todas as mesas'}</option>
+            <option value="">
+              {desksLoading ? 'Carregando mesas…' : 'Todas as mesas'}
+            </option>
             {serviceDesks.map((desk) => (
               <option key={desk.id} value={desk.id}>
                 {desk.name}
@@ -306,9 +406,13 @@ export function TicketAdvancedSearchPage() {
                   ? 'Selecione uma mesa de serviço primeiro'
                   : undefined
             }
-            onChange={(e) => setForm((f) => ({ ...f, stageId: e.target.value }))}
+            onChange={(e) =>
+              setForm((f) => ({ ...f, stageId: e.target.value }))
+            }
           >
-            <option value="">{stagesLoading ? 'Carregando estágios…' : 'Todos os estágios'}</option>
+            <option value="">
+              {stagesLoading ? 'Carregando estágios…' : 'Todos os estágios'}
+            </option>
             {stages.map((stage) => (
               <option key={stage.id} value={stage.id}>
                 {stage.name}
@@ -323,25 +427,33 @@ export function TicketAdvancedSearchPage() {
               id="adv-search-mine"
               label="Meus"
               checked={form.mine}
-              onChange={(e) => setForm((f) => ({ ...f, mine: e.target.checked }))}
+              onChange={(e) =>
+                setForm((f) => ({ ...f, mine: e.target.checked }))
+              }
             />
             <EzCheck
               id="adv-search-unassigned"
               label="Não atendidos"
               checked={form.unassigned}
-              onChange={(e) => setForm((f) => ({ ...f, unassigned: e.target.checked }))}
+              onChange={(e) =>
+                setForm((f) => ({ ...f, unassigned: e.target.checked }))
+              }
             />
             <EzCheck
               id="adv-search-paused"
               label="Pausados"
               checked={form.paused}
-              onChange={(e) => setForm((f) => ({ ...f, paused: e.target.checked }))}
+              onChange={(e) =>
+                setForm((f) => ({ ...f, paused: e.target.checked }))
+              }
             />
             <EzCheck
               id="adv-search-overdue"
               label="Vencidos"
               checked={form.overdue}
-              onChange={(e) => setForm((f) => ({ ...f, overdue: e.target.checked }))}
+              onChange={(e) =>
+                setForm((f) => ({ ...f, overdue: e.target.checked }))
+              }
             />
           </div>
         </EzCollapsibleBox>

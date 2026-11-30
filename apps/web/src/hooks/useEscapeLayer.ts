@@ -9,7 +9,8 @@ type Layer = { handler: { current: () => void }; kind: EscapeLayerKind };
 const stack: Layer[] = [];
 
 // Checkbox, radio, range, file, button etc. não editam texto: não seguram o Esc.
-const NON_TEXT_INPUT = /^(checkbox|radio|range|file|button|submit|reset|image|color)$/;
+const NON_TEXT_INPUT =
+  /^(checkbox|radio|range|file|button|submit|reset|image|color)$/;
 
 const isTextField = (el: EventTarget | null): el is HTMLElement =>
   el instanceof HTMLElement &&
@@ -23,7 +24,8 @@ const isTextField = (el: EventTarget | null): el is HTMLElement =>
 const baseValue = new WeakMap<HTMLElement, string>();
 
 function snapshot(el: EventTarget | null) {
-  if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) baseValue.set(el, el.value);
+  if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement)
+    baseValue.set(el, el.value);
 }
 const onFocusIn = (e: FocusEvent) => snapshot(e.target);
 const onChange = (e: Event) => snapshot(e.target);
@@ -32,15 +34,21 @@ function revertField(el: HTMLElement) {
   const base = baseValue.get(el);
   if (base === undefined || !('value' in el) || el.value === base) return;
   // Setter nativo + evento, para o React (campo controlado) receber o valor de volta.
-  const proto = el instanceof HTMLTextAreaElement ? HTMLTextAreaElement : HTMLInputElement;
-  Object.getOwnPropertyDescriptor(proto.prototype, 'value')?.set?.call(el, base);
+  const proto =
+    el instanceof HTMLTextAreaElement ? HTMLTextAreaElement : HTMLInputElement;
+  Object.getOwnPropertyDescriptor(proto.prototype, 'value')?.set?.call(
+    el,
+    base,
+  );
   el.dispatchEvent(new Event('input', { bubbles: true }));
 }
 
 function onKeyDown(e: KeyboardEvent) {
   if (e.key !== 'Escape' || e.defaultPrevented || e.isComposing) return;
   if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
-  const top = [...stack].reverse().find((l) => l.kind === 'overlay') ?? stack[stack.length - 1];
+  const top =
+    [...stack].reverse().find((l) => l.kind === 'overlay') ??
+    stack[stack.length - 1];
   if (!top) return;
   // Em campo de texto o Esc pertence ao campo: só tira o foco dele; o próximo Esc age na camada.
   if (isTextField(e.target)) {
@@ -56,13 +64,18 @@ function onKeyDown(e: KeyboardEvent) {
  * Registra uma camada de Esc. Em campo de texto o primeiro Esc devolve o campo ao valor do foco e sai dele. Ao desativar, o foco volta ao gatilho se ficou sem dono.
  * Campos que tratam Esc sozinhos devem chamar `preventDefault` (ex.: EzTextEdit).
  */
-export function useEscapeLayer(onEscape: () => void, active = true, kind: EscapeLayerKind = 'overlay'): void {
+export function useEscapeLayer(
+  onEscape: () => void,
+  active = true,
+  kind: EscapeLayerKind = 'overlay',
+): void {
   const handler = useRef(onEscape);
   handler.current = onEscape;
   const trigger = useRef<HTMLElement | null>(null);
   const wasActive = useRef(false);
   // Lido no render, antes de os filhos receberem foco (autoFocus).
-  if (active && !wasActive.current) trigger.current = document.activeElement as HTMLElement | null;
+  if (active && !wasActive.current)
+    trigger.current = document.activeElement as HTMLElement | null;
   wasActive.current = active;
 
   useEffect(() => {
@@ -85,7 +98,8 @@ export function useEscapeLayer(onEscape: () => void, active = true, kind: Escape
         document.removeEventListener('change', onChange);
       }
       const focused = document.activeElement;
-      const orphaned = !focused || focused === document.body || !focused.isConnected;
+      const orphaned =
+        !focused || focused === document.body || !focused.isConnected;
       if (orphaned && trigger.current?.isConnected) trigger.current.focus();
     };
   }, [active, kind]);

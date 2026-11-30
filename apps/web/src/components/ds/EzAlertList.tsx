@@ -1,6 +1,12 @@
 import { HTMLAttributes, forwardRef } from 'react';
 import { cn } from './utils';
-import { CheckCircle2, AlertTriangle, AlertCircle, Info, X } from 'lucide-react';
+import {
+  CheckCircle2,
+  AlertTriangle,
+  AlertCircle,
+  Info,
+  X,
+} from 'lucide-react';
 
 export interface EzAlertListItem {
   /**
@@ -66,7 +72,11 @@ const variantConfig = {
 export const EzAlertList = forwardRef<HTMLDivElement, EzAlertListProps>(
   ({ items, onDismiss, className, ...props }, ref) => {
     return (
-      <div ref={ref} className={cn('flex w-full flex-col gap-2', className)} {...props}>
+      <div
+        ref={ref}
+        className={cn('flex w-full flex-col gap-2', className)}
+        {...props}
+      >
         {items.map((item) => {
           const config = variantConfig[item.variant];
           const Icon = config.Icon;
@@ -79,7 +89,7 @@ export const EzAlertList = forwardRef<HTMLDivElement, EzAlertListProps>(
                 'relative flex w-full items-start gap-3 p-4 rounded-[12px] border transition-colors',
                 config.bg,
                 config.border,
-                config.text
+                config.text,
               )}
             >
               <div className={cn('shrink-0 mt-0.5', config.iconColor)}>
@@ -95,7 +105,7 @@ export const EzAlertList = forwardRef<HTMLDivElement, EzAlertListProps>(
                   aria-label="Fechar"
                   className={cn(
                     'shrink-0 p-1 rounded-md transition-colors hover:bg-black/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-gray-900/20',
-                    config.iconColor
+                    config.iconColor,
                   )}
                 >
                   <X className="w-4 h-4" />
@@ -106,7 +116,7 @@ export const EzAlertList = forwardRef<HTMLDivElement, EzAlertListProps>(
         })}
       </div>
     );
-  }
+  },
 );
 
 EzAlertList.displayName = 'EzAlertList';

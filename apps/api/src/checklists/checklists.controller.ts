@@ -1,5 +1,12 @@
 import {
-  Controller, Get, Post, Patch, Delete, Param, Body, UseGuards
+  Controller,
+  Get,
+  Post,
+  Patch,
+  Delete,
+  Param,
+  Body,
+  UseGuards,
 } from '@nestjs/common';
 import { ChecklistsService } from './checklists.service';
 import { CreateChecklistDto } from './dto/create-checklist.dto';
@@ -44,7 +51,12 @@ export class ChecklistsController {
     @Param('itemId') itemId: string,
     @Body() dto: UpdateChecklistItemDto,
   ) {
-    return this.checklistsService.updateChecklistItem(ticketId, checklistId, itemId, dto);
+    return this.checklistsService.updateChecklistItem(
+      ticketId,
+      checklistId,
+      itemId,
+      dto,
+    );
   }
 
   @Delete(':checklistId/items/:itemId')
@@ -53,7 +65,11 @@ export class ChecklistsController {
     @Param('checklistId') checklistId: string,
     @Param('itemId') itemId: string,
   ) {
-    await this.checklistsService.deleteChecklistItem(ticketId, checklistId, itemId);
+    await this.checklistsService.deleteChecklistItem(
+      ticketId,
+      checklistId,
+      itemId,
+    );
     return { success: true };
   }
 

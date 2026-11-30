@@ -6,8 +6,7 @@ import sanitizeHtml from 'sanitize-html';
  * `style`; o resto (esquemas, modo de descarte, estilos permitidos) é igual.
  */
 export const HEX_COLOR = /^#[0-9a-f]{3,8}$/i;
-export const RGB_COLOR =
-  /^rgb\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}\s*\)$/i;
+export const RGB_COLOR = /^rgb\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}\s*\)$/i;
 export const TEXT_ALIGN = /^(left|right|center|justify)$/i;
 
 export const allowedStyles: sanitizeHtml.IOptions['allowedStyles'] = {

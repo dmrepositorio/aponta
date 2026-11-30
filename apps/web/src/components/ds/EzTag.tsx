@@ -11,7 +11,8 @@ export interface EzTagProps extends HTMLAttributes<HTMLElement> {
    * The variant style based on Aponta palettes.
    * @default 'ocean'
    */
-  variant?: 'ocean' | 'gray' | 'green' | 'yellow' | 'red' | 'petroleum' | 'outline';
+  variant?:
+    'ocean' | 'gray' | 'green' | 'yellow' | 'red' | 'petroleum' | 'outline';
   /**
    * Prepend an icon. Substitui o indicador automático das variantes green/yellow/red.
    */
@@ -37,9 +38,21 @@ const SEVERITY_INDICATORS = {
  * alerta, X) para que a severidade não dependa só da cor (WCAG 1.4.1).
  */
 export const EzTag = forwardRef<HTMLElement, EzTagProps>(
-  ({ label, variant = 'ocean', leftIcon, rightIcon, className, onClick, ...props }, ref) => {
+  (
+    {
+      label,
+      variant = 'ocean',
+      leftIcon,
+      rightIcon,
+      className,
+      onClick,
+      ...props
+    },
+    ref,
+  ) => {
     const severity =
-      !leftIcon && (variant === 'green' || variant === 'yellow' || variant === 'red')
+      !leftIcon &&
+      (variant === 'green' || variant === 'yellow' || variant === 'red')
         ? SEVERITY_INDICATORS[variant]
         : null;
     const Root = (onClick ? 'button' : 'span') as 'span';
@@ -52,15 +65,20 @@ export const EzTag = forwardRef<HTMLElement, EzTagProps>(
           'inline-flex items-center justify-center rounded-[24px] px-2.5 py-1 min-w-[32px] min-h-[24px]',
           'text-[12px] font-medium leading-none select-none transition-colors border',
           // Variants mapping to Sankhya semantic colors
-          variant === 'ocean' && 'bg-brand-100/50 text-brand-700 border-brand-200',
+          variant === 'ocean' &&
+            'bg-brand-100/50 text-brand-700 border-brand-200',
           variant === 'gray' && 'bg-gray-90 text-gray-700 border-gray-200',
           variant === 'green' && 'bg-green-100 text-green-800 border-green-200',
-          variant === 'yellow' && 'bg-yellow-100 text-yellow-800 border-yellow-300',
+          variant === 'yellow' &&
+            'bg-yellow-100 text-yellow-800 border-yellow-300',
           variant === 'red' && 'bg-red-100 text-red-800 border-red-200',
-          variant === 'petroleum' && 'bg-petroleum-100 text-petroleum-800 border-petroleum-200',
-          variant === 'outline' && 'bg-transparent text-gray-700 border-gray-300',
-          onClick && 'cursor-pointer hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-600',
-          className
+          variant === 'petroleum' &&
+            'bg-petroleum-100 text-petroleum-800 border-petroleum-200',
+          variant === 'outline' &&
+            'bg-transparent text-gray-700 border-gray-300',
+          onClick &&
+            'cursor-pointer hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-600',
+          className,
         )}
         {...props}
       >
@@ -85,7 +103,7 @@ export const EzTag = forwardRef<HTMLElement, EzTagProps>(
         )}
       </Root>
     );
-  }
+  },
 );
 
 EzTag.displayName = 'EzTag';

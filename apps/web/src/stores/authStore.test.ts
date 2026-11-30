@@ -24,17 +24,31 @@ describe('authStore', () => {
   });
 
   it('login() decodes a valid token into token + user state', () => {
-    const token = makeJwt({ sub: 'u1', email: 'agent@aponta.com', role: 'AGENT', organizationId: 'org-1' });
+    const token = makeJwt({
+      sub: 'u1',
+      email: 'agent@aponta.com',
+      role: 'AGENT',
+      organizationId: 'org-1',
+    });
 
     useAuthStore.getState().login(token);
 
     const { token: storedToken, user } = useAuthStore.getState();
     expect(storedToken).toBe(token);
-    expect(user).toEqual({ sub: 'u1', email: 'agent@aponta.com', role: 'AGENT', organizationId: 'org-1' });
+    expect(user).toEqual({
+      sub: 'u1',
+      email: 'agent@aponta.com',
+      role: 'AGENT',
+      organizationId: 'org-1',
+    });
   });
 
   it('defaults organizationId to null when the claim is absent from the token', () => {
-    const token = makeJwt({ sub: 'u2', email: 'client@aponta.com', role: 'CLIENT' });
+    const token = makeJwt({
+      sub: 'u2',
+      email: 'client@aponta.com',
+      role: 'CLIENT',
+    });
 
     useAuthStore.getState().login(token);
 
@@ -68,18 +82,40 @@ describe('authStore', () => {
   });
 
   it('login() keeps the optional display name claim and ignores a blank or non-string one', () => {
-    useAuthStore.getState().login(makeJwt({ sub: 'u1', email: 'a@aponta.com', role: 'AGENT', name: 'Ana Souza' }));
+    useAuthStore.getState().login(
+      makeJwt({
+        sub: 'u1',
+        email: 'a@aponta.com',
+        role: 'AGENT',
+        name: 'Ana Souza',
+      }),
+    );
     expect(useAuthStore.getState().user?.name).toBe('Ana Souza');
 
-    useAuthStore.getState().login(makeJwt({ sub: 'u1', email: 'a@aponta.com', role: 'AGENT', name: '   ' }));
+    useAuthStore.getState().login(
+      makeJwt({
+        sub: 'u1',
+        email: 'a@aponta.com',
+        role: 'AGENT',
+        name: '   ',
+      }),
+    );
     expect(useAuthStore.getState().user?.name).toBeUndefined();
 
-    useAuthStore.getState().login(makeJwt({ sub: 'u1', email: 'a@aponta.com', role: 'AGENT', name: 42 }));
+    useAuthStore
+      .getState()
+      .login(
+        makeJwt({ sub: 'u1', email: 'a@aponta.com', role: 'AGENT', name: 42 }),
+      );
     expect(useAuthStore.getState().user?.name).toBeUndefined();
   });
 
   it('logout() clears both token and user', () => {
-    const token = makeJwt({ sub: 'u1', email: 'agent@aponta.com', role: 'AGENT' });
+    const token = makeJwt({
+      sub: 'u1',
+      email: 'agent@aponta.com',
+      role: 'AGENT',
+    });
     useAuthStore.getState().login(token);
     expect(useAuthStore.getState().token).not.toBeNull();
 
@@ -116,8 +152,12 @@ describe('authStore', () => {
 
     useAuthStore.getState().logout();
 
-    expect(window.sessionStorage.getItem('aponta:comment-draft:u1:t-1')).toBeNull();
-    expect(window.sessionStorage.getItem('aponta:comment-draft:u1:t-2')).toBeNull();
+    expect(
+      window.sessionStorage.getItem('aponta:comment-draft:u1:t-1'),
+    ).toBeNull();
+    expect(
+      window.sessionStorage.getItem('aponta:comment-draft:u1:t-2'),
+    ).toBeNull();
     expect(window.sessionStorage.getItem('outra-chave')).toBe('fica');
     window.sessionStorage.removeItem('outra-chave');
   });

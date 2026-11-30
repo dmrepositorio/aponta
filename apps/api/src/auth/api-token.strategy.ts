@@ -29,7 +29,9 @@ export class ApiTokenStrategy extends PassportStrategy(Strategy, 'bearer') {
     }
 
     const prefix = token.slice(0, PREFIX_LENGTH);
-    const candidate = await this.prisma.apiToken.findFirst({ where: { prefix } });
+    const candidate = await this.prisma.apiToken.findFirst({
+      where: { prefix },
+    });
 
     if (!candidate) {
       throw new UnauthorizedException('Token inválido ou revogado');

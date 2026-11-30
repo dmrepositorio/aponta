@@ -6,18 +6,32 @@ import { EzModal } from '../components/ds/EzModal';
 import { EzTextEdit } from '../components/ds/EzTextEdit';
 import { useEscapeLayer } from './useEscapeLayer';
 
-function Layer({ name, onEscape, active = true }: { name: string; onEscape: () => void; active?: boolean }) {
+function Layer({
+  name,
+  onEscape,
+  active = true,
+}: {
+  name: string;
+  onEscape: () => void;
+  active?: boolean;
+}) {
   useEscapeLayer(onEscape, active);
   return <div>{name}</div>;
 }
 
-const esc = (init: KeyboardEventInit = {}) => fireEvent.keyDown(document.body, { key: 'Escape', ...init });
+const esc = (init: KeyboardEventInit = {}) =>
+  fireEvent.keyDown(document.body, { key: 'Escape', ...init });
 
 describe('useEscapeLayer', () => {
   it('AC-1: Esc age só na camada do topo, uma por vez', () => {
     const bottom = vi.fn();
     const top = vi.fn();
-    render(<><Layer name="b" onEscape={bottom} /><Layer name="t" onEscape={top} /></>);
+    render(
+      <>
+        <Layer name="b" onEscape={bottom} />
+        <Layer name="t" onEscape={top} />
+      </>,
+    );
     esc();
     expect(top).toHaveBeenCalledTimes(1);
     expect(bottom).not.toHaveBeenCalled();
@@ -45,7 +59,7 @@ describe('useEscapeLayer', () => {
     render(
       <EzModal isOpen onClose={onClose}>
         <EzTextEdit value="Titulo" onChange={vi.fn()} onSave={vi.fn()} />
-      </EzModal>
+      </EzModal>,
     );
     await user.click(screen.getByText('Titulo'));
     await user.keyboard('{Escape}');
@@ -60,7 +74,16 @@ describe('EzModal + Esc', () => {
   it('AC-1: Esc fecha só o modal do topo', () => {
     const closeA = vi.fn();
     const closeB = vi.fn();
-    render(<><EzModal isOpen onClose={closeA}>A</EzModal><EzModal isOpen onClose={closeB}>B</EzModal></>);
+    render(
+      <>
+        <EzModal isOpen onClose={closeA}>
+          A
+        </EzModal>
+        <EzModal isOpen onClose={closeB}>
+          B
+        </EzModal>
+      </>,
+    );
     esc();
     expect(closeB).toHaveBeenCalledTimes(1);
     expect(closeA).not.toHaveBeenCalled();
@@ -68,7 +91,11 @@ describe('EzModal + Esc', () => {
 
   it('AC-5: com alterações não salvas, Esc pede confirmação; Esc na confirmação mantém a edição', async () => {
     const onClose = vi.fn();
-    render(<EzModal isOpen dirty onClose={onClose}>Form</EzModal>);
+    render(
+      <EzModal isOpen dirty onClose={onClose}>
+        Form
+      </EzModal>,
+    );
     esc();
     expect(onClose).not.toHaveBeenCalled();
     expect(screen.getByText('Descartar alterações?')).toBeInTheDocument();
@@ -86,7 +113,9 @@ describe('EzModal + Esc', () => {
       return (
         <>
           <button onClick={() => setOpen(true)}>abrir</button>
-          <EzModal isOpen={open} onClose={() => setOpen(false)}>conteudo</EzModal>
+          <EzModal isOpen={open} onClose={() => setOpen(false)}>
+            conteudo
+          </EzModal>
         </>
       );
     }

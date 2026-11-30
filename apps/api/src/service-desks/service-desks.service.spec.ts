@@ -3,7 +3,12 @@ import { Role, ServiceDeskSectionKey, TicketPriority } from '@prisma/client';
 import { ServiceDesksService } from './service-desks.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { HolidaysImportService } from './holidays-import.service';
-import { DESK_INCLUDE, DEFAULT_DESK_PRIORITIES, DEFAULT_DESK_SECTIONS, DEFAULT_DESK_STAGES } from './desk-defaults';
+import {
+  DESK_INCLUDE,
+  DEFAULT_DESK_PRIORITIES,
+  DEFAULT_DESK_SECTIONS,
+  DEFAULT_DESK_STAGES,
+} from './desk-defaults';
 import { CurrentUserPayload } from '../tickets/decorators/current-user.decorator';
 
 const mockPrismaService = {
@@ -74,7 +79,7 @@ describe('ServiceDesksService', () => {
   it('should create a service desk', async () => {
     const createDto = { name: 'IT Support' };
     const expecteddesk = { id: 'uuid-123', name: 'IT Support' };
-    
+
     mockPrismaService.serviceDesk.create.mockResolvedValue(expecteddesk);
     mockPrismaService.ticketStage.findFirst
       .mockResolvedValueOnce({ id: 'ini' })
@@ -98,7 +103,10 @@ describe('ServiceDesksService', () => {
   });
 
   it('should find all service desks for the caller', async () => {
-    const expected = [{ id: '1', name: 'Desk 1' }, { id: '2', name: 'Desk 2' }];
+    const expected = [
+      { id: '1', name: 'Desk 1' },
+      { id: '2', name: 'Desk 2' },
+    ];
     mockPrismaService.serviceDesk.findMany.mockResolvedValue(expected);
 
     const result = await service.findAll(adminUser);
@@ -136,21 +144,32 @@ describe('ServiceDesksService', () => {
   });
 
   it('should persist priority and section patches', async () => {
-    mockPrismaService.serviceDesk.findUnique.mockResolvedValue({ id: '1', name: 'Desk' });
+    mockPrismaService.serviceDesk.findUnique.mockResolvedValue({
+      id: '1',
+      name: 'Desk',
+    });
     mockPrismaService.serviceDesk.update.mockResolvedValue({ id: '1' });
-    mockPrismaService.serviceDeskPriority.updateMany.mockResolvedValue({ count: 1 });
-    mockPrismaService.serviceDeskTicketSection.updateMany.mockResolvedValue({ count: 1 });
+    mockPrismaService.serviceDeskPriority.updateMany.mockResolvedValue({
+      count: 1,
+    });
+    mockPrismaService.serviceDeskTicketSection.updateMany.mockResolvedValue({
+      count: 1,
+    });
 
     await service.update('1', {
       priorities: [{ ticketPriority: TicketPriority.LOW, enabled: false }],
       ticketSections: [{ key: ServiceDeskSectionKey.GITHUB, enabled: true }],
     });
 
-    expect(mockPrismaService.serviceDeskPriority.updateMany).toHaveBeenCalledWith({
+    expect(
+      mockPrismaService.serviceDeskPriority.updateMany,
+    ).toHaveBeenCalledWith({
       where: { serviceDeskId: '1', ticketPriority: 'LOW' },
       data: { enabled: false },
     });
-    expect(mockPrismaService.serviceDeskTicketSection.updateMany).toHaveBeenCalledWith({
+    expect(
+      mockPrismaService.serviceDeskTicketSection.updateMany,
+    ).toHaveBeenCalledWith({
       where: { serviceDeskId: '1', key: 'GITHUB' },
       data: { enabled: true },
     });
@@ -162,17 +181,32 @@ describe('ServiceDesksService', () => {
 
     const result = await service.remove('1');
     expect(result).toEqual(expected);
-    expect(prisma.serviceDesk.delete).toHaveBeenCalledWith({ where: { id: '1' } });
+    expect(prisma.serviceDesk.delete).toHaveBeenCalledWith({
+      where: { id: '1' },
+    });
   });
 
   describe('getBusinessHours', () => {
     it('returns the business hours and holidays for a service desk', async () => {
-      mockPrismaService.serviceDesk.findUnique.mockResolvedValue({ id: 'desk-1' });
+      mockPrismaService.serviceDesk.findUnique.mockResolvedValue({
+        id: 'desk-1',
+      });
       const businessHours = [
-        { id: 'bh-1', weekday: 1, startTime: '08:00', endTime: '18:00', serviceDeskId: 'desk-1' },
+        {
+          id: 'bh-1',
+          weekday: 1,
+          startTime: '08:00',
+          endTime: '18:00',
+          serviceDeskId: 'desk-1',
+        },
       ];
       const holidays = [
-        { id: 'hol-1', date: new Date('2026-12-25'), name: 'Natal', serviceDeskId: 'desk-1' },
+        {
+          id: 'hol-1',
+          date: new Date('2026-12-25'),
+          name: 'Natal',
+          serviceDeskId: 'desk-1',
+        },
       ];
       mockPrismaService.businessHour.findMany.mockResolvedValue(businessHours);
       mockPrismaService.holiday.findMany.mockResolvedValue(holidays);
@@ -198,13 +232,16 @@ describe('ServiceDesksService', () => {
 
   describe('updateBusinessHours', () => {
     it('replaces all business hour windows and holidays inside a transaction', async () => {
-      mockPrismaService.serviceDesk.findUnique.mockResolvedValue({ id: 'desk-1' });
+      mockPrismaService.serviceDesk.findUnique.mockResolvedValue({
+        id: 'desk-1',
+      });
       const dto = {
         businessHours: [{ weekday: 1, startTime: '08:00', endTime: '18:00' }],
         holidays: [{ date: '2026-12-25', name: 'Natal' }],
       };
       mockPrismaService.$transaction.mockImplementation(
-        async (fns: unknown[]) => Promise.all((fns as Promise<unknown>[]).map((f) => f)),
+        async (fns: unknown[]) =>
+          Promise.all((fns as Promise<unknown>[]).map((f) => f)),
       );
 
       await service.updateBusinessHours('desk-1', dto);
@@ -217,24 +254,42 @@ describe('ServiceDesksService', () => {
         where: { serviceDeskId: 'desk-1' },
       });
       expect(prisma.businessHour.createMany).toHaveBeenCalledWith({
-        data: [{ weekday: 1, startTime: '08:00', endTime: '18:00', serviceDeskId: 'desk-1' }],
+        data: [
+          {
+            weekday: 1,
+            startTime: '08:00',
+            endTime: '18:00',
+            serviceDeskId: 'desk-1',
+          },
+        ],
       });
       expect(prisma.holiday.createMany).toHaveBeenCalledWith({
-        data: [{ date: new Date('2026-12-25'), name: 'Natal', serviceDeskId: 'desk-1' }],
+        data: [
+          {
+            date: new Date('2026-12-25'),
+            name: 'Natal',
+            serviceDeskId: 'desk-1',
+          },
+        ],
       });
     });
 
     it('throws NotFoundException when the service desk does not exist', async () => {
       mockPrismaService.serviceDesk.findUnique.mockResolvedValue(null);
       await expect(
-        service.updateBusinessHours('missing', { businessHours: [], holidays: [] }),
+        service.updateBusinessHours('missing', {
+          businessHours: [],
+          holidays: [],
+        }),
       ).rejects.toThrow('ServiceDesk with ID missing not found');
     });
   });
 
   describe('importNationalHolidays', () => {
     it('delegates to HolidaysImportService with the given year', async () => {
-      const expected = [{ date: '2026-01-01', name: 'Confraternização mundial' }];
+      const expected = [
+        { date: '2026-01-01', name: 'Confraternização mundial' },
+      ];
       mockHolidaysImportService.fetchNationalHolidays.mockResolvedValue(
         expected,
       );

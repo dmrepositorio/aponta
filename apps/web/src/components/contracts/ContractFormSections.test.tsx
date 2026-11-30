@@ -36,8 +36,12 @@ describe('ContractForm sections', () => {
     });
     const identity = within(group('Identificação'));
     expect(identity.getByLabelText('Nome do contrato')).toBeInTheDocument();
-    expect(identity.getByLabelText(/Empresa/, { selector: 'select' })).toBeInTheDocument();
-    expect(identity.getByLabelText('Modalidade', { selector: 'select' })).toBeInTheDocument();
+    expect(
+      identity.getByLabelText(/Empresa/, { selector: 'select' }),
+    ).toBeInTheDocument();
+    expect(
+      identity.getByLabelText('Modalidade', { selector: 'select' }),
+    ).toBeInTheDocument();
 
     const validity = within(group('Vigência'));
     expect(validity.getByLabelText('Início da vigência')).toBeInTheDocument();
@@ -48,11 +52,17 @@ describe('ContractForm sections', () => {
     expect(terms.getByLabelText('Franquia mensal (horas)')).toBeInTheDocument();
     expect(terms.getByLabelText('Valor mensal (R$)')).toBeInTheDocument();
     expect(terms.getByLabelText('Hora excedente (R$)')).toBeInTheDocument();
-    expect(terms.queryByLabelText('Novas condições a partir de')).not.toBeInTheDocument();
+    expect(
+      terms.queryByLabelText('Novas condições a partir de'),
+    ).not.toBeInTheDocument();
 
     const desks = within(group('Mesas de serviços cobertas'));
-    expect(desks.getByRole('checkbox', { name: 'Desenvolvimento' })).toBeInTheDocument();
-    expect(desks.getByRole('checkbox', { name: 'Suporte' })).toBeInTheDocument();
+    expect(
+      desks.getByRole('checkbox', { name: 'Desenvolvimento' }),
+    ).toBeInTheDocument();
+    expect(
+      desks.getByRole('checkbox', { name: 'Suporte' }),
+    ).toBeInTheDocument();
   });
 
   it('keeps the fields of each modality and the amendment date in the commercial terms', () => {
@@ -68,8 +78,12 @@ describe('ContractForm sections', () => {
     const terms = within(group('Condições comerciais'));
     expect(terms.getByLabelText('Escopo aprovado')).toBeInTheDocument();
     expect(terms.getByLabelText('Preço fechado (R$)')).toBeInTheDocument();
-    expect(terms.getByLabelText('Estimativa total (horas)')).toBeInTheDocument();
-    expect(terms.getByLabelText('Novas condições a partir de')).toBeInTheDocument();
+    expect(
+      terms.getByLabelText('Estimativa total (horas)'),
+    ).toBeInTheDocument();
+    expect(
+      terms.getByLabelText('Novas condições a partir de'),
+    ).toBeInTheDocument();
   });
 
   it('puts the two switches together in one group before the identification', () => {
@@ -81,7 +95,8 @@ describe('ContractForm sections', () => {
       'Condições comerciais aprovadas',
     ]);
     expect(
-      status.compareDocumentPosition(group('Identificação')) & Node.DOCUMENT_POSITION_FOLLOWING,
+      status.compareDocumentPosition(group('Identificação')) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
   });
 
@@ -133,13 +148,19 @@ describe('ContractForm sections', () => {
         createdAt: '2026-01-01',
       },
     });
-    const approved = screen.getByRole('checkbox', { name: 'Condições comerciais aprovadas' });
+    const approved = screen.getByRole('checkbox', {
+      name: 'Condições comerciais aprovadas',
+    });
     expect(approved).not.toBeChecked();
     fireEvent.click(approved);
     expect(approved).toBeChecked();
     fireEvent.click(screen.getByRole('button', { name: 'Salvar contrato' }));
     expect(onSave).toHaveBeenCalledWith(
-      expect.objectContaining({ approved: true, active: true, serviceDeskIds: ['desk-a'] }),
+      expect.objectContaining({
+        approved: true,
+        active: true,
+        serviceDeskIds: ['desk-a'],
+      }),
     );
   });
 
@@ -183,7 +204,11 @@ describe('ContractForm sections', () => {
       name: /Mesa não vinculada à empresa \(Mesa antiga\) — remova para regularizar/,
     });
     expect(unlinked).toBeChecked();
-    expect(desks.getByText(/Selecione uma empresa com mesas explicitamente vinculadas/)).toBeInTheDocument();
+    expect(
+      desks.getByText(
+        /Selecione uma empresa com mesas explicitamente vinculadas/,
+      ),
+    ).toBeInTheDocument();
     fireEvent.click(unlinked);
     expect(desks.queryByRole('checkbox')).not.toBeInTheDocument();
   });

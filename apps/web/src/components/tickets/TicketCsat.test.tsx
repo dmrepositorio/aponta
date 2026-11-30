@@ -77,7 +77,9 @@ describe('TicketCsat', () => {
     renderComponent(baseTicket);
 
     expect(screen.getByText(/avalie nosso atendimento/i)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /enviar avaliação/i })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /enviar avaliação/i }),
+    ).toBeInTheDocument();
   });
 
   it('submits a star rating and optional comment via PATCH', async () => {
@@ -109,22 +111,38 @@ describe('TicketCsat', () => {
     const group = screen.queryByRole('group', { name: 'Nota' });
     expect(group).toBeInTheDocument();
     for (const n of [1, 2, 3, 4, 5]) {
-      expect(screen.queryByRole('button', { name: `Nota ${n} de 5` })).toBeInTheDocument();
+      expect(
+        screen.queryByRole('button', { name: `Nota ${n} de 5` }),
+      ).toBeInTheDocument();
     }
-    expect(screen.queryByRole('button', { name: 'Nota 5 de 5' })).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.queryByRole('button', { name: 'Nota 2 de 5' })).toHaveAttribute('aria-pressed', 'false');
+    expect(
+      screen.queryByRole('button', { name: 'Nota 5 de 5' }),
+    ).toHaveAttribute('aria-pressed', 'true');
+    expect(
+      screen.queryByRole('button', { name: 'Nota 2 de 5' }),
+    ).toHaveAttribute('aria-pressed', 'false');
 
     await user.click(screen.getByRole('button', { name: 'Nota 2 de 5' }));
-    expect(screen.getByRole('button', { name: 'Nota 2 de 5' })).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByRole('button', { name: 'Nota 5 de 5' })).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByRole('button', { name: 'Nota 2 de 5' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(screen.getByRole('button', { name: 'Nota 5 de 5' })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
   });
 
   it('AC-12: the stored score in the summary view is announced as one image, not five disabled buttons', () => {
     loginAsOther();
     renderComponent({ ...baseTicket, csatScore: 4, csatComment: 'Ótimo!' });
 
-    expect(screen.queryByRole('img', { name: 'Nota 4 de 5' })).toBeInTheDocument();
-    expect(screen.queryAllByRole('button', { name: /^Nota \d de 5$/ })).toHaveLength(0);
+    expect(
+      screen.queryByRole('img', { name: 'Nota 4 de 5' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryAllByRole('button', { name: /^Nota \d de 5$/ }),
+    ).toHaveLength(0);
   });
 
   it('shows an error message when the CSAT submission fails', async () => {
@@ -136,7 +154,9 @@ describe('TicketCsat', () => {
     await user.click(screen.getByRole('button', { name: /enviar avaliação/i }));
 
     await waitFor(() => {
-      expect(screen.getByText(/falha ao salvar avaliação/i)).toBeInTheDocument();
+      expect(
+        screen.getByText(/falha ao salvar avaliação/i),
+      ).toBeInTheDocument();
     });
   });
 
@@ -147,7 +167,9 @@ describe('TicketCsat', () => {
     expect(screen.getByText(/avaliação do chamado/i)).toBeInTheDocument();
     expect(screen.getByText('"Ótimo!"')).toBeInTheDocument();
     // not the requester -> no "Alterar Nota" button
-    expect(screen.queryByRole('button', { name: /alterar nota/i })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /alterar nota/i }),
+    ).not.toBeInTheDocument();
   });
 
   it('lets the requester edit an existing rating', async () => {

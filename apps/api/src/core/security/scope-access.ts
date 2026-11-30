@@ -22,9 +22,15 @@ export class ScopeAccess {
   ) {}
 
   /** Chamados (2e2, #584): `where` de findAll/findOne, agenda ligada a chamado, relatorios e apontamentos. */
-  async ticketWhere(user: CurrentUserPayload): Promise<Prisma.TicketWhereInput> {
-    if (!this.flags.isRbacPermissionOnly()) return TenantHelper.getTicketWhere(user);
-    return ScopeResolver.getTicketWhere(user, await this.permissions.getEffectivePermissions(user.id));
+  async ticketWhere(
+    user: CurrentUserPayload,
+  ): Promise<Prisma.TicketWhereInput> {
+    if (!this.flags.isRbacPermissionOnly())
+      return TenantHelper.getTicketWhere(user);
+    return ScopeResolver.getTicketWhere(
+      user,
+      await this.permissions.getEffectivePermissions(user.id),
+    );
   }
 
   /**
@@ -35,9 +41,14 @@ export class ScopeAccess {
    * leem e comentam hoje): estreitar isso e decisao do dono, nao deste lote.
    */
   async ticketReadScope(user: CurrentUserPayload): Promise<TicketReadScope> {
-    if (!this.flags.isRbacPermissionOnly()) return user.role === Role.CLIENT ? 'own' : 'unrestricted';
+    if (!this.flags.isRbacPermissionOnly())
+      return user.role === Role.CLIENT ? 'own' : 'unrestricted';
     const held = await this.permissions.getEffectivePermissions(user.id);
-    const broad = [SCOPE_KEYS.TICKETS_ALL, SCOPE_KEYS.TICKETS_ORGANIZATION, SCOPE_KEYS.TICKETS_DESKS];
+    const broad = [
+      SCOPE_KEYS.TICKETS_ALL,
+      SCOPE_KEYS.TICKETS_ORGANIZATION,
+      SCOPE_KEYS.TICKETS_DESKS,
+    ];
     if (broad.some((key) => held.has(key))) return 'unrestricted';
     return held.has(SCOPE_KEYS.TICKETS_OWN) ? 'own' : 'none';
   }
@@ -47,23 +58,47 @@ export class ScopeAccess {
     return this.flags.isRbacPermissionOnly();
   }
 
-  async serviceDeskWhere(user: CurrentUserPayload): Promise<Prisma.ServiceDeskWhereInput> {
-    if (!this.flags.isRbacPermissionOnly()) return TenantHelper.getServiceDeskWhere(user);
-    return ScopeResolver.getServiceDeskWhere(user, await this.permissions.getEffectivePermissions(user.id));
+  async serviceDeskWhere(
+    user: CurrentUserPayload,
+  ): Promise<Prisma.ServiceDeskWhereInput> {
+    if (!this.flags.isRbacPermissionOnly())
+      return TenantHelper.getServiceDeskWhere(user);
+    return ScopeResolver.getServiceDeskWhere(
+      user,
+      await this.permissions.getEffectivePermissions(user.id),
+    );
   }
 
-  async credentialWhere(user: CurrentUserPayload): Promise<Prisma.CredentialWhereInput> {
-    if (!this.flags.isRbacPermissionOnly()) return TenantHelper.getCredentialWhere(user);
-    return ScopeResolver.getCredentialWhere(user, await this.permissions.getEffectivePermissions(user.id));
+  async credentialWhere(
+    user: CurrentUserPayload,
+  ): Promise<Prisma.CredentialWhereInput> {
+    if (!this.flags.isRbacPermissionOnly())
+      return TenantHelper.getCredentialWhere(user);
+    return ScopeResolver.getCredentialWhere(
+      user,
+      await this.permissions.getEffectivePermissions(user.id),
+    );
   }
 
-  async contractWhere(user: CurrentUserPayload): Promise<Prisma.ContractWhereInput> {
-    if (!this.flags.isRbacPermissionOnly()) return TenantHelper.getContractWhere(user);
-    return ScopeResolver.getContractWhere(user, await this.permissions.getEffectivePermissions(user.id));
+  async contractWhere(
+    user: CurrentUserPayload,
+  ): Promise<Prisma.ContractWhereInput> {
+    if (!this.flags.isRbacPermissionOnly())
+      return TenantHelper.getContractWhere(user);
+    return ScopeResolver.getContractWhere(
+      user,
+      await this.permissions.getEffectivePermissions(user.id),
+    );
   }
 
-  async appointmentWhere(user: CurrentUserPayload): Promise<Prisma.AppointmentWhereInput> {
-    if (!this.flags.isRbacPermissionOnly()) return TenantHelper.getAppointmentWhere(user);
-    return ScopeResolver.getAppointmentWhere(user, await this.permissions.getEffectivePermissions(user.id));
+  async appointmentWhere(
+    user: CurrentUserPayload,
+  ): Promise<Prisma.AppointmentWhereInput> {
+    if (!this.flags.isRbacPermissionOnly())
+      return TenantHelper.getAppointmentWhere(user);
+    return ScopeResolver.getAppointmentWhere(
+      user,
+      await this.permissions.getEffectivePermissions(user.id),
+    );
   }
 }

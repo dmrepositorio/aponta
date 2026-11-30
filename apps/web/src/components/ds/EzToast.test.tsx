@@ -33,14 +33,16 @@ describe('EzToast', () => {
     const user = userEvent.setup();
     const mockOnClose = vi.fn();
     render(<EzToast title="Alert" onClose={mockOnClose} />);
-    
+
     await user.click(screen.getByRole('button', { name: 'Fechar' }));
     expect(mockOnClose).toHaveBeenCalled();
   });
 
   it('hides close button if onClose is omitted', () => {
     render(<EzToast title="Alert" />);
-    expect(screen.queryByRole('button', { name: 'Fechar' })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Fechar' }),
+    ).not.toBeInTheDocument();
   });
 
   it('exposes role=alert for error and warning variants', () => {

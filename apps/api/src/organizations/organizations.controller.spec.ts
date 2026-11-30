@@ -26,7 +26,10 @@ const mockOrganizationsService = {
   removeAgentGroup: jest.fn(),
 };
 
-const mockPermissions = { hasPermission: jest.fn(), canDeleteTickets: jest.fn() };
+const mockPermissions = {
+  hasPermission: jest.fn(),
+  canDeleteTickets: jest.fn(),
+};
 const mockFlags = { isRbacPermissionOnly: jest.fn() };
 
 const mockCnpjLookupService = {
@@ -57,28 +60,47 @@ describe('OrganizationsController', () => {
   });
 
   describe('@RequirePermission metadata', () => {
-    it.each([['create'], ['update'], ['remove'], ['deletionCheck'], ['lookupCnpj'], ['addAddress'], ['removeAddress'], ['addContact'], ['removeContact'], ['linkServiceDesk'], ['unlinkServiceDesk'], ['createAgentGroup'], ['updateAgentGroup'], ['removeAgentGroup']])(
-      'requires MANAGE_CLIENTS_AND_RESOURCE_GROUPS on %s',
-      (methodName) => {
-        expect(Reflect.getMetadata(PERMISSIONS_KEY, (controller as any)[methodName])).toEqual([
-          'MANAGE_CLIENTS_AND_RESOURCE_GROUPS',
-        ]);
-      },
-    );
+    it.each([
+      ['create'],
+      ['update'],
+      ['remove'],
+      ['deletionCheck'],
+      ['lookupCnpj'],
+      ['addAddress'],
+      ['removeAddress'],
+      ['addContact'],
+      ['removeContact'],
+      ['linkServiceDesk'],
+      ['unlinkServiceDesk'],
+      ['createAgentGroup'],
+      ['updateAgentGroup'],
+      ['removeAgentGroup'],
+    ])('requires MANAGE_CLIENTS_AND_RESOURCE_GROUPS on %s', (methodName) => {
+      expect(
+        Reflect.getMetadata(PERMISSIONS_KEY, (controller as any)[methodName]),
+      ).toEqual(['MANAGE_CLIENTS_AND_RESOURCE_GROUPS']);
+    });
 
     it('findAll has NO permission restriction (any authenticated user)', () => {
-      expect(Reflect.getMetadata(PERMISSIONS_KEY, controller.findAll)).toBeUndefined();
+      expect(
+        Reflect.getMetadata(PERMISSIONS_KEY, controller.findAll),
+      ).toBeUndefined();
     });
 
     it('findOne has NO permission restriction (any authenticated user)', () => {
-      expect(Reflect.getMetadata(PERMISSIONS_KEY, controller.findOne)).toBeUndefined();
+      expect(
+        Reflect.getMetadata(PERMISSIONS_KEY, controller.findOne),
+      ).toBeUndefined();
     });
   });
 
   describe('create', () => {
     it('delegates to the service with the given dto', async () => {
       const dto = { name: 'Acme Corp' } as any;
-      mockOrganizationsService.create.mockResolvedValue({ id: 'org-1', ...dto });
+      mockOrganizationsService.create.mockResolvedValue({
+        id: 'org-1',
+        ...dto,
+      });
 
       const result = await controller.create(dto);
 
@@ -98,7 +120,9 @@ describe('OrganizationsController', () => {
     });
 
     it('converts active=true query param to boolean true (Tiflux-parity, issue #56)', async () => {
-      mockOrganizationsService.findAll.mockResolvedValue([{ id: 'org-1', active: true }]);
+      mockOrganizationsService.findAll.mockResolvedValue([
+        { id: 'org-1', active: true },
+      ]);
 
       const result = await controller.findAll('true');
 
@@ -107,7 +131,9 @@ describe('OrganizationsController', () => {
     });
 
     it('converts active=false query param to boolean false', async () => {
-      mockOrganizationsService.findAll.mockResolvedValue([{ id: 'org-2', active: false }]);
+      mockOrganizationsService.findAll.mockResolvedValue([
+        { id: 'org-2', active: false },
+      ]);
 
       const result = await controller.findAll('false');
 
@@ -130,11 +156,17 @@ describe('OrganizationsController', () => {
   describe('update', () => {
     it('delegates to the service with id and dto', async () => {
       const dto = { name: 'New Name' } as any;
-      mockOrganizationsService.update.mockResolvedValue({ id: 'org-1', ...dto });
+      mockOrganizationsService.update.mockResolvedValue({
+        id: 'org-1',
+        ...dto,
+      });
 
       const result = await controller.update('org-1', dto);
 
-      expect(mockOrganizationsService.update).toHaveBeenCalledWith('org-1', dto);
+      expect(mockOrganizationsService.update).toHaveBeenCalledWith(
+        'org-1',
+        dto,
+      );
       expect(result).toEqual({ id: 'org-1', ...dto });
     });
   });
@@ -145,24 +177,40 @@ describe('OrganizationsController', () => {
       mockPermissions.canDeleteTickets.mockResolvedValue(true);
       mockFlags.isRbacPermissionOnly.mockReturnValue(false);
 
-      const result = await controller.remove('org-1', { id: 'user-1', role: 'ADMIN' } as never);
+      const result = await controller.remove('org-1', {
+        id: 'user-1',
+        role: 'ADMIN',
+      } as never);
 
       expect(mockPermissions.canDeleteTickets).toHaveBeenCalledWith('user-1');
-      expect(mockOrganizationsService.remove).toHaveBeenCalledWith('org-1', true, { id: 'user-1', role: 'ADMIN', mayRemoveAnyWorklog: true });
+      expect(mockOrganizationsService.remove).toHaveBeenCalledWith(
+        'org-1',
+        true,
+        { id: 'user-1', role: 'ADMIN', mayRemoveAnyWorklog: true },
+      );
       expect(result).toEqual({ id: 'org-1' });
     });
   });
 
   describe('deletionCheck', () => {
     it('AC-08: consulta os ids pedidos sabendo se o usuário pode excluir tickets', async () => {
-      mockOrganizationsService.deletionCheck.mockResolvedValue([{ id: 'org-1', canDelete: true }]);
+      mockOrganizationsService.deletionCheck.mockResolvedValue([
+        { id: 'org-1', canDelete: true },
+      ]);
       mockPermissions.canDeleteTickets.mockResolvedValue(false);
       mockFlags.isRbacPermissionOnly.mockReturnValue(false);
 
-      const result = await controller.deletionCheck({ ids: ['org-1', 'org-2'] }, { id: 'user-1', role: 'AGENT' } as never);
+      const result = await controller.deletionCheck(
+        { ids: ['org-1', 'org-2'] },
+        { id: 'user-1', role: 'AGENT' } as never,
+      );
 
       expect(mockPermissions.canDeleteTickets).toHaveBeenCalledWith('user-1');
-      expect(mockOrganizationsService.deletionCheck).toHaveBeenCalledWith(['org-1', 'org-2'], false, { id: 'user-1', role: 'AGENT', mayRemoveAnyWorklog: false });
+      expect(mockOrganizationsService.deletionCheck).toHaveBeenCalledWith(
+        ['org-1', 'org-2'],
+        false,
+        { id: 'user-1', role: 'AGENT', mayRemoveAnyWorklog: false },
+      );
       expect(result).toEqual([{ id: 'org-1', canDelete: true }]);
     });
   });
@@ -173,7 +221,8 @@ describe('OrganizationsController', () => {
       mockOrganizationsService.remove.mockResolvedValue({ id: 'org-1' });
       mockPermissions.canDeleteTickets.mockResolvedValue(true);
       await controller.remove('org-1', actor(role));
-      return mockOrganizationsService.remove.mock.calls[0][2].mayRemoveAnyWorklog;
+      return mockOrganizationsService.remove.mock.calls[0][2]
+        .mayRemoveAnyWorklog;
     };
 
     it.each([
@@ -182,39 +231,57 @@ describe('OrganizationsController', () => {
       ['AGENT', false],
       ['CLIENT_MASTER', false],
       ['CLIENT', false],
-    ])('flag desligada: %s decide por perfil (%s) e não consulta permissão', async (role, expected) => {
-      mockFlags.isRbacPermissionOnly.mockReturnValue(false);
-      expect(await removeWith(role)).toBe(expected);
-      expect(mockPermissions.hasPermission).not.toHaveBeenCalled();
-    });
+    ])(
+      'flag desligada: %s decide por perfil (%s) e não consulta permissão',
+      async (role, expected) => {
+        mockFlags.isRbacPermissionOnly.mockReturnValue(false);
+        expect(await removeWith(role)).toBe(expected);
+        expect(mockPermissions.hasPermission).not.toHaveBeenCalled();
+      },
+    );
 
-    it.each(['ADMIN', 'AGENT_MASTER', 'AGENT', 'CLIENT_MASTER', 'CLIENT'])('flag ligada: %s decide por DELETE_ANY_WORKLOG, não pelo perfil', async (role) => {
-      mockFlags.isRbacPermissionOnly.mockReturnValue(true);
-      mockPermissions.hasPermission.mockResolvedValue(true);
-      expect(await removeWith(role)).toBe(true);
-      expect(mockPermissions.hasPermission).toHaveBeenCalledWith('user-1', 'DELETE_ANY_WORKLOG');
-      mockOrganizationsService.remove.mockClear();
-      mockPermissions.hasPermission.mockResolvedValue(false);
-      expect(await removeWith(role)).toBe(false);
-    });
+    it.each(['ADMIN', 'AGENT_MASTER', 'AGENT', 'CLIENT_MASTER', 'CLIENT'])(
+      'flag ligada: %s decide por DELETE_ANY_WORKLOG, não pelo perfil',
+      async (role) => {
+        mockFlags.isRbacPermissionOnly.mockReturnValue(true);
+        mockPermissions.hasPermission.mockResolvedValue(true);
+        expect(await removeWith(role)).toBe(true);
+        expect(mockPermissions.hasPermission).toHaveBeenCalledWith(
+          'user-1',
+          'DELETE_ANY_WORKLOG',
+        );
+        mockOrganizationsService.remove.mockClear();
+        mockPermissions.hasPermission.mockResolvedValue(false);
+        expect(await removeWith(role)).toBe(false);
+      },
+    );
 
     it('flag ligada: a consulta de exclusão também usa a permissão', async () => {
       mockFlags.isRbacPermissionOnly.mockReturnValue(true);
       mockPermissions.hasPermission.mockResolvedValue(true);
       mockPermissions.canDeleteTickets.mockResolvedValue(true);
       await controller.deletionCheck({ ids: ['org-1'] }, actor('AGENT'));
-      expect(mockOrganizationsService.deletionCheck).toHaveBeenCalledWith(['org-1'], true, { id: 'user-1', role: 'AGENT', mayRemoveAnyWorklog: true });
+      expect(mockOrganizationsService.deletionCheck).toHaveBeenCalledWith(
+        ['org-1'],
+        true,
+        { id: 'user-1', role: 'AGENT', mayRemoveAnyWorklog: true },
+      );
     });
   });
 
   describe('lookupCnpj', () => {
     it('delegates to the CnpjLookupService with the given cnpj', async () => {
-      const lookupResult = { cnpj: '19131243000197', legalName: 'Empresa Teste' } as any;
+      const lookupResult = {
+        cnpj: '19131243000197',
+        legalName: 'Empresa Teste',
+      } as any;
       mockCnpjLookupService.lookup.mockResolvedValue(lookupResult);
 
       const result = await controller.lookupCnpj('19131243000197');
 
-      expect(mockCnpjLookupService.lookup).toHaveBeenCalledWith('19131243000197');
+      expect(mockCnpjLookupService.lookup).toHaveBeenCalledWith(
+        '19131243000197',
+      );
       expect(result).toEqual(lookupResult);
     });
   });
@@ -222,22 +289,33 @@ describe('OrganizationsController', () => {
   describe('addAddress', () => {
     it('delegates to the service with id and dto', async () => {
       const dto = { city: 'Sao Paulo' } as any;
-      mockOrganizationsService.addAddress.mockResolvedValue({ id: 'addr-1', ...dto });
+      mockOrganizationsService.addAddress.mockResolvedValue({
+        id: 'addr-1',
+        ...dto,
+      });
 
       const result = await controller.addAddress('org-1', dto);
 
-      expect(mockOrganizationsService.addAddress).toHaveBeenCalledWith('org-1', dto);
+      expect(mockOrganizationsService.addAddress).toHaveBeenCalledWith(
+        'org-1',
+        dto,
+      );
       expect(result).toEqual({ id: 'addr-1', ...dto });
     });
   });
 
   describe('removeAddress', () => {
     it('delegates to the service with organization and address id', async () => {
-      mockOrganizationsService.removeAddress.mockResolvedValue({ id: 'addr-1' });
+      mockOrganizationsService.removeAddress.mockResolvedValue({
+        id: 'addr-1',
+      });
 
       const result = await controller.removeAddress('org-1', 'addr-1');
 
-      expect(mockOrganizationsService.removeAddress).toHaveBeenCalledWith('org-1', 'addr-1');
+      expect(mockOrganizationsService.removeAddress).toHaveBeenCalledWith(
+        'org-1',
+        'addr-1',
+      );
       expect(result).toEqual({ id: 'addr-1' });
     });
   });
@@ -245,44 +323,73 @@ describe('OrganizationsController', () => {
   describe('addContact', () => {
     it('delegates to the service with id and dto', async () => {
       const dto = { name: 'Jane' } as any;
-      mockOrganizationsService.addContact.mockResolvedValue({ id: 'contact-1', ...dto });
+      mockOrganizationsService.addContact.mockResolvedValue({
+        id: 'contact-1',
+        ...dto,
+      });
 
       const result = await controller.addContact('org-1', dto);
 
-      expect(mockOrganizationsService.addContact).toHaveBeenCalledWith('org-1', dto);
+      expect(mockOrganizationsService.addContact).toHaveBeenCalledWith(
+        'org-1',
+        dto,
+      );
       expect(result).toEqual({ id: 'contact-1', ...dto });
     });
   });
 
   describe('removeContact', () => {
     it('delegates to the service with organization and contact id', async () => {
-      mockOrganizationsService.removeContact.mockResolvedValue({ id: 'contact-1' });
+      mockOrganizationsService.removeContact.mockResolvedValue({
+        id: 'contact-1',
+      });
 
       const result = await controller.removeContact('org-1', 'contact-1');
 
-      expect(mockOrganizationsService.removeContact).toHaveBeenCalledWith('org-1', 'contact-1');
+      expect(mockOrganizationsService.removeContact).toHaveBeenCalledWith(
+        'org-1',
+        'contact-1',
+      );
       expect(result).toEqual({ id: 'contact-1' });
     });
   });
 
   describe('linkServiceDesk', () => {
     it('delegates to the service with organization and desk id', async () => {
-      mockOrganizationsService.linkServiceDesk.mockResolvedValue({ id: 'org-1' });
+      mockOrganizationsService.linkServiceDesk.mockResolvedValue({
+        id: 'org-1',
+      });
 
-      const result = await controller.linkServiceDesk('org-1', 'desk-1', { id: 'user-1', role: Role.ADMIN });
+      const result = await controller.linkServiceDesk('org-1', 'desk-1', {
+        id: 'user-1',
+        role: Role.ADMIN,
+      });
 
-      expect(mockOrganizationsService.linkServiceDesk).toHaveBeenCalledWith('org-1', 'desk-1', 'user-1');
+      expect(mockOrganizationsService.linkServiceDesk).toHaveBeenCalledWith(
+        'org-1',
+        'desk-1',
+        'user-1',
+      );
       expect(result).toEqual({ id: 'org-1' });
     });
   });
 
   describe('unlinkServiceDesk', () => {
     it('delegates to the service with organization and desk id', async () => {
-      mockOrganizationsService.unlinkServiceDesk.mockResolvedValue({ id: 'org-1' });
+      mockOrganizationsService.unlinkServiceDesk.mockResolvedValue({
+        id: 'org-1',
+      });
 
-      const result = await controller.unlinkServiceDesk('org-1', 'desk-1', { id: 'user-1', role: Role.ADMIN });
+      const result = await controller.unlinkServiceDesk('org-1', 'desk-1', {
+        id: 'user-1',
+        role: Role.ADMIN,
+      });
 
-      expect(mockOrganizationsService.unlinkServiceDesk).toHaveBeenCalledWith('org-1', 'desk-1', 'user-1');
+      expect(mockOrganizationsService.unlinkServiceDesk).toHaveBeenCalledWith(
+        'org-1',
+        'desk-1',
+        'user-1',
+      );
       expect(result).toEqual({ id: 'org-1' });
     });
   });
@@ -290,11 +397,17 @@ describe('OrganizationsController', () => {
   describe('createAgentGroup', () => {
     it('delegates to the service with organization id and dto', async () => {
       const dto = { name: 'Consultor' } as any;
-      mockOrganizationsService.createAgentGroup.mockResolvedValue({ id: 'group-1', ...dto });
+      mockOrganizationsService.createAgentGroup.mockResolvedValue({
+        id: 'group-1',
+        ...dto,
+      });
 
       const result = await controller.createAgentGroup('org-1', dto);
 
-      expect(mockOrganizationsService.createAgentGroup).toHaveBeenCalledWith('org-1', dto);
+      expect(mockOrganizationsService.createAgentGroup).toHaveBeenCalledWith(
+        'org-1',
+        dto,
+      );
       expect(result).toEqual({ id: 'group-1', ...dto });
     });
   });
@@ -302,22 +415,34 @@ describe('OrganizationsController', () => {
   describe('updateAgentGroup', () => {
     it('delegates to the service with organization id, group id and dto', async () => {
       const dto = { name: 'Novo nome' } as any;
-      mockOrganizationsService.updateAgentGroup.mockResolvedValue({ id: 'group-1', ...dto });
+      mockOrganizationsService.updateAgentGroup.mockResolvedValue({
+        id: 'group-1',
+        ...dto,
+      });
 
       const result = await controller.updateAgentGroup('org-1', 'group-1', dto);
 
-      expect(mockOrganizationsService.updateAgentGroup).toHaveBeenCalledWith('org-1', 'group-1', dto);
+      expect(mockOrganizationsService.updateAgentGroup).toHaveBeenCalledWith(
+        'org-1',
+        'group-1',
+        dto,
+      );
       expect(result).toEqual({ id: 'group-1', ...dto });
     });
   });
 
   describe('removeAgentGroup', () => {
     it('delegates to the service with organization id and group id', async () => {
-      mockOrganizationsService.removeAgentGroup.mockResolvedValue({ id: 'group-1' });
+      mockOrganizationsService.removeAgentGroup.mockResolvedValue({
+        id: 'group-1',
+      });
 
       const result = await controller.removeAgentGroup('org-1', 'group-1');
 
-      expect(mockOrganizationsService.removeAgentGroup).toHaveBeenCalledWith('org-1', 'group-1');
+      expect(mockOrganizationsService.removeAgentGroup).toHaveBeenCalledWith(
+        'org-1',
+        'group-1',
+      );
       expect(result).toEqual({ id: 'group-1' });
     });
   });

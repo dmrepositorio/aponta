@@ -62,7 +62,6 @@ function findServiceDeskOrThrow(
   return desk;
 }
 
-
 async function createTicket(
   page: Page,
   token: string,
@@ -77,9 +76,7 @@ async function createTicket(
 }
 
 test.describe('dashboard filtering', () => {
-  test('service desk filter narrows the real ticket list', async ({
-    page,
-  }) => {
+  test('service desk filter narrows the real ticket list', async ({ page }) => {
     const token = await loginAndGetToken(page);
     const desks = await fetchServiceDesks(page, token);
     const generalDesk = findServiceDeskOrThrow(desks, 'General Support');
@@ -131,7 +128,10 @@ test.describe('dashboard filtering', () => {
     // existe no modo Lista; o alternador preserva os filtros da query.
     await page.getByRole('button', { name: 'Lista' }).click();
     await expect(page).toHaveURL(/view=list/);
-    await page.getByRole('button', { name: 'Redefinir filtros' }).first().click();
+    await page
+      .getByRole('button', { name: 'Redefinir filtros' })
+      .first()
+      .click();
     await expect(page.getByText(generalTitle)).toBeVisible();
     await expect(page.getByText(itTitle)).toBeVisible();
   });
@@ -171,7 +171,10 @@ test.describe('dashboard filtering', () => {
     // existe no modo Lista; o alternador preserva os filtros da query.
     await page.getByRole('button', { name: 'Lista' }).click();
     await expect(page).toHaveURL(/view=list/);
-    await page.getByRole('button', { name: 'Redefinir filtros' }).first().click();
+    await page
+      .getByRole('button', { name: 'Redefinir filtros' })
+      .first()
+      .click();
     await expect(page.getByText(uniqueTitle)).toBeVisible();
   });
 });

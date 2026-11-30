@@ -23,7 +23,10 @@ describe('PasswordTokensService (relógio injetado, Prisma em memória só para 
       ],
     });
     const moduleRef = await Test.createTestingModule({
-      providers: [PasswordTokensService, { provide: PrismaService, useValue: prisma }],
+      providers: [
+        PasswordTokensService,
+        { provide: PrismaService, useValue: prisma },
+      ],
     }).compile();
     service = moduleRef.get(PasswordTokensService);
   });
@@ -45,7 +48,11 @@ describe('PasswordTokensService (relógio injetado, Prisma em memória só para 
       expect(rows).toHaveLength(1);
       expect(rows[0].tokenHash).toBe(sha256(raw));
       expect(JSON.stringify(rows)).not.toContain(raw);
-      expect(rows[0]).toMatchObject({ userId: USER_A, purpose: 'INVITE', createdById: USER_B });
+      expect(rows[0]).toMatchObject({
+        userId: USER_A,
+        purpose: 'INVITE',
+        createdById: USER_B,
+      });
     });
 
     it('AC-15: a validade vem do ttl e do relógio injetado (convite 72 h, redefinição 24 h, esqueci 1 h)', async () => {
@@ -54,7 +61,10 @@ describe('PasswordTokensService (relógio injetado, Prisma em memória só para 
       await service.issue(USER_A, 'RESET', 1 * HOUR, T0);
 
       const byKey = Object.fromEntries(
-        prisma.tables.passwordToken.map((t) => [`${t.userId}:${t.purpose}`, new Date(t.expiresAt).toISOString()]),
+        prisma.tables.passwordToken.map((t) => [
+          `${t.userId}:${t.purpose}`,
+          new Date(t.expiresAt).toISOString(),
+        ]),
       );
       expect(byKey[`${USER_A}:INVITE`]).toBe('2026-11-20T12:00:00.000Z');
       expect(byKey[`${USER_B}:RESET`]).toBe('2026-11-18T12:00:00.000Z');
@@ -66,13 +76,19 @@ describe('PasswordTokensService (relógio injetado, Prisma em memória só para 
     it('AC-15: dentro da validade devolve o dono e o propósito', async () => {
       const raw = await service.issue(USER_A, 'RESET', 24 * HOUR, T0);
 
-      await expect(service.consume(raw, at(HOUR))).resolves.toEqual({ userId: USER_A, purpose: 'RESET' });
+      await expect(service.consume(raw, at(HOUR))).resolves.toEqual({
+        userId: USER_A,
+        purpose: 'RESET',
+      });
     });
 
     it('AC-15: no último milissegundo ainda vale; no instante da expiração já não vale', async () => {
       const raw = await service.issue(USER_A, 'INVITE', 72 * HOUR, T0);
 
-      await expect(service.consume(raw, at(72 * HOUR - 1))).resolves.toEqual({ userId: USER_A, purpose: 'INVITE' });
+      await expect(service.consume(raw, at(72 * HOUR - 1))).resolves.toEqual({
+        userId: USER_A,
+        purpose: 'INVITE',
+      });
       const other = await service.issue(USER_B, 'INVITE', 72 * HOUR, T0);
       await expect(service.consume(other, at(72 * HOUR))).resolves.toBeNull();
     });
@@ -81,42 +97,66 @@ describe('PasswordTokensService (relógio injetado, Prisma em memória só para 
       const raw = await service.issue(USER_A, 'RESET', 1 * HOUR, T0);
       const sibling = await service.issue(USER_B, 'RESET', 1 * HOUR, T0);
 
-      await expect(service.consume(sibling, at(HOUR - 1))).resolves.toEqual({ userId: USER_B, purpose: 'RESET' });
+      await expect(service.consume(sibling, at(HOUR - 1))).resolves.toEqual({
+        userId: USER_B,
+        purpose: 'RESET',
+      });
       await expect(service.consume(raw, at(HOUR + 1))).resolves.toBeNull();
     });
 
     it('AC-15: uso único: a segunda tentativa com o mesmo token é recusada', async () => {
       const raw = await service.issue(USER_A, 'INVITE', 72 * HOUR, T0);
 
-      await expect(service.consume(raw, at(1))).resolves.toEqual({ userId: USER_A, purpose: 'INVITE' });
+      await expect(service.consume(raw, at(1))).resolves.toEqual({
+        userId: USER_A,
+        purpose: 'INVITE',
+      });
       await expect(service.consume(raw, at(2))).resolves.toBeNull();
     });
 
     it('AC-15: uso concorrente: duas tentativas simultâneas, uma passa e a outra é recusada', async () => {
       const raw = await service.issue(USER_A, 'INVITE', 72 * HOUR, T0);
 
-      const results = await Promise.all([service.consume(raw, at(1)), service.consume(raw, at(1))]);
+      const results = await Promise.all([
+        service.consume(raw, at(1)),
+        service.consume(raw, at(1)),
+      ]);
 
-      expect(results.filter((r) => r !== null)).toEqual([{ userId: USER_A, purpose: 'INVITE' }]);
+      expect(results.filter((r) => r !== null)).toEqual([
+        { userId: USER_A, purpose: 'INVITE' },
+      ]);
       expect(results.filter((r) => r === null)).toHaveLength(1);
     });
 
     it('AC-15: dez tentativas simultâneas, exatamente uma passa', async () => {
       const raw = await service.issue(USER_A, 'RESET', 24 * HOUR, T0);
 
-      const results = await Promise.all(Array.from({ length: 10 }, () => service.consume(raw, at(1))));
+      const results = await Promise.all(
+        Array.from({ length: 10 }, () => service.consume(raw, at(1))),
+      );
 
       expect(results.filter((r) => r !== null)).toHaveLength(1);
     });
 
     it('AC-15: token inexistente ou mal formado devolve nulo, sem lançar erro', async () => {
       const valid = await service.issue(USER_A, 'INVITE', 72 * HOUR, T0);
-      const bad = ['f'.repeat(64), '', 'abc', 'z'.repeat(64), "'; DROP TABLE \"User\"; --", '<script>alert(1)</script>', 'a'.repeat(100_000)];
+      const bad = [
+        'f'.repeat(64),
+        '',
+        'abc',
+        'z'.repeat(64),
+        '\'; DROP TABLE "User"; --',
+        '<script>alert(1)</script>',
+        'a'.repeat(100_000),
+      ];
 
       for (const raw of bad) {
         await expect(service.consume(raw, at(1))).resolves.toBeNull();
       }
-      await expect(service.consume(valid, at(2))).resolves.toEqual({ userId: USER_A, purpose: 'INVITE' });
+      await expect(service.consume(valid, at(2))).resolves.toEqual({
+        userId: USER_A,
+        purpose: 'INVITE',
+      });
     });
   });
 
@@ -126,7 +166,10 @@ describe('PasswordTokensService (relógio injetado, Prisma em memória só para 
       const second = await service.issue(USER_A, 'INVITE', 72 * HOUR, at(HOUR));
 
       await expect(service.consume(first, at(2 * HOUR))).resolves.toBeNull();
-      await expect(service.consume(second, at(2 * HOUR))).resolves.toEqual({ userId: USER_A, purpose: 'INVITE' });
+      await expect(service.consume(second, at(2 * HOUR))).resolves.toEqual({
+        userId: USER_A,
+        purpose: 'INVITE',
+      });
     });
 
     it('AC-15: não invalida o token de outro propósito nem o de outro usuário', async () => {
@@ -135,8 +178,14 @@ describe('PasswordTokensService (relógio injetado, Prisma em memória só para 
       const otherUser = await service.issue(USER_B, 'INVITE', 72 * HOUR, T0);
       await service.issue(USER_A, 'RESET', 24 * HOUR, at(HOUR));
 
-      await expect(service.consume(invite, at(2 * HOUR))).resolves.toEqual({ userId: USER_A, purpose: 'INVITE' });
-      await expect(service.consume(otherUser, at(2 * HOUR))).resolves.toEqual({ userId: USER_B, purpose: 'INVITE' });
+      await expect(service.consume(invite, at(2 * HOUR))).resolves.toEqual({
+        userId: USER_A,
+        purpose: 'INVITE',
+      });
+      await expect(service.consume(otherUser, at(2 * HOUR))).resolves.toEqual({
+        userId: USER_B,
+        purpose: 'INVITE',
+      });
       await expect(service.consume(reset, at(2 * HOUR))).resolves.toBeNull();
     });
   });
@@ -147,11 +196,20 @@ describe('PasswordTokensService (relógio injetado, Prisma em memória só para 
       // Token paralelo (corrida entre duas emissões): inserido direto, sem passar pela substituição de issue().
       const parallel = 'c'.repeat(64);
       prisma.tables.passwordToken.push({
-        id: '00000000-0000-4000-8000-0000000000f1', userId: USER_A, purpose: 'RESET', tokenHash: sha256(parallel),
-        expiresAt: at(24 * HOUR), usedAt: null, createdById: null, createdAt: T0,
+        id: '00000000-0000-4000-8000-0000000000f1',
+        userId: USER_A,
+        purpose: 'RESET',
+        tokenHash: sha256(parallel),
+        expiresAt: at(24 * HOUR),
+        usedAt: null,
+        createdById: null,
+        createdAt: T0,
       });
 
-      await expect(service.consume(raw, at(HOUR))).resolves.toEqual({ userId: USER_A, purpose: 'RESET' });
+      await expect(service.consume(raw, at(HOUR))).resolves.toEqual({
+        userId: USER_A,
+        purpose: 'RESET',
+      });
       await expect(service.consume(parallel, at(HOUR + 1))).resolves.toBeNull();
     });
   });

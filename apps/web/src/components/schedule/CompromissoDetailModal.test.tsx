@@ -21,7 +21,11 @@ const mockAppointment: Appointment = {
     id: 'tick-4650',
     title: 'Configurações',
     protocol: '4650',
-    requester: { id: 'req-1', name: 'Cliente Alumipremium', email: 'contato@alumipremium.com' },
+    requester: {
+      id: 'req-1',
+      name: 'Cliente Alumipremium',
+      email: 'contato@alumipremium.com',
+    },
   },
 };
 
@@ -34,16 +38,22 @@ describe('CompromissoDetailModal', () => {
         appointment={mockAppointment}
         onEdit={vi.fn()}
         onDelete={vi.fn()}
-      />
+      />,
     );
 
     expect(screen.getByText('Compromisso')).toBeInTheDocument();
-    expect(screen.getByText('#4650 - ALUMIPREMIUM-CONFIGURAÇÕES BACKOFFICE')).toBeInTheDocument();
+    expect(
+      screen.getByText('#4650 - ALUMIPREMIUM-CONFIGURAÇÕES BACKOFFICE'),
+    ).toBeInTheDocument();
     expect(screen.getByText(/13\/10\/2026 - 13\/10\/2026/)).toBeInTheDocument();
     expect(screen.getByText('José Gomes')).toBeInTheDocument();
     expect(screen.getByText('0 minutos antes')).toBeInTheDocument();
-    expect(screen.getByText('Solicitante: Cliente Alumipremium')).toBeInTheDocument();
-    expect(screen.getByText('REALIZAR AS PARAMETRIZAÇÕES DE BACKOFFICE DA BASE')).toBeInTheDocument();
+    expect(
+      screen.getByText('Solicitante: Cliente Alumipremium'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('REALIZAR AS PARAMETRIZAÇÕES DE BACKOFFICE DA BASE'),
+    ).toBeInTheDocument();
     expect(screen.getByText('Concluído')).toBeInTheDocument();
   });
 
@@ -57,7 +67,7 @@ describe('CompromissoDetailModal', () => {
         appointment={mockAppointment}
         onEdit={onEdit}
         onDelete={vi.fn()}
-      />
+      />,
     );
 
     const editBtn = screen.getByRole('button', { name: /editar/i });
@@ -79,7 +89,7 @@ describe('CompromissoDetailModal', () => {
         appointment={mockAppointment}
         onEdit={vi.fn()}
         onDelete={onDelete}
-      />
+      />,
     );
 
     const deleteBtn = screen.getByRole('button', { name: /excluir/i });
@@ -100,10 +110,14 @@ describe('CompromissoDetailModal', () => {
         onEdit={vi.fn()}
         onDelete={vi.fn()}
         canEdit={false}
-      />
+      />,
     );
 
-    expect(screen.queryByRole('button', { name: /editar/i })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /excluir/i })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /editar/i }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /excluir/i }),
+    ).not.toBeInTheDocument();
   });
 });

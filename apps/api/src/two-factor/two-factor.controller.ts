@@ -1,4 +1,11 @@
-import { Body, Controller, Get, Post, Request, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Post,
+  Request,
+  UseGuards,
+} from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { ConfirmTwoFactorDto, DisableTwoFactorDto } from './two-factor.dto';
@@ -22,13 +29,19 @@ export class TwoFactorController {
 
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
   @Post('confirm')
-  confirm(@Request() req: { user: { id: string } }, @Body() body: ConfirmTwoFactorDto) {
+  confirm(
+    @Request() req: { user: { id: string } },
+    @Body() body: ConfirmTwoFactorDto,
+  ) {
     return this.twoFactor.confirm(req.user.id, body.code);
   }
 
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
   @Post('disable')
-  async disable(@Request() req: { user: { id: string } }, @Body() body: DisableTwoFactorDto) {
+  async disable(
+    @Request() req: { user: { id: string } },
+    @Body() body: DisableTwoFactorDto,
+  ) {
     await this.twoFactor.disable(req.user.id, body.password, body.code);
     return { ok: true };
   }

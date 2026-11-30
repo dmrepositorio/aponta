@@ -78,7 +78,10 @@ const BUTTON_CONFIG: Record<string, ButtonConfig> = {
   ATTACH: { label: 'Anexar', icon: Paperclip },
 };
 
-const MORE_OPTIONS_CONFIG: ButtonConfig = { label: 'Mais opções', icon: MoreVertical };
+const MORE_OPTIONS_CONFIG: ButtonConfig = {
+  label: 'Mais opções',
+  icon: MoreVertical,
+};
 
 /**
  * Aponta DS Taskbar (visual behavior inspired by Sankhya DS `snk-taskbar`).
@@ -99,19 +102,23 @@ export const EzTaskbar = forwardRef<HTMLDivElement, EzTaskbarProps>(
       className,
       ...props
     },
-    ref
+    ref,
   ) => {
     const [isMoreOptionsOpen, setIsMoreOptionsOpen] = useState(false);
     const moreOptionsRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
       const handleOutsideClick = (e: MouseEvent) => {
-        if (moreOptionsRef.current && !moreOptionsRef.current.contains(e.target as Node)) {
+        if (
+          moreOptionsRef.current &&
+          !moreOptionsRef.current.contains(e.target as Node)
+        ) {
           setIsMoreOptionsOpen(false);
         }
       };
       document.addEventListener('mousedown', handleOutsideClick);
-      return () => document.removeEventListener('mousedown', handleOutsideClick);
+      return () =>
+        document.removeEventListener('mousedown', handleOutsideClick);
     }, []);
 
     return (
@@ -120,7 +127,7 @@ export const EzTaskbar = forwardRef<HTMLDivElement, EzTaskbarProps>(
         className={cn(
           'flex flex-wrap items-center gap-1',
           alignRight ? 'justify-end' : 'justify-start',
-          className
+          className,
         )}
         {...props}
       >
@@ -139,7 +146,11 @@ export const EzTaskbar = forwardRef<HTMLDivElement, EzTaskbarProps>(
           if (button === 'MORE_OPTIONS') {
             const { label, icon: Icon } = MORE_OPTIONS_CONFIG;
             return (
-              <div key={`${button}-${index}`} className="relative inline-block" ref={moreOptionsRef}>
+              <div
+                key={`${button}-${index}`}
+                className="relative inline-block"
+                ref={moreOptionsRef}
+              >
                 <button
                   type="button"
                   aria-label={label}
@@ -149,7 +160,7 @@ export const EzTaskbar = forwardRef<HTMLDivElement, EzTaskbarProps>(
                   className={cn(
                     'inline-flex items-center justify-center h-[36px] w-[36px] [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11 rounded-[8px] transition-colors',
                     'text-gray-500 hover:bg-gray-80 hover:text-gray-900',
-                    'ez-focus'
+                    'ez-focus',
                   )}
                 >
                   <Icon className="w-4 h-4" />
@@ -200,7 +211,8 @@ export const EzTaskbar = forwardRef<HTMLDivElement, EzTaskbarProps>(
                 isPrimary
                   ? 'bg-brand-500 text-gray-70 hover:bg-brand-700'
                   : 'text-gray-500 hover:bg-gray-80 hover:text-gray-900',
-                isDisabled && 'opacity-50 cursor-not-allowed pointer-events-none'
+                isDisabled &&
+                  'opacity-50 cursor-not-allowed pointer-events-none',
               )}
             >
               <Icon className="w-4 h-4" />
@@ -209,7 +221,7 @@ export const EzTaskbar = forwardRef<HTMLDivElement, EzTaskbarProps>(
         })}
       </div>
     );
-  }
+  },
 );
 
 EzTaskbar.displayName = 'EzTaskbar';

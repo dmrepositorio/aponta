@@ -20,7 +20,7 @@ describe('EzCheck', () => {
     const onChangeMock = vi.fn();
     render(<EzCheck data-testid="check" onChange={onChangeMock} />);
     const checkbox = screen.getByTestId('check');
-    
+
     await userEvent.click(checkbox);
     expect(onChangeMock).toHaveBeenCalledTimes(1);
     expect(checkbox).toBeChecked();
@@ -35,7 +35,7 @@ describe('EzCheck', () => {
     render(<EzCheck data-testid="check" disabled label="Disabled Option" />);
     const checkbox = screen.getByTestId('check');
     expect(checkbox).toBeDisabled();
-    
+
     // The visual wrapper applies opacity class for disabled
     const labelWrapper = screen.getByText('Disabled Option').closest('label');
     expect(labelWrapper).toHaveClass('opacity-60');
@@ -45,7 +45,7 @@ describe('EzCheck', () => {
     render(<EzCheck data-testid="check" hasError label="Error text" />);
     const checkbox = screen.getByTestId('check');
     expect(checkbox).toHaveClass('border-red-600');
-    
+
     const labelSpan = screen.getByText('Error text');
     expect(labelSpan).toHaveClass('text-red-700');
   });
@@ -66,26 +66,46 @@ describe('EzCheck', () => {
   });
 
   it('limpa indeterminate quando a prop volta a false', () => {
-    const { rerender } = render(<EzCheck data-testid="check" indeterminate readOnly />);
+    const { rerender } = render(
+      <EzCheck data-testid="check" indeterminate readOnly />,
+    );
     rerender(<EzCheck data-testid="check" indeterminate={false} readOnly />);
-    expect((screen.getByTestId('check') as HTMLInputElement).indeterminate).toBe(false);
+    expect(
+      (screen.getByTestId('check') as HTMLInputElement).indeterminate,
+    ).toBe(false);
   });
 
   it('associa a mensagem de erro por aria-describedby com ícone e aria-invalid', () => {
-    render(<EzCheck id="aceite" label="Aceito" hasError message="Aceite os termos" />);
+    render(
+      <EzCheck
+        id="aceite"
+        label="Aceito"
+        hasError
+        message="Aceite os termos"
+      />,
+    );
     const checkbox = screen.getByRole('checkbox');
     expect(checkbox).toHaveAccessibleDescription('Aceite os termos');
     expect(checkbox).toHaveAttribute('aria-invalid', 'true');
-    expect(screen.getByText('Aceite os termos').parentElement?.querySelector('svg')).not.toBeNull();
+    expect(
+      screen.getByText('Aceite os termos').parentElement?.querySelector('svg'),
+    ).not.toBeNull();
   });
 
   it('mantém o aria-describedby do consumidor junto da mensagem', () => {
     render(
       <>
         <span id="dica">Dica extra</span>
-        <EzCheck label="Aceito" hasError message="Erro" aria-describedby="dica" />
-      </>
+        <EzCheck
+          label="Aceito"
+          hasError
+          message="Erro"
+          aria-describedby="dica"
+        />
+      </>,
     );
-    expect(screen.getByRole('checkbox')).toHaveAccessibleDescription('Dica extra Erro');
+    expect(screen.getByRole('checkbox')).toHaveAccessibleDescription(
+      'Dica extra Erro',
+    );
   });
 });

@@ -1,7 +1,11 @@
 import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi, beforeAll } from 'vitest';
-import { collectImageFiles, EzRichText, tryHandleImageFiles } from './EzRichText';
+import {
+  collectImageFiles,
+  EzRichText,
+  tryHandleImageFiles,
+} from './EzRichText';
 
 /**
  * NOTE: jsdom has no real layout engine — ProseMirror's focus/selection
@@ -22,20 +26,38 @@ import { collectImageFiles, EzRichText, tryHandleImageFiles } from './EzRichText
 beforeAll(() => {
   if (!Range.prototype.getClientRects) {
     Range.prototype.getClientRects = () =>
-      ({ length: 0, item: () => null, [Symbol.iterator]: () => [][Symbol.iterator]() }) as unknown as DOMRectList;
+      ({
+        length: 0,
+        item: () => null,
+        [Symbol.iterator]: () => [][Symbol.iterator](),
+      }) as unknown as DOMRectList;
   }
   if (!Range.prototype.getBoundingClientRect) {
-    Range.prototype.getBoundingClientRect = () => ({ top: 0, left: 0, right: 0, bottom: 0, width: 0, height: 0, x: 0, y: 0, toJSON: () => '' });
+    Range.prototype.getBoundingClientRect = () => ({
+      top: 0,
+      left: 0,
+      right: 0,
+      bottom: 0,
+      width: 0,
+      height: 0,
+      x: 0,
+      y: 0,
+      toJSON: () => '',
+    });
   }
 });
 describe('EzRichText', () => {
   it('renders the label and a contenteditable surface tagged with testId', async () => {
-    render(<EzRichText testId="rt" label="Descrição" value="" onChange={vi.fn()} />);
+    render(
+      <EzRichText testId="rt" label="Descrição" value="" onChange={vi.fn()} />,
+    );
 
     expect(screen.getByText('Descrição')).toBeInTheDocument();
     expect(screen.getByTestId('rt')).toBeInTheDocument();
     await waitFor(() => {
-      expect(screen.getByTestId('rt').querySelector('[contenteditable="true"]')).toBeTruthy();
+      expect(
+        screen.getByTestId('rt').querySelector('[contenteditable="true"]'),
+      ).toBeTruthy();
     });
   });
 
@@ -72,7 +94,9 @@ describe('EzRichText', () => {
     );
 
     await user.click(screen.getByTitle('Visualizar Preview'));
-    expect(screen.getByTestId('custom-preview')).toHaveTextContent('Cliente vê isto');
+    expect(screen.getByTestId('custom-preview')).toHaveTextContent(
+      'Cliente vê isto',
+    );
   });
 
   it('shows the error message when hasError is set', () => {
@@ -83,7 +107,7 @@ describe('EzRichText', () => {
         onChange={vi.fn()}
         hasError
         message="Descrição é obrigatória"
-      />
+      />,
     );
 
     expect(screen.getByText('Descrição é obrigatória')).toBeInTheDocument();
@@ -115,7 +139,9 @@ describe('EzRichText', () => {
 
   it('prompts for a URL and inserts a link when "Inserir Link" is clicked', async () => {
     const user = userEvent.setup();
-    const promptSpy = vi.spyOn(window, 'prompt').mockReturnValue('https://aponta.dev');
+    const promptSpy = vi
+      .spyOn(window, 'prompt')
+      .mockReturnValue('https://aponta.dev');
     render(<EzRichText testId="rt" value="<p>Hello</p>" onChange={vi.fn()} />);
 
     await user.click(screen.getByTitle('Inserir Link'));
@@ -148,7 +174,9 @@ describe('EzRichText', () => {
 
   it('prompts for a URL and inserts an image when "Inserir Imagem (URL)" is clicked', async () => {
     const user = userEvent.setup();
-    const promptSpy = vi.spyOn(window, 'prompt').mockReturnValue('https://aponta.dev/logo.png');
+    const promptSpy = vi
+      .spyOn(window, 'prompt')
+      .mockReturnValue('https://aponta.dev/logo.png');
     render(<EzRichText testId="rt" value="<p>Hello</p>" onChange={vi.fn()} />);
 
     await user.click(screen.getByTitle('Inserir Imagem (URL)'));
@@ -188,7 +216,9 @@ describe('EzRichText', () => {
     render(<EzRichText testId="rt" value="" onChange={vi.fn()} />);
 
     await waitFor(() => {
-      const editable = screen.getByTestId('rt').querySelector('[contenteditable="true"]');
+      const editable = screen
+        .getByTestId('rt')
+        .querySelector('[contenteditable="true"]');
       expect(editable).toHaveAttribute('spellcheck', 'true');
       expect(editable).toHaveAttribute('lang', 'pt-BR');
       expect(editable).toHaveAttribute('autocorrect', 'on');
@@ -196,7 +226,9 @@ describe('EzRichText', () => {
   });
 
   it('collects image files from clipboard data for paste-to-upload', () => {
-    const file = new File(['fake-image-bytes'], 'screenshot.png', { type: 'image/png' });
+    const file = new File(['fake-image-bytes'], 'screenshot.png', {
+      type: 'image/png',
+    });
     const clipboardData = {
       files: [file],
       items: [
@@ -333,7 +365,9 @@ describe('EzRichText', () => {
 
     await user.click(screen.getByTitle('Código-fonte'));
 
-    const textarea = screen.getByTestId('rich-text-source') as HTMLTextAreaElement;
+    const textarea = screen.getByTestId(
+      'rich-text-source',
+    ) as HTMLTextAreaElement;
     expect(textarea).toBeInTheDocument();
     expect(textarea.value).toContain('Hello');
 
@@ -346,7 +380,9 @@ describe('EzRichText', () => {
       expect(screen.queryByTestId('rich-text-source')).not.toBeInTheDocument();
     });
     await waitFor(() => {
-      expect(onChange).toHaveBeenCalledWith(expect.stringContaining('Editado via HTML'));
+      expect(onChange).toHaveBeenCalledWith(
+        expect.stringContaining('Editado via HTML'),
+      );
     });
   });
 
@@ -378,7 +414,12 @@ describe('EzRichText', () => {
     };
     const view = {
       state: {
-        schema: { nodes: { image: { create: imageCreate }, paragraph: { create: paragraphCreate } } },
+        schema: {
+          nodes: {
+            image: { create: imageCreate },
+            paragraph: { create: paragraphCreate },
+          },
+        },
         tr,
       },
       dispatch: vi.fn(),
@@ -386,12 +427,19 @@ describe('EzRichText', () => {
 
     expect(tryHandleImageFiles(view, null, upload)).toBe(false);
     expect(
-      tryHandleImageFiles(view, { files: [], items: [] } as unknown as DataTransfer, upload),
+      tryHandleImageFiles(
+        view,
+        { files: [], items: [] } as unknown as DataTransfer,
+        upload,
+      ),
     ).toBe(false);
 
     const handled = tryHandleImageFiles(
       view,
-      { files: [file], items: [{ type: 'image/png', getAsFile: () => file }] } as unknown as DataTransfer,
+      {
+        files: [file],
+        items: [{ type: 'image/png', getAsFile: () => file }],
+      } as unknown as DataTransfer,
       upload,
     );
     expect(handled).toBe(true);
@@ -404,11 +452,13 @@ describe('EzRichText', () => {
     expect(
       tryHandleImageFiles(
         view,
-        { files: [file], items: [{ type: 'image/png', getAsFile: () => file }] } as unknown as DataTransfer,
+        {
+          files: [file],
+          items: [{ type: 'image/png', getAsFile: () => file }],
+        } as unknown as DataTransfer,
         failingUpload,
       ),
     ).toBe(true);
     await waitFor(() => expect(failingUpload).toHaveBeenCalled());
   });
 });
-

@@ -29,9 +29,7 @@ test.describe('authentication', () => {
     await expect(page.getByRole('heading', { name: 'Tickets' })).toBeVisible();
   });
 
-  test('the seeded agent can login and see the dashboard', async ({
-    page,
-  }) => {
+  test('the seeded agent can login and see the dashboard', async ({ page }) => {
     await page.goto('/login');
     await page.fill('[name="email"]', 'agent@aponta.com');
     await page.fill('[name="password"]', 'Password123!');
@@ -124,7 +122,9 @@ test.describe('authentication', () => {
     await page.fill('#email', updatedEmail);
     await page.click('button[type="submit"]');
 
-    await expect(page.getByText('Dados atualizados com sucesso!')).toBeVisible();
+    await expect(
+      page.getByText('Dados atualizados com sucesso!'),
+    ).toBeVisible();
 
     // Log out and log back in with the NEW email to prove the API actually
     // persisted it (old email should no longer work). The top-right menu
@@ -184,7 +184,10 @@ test.describe('authentication', () => {
     await profileLoaded;
     // Let React apply the response (a frame) before saving.
     await page.evaluate(
-      () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+      () =>
+        new Promise((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(resolve)),
+        ),
     );
 
     const patched = page.waitForRequest(
@@ -196,6 +199,8 @@ test.describe('authentication', () => {
       name: 'Nome Atualizado',
       email: updatedEmail,
     });
-    await expect(page.getByText('Dados atualizados com sucesso!')).toBeVisible();
+    await expect(
+      page.getByText('Dados atualizados com sucesso!'),
+    ).toBeVisible();
   });
 });

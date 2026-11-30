@@ -3,7 +3,12 @@ import { describe, expect, it, vi } from 'vitest';
 import { EzAttachmentList } from './EzAttachmentList';
 
 const attachments = [
-  { id: '1', name: 'contrato.pdf', size: 204800, url: 'https://example.com/contrato.pdf' },
+  {
+    id: '1',
+    name: 'contrato.pdf',
+    size: 204800,
+    url: 'https://example.com/contrato.pdf',
+  },
   { id: '2', name: 'planilha.xlsx', size: 1048576 },
   { id: '3', name: 'foto.png' },
 ];
@@ -32,7 +37,9 @@ describe('EzAttachmentList', () => {
 
   it('calls onDownload with the correct attachment id when the download button is clicked', () => {
     const onDownload = vi.fn();
-    render(<EzAttachmentList attachments={attachments} onDownload={onDownload} />);
+    render(
+      <EzAttachmentList attachments={attachments} onDownload={onDownload} />,
+    );
 
     const downloadButtons = screen.getAllByLabelText('Baixar anexo');
     fireEvent.click(downloadButtons[0]);
@@ -64,10 +71,14 @@ describe('EzAttachmentList', () => {
     const onAdd = vi.fn();
     render(<EzAttachmentList attachments={attachments} onAdd={onAdd} />);
 
-    const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+    const input = document.querySelector(
+      'input[type="file"]',
+    ) as HTMLInputElement;
     expect(input).toBeInTheDocument();
 
-    const file = new File(['conteudo'], 'novo-anexo.pdf', { type: 'application/pdf' });
+    const file = new File(['conteudo'], 'novo-anexo.pdf', {
+      type: 'application/pdf',
+    });
     fireEvent.change(input, { target: { files: [file] } });
 
     expect(onAdd).toHaveBeenCalledTimes(1);
@@ -76,7 +87,9 @@ describe('EzAttachmentList', () => {
 
   it('does not render the add dropzone when onAdd is omitted', () => {
     render(<EzAttachmentList attachments={attachments} />);
-    expect(document.querySelector('input[type="file"]')).not.toBeInTheDocument();
+    expect(
+      document.querySelector('input[type="file"]'),
+    ).not.toBeInTheDocument();
   });
 
   it('renders an empty state message when there are no attachments', () => {

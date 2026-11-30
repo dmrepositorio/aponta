@@ -23,7 +23,10 @@ type Story = StoryObj<typeof EzBreadcrumb>;
 
 export const Simples: Story = {
   args: {
-    items: [{ label: 'Chamados', href: '/chamados' }, { label: 'Chamado #4821' }],
+    items: [
+      { label: 'Chamados', href: '/chamados' },
+      { label: 'Chamado #4821' },
+    ],
   },
 };
 
@@ -63,7 +66,10 @@ export const HierarquiaProfunda: Story = {
       { label: 'Organizações', href: '/organizacoes' },
       { label: 'Social Tecnologia', href: '/organizacoes/social-tecnologia' },
       { label: 'Contratos', href: '/organizacoes/social-tecnologia/contratos' },
-      { label: 'Manutenção Mensal', href: '/organizacoes/social-tecnologia/contratos/manutencao' },
+      {
+        label: 'Manutenção Mensal',
+        href: '/organizacoes/social-tecnologia/contratos/manutencao',
+      },
       { label: 'Chamado #4821' },
     ],
   },

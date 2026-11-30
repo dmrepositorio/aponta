@@ -8,13 +8,16 @@ export const EzForm = forwardRef<HTMLFormElement, EzFormProps>(
     return (
       <form
         ref={ref}
-        className={cn('flex flex-col gap-4 rounded-[24px] border border-gray-200 bg-white p-6', className)}
+        className={cn(
+          'flex flex-col gap-4 rounded-[24px] border border-gray-200 bg-white p-6',
+          className,
+        )}
         {...props}
       >
         {children}
       </form>
     );
-  }
+  },
 );
 
 EzForm.displayName = 'EzForm';

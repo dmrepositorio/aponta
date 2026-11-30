@@ -21,13 +21,22 @@ type Story = StoryObj<typeof EzList>;
 export const Default: Story = {
   render: () => (
     <EzList className="w-[420px]">
-      <EzListItem leading={<Ticket size={18} />} description="Social Tecnologia · aberto há 2 dias">
+      <EzListItem
+        leading={<Ticket size={18} />}
+        description="Social Tecnologia · aberto há 2 dias"
+      >
         Chamado #4821 — Erro ao emitir nota fiscal
       </EzListItem>
-      <EzListItem leading={<Ticket size={18} />} description="Refrigeração Mota · aguardando cliente">
+      <EzListItem
+        leading={<Ticket size={18} />}
+        description="Refrigeração Mota · aguardando cliente"
+      >
         Chamado #4822 — Dúvida sobre quarteirizado
       </EzListItem>
-      <EzListItem leading={<Ticket size={18} />} description="Empresa Social · SLA de 4h">
+      <EzListItem
+        leading={<Ticket size={18} />}
+        description="Empresa Social · SLA de 4h"
+      >
         Chamado #4830 — Lentidão no faturamento
       </EzListItem>
     </EzList>
@@ -37,10 +46,16 @@ export const Default: Story = {
 export const Flush: Story = {
   render: () => (
     <EzList flush className="w-[420px]">
-      <EzListItem leading={<Building2 size={18} />} description="Cliente desde 2021 — 12 contratos ativos">
+      <EzListItem
+        leading={<Building2 size={18} />}
+        description="Cliente desde 2021 — 12 contratos ativos"
+      >
         Refrigeração Mota
       </EzListItem>
-      <EzListItem leading={<Building2 size={18} />} description="Cliente desde 2023 — 3 contratos ativos">
+      <EzListItem
+        leading={<Building2 size={18} />}
+        description="Cliente desde 2023 — 3 contratos ativos"
+      >
         Social Tecnologia
       </EzListItem>
     </EzList>
@@ -72,6 +87,10 @@ export const ComAcoesClicaveis: Story = {
 
 export const ListaVaziaComUmItem: Story = {
   args: {
-    children: <EzListItem description="Nenhum chamado aberto no momento">Sem chamados pendentes</EzListItem>,
+    children: (
+      <EzListItem description="Nenhum chamado aberto no momento">
+        Sem chamados pendentes
+      </EzListItem>
+    ),
   },
 };

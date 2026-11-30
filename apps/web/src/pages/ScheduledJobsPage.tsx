@@ -13,27 +13,42 @@ import {
   EzTextInput,
   EzToast,
 } from '../components/ds';
-import { JobRun, ScheduledJob, useScheduledJobs, useUpdateScheduledJob } from '../hooks/useScheduledJobs';
+import {
+  JobRun,
+  ScheduledJob,
+  useScheduledJobs,
+  useUpdateScheduledJob,
+} from '../hooks/useScheduledJobs';
 import { validateCron } from '../lib/cron';
 
 const JOB_LABELS: Record<string, string> = {
   HEARTBEAT: 'Verificação do agendador',
   WORKLOG_AUTOCLOSE: 'Fechamento automático de cronômetros',
 };
-const RUN_STATUS: Record<JobRun['status'], { label: string; variant: 'petroleum' | 'green' | 'red' }> = {
+const RUN_STATUS: Record<
+  JobRun['status'],
+  { label: string; variant: 'petroleum' | 'green' | 'red' }
+> = {
   RUNNING: { label: 'Em execução', variant: 'petroleum' },
   SUCCESS: { label: 'Sucesso', variant: 'green' },
   FAILED: { label: 'Falhou', variant: 'red' },
 };
 const TOAST_MS = 4000;
 
-const when = (iso: string) => new Date(iso).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' });
+const when = (iso: string) =>
+  new Date(iso).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' });
 /** Data com o fuso explícito; o texto de ausência diz o motivo em vez de "—". */
-const whenWithZone = (iso: string | null, empty: string) => (iso ? `${when(iso)} (Brasília)` : empty);
+const whenWithZone = (iso: string | null, empty: string) =>
+  iso ? `${when(iso)} (Brasília)` : empty;
 
 function errorMessage(error: unknown): string {
-  const message = (error as { response?: { data?: { message?: string | string[] } } })?.response?.data?.message;
-  return (Array.isArray(message) ? message.join(' ') : message) || 'Não foi possível salvar a tarefa.';
+  const message = (
+    error as { response?: { data?: { message?: string | string[] } } }
+  )?.response?.data?.message;
+  return (
+    (Array.isArray(message) ? message.join(' ') : message) ||
+    'Não foi possível salvar a tarefa.'
+  );
 }
 
 function JobCard({ job }: { job: ScheduledJob }) {
@@ -53,11 +68,17 @@ function JobCard({ job }: { job: ScheduledJob }) {
     return () => clearTimeout(timer);
   }, [notice]);
 
-  const save = (body: { cron?: string; enabled?: boolean }, success: string) => {
+  const save = (
+    body: { cron?: string; enabled?: boolean },
+    success: string,
+  ) => {
     setError(null);
     update.mutate(
       { type: job.type, ...body },
-      { onSuccess: () => setNotice(success), onError: (e) => setError(errorMessage(e)) },
+      {
+        onSuccess: () => setNotice(success),
+        onError: (e) => setError(errorMessage(e)),
+      },
     );
   };
 
@@ -75,14 +96,22 @@ function JobCard({ job }: { job: ScheduledJob }) {
           aria-label={`Ativa: ${label}`}
           checked={job.enabled}
           disabled={update.isPending}
-          onChange={() => (job.enabled ? setConfirmingDisable(true) : save({ enabled: true }, 'Tarefa ativada.'))}
+          onChange={() =>
+            job.enabled
+              ? setConfirmingDisable(true)
+              : save({ enabled: true }, 'Tarefa ativada.')
+          }
         />
       </div>
       <div className="flex flex-wrap items-end gap-2">
         <EzTextInput
           id={`cron-${job.type}`}
           label={`Cron de ${label}`}
-          message={cronDirty && cronError ? cronError : 'Minuto hora dia mês dia-da-semana'}
+          message={
+            cronDirty && cronError
+              ? cronError
+              : 'Minuto hora dia mês dia-da-semana'
+          }
           hasError={cronDirty && cronError !== null}
           value={cron}
           onChange={(e) => setCron(e.target.value)}
@@ -91,30 +120,52 @@ function JobCard({ job }: { job: ScheduledJob }) {
           size="small"
           aria-label={`Salvar cron de ${label}`}
           disabled={cannotSave}
-          disabledReason={cannotSave && !update.isPending ? saveReason : undefined}
+          disabledReason={
+            cannotSave && !update.isPending ? saveReason : undefined
+          }
           loading={update.isPending}
           onClick={() => save({ cron: cron.trim() }, 'Cron salvo.')}
         >
           Salvar
         </EzButton>
-        {cronDirty && <span className="pb-2 text-[13px] text-gray-600">Alterações não salvas</span>}
+        {cronDirty && (
+          <span className="pb-2 text-[13px] text-gray-600">
+            Alterações não salvas
+          </span>
+        )}
       </div>
       {error && <EzAlert variant="error">{error}</EzAlert>}
       <p className="text-[13px] text-gray-600">
-        <span>Próxima execução: {job.enabled ? whenWithZone(job.nextRunAt, '—') : 'Desativada'}</span> ·{' '}
-        <span>Última execução: {whenWithZone(job.lastRunAt, 'Nunca executada')}</span>
+        <span>
+          Próxima execução:{' '}
+          {job.enabled ? whenWithZone(job.nextRunAt, '—') : 'Desativada'}
+        </span>{' '}
+        ·{' '}
+        <span>
+          Última execução: {whenWithZone(job.lastRunAt, 'Nunca executada')}
+        </span>
       </p>
       {job.runs.length > 0 && (
         <table className="w-full text-left text-[13px]">
           <caption className="pb-1 text-left text-[13px] text-gray-600">
-            {job.runs.length === 1 ? `Execução mais recente de ${label}` : `Últimas ${job.runs.length} execuções de ${label}`}
+            {job.runs.length === 1
+              ? `Execução mais recente de ${label}`
+              : `Últimas ${job.runs.length} execuções de ${label}`}
           </caption>
           <thead>
             <tr className="text-gray-600">
-              <th scope="col" className="py-1">Início (Brasília)</th>
-              <th scope="col" className="py-1">Estado</th>
-              <th scope="col" className="py-1">Tentativa</th>
-              <th scope="col" className="py-1">Erro</th>
+              <th scope="col" className="py-1">
+                Início (Brasília)
+              </th>
+              <th scope="col" className="py-1">
+                Estado
+              </th>
+              <th scope="col" className="py-1">
+                Tentativa
+              </th>
+              <th scope="col" className="py-1">
+                Erro
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -122,7 +173,10 @@ function JobCard({ job }: { job: ScheduledJob }) {
               <tr key={run.id} className="border-t border-gray-100">
                 <td className="py-1">{when(run.startedAt)}</td>
                 <td className="py-1">
-                  <EzTag label={RUN_STATUS[run.status].label} variant={RUN_STATUS[run.status].variant} />
+                  <EzTag
+                    label={RUN_STATUS[run.status].label}
+                    variant={RUN_STATUS[run.status].variant}
+                  />
                 </td>
                 <td className="py-1">{run.attempt}</td>
                 <td className="max-w-[16rem] py-1">
@@ -150,7 +204,12 @@ function JobCard({ job }: { job: ScheduledJob }) {
       />
       {notice && (
         <div className="pointer-events-none fixed right-4 top-4 z-40 w-[calc(100%-2rem)] max-w-sm">
-          <EzToast variant="success" title={notice} description={label} onClose={() => setNotice(null)} />
+          <EzToast
+            variant="success"
+            title={notice}
+            description={label}
+            onClose={() => setNotice(null)}
+          />
         </div>
       )}
     </EzCardItem>
@@ -166,9 +225,14 @@ export function ScheduledJobsPage() {
           <EzSpinner label="Carregando tarefas…" />
         </div>
       ) : isError ? (
-        <EzAlert variant="error">Erro ao carregar as tarefas agendadas.</EzAlert>
+        <EzAlert variant="error">
+          Erro ao carregar as tarefas agendadas.
+        </EzAlert>
       ) : !jobs || jobs.length === 0 ? (
-        <EzEmptyCard title="Nenhuma tarefa agendada." description="As tarefas são criadas pelo sistema." />
+        <EzEmptyCard
+          title="Nenhuma tarefa agendada."
+          description="As tarefas são criadas pelo sistema."
+        />
       ) : (
         <div className="space-y-4">
           {jobs.map((job) => (

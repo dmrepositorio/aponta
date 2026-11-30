@@ -23,8 +23,16 @@ export const Default: Story = {
   args: { onSubmit: (e) => e.preventDefault() },
   render: (args) => (
     <EzForm {...args}>
-      <EzTextInput id="form-assunto" label="Assunto do chamado" placeholder="Ex.: Falha no servidor de produção" />
-      <EzTextInput id="form-cliente" label="Cliente" placeholder="Ex.: Social Tecnologia" />
+      <EzTextInput
+        id="form-assunto"
+        label="Assunto do chamado"
+        placeholder="Ex.: Falha no servidor de produção"
+      />
+      <EzTextInput
+        id="form-cliente"
+        label="Cliente"
+        placeholder="Ex.: Social Tecnologia"
+      />
       <EzButton variant="primary" label="Salvar chamado" type="submit" />
     </EzForm>
   ),
@@ -34,11 +42,30 @@ export const NovoCliente: Story = {
   args: { onSubmit: (e) => e.preventDefault() },
   render: (args) => (
     <EzForm {...args}>
-      <EzTextInput id="form-razao" label="Razão social" placeholder="Ex.: Refrigeração Mota Ltda" required />
-      <EzTextInput id="form-cnpj" label="CNPJ" placeholder="00.000.000/0000-00" required />
-      <EzTextInput id="form-email" label="E-mail do contato" type="email" placeholder="contato@empresa.com.br" />
+      <EzTextInput
+        id="form-razao"
+        label="Razão social"
+        placeholder="Ex.: Refrigeração Mota Ltda"
+        required
+      />
+      <EzTextInput
+        id="form-cnpj"
+        label="CNPJ"
+        placeholder="00.000.000/0000-00"
+        required
+      />
+      <EzTextInput
+        id="form-email"
+        label="E-mail do contato"
+        type="email"
+        placeholder="contato@empresa.com.br"
+      />
       <div className="flex justify-end gap-3">
-        <EzButton variant="secondary" label="Cancelar" onClick={() => undefined} />
+        <EzButton
+          variant="secondary"
+          label="Cancelar"
+          onClick={() => undefined}
+        />
         <EzButton variant="primary" label="Cadastrar cliente" type="submit" />
       </div>
     </EzForm>
@@ -74,7 +101,9 @@ export const Interactive: Story = {
           />
           <div className="flex items-center justify-between">
             <span className="text-[12px] text-gray-500">
-              {enviado ? 'Chamado registrado com sucesso.' : 'Preencha os campos e envie.'}
+              {enviado
+                ? 'Chamado registrado com sucesso.'
+                : 'Preencha os campos e envie.'}
             </span>
             <EzButton variant="primary" label="Abrir chamado" type="submit" />
           </div>

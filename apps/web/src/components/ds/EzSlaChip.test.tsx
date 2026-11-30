@@ -10,27 +10,57 @@ const H = 3600000;
 
 describe('EzSlaChip (AC-06)', () => {
   it('renders nothing when there is no SLA status', () => {
-    const { container } = render(<EzSlaChip kind="response" status={null} now={NOW} />);
+    const { container } = render(
+      <EzSlaChip kind="response" status={null} now={NOW} />,
+    );
     expect(container).toBeEmptyDOMElement();
   });
 
   it('shows the remaining time and a full accessible name/tooltip when on track', () => {
-    render(<EzSlaChip kind="response" status="ON_TRACK" deadline={at(17 * H + 18 * 60000)} now={NOW} />);
-    const chip = screen.getByLabelText('Resposta: dentro do prazo, vence em 17h18');
+    render(
+      <EzSlaChip
+        kind="response"
+        status="ON_TRACK"
+        deadline={at(17 * H + 18 * 60000)}
+        now={NOW}
+      />,
+    );
+    const chip = screen.getByLabelText(
+      'Resposta: dentro do prazo, vence em 17h18',
+    );
     expect(chip).toHaveTextContent('17h18');
-    expect(chip).toHaveAttribute('title', 'Resposta: dentro do prazo, vence em 17h18');
+    expect(chip).toHaveAttribute(
+      'title',
+      'Resposta: dentro do prazo, vence em 17h18',
+    );
     expect(screen.queryByText(/dentro do prazo/i)).not.toBeInTheDocument();
   });
 
   it('shows a negative time for a breached deadline', () => {
-    render(<EzSlaChip kind="resolve" status="BREACHED" deadline={at(-3 * 24 * H - H)} now={NOW} />);
+    render(
+      <EzSlaChip
+        kind="resolve"
+        status="BREACHED"
+        deadline={at(-3 * 24 * H - H)}
+        now={NOW}
+      />,
+    );
     const chip = screen.getByLabelText('Resolução: vencido há 3d');
     expect(chip).toHaveTextContent('-3d');
   });
 
   it('shows minutes when less than one hour is left', () => {
-    render(<EzSlaChip kind="response" status="AT_RISK" deadline={at(45 * 60000)} now={NOW} />);
-    expect(screen.getByLabelText('Resposta: em risco, vence em 45min')).toHaveTextContent('45min');
+    render(
+      <EzSlaChip
+        kind="response"
+        status="AT_RISK"
+        deadline={at(45 * 60000)}
+        now={NOW}
+      />,
+    );
+    expect(
+      screen.getByLabelText('Resposta: em risco, vence em 45min'),
+    ).toHaveTextContent('45min');
   });
 
   it('keeps only icon and state when the deadline is unknown', () => {
@@ -40,16 +70,36 @@ describe('EzSlaChip (AC-06)', () => {
   });
 
   it('AC-04: writes the short word before the time (Resp. / Solução), without changing the accessible name', () => {
-    const { rerender } = render(<EzSlaChip kind="response" status="ON_TRACK" deadline={at(17 * H + 18 * 60000)} now={NOW} />);
-    expect(screen.getByLabelText('Resposta: dentro do prazo, vence em 17h18')).toHaveTextContent(/^Resp\. 17h18$/);
-    rerender(<EzSlaChip kind="resolve" status="BREACHED" deadline={at(-H)} now={NOW} />);
-    expect(screen.getByLabelText('Resolução: vencido há 1h00')).toHaveTextContent(/^Solução -1h00$/);
+    const { rerender } = render(
+      <EzSlaChip
+        kind="response"
+        status="ON_TRACK"
+        deadline={at(17 * H + 18 * 60000)}
+        now={NOW}
+      />,
+    );
+    expect(
+      screen.getByLabelText('Resposta: dentro do prazo, vence em 17h18'),
+    ).toHaveTextContent(/^Resp\. 17h18$/);
+    rerender(
+      <EzSlaChip
+        kind="resolve"
+        status="BREACHED"
+        deadline={at(-H)}
+        now={NOW}
+      />,
+    );
+    expect(
+      screen.getByLabelText('Resolução: vencido há 1h00'),
+    ).toHaveTextContent(/^Solução -1h00$/);
   });
 
   it('uses token pairs with at least AA contrast (4.5:1) for text over background', () => {
     const css = readFileSync(resolve(__dirname, '../../styles.css'), 'utf8');
     const hex = (token: string) => {
-      const match = css.match(new RegExp(`--color-${token}:\\s*#([0-9a-f]{6})`, 'i'));
+      const match = css.match(
+        new RegExp(`--color-${token}:\\s*#([0-9a-f]{6})`, 'i'),
+      );
       if (!match) throw new Error('token not found: ' + token);
       return match[1];
     };
@@ -62,7 +112,9 @@ describe('EzSlaChip (AC-06)', () => {
     expect(Object.keys(slaChipTokenPairs).sort()).toEqual([...statuses].sort());
     for (const status of statuses) {
       const [text, background] = slaChipTokenPairs[status];
-      const [a, b] = [luminance(hex(text)), luminance(hex(background))].sort((x, y) => y - x);
+      const [a, b] = [luminance(hex(text)), luminance(hex(background))].sort(
+        (x, y) => y - x,
+      );
       expect((a + 0.05) / (b + 0.05)).toBeGreaterThanOrEqual(4.5);
     }
   });

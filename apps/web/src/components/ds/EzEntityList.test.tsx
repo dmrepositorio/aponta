@@ -35,7 +35,7 @@ describe('EzEntityList', () => {
         onToggle={vi.fn()}
         onSearch={onSearch}
         searchPlaceholder="Buscar parceiro..."
-      />
+      />,
     );
     const input = screen.getByPlaceholderText('Buscar parceiro...');
     await user.type(input, 'abc');

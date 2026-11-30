@@ -12,10 +12,29 @@ export interface EzClassicTextAreaProps extends TextareaHTMLAttributes<HTMLTextA
  * Aponta DS Classic Text Area (inspired by @sankhyalabs/ezui)
  * Dense, square-cornered textarea matching the "classic" Sankhya visual.
  */
-export const EzClassicTextArea = forwardRef<HTMLTextAreaElement, EzClassicTextAreaProps>(
-  ({ label, message, hasError, className, disabled, id, required, 'aria-describedby': describedByProp, ...props }, ref) => {
+export const EzClassicTextArea = forwardRef<
+  HTMLTextAreaElement,
+  EzClassicTextAreaProps
+>(
+  (
+    {
+      label,
+      message,
+      hasError,
+      className,
+      disabled,
+      id,
+      required,
+      'aria-describedby': describedByProp,
+      ...props
+    },
+    ref,
+  ) => {
     const messageId = useId();
-    const describedBy = [describedByProp, hasError && message ? messageId : undefined].filter(Boolean).join(' ') || undefined;
+    const describedBy =
+      [describedByProp, hasError && message ? messageId : undefined]
+        .filter(Boolean)
+        .join(' ') || undefined;
     const wrapperClasses = cn(
       'relative flex w-full overflow-hidden transition-colors border',
       'rounded-none bg-white group',
@@ -23,7 +42,7 @@ export const EzClassicTextArea = forwardRef<HTMLTextAreaElement, EzClassicTextAr
       hasError
         ? 'border-red-600 [--color-focus:var(--color-red-600)]'
         : 'border-gray-300 hover:border-gray-400 focus-within:border-brand-600',
-      disabled && 'bg-gray-80 border-gray-200 cursor-not-allowed'
+      disabled && 'bg-gray-80 border-gray-200 cursor-not-allowed',
     );
 
     return (
@@ -34,7 +53,7 @@ export const EzClassicTextArea = forwardRef<HTMLTextAreaElement, EzClassicTextAr
             className={cn(
               'text-[13px] font-medium leading-none mb-0.5 select-none',
               disabled ? 'text-gray-400' : 'text-gray-900',
-              hasError && 'text-red-700'
+              hasError && 'text-red-700',
             )}
           >
             {label}
@@ -53,7 +72,8 @@ export const EzClassicTextArea = forwardRef<HTMLTextAreaElement, EzClassicTextAr
             className={cn(
               'flex-1 w-full bg-transparent border-none outline-none text-[13px] text-gray-900 placeholder:text-gray-400',
               'min-h-[68px] p-2 resize-y',
-              disabled && 'text-gray-400 placeholder:text-gray-300 cursor-not-allowed'
+              disabled &&
+                'text-gray-400 placeholder:text-gray-300 cursor-not-allowed',
             )}
             {...props}
           />
@@ -66,7 +86,7 @@ export const EzClassicTextArea = forwardRef<HTMLTextAreaElement, EzClassicTextAr
             className={cn(
               'flex items-center gap-1.5 text-[11px] font-medium leading-none mt-0.5',
               hasError ? 'text-red-700' : 'text-gray-500',
-              disabled && 'text-gray-400'
+              disabled && 'text-gray-400',
             )}
           >
             {hasError && <AlertCircle className="w-3 h-3" />}
@@ -75,7 +95,7 @@ export const EzClassicTextArea = forwardRef<HTMLTextAreaElement, EzClassicTextAr
         )}
       </div>
     );
-  }
+  },
 );
 
 EzClassicTextArea.displayName = 'EzClassicTextArea';

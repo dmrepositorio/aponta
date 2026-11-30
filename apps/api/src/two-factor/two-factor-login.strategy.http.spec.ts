@@ -35,15 +35,37 @@ describe('Desafio e token de API com as estratégias reais (DMTE-551)', () => {
     prisma = createFakePrisma(seedTables());
     const apiToken = 'apta_0123456789abcdef0123456789abcdef';
     const prefix = apiToken.slice(0, 12);
-    const apiTokenRow = { id: 't1', prefix, tokenHash: bcrypt.hashSync(apiToken, 4), userId: ID.ana };
-    prisma.apiToken = { findFirst: jest.fn(async () => apiTokenRow), update: jest.fn(async () => apiTokenRow) };
+    const apiTokenRow = {
+      id: 't1',
+      prefix,
+      tokenHash: bcrypt.hashSync(apiToken, 4),
+      userId: ID.ana,
+    };
+    prisma.apiToken = {
+      findFirst: jest.fn(async () => apiTokenRow),
+      update: jest.fn(async () => apiTokenRow),
+    };
     const moduleRef = await Test.createTestingModule({
       imports: [PassportModule, JwtModule.register({ secret: 'test-secret' })],
       controllers: [ProbeController],
       providers: [
-        JwtStrategy, ApiTokenStrategy, UsersService, TwoFactorService,
+        JwtStrategy,
+        ApiTokenStrategy,
+        UsersService,
+        TwoFactorService,
         { provide: PrismaService, useValue: prisma },
-        { provide: ConfigService, useValue: { get: (key: string) => ({ JWT_SECRET: 'test-secret', TWO_FACTOR_ENCRYPTION_KEY: 'chave-de-teste' } as Record<string, string>)[key] } },
+        {
+          provide: ConfigService,
+          useValue: {
+            get: (key: string) =>
+              (
+                ({
+                  JWT_SECRET: 'test-secret',
+                  TWO_FACTOR_ENCRYPTION_KEY: 'chave-de-teste',
+                }) as Record<string, string>
+              )[key],
+          },
+        },
         { provide: FeatureFlagsService, useValue: { isEnabled: () => true } },
       ],
     }).compile();
@@ -51,14 +73,22 @@ describe('Desafio e token de API com as estratégias reais (DMTE-551)', () => {
     await app.init();
     twoFactor = moduleRef.get(TwoFactorService);
   });
-  afterEach(async () => { await app.close(); });
+  afterEach(async () => {
+    await app.close();
+  });
 
-  const probe = (token: string) => request(app.getHttpServer()).get('/probe').set('Authorization', `Bearer ${token}`);
+  const probe = (token: string) =>
+    request(app.getHttpServer())
+      .get('/probe')
+      .set('Authorization', `Bearer ${token}`);
 
   it('AC-10: o token de desafio não abre nenhuma rota autenticada', async () => {
     const { secret } = await twoFactor.begin(ID.ana);
     await twoFactor.confirm(ID.ana, totpAt(secret, Date.now()));
-    const challenge = await twoFactor.challengeFor({ id: ID.ana, passwordVersion: 0 });
+    const challenge = await twoFactor.challengeFor({
+      id: ID.ana,
+      passwordVersion: 0,
+    });
 
     expect(challenge?.challengeToken).toEqual(expect.any(String));
     expect((await probe(challenge!.challengeToken)).status).toBe(401);
@@ -68,6 +98,8 @@ describe('Desafio e token de API com as estratégias reais (DMTE-551)', () => {
     const { secret } = await twoFactor.begin(ID.ana);
     await twoFactor.confirm(ID.ana, totpAt(secret, Date.now()));
 
-    expect((await probe('apta_0123456789abcdef0123456789abcdef')).status).toBe(200);
+    expect((await probe('apta_0123456789abcdef0123456789abcdef')).status).toBe(
+      200,
+    );
   });
 });

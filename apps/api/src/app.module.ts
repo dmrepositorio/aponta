@@ -1,5 +1,5 @@
-import { CatalogModule } from "./catalog/catalog.module";
-import { ChecklistsModule } from "./checklists/checklists.module";
+import { CatalogModule } from './catalog/catalog.module';
+import { ChecklistsModule } from './checklists/checklists.module';
 import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { ConfigModule } from '@nestjs/config';
@@ -24,7 +24,7 @@ import { ArticlesModule } from './articles/articles.module';
 import { KnowledgeFoldersModule } from './knowledge-folders/knowledge-folders.module';
 import { KnowledgeAttachmentsModule } from './knowledge-attachments/knowledge-attachments.module';
 import { KnowledgeCatalogModule } from './knowledge-catalog/knowledge-catalog.module';
-import { SchedulingModule } from "./scheduling/scheduling.module";
+import { SchedulingModule } from './scheduling/scheduling.module';
 import { ApiTokensModule } from './api-tokens/api-tokens.module';
 import { HealthModule } from './health/health.module';
 import { FeatureFlagsModule } from './feature-flags/feature-flags.module';
@@ -90,7 +90,10 @@ import { LoggerModule } from 'nestjs-pino';
     AuthModule,
     SocialAuthModule,
     ServiceDesksModule,
-    TicketsModule, VaultModule, ContractsModule, ReportsModule,
+    TicketsModule,
+    VaultModule,
+    ContractsModule,
+    ReportsModule,
     CommentsModule,
     MailModule,
     OrganizationsModule,
@@ -111,9 +114,6 @@ import { LoggerModule } from 'nestjs-pino';
     TechnicalGroupsModule,
   ],
   controllers: [AppController],
-  providers: [
-    AppService,
-    { provide: APP_GUARD, useClass: ThrottlerGuard },
-  ],
+  providers: [AppService, { provide: APP_GUARD, useClass: ThrottlerGuard }],
 })
 export class AppModule {}

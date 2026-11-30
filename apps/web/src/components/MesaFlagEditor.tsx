@@ -21,18 +21,26 @@ export function MesaFlagEditor({
   buildPayload?: (draft: Record<string, boolean>) => object;
 }) {
   const flagValues = values as Record<string, unknown>;
-  const { draft, setDraft, save, isPending } = useDeskDraft<Record<string, boolean>>(
+  const { draft, setDraft, save, isPending } = useDeskDraft<
+    Record<string, boolean>
+  >(
     deskId,
-    () => Object.fromEntries(flags.map((f) => [f.key, flagValues[f.key] !== false])),
+    () =>
+      Object.fromEntries(
+        flags.map((f) => [f.key, flagValues[f.key] !== false]),
+      ),
     buildPayload,
   );
 
-  const sections = flags.reduce<{ title?: string; flags: FlagDef[] }[]>((acc, flag) => {
-    const last = acc[acc.length - 1];
-    if (last && last.title === flag.group) last.flags.push(flag);
-    else acc.push({ title: flag.group, flags: [flag] });
-    return acc;
-  }, []);
+  const sections = flags.reduce<{ title?: string; flags: FlagDef[] }[]>(
+    (acc, flag) => {
+      const last = acc[acc.length - 1];
+      if (last && last.title === flag.group) last.flags.push(flag);
+      else acc.push({ title: flag.group, flags: [flag] });
+      return acc;
+    },
+    [],
+  );
 
   const renderGrid = (list: FlagDef[]) => (
     <div className="grid grid-cols-1 gap-x-8 gap-y-3 sm:grid-cols-2">
@@ -42,7 +50,9 @@ export function MesaFlagEditor({
           id={`mesa-flag-${flag.key}`}
           label={flag.label}
           checked={draft[flag.key] === true}
-          onChange={() => setDraft((prev) => ({ ...prev, [flag.key]: !prev[flag.key] }))}
+          onChange={() =>
+            setDraft((prev) => ({ ...prev, [flag.key]: !prev[flag.key] }))
+          }
         />
       ))}
     </div>
@@ -52,8 +62,13 @@ export function MesaFlagEditor({
     <div className="flex flex-col gap-4">
       {sections.map((section, index) =>
         section.title ? (
-          <fieldset key={`${section.title}-${index}`} className="flex flex-col gap-3">
-            <legend className="mb-3 text-sm font-semibold text-gray-900">{section.title}</legend>
+          <fieldset
+            key={`${section.title}-${index}`}
+            className="flex flex-col gap-3"
+          >
+            <legend className="mb-3 text-sm font-semibold text-gray-900">
+              {section.title}
+            </legend>
             {renderGrid(section.flags)}
           </fieldset>
         ) : (
@@ -61,7 +76,12 @@ export function MesaFlagEditor({
         ),
       )}
       <div className="flex justify-end">
-        <EzButton type="button" size="small" disabled={isPending} onClick={save}>
+        <EzButton
+          type="button"
+          size="small"
+          disabled={isPending}
+          onClick={save}
+        >
           {isPending ? 'Salvando…' : 'Salvar'}
         </EzButton>
       </div>

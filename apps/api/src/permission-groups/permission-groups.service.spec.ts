@@ -44,7 +44,9 @@ describe('PermissionGroupsService', () => {
     it('throws NotFoundException when the group does not exist', async () => {
       mockPrisma.permissionGroup.findUnique.mockResolvedValue(null);
 
-      await expect(service.findOne('missing')).rejects.toThrow(NotFoundException);
+      await expect(service.findOne('missing')).rejects.toThrow(
+        NotFoundException,
+      );
     });
 
     it('returns the group with its members when found', async () => {
@@ -89,14 +91,17 @@ describe('PermissionGroupsService', () => {
     it('throws NotFoundException if the group does not exist', async () => {
       mockPrisma.permissionGroup.findUnique.mockResolvedValue(null);
 
-      await expect(service.update('missing', { name: 'Novo nome' })).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(
+        service.update('missing', { name: 'Novo nome' }),
+      ).rejects.toThrow(NotFoundException);
     });
 
     it('updates name/description', async () => {
       mockPrisma.permissionGroup.findUnique.mockResolvedValue({ id: 'g-1' });
-      mockPrisma.permissionGroup.update.mockResolvedValue({ id: 'g-1', name: 'Novo nome' });
+      mockPrisma.permissionGroup.update.mockResolvedValue({
+        id: 'g-1',
+        name: 'Novo nome',
+      });
 
       await service.update('g-1', { name: 'Novo nome' });
 
@@ -135,7 +140,9 @@ describe('PermissionGroupsService', () => {
     it('throws NotFoundException if the group does not exist', async () => {
       mockPrisma.permissionGroup.findUnique.mockResolvedValue(null);
 
-      await expect(service.remove('missing')).rejects.toThrow(NotFoundException);
+      await expect(service.remove('missing')).rejects.toThrow(
+        NotFoundException,
+      );
     });
 
     it('deletes the group', async () => {
@@ -144,7 +151,9 @@ describe('PermissionGroupsService', () => {
 
       await service.remove('g-1');
 
-      expect(mockPrisma.permissionGroup.delete).toHaveBeenCalledWith({ where: { id: 'g-1' } });
+      expect(mockPrisma.permissionGroup.delete).toHaveBeenCalledWith({
+        where: { id: 'g-1' },
+      });
     });
   });
 
@@ -155,7 +164,9 @@ describe('PermissionGroupsService', () => {
       await service.addUser('g-1', 'u-1');
 
       expect(mockPrisma.permissionGroupUser.upsert).toHaveBeenCalledWith({
-        where: { permissionGroupId_userId: { permissionGroupId: 'g-1', userId: 'u-1' } },
+        where: {
+          permissionGroupId_userId: { permissionGroupId: 'g-1', userId: 'u-1' },
+        },
         update: {},
         create: { permissionGroupId: 'g-1', userId: 'u-1' },
       });
@@ -167,7 +178,9 @@ describe('PermissionGroupsService', () => {
       await service.removeUser('g-1', 'u-1');
 
       expect(mockPrisma.permissionGroupUser.delete).toHaveBeenCalledWith({
-        where: { permissionGroupId_userId: { permissionGroupId: 'g-1', userId: 'u-1' } },
+        where: {
+          permissionGroupId_userId: { permissionGroupId: 'g-1', userId: 'u-1' },
+        },
       });
     });
   });
@@ -178,9 +191,14 @@ describe('PermissionGroupsService', () => {
 
       await service.addTechnicalGroup('g-1', 't-1');
 
-      expect(mockPrisma.permissionGroupTechnicalGroup.upsert).toHaveBeenCalledWith({
+      expect(
+        mockPrisma.permissionGroupTechnicalGroup.upsert,
+      ).toHaveBeenCalledWith({
         where: {
-          permissionGroupId_technicalGroupId: { permissionGroupId: 'g-1', technicalGroupId: 't-1' },
+          permissionGroupId_technicalGroupId: {
+            permissionGroupId: 'g-1',
+            technicalGroupId: 't-1',
+          },
         },
         update: {},
         create: { permissionGroupId: 'g-1', technicalGroupId: 't-1' },
@@ -192,9 +210,14 @@ describe('PermissionGroupsService', () => {
 
       await service.removeTechnicalGroup('g-1', 't-1');
 
-      expect(mockPrisma.permissionGroupTechnicalGroup.delete).toHaveBeenCalledWith({
+      expect(
+        mockPrisma.permissionGroupTechnicalGroup.delete,
+      ).toHaveBeenCalledWith({
         where: {
-          permissionGroupId_technicalGroupId: { permissionGroupId: 'g-1', technicalGroupId: 't-1' },
+          permissionGroupId_technicalGroupId: {
+            permissionGroupId: 'g-1',
+            technicalGroupId: 't-1',
+          },
         },
       });
     });

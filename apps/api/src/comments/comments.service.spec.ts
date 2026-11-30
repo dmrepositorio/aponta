@@ -73,7 +73,7 @@ describe('CommentsService', () => {
           ticketId: 'ticket-1',
           authorId: 'client-1',
         },
-        include: { author: { select: { email: true } } }
+        include: { author: { select: { email: true } } },
       });
       expect(result.isInternal).toBe(false);
     });
@@ -82,7 +82,11 @@ describe('CommentsService', () => {
       mockPrismaService.ticket.findUnique.mockResolvedValue(ownedTicket);
       mockPrismaService.comment.create.mockImplementation(({ data }) => data);
 
-      await service.create('ticket-1', { content: 'Looking into it' }, agentUser);
+      await service.create(
+        'ticket-1',
+        { content: 'Looking into it' },
+        agentUser,
+      );
 
       expect(mockPrismaService.comment.create).toHaveBeenCalledWith({
         include: expect.any(Object),
@@ -183,7 +187,11 @@ describe('CommentsService', () => {
   describe('findByTicket', () => {
     const authorSelect = { select: { id: true, name: true, role: true } };
     const agentAuthor = { id: 'agent-1', name: 'Ana Agente', role: Role.AGENT };
-    const clientAuthor = { id: 'client-1', name: 'Carla Cliente', role: Role.CLIENT };
+    const clientAuthor = {
+      id: 'client-1',
+      name: 'Carla Cliente',
+      role: Role.CLIENT,
+    };
 
     it('should return all comments (including internal) for AGENT, with the author resolved', async () => {
       mockPrismaService.ticket.findUnique.mockResolvedValue(ownedTicket);
@@ -252,17 +260,33 @@ describe('CommentsService', () => {
 
       const result = await service.findByTicket('ticket-1', agentUser);
 
-      expect(Object.keys(result[0].author!).sort()).toEqual(['id', 'name', 'role']);
+      expect(Object.keys(result[0].author!).sort()).toEqual([
+        'id',
+        'name',
+        'role',
+      ]);
     });
 
     it('should hide the name of team authors from a CLIENT reader but keep id and role', async () => {
       mockPrismaService.ticket.findUnique.mockResolvedValue(ownedTicket);
       mockPrismaService.comment.findMany.mockResolvedValue([
         { id: 'c1', isInternal: false, author: agentAuthor },
-        { id: 'c2', isInternal: false, author: { id: 'm-1', name: 'Mario Master', role: Role.AGENT_MASTER } },
-        { id: 'c3', isInternal: false, author: { id: 'a-1', name: 'Alice Admin', role: Role.ADMIN } },
+        {
+          id: 'c2',
+          isInternal: false,
+          author: { id: 'm-1', name: 'Mario Master', role: Role.AGENT_MASTER },
+        },
+        {
+          id: 'c3',
+          isInternal: false,
+          author: { id: 'a-1', name: 'Alice Admin', role: Role.ADMIN },
+        },
         { id: 'c4', isInternal: false, author: clientAuthor },
-        { id: 'c5', isInternal: false, author: { id: 'cm-1', name: 'Cleo Master', role: Role.CLIENT_MASTER } },
+        {
+          id: 'c5',
+          isInternal: false,
+          author: { id: 'cm-1', name: 'Cleo Master', role: Role.CLIENT_MASTER },
+        },
       ]);
 
       const result = await service.findByTicket('ticket-1', clientUser);
@@ -302,9 +326,9 @@ describe('CommentsService', () => {
     it('should throw NotFoundException when the ticket does not exist', async () => {
       mockPrismaService.ticket.findUnique.mockResolvedValue(null);
 
-      await expect(
-        service.findByTicket('nope', agentUser),
-      ).rejects.toThrow(NotFoundException);
+      await expect(service.findByTicket('nope', agentUser)).rejects.toThrow(
+        NotFoundException,
+      );
       expect(mockPrismaService.comment.findMany).not.toHaveBeenCalled();
     });
 

@@ -10,7 +10,9 @@ import {
 
 const css = readFileSync(resolve(__dirname, '../styles.css'), 'utf8');
 const hex = (token: string) => {
-  const match = css.match(new RegExp(`--color-${token}:\\s*#([0-9a-f]{6})`, 'i'));
+  const match = css.match(
+    new RegExp(`--color-${token}:\\s*#([0-9a-f]{6})`, 'i'),
+  );
   if (!match) throw new Error('token not found: ' + token);
   return match[1];
 };
@@ -24,8 +26,10 @@ const contrast = (a: string, b: string) => {
   return (hi + 0.05) / (lo + 0.05);
 };
 
-const tag = (ui: React.ReactElement) => render(ui).container.firstElementChild as HTMLElement | null;
-const glyph = (el: HTMLElement | null) => el?.querySelector('[data-glyph]')?.getAttribute('data-glyph');
+const tag = (ui: React.ReactElement) =>
+  render(ui).container.firstElementChild as HTMLElement | null;
+const glyph = (el: HTMLElement | null) =>
+  el?.querySelector('[data-glyph]')?.getAttribute('data-glyph');
 
 describe('ServiceDesk state tags (DMTE-530)', () => {
   it('renders text and icon for active, inactive, receiving and not receiving', () => {
@@ -38,18 +42,24 @@ describe('ServiceDesk state tags (DMTE-530)', () => {
     expect(inactive).toHaveTextContent('Inativa');
     expect(receiving).toHaveTextContent('Recebendo');
     expect(paused).toHaveTextContent('Não recebe');
-    expect([glyph(active), glyph(inactive), glyph(receiving), glyph(paused)]).toEqual([
-      'check',
-      'minus',
-      'check',
-      'minus',
-    ]);
+    expect([
+      glyph(active),
+      glyph(inactive),
+      glyph(receiving),
+      glyph(paused),
+    ]).toEqual(['check', 'minus', 'check', 'minus']);
   });
 
   it('positive and negative states differ in text, icon and classes, with no red', () => {
     const pairs = [
-      [tag(<ServiceDeskActiveTag active />), tag(<ServiceDeskActiveTag active={false} />)],
-      [tag(<ServiceDeskReceivingTag receiving />), tag(<ServiceDeskReceivingTag receiving={false} />)],
+      [
+        tag(<ServiceDeskActiveTag active />),
+        tag(<ServiceDeskActiveTag active={false} />),
+      ],
+      [
+        tag(<ServiceDeskReceivingTag receiving />),
+        tag(<ServiceDeskReceivingTag receiving={false} />),
+      ],
     ];
     for (const [positive, negative] of pairs) {
       expect(positive?.textContent).not.toBe(negative?.textContent);
@@ -63,8 +73,14 @@ describe('ServiceDesk state tags (DMTE-530)', () => {
   });
 
   it('token pairs of the state tags and the inactive row reach 4.5:1', () => {
-    expect(Object.keys(serviceDeskStateTokenPairs).sort()).toEqual(['inactiveRow', 'negative', 'positive']);
-    for (const [text, background] of Object.values(serviceDeskStateTokenPairs)) {
+    expect(Object.keys(serviceDeskStateTokenPairs).sort()).toEqual([
+      'inactiveRow',
+      'negative',
+      'positive',
+    ]);
+    for (const [text, background] of Object.values(
+      serviceDeskStateTokenPairs,
+    )) {
       expect(contrast(text, background)).toBeGreaterThanOrEqual(4.5);
     }
   });

@@ -13,7 +13,11 @@ describe('TicketShortcuts (DMTE-525)', () => {
   it('authorization counter is not red and reaches 4.5:1', async () => {
     vi.mocked(api.get).mockResolvedValue({ data: { meta: { total: 3 } } });
     render(
-      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <QueryClientProvider
+        client={
+          new QueryClient({ defaultOptions: { queries: { retry: false } } })
+        }
+      >
         <TicketShortcuts role="ADMIN" onSelect={() => undefined} />
       </QueryClientProvider>,
     );
@@ -28,7 +32,11 @@ describe('TicketShortcuts: altura por faixa (DMTE-527 AC-01)', () => {
   it('AC-01: os atalhos usam 32 px a partir de sm e no mínimo 44 px abaixo', async () => {
     vi.mocked(api.get).mockResolvedValue({ data: { meta: { total: 0 } } });
     render(
-      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <QueryClientProvider
+        client={
+          new QueryClient({ defaultOptions: { queries: { retry: false } } })
+        }
+      >
         <TicketShortcuts role="ADMIN" onSelect={() => undefined} />
       </QueryClientProvider>,
     );
@@ -43,11 +51,17 @@ describe('TicketShortcuts: altura por faixa (DMTE-527 AC-01)', () => {
 });
 
 describe('TicketShortcuts: visões de trabalho (TKT-15)', () => {
-  const renderShortcuts = (props: Partial<React.ComponentProps<typeof TicketShortcuts>> = {}) => {
+  const renderShortcuts = (
+    props: Partial<React.ComponentProps<typeof TicketShortcuts>> = {},
+  ) => {
     vi.mocked(api.get).mockResolvedValue({ data: { meta: { total: 0 } } });
     const onSelect = vi.fn();
     render(
-      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <QueryClientProvider
+        client={
+          new QueryClient({ defaultOptions: { queries: { retry: false } } })
+        }
+      >
         <TicketShortcuts role="AGENT" onSelect={onSelect} {...props} />
       </QueryClientProvider>,
     );
@@ -59,14 +73,17 @@ describe('TicketShortcuts: visões de trabalho (TKT-15)', () => {
     ['Não atendidos', { unassigned: true }],
     ['Vencidos', { overdue: true }],
     ['Pausados', { paused: true }],
-  ])('TKT-15: clicar em %s chama onSelect com o filtro correspondente', async (name, expected) => {
-    const user = userEvent.setup();
-    const onSelect = renderShortcuts();
+  ])(
+    'TKT-15: clicar em %s chama onSelect com o filtro correspondente',
+    async (name, expected) => {
+      const user = userEvent.setup();
+      const onSelect = renderShortcuts();
 
-    await user.click(screen.getByRole('button', { name }));
+      await user.click(screen.getByRole('button', { name }));
 
-    expect(onSelect).toHaveBeenCalledWith(expect.objectContaining(expected));
-  });
+      expect(onSelect).toHaveBeenCalledWith(expect.objectContaining(expected));
+    },
+  );
 
   it('TKT-15: o atalho ligado expõe aria-pressed e o segundo clique o desliga', async () => {
     const user = userEvent.setup();
@@ -74,7 +91,10 @@ describe('TicketShortcuts: visões de trabalho (TKT-15)', () => {
 
     const button = screen.getByRole('button', { name: 'Vencidos' });
     expect(button).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByRole('button', { name: 'Pausados' })).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByRole('button', { name: 'Pausados' })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
     await user.click(button);
 
     expect(onSelect).toHaveBeenCalledWith({ overdue: undefined });
@@ -83,9 +103,17 @@ describe('TicketShortcuts: visões de trabalho (TKT-15)', () => {
   it('TKT-15: CLIENT não vê Meus nem Não atendidos, mas vê Vencidos e Pausados', () => {
     renderShortcuts({ role: 'CLIENT' });
 
-    expect(screen.queryByRole('button', { name: 'Meus' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Não atendidos' })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Vencidos' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Pausados' })).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Meus' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Não atendidos' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Vencidos' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Pausados' }),
+    ).toBeInTheDocument();
   });
 });

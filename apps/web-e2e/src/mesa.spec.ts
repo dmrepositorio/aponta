@@ -25,11 +25,17 @@ test.describe('admin Mesa screen', () => {
     await page.getByRole('button', { name: /criar/i }).click();
 
     // F3-23 MSA-09: depois de criar, a tela já abre o detalhe da mesa nova (sem voltar à lista).
-    await expect(page.getByRole('heading', { name: uniqueName })).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByRole('heading', { name: uniqueName })).toBeVisible({
+      timeout: 10_000,
+    });
 
-    await expect(page.getByRole('tab', { name: 'Informações básicas' })).toBeVisible();
+    await expect(
+      page.getByRole('tab', { name: 'Informações básicas' }),
+    ).toBeVisible();
     await expect(page.getByRole('tab', { name: 'Parâmetros' })).toBeVisible();
-    await expect(page.getByRole('tab', { name: 'Campos obrigatórios' })).toBeVisible();
+    await expect(
+      page.getByRole('tab', { name: 'Campos obrigatórios' }),
+    ).toBeVisible();
     await expect(page.getByRole('tab', { name: 'Reabertura' })).toBeVisible();
     await expect(page.getByRole('tab', { name: 'Estágio' })).toBeEnabled();
     await page.getByRole('tab', { name: 'Estágio' }).click();

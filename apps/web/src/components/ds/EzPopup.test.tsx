@@ -8,7 +8,7 @@ describe('EzPopup', () => {
     render(
       <EzPopup trigger={<button>Abrir</button>} open={false} onClose={vi.fn()}>
         Conteúdo flutuante
-      </EzPopup>
+      </EzPopup>,
     );
     expect(screen.getByText('Abrir')).toBeInTheDocument();
     expect(screen.queryByText('Conteúdo flutuante')).not.toBeInTheDocument();
@@ -18,7 +18,7 @@ describe('EzPopup', () => {
     render(
       <EzPopup trigger={<button>Abrir</button>} open={true} onClose={vi.fn()}>
         Conteúdo flutuante
-      </EzPopup>
+      </EzPopup>,
     );
     expect(screen.getByText('Conteúdo flutuante')).toBeInTheDocument();
   });
@@ -31,7 +31,7 @@ describe('EzPopup', () => {
         <EzPopup trigger={<button>Abrir</button>} open={true} onClose={onClose}>
           Conteúdo flutuante
         </EzPopup>
-      </div>
+      </div>,
     );
     await user.click(screen.getByTestId('outside'));
     expect(onClose).toHaveBeenCalledTimes(1);
@@ -39,9 +39,14 @@ describe('EzPopup', () => {
 
   it('applies the position classes for "right"', () => {
     render(
-      <EzPopup trigger={<button>Abrir</button>} open={true} onClose={vi.fn()} position="right">
+      <EzPopup
+        trigger={<button>Abrir</button>}
+        open={true}
+        onClose={vi.fn()}
+        position="right"
+      >
         Conteúdo flutuante
-      </EzPopup>
+      </EzPopup>,
     );
     const panel = screen.getByRole('dialog');
     expect(panel).toHaveClass('left-full', 'ml-2');

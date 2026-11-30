@@ -41,14 +41,24 @@ describe('Fase 1f: catálogo (#566)', () => {
 });
 
 describe('Fase 1f: grupos padrão (#566)', () => {
-  it.each(Object.values(Role))('%s tem AUDIT_WORKLOGS só se for o Administrador', (role) => {
-    const has = DEFAULT_PERMISSION_GROUPS[role].permissions.includes(KEY);
-    expect({ role, has }).toEqual({ role, has: ADDED_FOR_ROLE[role].includes(KEY) });
-  });
+  it.each(Object.values(Role))(
+    '%s tem AUDIT_WORKLOGS só se for o Administrador',
+    (role) => {
+      const has = DEFAULT_PERMISSION_GROUPS[role].permissions.includes(KEY);
+      expect({ role, has }).toEqual({
+        role,
+        has: ADDED_FOR_ROLE[role].includes(KEY),
+      });
+    },
+  );
 
   it('ADMIN continua com todo o catálogo exceto GROUP_ONLY_KEYS', () => {
-    const expected = PERMISSION_KEYS.filter((k) => !GROUP_ONLY_KEYS.includes(k));
-    expect(sorted(DEFAULT_PERMISSION_GROUPS[Role.ADMIN].permissions)).toEqual(sorted(expected));
+    const expected = PERMISSION_KEYS.filter(
+      (k) => !GROUP_ONLY_KEYS.includes(k),
+    );
+    expect(sorted(DEFAULT_PERMISSION_GROUPS[Role.ADMIN].permissions)).toEqual(
+      sorted(expected),
+    );
   });
 
   it('nenhum grupo padrão repete chave', () => {
@@ -67,14 +77,22 @@ function findMigration(): { name: string; sql: string } | undefined {
     .filter((name) => /^\d{14}_rbac_1f_/.test(name))
     .map((name) => ({ name, file: join(migrationsDir, name, 'migration.sql') }))
     .filter(({ file }) => existsSync(file))
-    .map(({ name, file }) => ({ name, sql: readFileSync(file, 'utf8').replace(/\r\n/g, '\n') }))[0];
+    .map(({ name, file }) => ({
+      name,
+      sql: readFileSync(file, 'utf8').replace(/\r\n/g, '\n'),
+    }))[0];
 }
 
-const statements = (sql: string) => sql.split(/;\s*\n/).filter((s) => /\bUPDATE\b/i.test(s));
-const keysIn = (list: string) => [...list.matchAll(/'([A-Z_]+)'/g)].map((m) => m[1] as string);
-const defaultKeyOf = (stmt: string) => /WHERE "defaultKey" = '([a-z-]+)'/.exec(stmt)?.[1];
-const unnestOf = (stmt: string) => /unnest\(ARRAY\[([^\]]*)\]/.exec(stmt)?.[1] ?? '';
-const guardOf = (stmt: string) => /NOT \("permissions" @> ARRAY\[([^\]]*)\]/.exec(stmt)?.[1] ?? '';
+const statements = (sql: string) =>
+  sql.split(/;\s*\n/).filter((s) => /\bUPDATE\b/i.test(s));
+const keysIn = (list: string) =>
+  [...list.matchAll(/'([A-Z_]+)'/g)].map((m) => m[1] as string);
+const defaultKeyOf = (stmt: string) =>
+  /WHERE "defaultKey" = '([a-z-]+)'/.exec(stmt)?.[1];
+const unnestOf = (stmt: string) =>
+  /unnest\(ARRAY\[([^\]]*)\]/.exec(stmt)?.[1] ?? '';
+const guardOf = (stmt: string) =>
+  /NOT \("permissions" @> ARRAY\[([^\]]*)\]/.exec(stmt)?.[1] ?? '';
 
 describe('Fase 1f: migração aditiva e idempotente (#566)', () => {
   const sql = () => findMigration()?.sql ?? '';
@@ -84,14 +102,19 @@ describe('Fase 1f: migração aditiva e idempotente (#566)', () => {
   });
 
   it('é posterior à migração do 1e', () => {
-    expect((findMigration()?.name ?? '') > '20261128120000_rbac_1e_default_group_scope_keys').toBe(true);
+    expect(
+      (findMigration()?.name ?? '') >
+        '20261128120000_rbac_1e_default_group_scope_keys',
+    ).toBe(true);
   });
 
   it('tem um UPDATE só, no grupo Administrador, localizado por defaultKey e não por nome', () => {
     expect(sql()).not.toBe('');
     const updates = statements(sql());
     expect(updates).toHaveLength(1);
-    expect(defaultKeyOf(updates[0] as string)).toBe(DEFAULT_GROUP_KEY[Role.ADMIN]);
+    expect(defaultKeyOf(updates[0] as string)).toBe(
+      DEFAULT_GROUP_KEY[Role.ADMIN],
+    );
     expect(updates[0]).not.toMatch(/"name"\s*=/);
   });
 
@@ -115,14 +138,19 @@ describe('Fase 1f: migração aditiva e idempotente (#566)', () => {
     expect(updates).toHaveLength(1);
     for (const stmt of updates) {
       expect(keysIn(unnestOf(stmt)).length).toBeGreaterThan(0);
-      expect(sorted(keysIn(guardOf(stmt)))).toEqual(sorted(keysIn(unnestOf(stmt))));
+      expect(sorted(keysIn(guardOf(stmt)))).toEqual(
+        sorted(keysIn(unnestOf(stmt))),
+      );
     }
   });
 
   it('nunca remove, apaga ou insere e atualiza o updatedAt', () => {
     expect(sql()).not.toBe('');
-    expect(sql()).not.toMatch(/array_remove|\bDELETE\b|\bDROP\b|\bTRUNCATE\b|\bINSERT\b|\bALTER\b/i);
-    for (const stmt of statements(sql())) expect(stmt).toMatch(/"updatedAt" = CURRENT_TIMESTAMP/);
+    expect(sql()).not.toMatch(
+      /array_remove|\bDELETE\b|\bDROP\b|\bTRUNCATE\b|\bINSERT\b|\bALTER\b/i,
+    );
+    for (const stmt of statements(sql()))
+      expect(stmt).toMatch(/"updatedAt" = CURRENT_TIMESTAMP/);
   });
 
   it('as chaves da migração estão no grupo padrão do código (migração = seed)', () => {

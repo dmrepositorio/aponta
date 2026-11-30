@@ -1,4 +1,8 @@
-import { ConflictException, NotFoundException, UnauthorizedException } from '@nestjs/common';
+import {
+  ConflictException,
+  NotFoundException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import * as bcrypt from 'bcryptjs';
 import { Prisma, Role } from '@prisma/client';
@@ -62,10 +66,7 @@ describe('UsersService', () => {
     };
 
     const moduleRef = await Test.createTestingModule({
-      providers: [
-        UsersService,
-        { provide: PrismaService, useValue: prisma },
-      ],
+      providers: [UsersService, { provide: PrismaService, useValue: prisma }],
     }).compile();
 
     service = moduleRef.get(UsersService);
@@ -122,7 +123,9 @@ describe('UsersService', () => {
         createdAt: new Date(),
         updatedAt: new Date(),
       });
-      prisma.permissionGroup.findUnique.mockResolvedValue({ id: 'group-client' });
+      prisma.permissionGroup.findUnique.mockResolvedValue({
+        id: 'group-client',
+      });
 
       const result = await service.create({ ...dto, role: Role.CLIENT });
 
@@ -165,11 +168,21 @@ describe('UsersService', () => {
     it('links to the default group by key even after the administrator renamed it', async () => {
       prisma.user.findFirst.mockResolvedValue(null);
       prisma.user.create.mockResolvedValue({
-        id: 'user-1', name: dto.name, email: dto.email, password: 'hashed', role: Role.AGENT,
-        createdAt: new Date(), updatedAt: new Date(),
+        id: 'user-1',
+        name: dto.name,
+        email: dto.email,
+        password: 'hashed',
+        role: Role.AGENT,
+        createdAt: new Date(),
+        updatedAt: new Date(),
       });
-      prisma.permissionGroup.findUnique.mockImplementation(({ where }: { where: { defaultKey: string } }) =>
-        Promise.resolve(where.defaultKey === DEFAULT_GROUP_KEY[Role.AGENT] ? { id: 'group-renamed', name: 'Atendimento Nível 1' } : null),
+      prisma.permissionGroup.findUnique.mockImplementation(
+        ({ where }: { where: { defaultKey: string } }) =>
+          Promise.resolve(
+            where.defaultKey === DEFAULT_GROUP_KEY[Role.AGENT]
+              ? { id: 'group-renamed', name: 'Atendimento Nível 1' }
+              : null,
+          ),
       );
 
       await service.create({ ...dto, role: Role.AGENT });
@@ -329,15 +342,38 @@ describe('UsersService', () => {
   describe('findAgents', () => {
     it('ADMIN sees every agent/agent_master/admin with no desk scoping (D8/T4)', async () => {
       const mockUsers = [
-        { id: '1', email: 'agent@example.com', password: 'hash', createdAt: new Date(), updatedAt: new Date(), role: Role.AGENT, name: 'Agent' },
-        { id: '2', email: 'admin@example.com', password: 'hash', createdAt: new Date(), updatedAt: new Date(), role: Role.ADMIN, name: 'Admin' },
+        {
+          id: '1',
+          email: 'agent@example.com',
+          password: 'hash',
+          createdAt: new Date(),
+          updatedAt: new Date(),
+          role: Role.AGENT,
+          name: 'Agent',
+        },
+        {
+          id: '2',
+          email: 'admin@example.com',
+          password: 'hash',
+          createdAt: new Date(),
+          updatedAt: new Date(),
+          role: Role.ADMIN,
+          name: 'Admin',
+        },
       ];
       prisma.user.findMany.mockResolvedValueOnce(mockUsers);
 
-      const result = await service.findAgents({ id: 'admin-1', role: Role.ADMIN });
+      const result = await service.findAgents({
+        id: 'admin-1',
+        role: Role.ADMIN,
+      });
 
       expect(prisma.user.findMany).toHaveBeenCalledWith({
-        where: { role: { in: ['AGENT', 'AGENT_MASTER', 'ADMIN'] }, active: true, password: { not: null } },
+        where: {
+          role: { in: ['AGENT', 'AGENT_MASTER', 'ADMIN'] },
+          active: true,
+          password: { not: null },
+        },
         orderBy: { name: 'asc' },
       });
       expect(prisma.serviceDesk.findMany).not.toHaveBeenCalled();
@@ -355,7 +391,15 @@ describe('UsersService', () => {
         },
       ]);
       prisma.user.findMany.mockResolvedValueOnce([
-        { id: 'agent-1', email: 'a1@example.com', password: 'hash', createdAt: new Date(), updatedAt: new Date(), role: Role.AGENT, name: 'Agent 1' },
+        {
+          id: 'agent-1',
+          email: 'a1@example.com',
+          password: 'hash',
+          createdAt: new Date(),
+          updatedAt: new Date(),
+          role: Role.AGENT,
+          name: 'Agent 1',
+        },
       ]);
 
       await service.findAgents({ id: 'agent-1', role: Role.AGENT });
@@ -425,9 +469,9 @@ describe('UsersService', () => {
     it('throws NotFoundException when the user does not exist', async () => {
       prisma.user.findMany.mockResolvedValueOnce([]);
 
-      await expect(service.setActive('missing-user', false, 'actor-1')).rejects.toBeInstanceOf(
-        NotFoundException,
-      );
+      await expect(
+        service.setActive('missing-user', false, 'actor-1'),
+      ).rejects.toBeInstanceOf(NotFoundException);
       expect(prisma.user.updateMany).not.toHaveBeenCalled();
     });
   });

@@ -56,7 +56,12 @@ export function totpAt(secret: string, timeMs: number, digits = 6): string {
 }
 
 /** Passo (de 30 s) do código, se ele vale agora (± 1 passo) e é mais novo que `lastStep`; `null` caso contrário. */
-export function verifyTotp(secret: string, code: string, nowMs: number, lastStep = 0): number | null {
+export function verifyTotp(
+  secret: string,
+  code: string,
+  nowMs: number,
+  lastStep = 0,
+): number | null {
   if (!/^\d{6}$/.test(code)) return null;
   const current = Math.floor(nowMs / STEP_MS);
   const key = base32Decode(secret);

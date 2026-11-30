@@ -53,14 +53,20 @@ export class KnowledgeCatalogService {
       `;
     }
 
-    return this.prisma.knowledgeCatalogItem.findMany({ orderBy: { name: 'asc' } });
+    return this.prisma.knowledgeCatalogItem.findMany({
+      orderBy: { name: 'asc' },
+    });
   }
 
   async findOne(id: string) {
-    const item = await this.prisma.knowledgeCatalogItem.findUnique({ where: { id } });
+    const item = await this.prisma.knowledgeCatalogItem.findUnique({
+      where: { id },
+    });
 
     if (!item) {
-      throw new NotFoundException(`Service catalog item with ID ${id} not found`);
+      throw new NotFoundException(
+        `Service catalog item with ID ${id} not found`,
+      );
     }
 
     return item;
@@ -71,20 +77,31 @@ export class KnowledgeCatalogService {
   }
 
   async update(id: string, dto: UpdateKnowledgeCatalogItemDto) {
-    const item = await this.prisma.knowledgeCatalogItem.findUnique({ where: { id } });
+    const item = await this.prisma.knowledgeCatalogItem.findUnique({
+      where: { id },
+    });
 
     if (!item) {
-      throw new NotFoundException(`Service catalog item with ID ${id} not found`);
+      throw new NotFoundException(
+        `Service catalog item with ID ${id} not found`,
+      );
     }
 
-    return this.prisma.knowledgeCatalogItem.update({ where: { id }, data: dto });
+    return this.prisma.knowledgeCatalogItem.update({
+      where: { id },
+      data: dto,
+    });
   }
 
   async remove(id: string) {
-    const item = await this.prisma.knowledgeCatalogItem.findUnique({ where: { id } });
+    const item = await this.prisma.knowledgeCatalogItem.findUnique({
+      where: { id },
+    });
 
     if (!item) {
-      throw new NotFoundException(`Service catalog item with ID ${id} not found`);
+      throw new NotFoundException(
+        `Service catalog item with ID ${id} not found`,
+      );
     }
 
     return this.prisma.knowledgeCatalogItem.delete({ where: { id } });

@@ -1,6 +1,7 @@
 import { createElement, type ReactNode } from 'react';
 
-export const HTML_TAG_RE = /<\/?(p|div|span|br|strong|b|em|i|u|ul|ol|li|a|img|h[1-3]|blockquote)\b/i;
+export const HTML_TAG_RE =
+  /<\/?(p|div|span|br|strong|b|em|i|u|ul|ol|li|a|img|h[1-3]|blockquote)\b/i;
 const MARKDOWN_IMAGE_RE = /!\[(.*?)\]\((.*?)\)/g;
 
 const ALLOWED_TAGS = new Set([
@@ -40,7 +41,11 @@ export function isSafeMediaUrl(raw: string | null | undefined): boolean {
   const url = raw.trim();
   if (!url) return false;
   const lower = url.toLowerCase();
-  if (lower.startsWith('javascript:') || lower.startsWith('data:') || lower.startsWith('vbscript:')) {
+  if (
+    lower.startsWith('javascript:') ||
+    lower.startsWith('data:') ||
+    lower.startsWith('vbscript:')
+  ) {
     return false;
   }
   if (url.startsWith('/') && !url.startsWith('//')) return true;
@@ -88,14 +93,21 @@ function renderNode(node: ChildNode, key: number): ReactNode {
   const tag = el.tagName.toLowerCase();
   const children = renderNodes(el.childNodes);
 
-  if (tag === 'script' || tag === 'style' || tag === 'iframe' || tag === 'object') {
+  if (
+    tag === 'script' ||
+    tag === 'style' ||
+    tag === 'iframe' ||
+    tag === 'object'
+  ) {
     return null;
   }
 
   if (tag === 'img') {
     const src = el.getAttribute('src');
     if (!isSafeMediaUrl(src)) return null;
-    return <InlineImage key={key} src={src!} alt={el.getAttribute('alt') || ''} />;
+    return (
+      <InlineImage key={key} src={src!} alt={el.getAttribute('alt') || ''} />
+    );
   }
 
   if (tag === 'br') {
@@ -145,14 +157,21 @@ function HtmlContent({ html }: { html: string }) {
 }
 
 function MarkdownContent({ content }: { content: string }) {
-  const parts: Array<{ type: 'text' | 'image'; content: string; alt?: string }> = [];
+  const parts: Array<{
+    type: 'text' | 'image';
+    content: string;
+    alt?: string;
+  }> = [];
   let lastIndex = 0;
   const imageRegex = new RegExp(MARKDOWN_IMAGE_RE.source, 'g');
   let match: RegExpExecArray | null;
 
   while ((match = imageRegex.exec(content)) !== null) {
     if (match.index > lastIndex) {
-      parts.push({ type: 'text', content: content.substring(lastIndex, match.index) });
+      parts.push({
+        type: 'text',
+        content: content.substring(lastIndex, match.index),
+      });
     }
     parts.push({ type: 'image', alt: match[1], content: match[2] });
     lastIndex = imageRegex.lastIndex;
@@ -168,13 +187,18 @@ function MarkdownContent({ content }: { content: string }) {
         if (part.type === 'text') {
           if (!part.content.trim()) return null;
           return (
-            <div key={idx} className="whitespace-pre-wrap text-gray-800 leading-relaxed">
+            <div
+              key={idx}
+              className="whitespace-pre-wrap text-gray-800 leading-relaxed"
+            >
               {part.content.trim()}
             </div>
           );
         }
         if (!isSafeMediaUrl(part.content)) return null;
-        return <InlineImage key={idx} src={part.content} alt={part.alt || ''} />;
+        return (
+          <InlineImage key={idx} src={part.content} alt={part.alt || ''} />
+        );
       })}
     </div>
   );

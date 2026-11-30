@@ -44,7 +44,10 @@ const ACTION_LABELS: Record<CredentialAction, string> = {
   COPY_PASSWORD: 'Copiou a senha',
 };
 
-const ACTION_OPTIONS = Object.entries(ACTION_LABELS).map(([value, label]) => ({ value, label }));
+const ACTION_OPTIONS = Object.entries(ACTION_LABELS).map(([value, label]) => ({
+  value,
+  label,
+}));
 
 interface DraftFilters {
   from: string;
@@ -54,11 +57,19 @@ interface DraftFilters {
   query: string;
 }
 
-const EMPTY_FILTERS: DraftFilters = { from: '', to: '', actorId: '', action: '', query: '' };
+const EMPTY_FILTERS: DraftFilters = {
+  from: '',
+  to: '',
+  actorId: '',
+  action: '',
+  query: '',
+};
 
 /** Uma ação que a API passe a emitir sem rótulo aqui não pode vazar o código técnico para a tela. */
 function actionLabel(action: string) {
-  return ACTION_LABELS[action as CredentialAction] ?? `Ação desconhecida (${action})`;
+  return (
+    ACTION_LABELS[action as CredentialAction] ?? `Ação desconhecida (${action})`
+  );
 }
 
 function formatDay(day: string) {
@@ -67,7 +78,10 @@ function formatDay(day: string) {
 }
 
 /** Filtros aplicados em texto, para o usuário saber de qual consulta é a tabela. */
-function describeFilters(filters: DraftFilters, agentName: (id: string) => string) {
+function describeFilters(
+  filters: DraftFilters,
+  agentName: (id: string) => string,
+) {
   const parts = [
     filters.from && `de ${formatDay(filters.from)}`,
     filters.to && `até ${formatDay(filters.to)}`,
@@ -102,7 +116,8 @@ export function VaultAuditPage() {
   const auditQuery = useVaultAudit(filters, applied !== null);
 
   const agents = agentsQuery.data ?? [];
-  const agentName = (id: string) => agents.find((agent) => agent.id === id)?.name ?? id;
+  const agentName = (id: string) =>
+    agents.find((agent) => agent.id === id)?.name ?? id;
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
@@ -118,135 +133,197 @@ export function VaultAuditPage() {
 
   const logs = auditQuery.data?.data ?? [];
   const meta = auditQuery.data?.meta;
-  const forbidden = axios.isAxiosError(auditQuery.error) && auditQuery.error.response?.status === 403;
+  const forbidden =
+    axios.isAxiosError(auditQuery.error) &&
+    auditQuery.error.response?.status === 403;
 
   return (
-    <EzPageLayout header={
-        <EzPageHeader title="Auditoria do Cofre de Senhas" showBackButton onBack={() => navigate('/vault')} />
-      }>
-    <div className="space-y-6">
-      <p className="text-[13px] text-gray-600">
-        O endereço IP de origem e o horário de cada ação são registrados e exibidos na tabela abaixo (horário de
-        Brasília).
-      </p>
-
-      <EzCardItem flat className="p-4">
-        <form onSubmit={handleSubmit} aria-label="Filtros da auditoria">
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
-            <EzDateInput label="Data (de)" value={draft.from} onChange={(e) => setField('from')(e.target.value)} />
-            <EzDateInput label="Data (até)" value={draft.to} onChange={(e) => setField('to')(e.target.value)} />
-            <EzComboBox label="Atendente" value={draft.actorId} onChange={(e) => setField('actorId')(e.target.value)}>
-              <option value="">Todos os atendentes</option>
-              {agents.map((agent) => (
-                <option key={agent.id} value={agent.id}>
-                  {agent.name}
-                </option>
-              ))}
-            </EzComboBox>
-            <EzComboBox label="Ação" value={draft.action} onChange={(e) => setField('action')(e.target.value)}>
-              <option value="">Todas as ações</option>
-              {ACTION_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </EzComboBox>
-            <EzTextInput
-              id="vault-audit-query"
-              label="Buscar (cofre, pasta ou senha)"
-              placeholder="Nome do cofre, pasta ou senha..."
-              value={draft.query}
-              onChange={(e) => setField('query')(e.target.value)}
-              className="md:col-span-2"
-            />
-            <div className="flex items-end gap-2">
-              <EzButton type="submit" label="Exibir" className="w-full md:w-auto" />
-              <EzButton
-                type="button"
-                variant="secondary"
-                label="Limpar filtros"
-                onClick={handleClear}
-                className="w-full md:w-auto"
-              />
-            </div>
-          </div>
-        </form>
-      </EzCardItem>
-
-      {!applied && (
-        <EzEmptyCard title="Defina os filtros e clique em Exibir para consultar a auditoria." />
-      )}
-
-      {applied && auditQuery.isLoading && (
-        <div className="flex justify-center p-8">
-          <EzSpinner label="Carregando auditoria..." />
-        </div>
-      )}
-
-      {applied && auditQuery.isError && (
-        <EzErrorCard
-          variant="error"
-          title={forbidden ? 'Apenas administradores acessam a auditoria.' : 'Erro ao carregar a auditoria do cofre.'}
-          onRetry={() => void auditQuery.refetch()}
+    <EzPageLayout
+      header={
+        <EzPageHeader
+          title="Auditoria do Cofre de Senhas"
+          showBackButton
+          onBack={() => navigate('/vault')}
         />
-      )}
+      }
+    >
+      <div className="space-y-6">
+        <p className="text-[13px] text-gray-600">
+          O endereço IP de origem e o horário de cada ação são registrados e
+          exibidos na tabela abaixo (horário de Brasília).
+        </p>
 
-      {applied && !auditQuery.isLoading && !auditQuery.isError && (
-        <EzCardItem flat className="overflow-hidden">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 px-4 py-2 text-[13px] text-gray-600">
-            {/* Durante a transição a tabela ainda mostra a consulta anterior: o rótulo e o total só
-                aparecem quando descrevem os dados exibidos. */}
-            {auditQuery.isPlaceholderData ? (
-              <span role="status">Atualizando resultados...</span>
-            ) : (
-              <>
-                <span>Filtros aplicados: {describeFilters(applied, agentName)}</span>
-                {meta && <span>{meta.total === 1 ? '1 registro' : `${meta.total} registros`}</span>}
-              </>
-            )}
+        <EzCardItem flat className="p-4">
+          <form onSubmit={handleSubmit} aria-label="Filtros da auditoria">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
+              <EzDateInput
+                label="Data (de)"
+                value={draft.from}
+                onChange={(e) => setField('from')(e.target.value)}
+              />
+              <EzDateInput
+                label="Data (até)"
+                value={draft.to}
+                onChange={(e) => setField('to')(e.target.value)}
+              />
+              <EzComboBox
+                label="Atendente"
+                value={draft.actorId}
+                onChange={(e) => setField('actorId')(e.target.value)}
+              >
+                <option value="">Todos os atendentes</option>
+                {agents.map((agent) => (
+                  <option key={agent.id} value={agent.id}>
+                    {agent.name}
+                  </option>
+                ))}
+              </EzComboBox>
+              <EzComboBox
+                label="Ação"
+                value={draft.action}
+                onChange={(e) => setField('action')(e.target.value)}
+              >
+                <option value="">Todas as ações</option>
+                {ACTION_OPTIONS.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </EzComboBox>
+              <EzTextInput
+                id="vault-audit-query"
+                label="Buscar (cofre, pasta ou senha)"
+                placeholder="Nome do cofre, pasta ou senha..."
+                value={draft.query}
+                onChange={(e) => setField('query')(e.target.value)}
+                className="md:col-span-2"
+              />
+              <div className="flex items-end gap-2">
+                <EzButton
+                  type="submit"
+                  label="Exibir"
+                  className="w-full md:w-auto"
+                />
+                <EzButton
+                  type="button"
+                  variant="secondary"
+                  label="Limpar filtros"
+                  onClick={handleClear}
+                  className="w-full md:w-auto"
+                />
+              </div>
+            </div>
+          </form>
+        </EzCardItem>
+
+        {!applied && (
+          <EzEmptyCard title="Defina os filtros e clique em Exibir para consultar a auditoria." />
+        )}
+
+        {applied && auditQuery.isLoading && (
+          <div className="flex justify-center p-8">
+            <EzSpinner label="Carregando auditoria..." />
           </div>
-          <div
-            aria-busy={auditQuery.isPlaceholderData || undefined}
-            className={auditQuery.isPlaceholderData ? 'opacity-60 transition-opacity' : 'transition-opacity'}
-          >
-            {!logs.length ? (
-              <EzEmptyCard title="Nenhum registro de auditoria encontrado para os filtros selecionados." />
-            ) : (
-              <div className="overflow-x-auto">
-              <table className="w-full text-left text-[14px]">
-                <thead className="bg-gray-90/60 text-gray-600">
-                  <tr>
-                    <th className="px-4 py-2 font-medium">Data/Hora</th>
-                    <th className="px-4 py-2 font-medium">Atendente</th>
-                    <th className="px-4 py-2 font-medium">Ação</th>
-                    <th className="px-4 py-2 font-medium">Cofre / Pasta / Senha</th>
-                    <th className="px-4 py-2 font-medium">IP</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-100">
-                  {logs.map((log) => (
-                    <tr key={log.id} className="hover:bg-gray-90/40">
-                      <td className="px-4 py-3 text-gray-700">{formatDateTime(log.createdAt)}</td>
-                      <td className="px-4 py-3 text-gray-700">{log.actorName}</td>
-                      <td className="px-4 py-3 text-gray-700">{actionLabel(log.action)}</td>
-                      <td className="px-4 py-3 font-medium text-gray-900">{log.targetName}</td>
-                      <td className="px-4 py-3 text-gray-500">{log.ipAddress ?? '—'}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+        )}
+
+        {applied && auditQuery.isError && (
+          <EzErrorCard
+            variant="error"
+            title={
+              forbidden
+                ? 'Apenas administradores acessam a auditoria.'
+                : 'Erro ao carregar a auditoria do cofre.'
+            }
+            onRetry={() => void auditQuery.refetch()}
+          />
+        )}
+
+        {applied && !auditQuery.isLoading && !auditQuery.isError && (
+          <EzCardItem flat className="overflow-hidden">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 px-4 py-2 text-[13px] text-gray-600">
+              {/* Durante a transição a tabela ainda mostra a consulta anterior: o rótulo e o total só
+                aparecem quando descrevem os dados exibidos. */}
+              {auditQuery.isPlaceholderData ? (
+                <span role="status">Atualizando resultados...</span>
+              ) : (
+                <>
+                  <span>
+                    Filtros aplicados: {describeFilters(applied, agentName)}
+                  </span>
+                  {meta && (
+                    <span>
+                      {meta.total === 1
+                        ? '1 registro'
+                        : `${meta.total} registros`}
+                    </span>
+                  )}
+                </>
+              )}
+            </div>
+            <div
+              aria-busy={auditQuery.isPlaceholderData || undefined}
+              className={
+                auditQuery.isPlaceholderData
+                  ? 'opacity-60 transition-opacity'
+                  : 'transition-opacity'
+              }
+            >
+              {!logs.length ? (
+                <EzEmptyCard title="Nenhum registro de auditoria encontrado para os filtros selecionados." />
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-[14px]">
+                    <thead className="bg-gray-90/60 text-gray-600">
+                      <tr>
+                        <th className="px-4 py-2 font-medium">Data/Hora</th>
+                        <th className="px-4 py-2 font-medium">Atendente</th>
+                        <th className="px-4 py-2 font-medium">Ação</th>
+                        <th className="px-4 py-2 font-medium">
+                          Cofre / Pasta / Senha
+                        </th>
+                        <th className="px-4 py-2 font-medium">IP</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-100">
+                      {logs.map((log) => (
+                        <tr key={log.id} className="hover:bg-gray-90/40">
+                          <td className="px-4 py-3 text-gray-700">
+                            {formatDateTime(log.createdAt)}
+                          </td>
+                          <td className="px-4 py-3 text-gray-700">
+                            {log.actorName}
+                          </td>
+                          <td className="px-4 py-3 text-gray-700">
+                            {actionLabel(log.action)}
+                          </td>
+                          <td className="px-4 py-3 font-medium text-gray-900">
+                            {log.targetName}
+                          </td>
+                          <td className="px-4 py-3 text-gray-500">
+                            {log.ipAddress ?? '—'}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+
+            {meta && meta.totalPages > 1 && (
+              <div className="flex justify-end border-t border-gray-100 px-4 py-3">
+                <EzPagination
+                  currentPage={meta.page}
+                  totalPages={meta.totalPages}
+                  totalItems={meta.total}
+                  pageSize={meta.limit}
+                  onChange={setPage}
+                />
               </div>
             )}
-          </div>
-
-          {meta && meta.totalPages > 1 && (
-            <div className="flex justify-end border-t border-gray-100 px-4 py-3">
-              <EzPagination currentPage={meta.page} totalPages={meta.totalPages} totalItems={meta.total} pageSize={meta.limit} onChange={setPage} />
-            </div>
-          )}
-        </EzCardItem>
-      )}
-    </div>
+          </EzCardItem>
+        )}
+      </div>
     </EzPageLayout>
   );
 }

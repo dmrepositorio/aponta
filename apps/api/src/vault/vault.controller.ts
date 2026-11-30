@@ -1,4 +1,15 @@
-import { Controller, Get, Post, Patch, Delete, Body, Param, Query, Req, UseGuards } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Patch,
+  Delete,
+  Body,
+  Param,
+  Query,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
 import { Request } from 'express';
 import { VaultService } from './vault.service';
 import { CreateCredentialDto } from './dto/create-credential.dto';
@@ -8,7 +19,10 @@ import { UpdateFolderDto } from './dto/update-folder.dto';
 import { CredentialQueryDto } from './dto/credential-query.dto';
 import { AuditQueryDto } from './dto/audit-query.dto';
 import { RevealCredentialDto } from './dto/reveal-credential.dto';
-import { CurrentUser, CurrentUserPayload } from '../tickets/decorators/current-user.decorator';
+import {
+  CurrentUser,
+  CurrentUserPayload,
+} from '../tickets/decorators/current-user.decorator';
 import { JwtOrTokenAuthGuard } from '../auth/guards/jwt-or-token-auth.guard';
 import { PermissionsGuard } from '../auth/guards/permissions.guard';
 import { RequirePermission } from '../auth/decorators/require-permission.decorator';
@@ -31,7 +45,10 @@ export class VaultController {
 
   @Get('folders')
   @RequirePermission('VIEW_PASSWORD_VAULT')
-  @ApiOperation({ summary: 'List credential folders (vault folder tree) with credential counts' })
+  @ApiOperation({
+    summary:
+      'List credential folders (vault folder tree) with credential counts',
+  })
   findFolders(@CurrentUser() user: CurrentUserPayload) {
     return this.vaultService.findFolders(user);
   }
@@ -39,7 +56,11 @@ export class VaultController {
   @Post('folders')
   @RequirePermission('MANAGE_PASSWORD_VAULT')
   @ApiOperation({ summary: 'Create a new credential folder' })
-  createFolder(@Body() dto: CreateFolderDto, @CurrentUser() user: CurrentUserPayload, @Req() req: AuthenticatedRequest) {
+  createFolder(
+    @Body() dto: CreateFolderDto,
+    @CurrentUser() user: CurrentUserPayload,
+    @Req() req: AuthenticatedRequest,
+  ) {
     return this.vaultService.createFolder(dto, user, req.ip);
   }
 
@@ -57,8 +78,15 @@ export class VaultController {
 
   @Delete('folders/:id')
   @RequirePermission('MANAGE_PASSWORD_VAULT')
-  @ApiOperation({ summary: 'Delete a credential folder (refused while it still has credentials)' })
-  removeFolder(@Param('id') id: string, @CurrentUser() user: CurrentUserPayload, @Req() req: AuthenticatedRequest) {
+  @ApiOperation({
+    summary:
+      'Delete a credential folder (refused while it still has credentials)',
+  })
+  removeFolder(
+    @Param('id') id: string,
+    @CurrentUser() user: CurrentUserPayload,
+    @Req() req: AuthenticatedRequest,
+  ) {
     return this.vaultService.removeFolder(id, user, req.ip);
   }
 
@@ -68,8 +96,14 @@ export class VaultController {
 
   @Get('credentials')
   @RequirePermission('VIEW_PASSWORD_VAULT')
-  @ApiOperation({ summary: 'List credentials (paginated, searchable); never returns raw password/username' })
-  findCredentials(@Query() query: CredentialQueryDto, @CurrentUser() user: CurrentUserPayload) {
+  @ApiOperation({
+    summary:
+      'List credentials (paginated, searchable); never returns raw password/username',
+  })
+  findCredentials(
+    @Query() query: CredentialQueryDto,
+    @CurrentUser() user: CurrentUserPayload,
+  ) {
     return this.vaultService.findCredentials(query, user);
   }
 
@@ -99,13 +133,20 @@ export class VaultController {
   @Delete('credentials/:id')
   @RequirePermission('MANAGE_PASSWORD_VAULT')
   @ApiOperation({ summary: 'Delete a credential' })
-  removeCredential(@Param('id') id: string, @CurrentUser() user: CurrentUserPayload, @Req() req: AuthenticatedRequest) {
+  removeCredential(
+    @Param('id') id: string,
+    @CurrentUser() user: CurrentUserPayload,
+    @Req() req: AuthenticatedRequest,
+  ) {
     return this.vaultService.removeCredential(id, user, req.ip);
   }
 
   @Post('credentials/:id/reveal')
   @RequirePermission('VIEW_PASSWORD_VAULT')
-  @ApiOperation({ summary: 'Reveal or copy a credential field (username/password); always audited' })
+  @ApiOperation({
+    summary:
+      'Reveal or copy a credential field (username/password); always audited',
+  })
   reveal(
     @Param('id') id: string,
     @Body() dto: RevealCredentialDto,
@@ -122,7 +163,10 @@ export class VaultController {
   @Get('audit')
   @RequirePermission('VIEW_PASSWORD_VAULT_AUDIT')
   @ApiOperation({ summary: 'List vault audit trail entries (ADMIN only)' })
-  findAudit(@Query() query: AuditQueryDto, @CurrentUser() user: CurrentUserPayload) {
+  findAudit(
+    @Query() query: AuditQueryDto,
+    @CurrentUser() user: CurrentUserPayload,
+  ) {
     return this.vaultService.findAudit(query, user);
   }
 }

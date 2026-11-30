@@ -23,7 +23,8 @@ export const Default: Story = {
   args: {
     testId: 'rt-default',
     label: 'Descrição do chamado',
-    value: '<p>Cliente relatou lentidão ao gerar relatórios no sistema de faturamento.</p>',
+    value:
+      '<p>Cliente relatou lentidão ao gerar relatórios no sistema de faturamento.</p>',
     onChange: () => undefined,
   },
 };
@@ -43,7 +44,8 @@ export const Desabilitado: Story = {
   args: {
     testId: 'rt-disabled',
     label: 'Descrição do chamado',
-    value: '<p>Chamado encerrado — SLA cumprido dentro do prazo contratado.</p>',
+    value:
+      '<p>Chamado encerrado — SLA cumprido dentro do prazo contratado.</p>',
     onChange: () => undefined,
     disabled: true,
   },
@@ -66,7 +68,7 @@ export const Interativo: Story = {
   render: () => {
     function Demo() {
       const [value, setValue] = useState(
-        '<p>Descreva o problema reportado pelo cliente, incluindo horário e impacto no SLA.</p>'
+        '<p>Descreva o problema reportado pelo cliente, incluindo horário e impacto no SLA.</p>',
       );
       return (
         <EzRichText

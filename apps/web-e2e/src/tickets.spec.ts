@@ -31,7 +31,9 @@ test.describe('ticket creation and detail view', () => {
 
     await page.fill('#ticket-title', uniqueTitle);
     // EzRichText is a Tiptap contenteditable surface, not a <textarea>.
-    await page.locator('[data-testid="ticket-description"] [contenteditable="true"]').fill(description);
+    await page
+      .locator('[data-testid="ticket-description"] [contenteditable="true"]')
+      .fill(description);
     // Seeded by apps/api/prisma/seed.ts; real GET /api/service-desks populates
     // this <select>, so the option only exists once that request resolves.
     await page
@@ -41,9 +43,13 @@ test.describe('ticket creation and detail view', () => {
     await page.getByRole('button', { name: 'Abrir Ticket' }).click();
 
     // POST /api/tickets succeeds -> navigate(`/tickets/${ticket.id}`).
-    await expect(page).toHaveURL(/\/tickets\/[0-9a-f-]{36}$/, { timeout: 10000 });
+    await expect(page).toHaveURL(/\/tickets\/[0-9a-f-]{36}$/, {
+      timeout: 10000,
+    });
 
-    await expect(page.getByRole('heading', { name: uniqueTitle })).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: uniqueTitle }),
+    ).toBeVisible();
     await expect(page.getByText(description)).toBeVisible();
     // DMTE-558: the editor stores HTML (<p>…</p>); the detail must render it
     // instead of printing the tags (getByText(description) alone matches the
@@ -68,12 +74,16 @@ test.describe('ticket creation and detail view', () => {
 
     await page.goto('/tickets/new');
     await page.fill('#ticket-title', uniqueTitle);
-    await page.locator('[data-testid="ticket-description"] [contenteditable="true"]').fill('Verifies GET /api/tickets/:id.');
+    await page
+      .locator('[data-testid="ticket-description"] [contenteditable="true"]')
+      .fill('Verifies GET /api/tickets/:id.');
     await page
       .locator('#ticket-service-desk')
       .selectOption({ label: 'General Support' });
     await page.getByRole('button', { name: 'Abrir Ticket' }).click();
-    await expect(page).toHaveURL(/\/tickets\/[0-9a-f-]{36}$/, { timeout: 10000 });
+    await expect(page).toHaveURL(/\/tickets\/[0-9a-f-]{36}$/, {
+      timeout: 10000,
+    });
 
     const detailUrl = page.url();
 
@@ -81,7 +91,9 @@ test.describe('ticket creation and detail view', () => {
     // /api/tickets/:id rather than relying on client-side cache/navigation
     // state left over from the create mutation.
     await page.reload();
-    await expect(page.getByRole('heading', { name: uniqueTitle })).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: uniqueTitle }),
+    ).toBeVisible();
     expect(page.url()).toBe(detailUrl);
   });
 
@@ -96,9 +108,13 @@ test.describe('ticket creation and detail view', () => {
     await page
       .locator('[data-testid="ticket-description"] [contenteditable="true"]')
       .fill('Texto buscavel derivado.');
-    await page.locator('#ticket-service-desk').selectOption({ label: 'General Support' });
+    await page
+      .locator('#ticket-service-desk')
+      .selectOption({ label: 'General Support' });
     await page.getByRole('button', { name: 'Abrir Ticket' }).click();
-    await expect(page).toHaveURL(/\/tickets\/[0-9a-f-]{36}$/, { timeout: 10000 });
+    await expect(page).toHaveURL(/\/tickets\/[0-9a-f-]{36}$/, {
+      timeout: 10000,
+    });
     const ticketId = page.url().split('/').pop() as string;
 
     const detailResponse = page.waitForResponse(
@@ -113,11 +129,14 @@ test.describe('ticket creation and detail view', () => {
 
     const listResponse = page.waitForResponse(
       (r) =>
-        r.request().method() === 'GET' && new URL(r.url()).pathname === '/api/tickets',
+        r.request().method() === 'GET' &&
+        new URL(r.url()).pathname === '/api/tickets',
     );
     await page.goto('/tickets');
     const list = await (await listResponse).json();
-    const rows: unknown[] = Array.isArray(list) ? list : (list.data ?? list.items ?? []);
+    const rows: unknown[] = Array.isArray(list)
+      ? list
+      : (list.data ?? list.items ?? []);
     expect(rows.length).toBeGreaterThan(0);
     for (const row of rows) expect(row).not.toHaveProperty('descriptionText');
   });
@@ -128,15 +147,23 @@ test.describe('ticket creation and detail view', () => {
     const uniqueTitle = `Chamado para atribuição ${Date.now()}`;
     await page.goto('/tickets/new');
     await page.fill('#ticket-title', uniqueTitle);
-    await page.locator('[data-testid="ticket-description"] [contenteditable="true"]').fill('Preciso de ajuda com a atribuição.');
-    await page.locator('#ticket-service-desk').selectOption({ label: 'General Support' });
+    await page
+      .locator('[data-testid="ticket-description"] [contenteditable="true"]')
+      .fill('Preciso de ajuda com a atribuição.');
+    await page
+      .locator('#ticket-service-desk')
+      .selectOption({ label: 'General Support' });
     await page.getByRole('button', { name: 'Abrir Ticket' }).click();
-    await expect(page).toHaveURL(/\/tickets\/[0-9a-f-]{36}$/, { timeout: 10000 });
+    await expect(page).toHaveURL(/\/tickets\/[0-9a-f-]{36}$/, {
+      timeout: 10000,
+    });
 
     // 3. Look for the assignment dropdown (seeded agent is already logged
     // in, so this ticket's requester IS the agent — assignment doesn't
     // require a second CLIENT identity like the old spec simulated).
-    const assignSelect = page.getByLabel(/atribuído a:/i).and(page.locator('select'));
+    const assignSelect = page
+      .getByLabel(/atribuído a:/i)
+      .and(page.locator('select'));
     await expect(assignSelect).toBeVisible();
 
     // 4. Assign it to the seeded agent itself.
@@ -144,6 +171,8 @@ test.describe('ticket creation and detail view', () => {
 
     // 5. Verify the selection persisted after a full reload
     await page.reload();
-    await expect(page.getByLabel(/atribuído a:/i).and(page.locator('select'))).toHaveValue(/^[0-9a-fA-F-]+$/); // It should have the UUID of the Agent
+    await expect(
+      page.getByLabel(/atribuído a:/i).and(page.locator('select')),
+    ).toHaveValue(/^[0-9a-fA-F-]+$/); // It should have the UUID of the Agent
   });
 });

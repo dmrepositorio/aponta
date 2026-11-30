@@ -1,4 +1,10 @@
-import { ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsUUID } from 'class-validator';
+import {
+  ArrayMaxSize,
+  ArrayMinSize,
+  IsArray,
+  IsBoolean,
+  IsUUID,
+} from 'class-validator';
 
 /** Ativar/inativar em lote (DMTE-550): tudo ou nada, até 100 usuários. */
 export class UpdateUsersActiveDto {

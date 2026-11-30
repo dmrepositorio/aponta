@@ -12,28 +12,60 @@ import { ticketDescriptionFields } from './ticket-description-fields';
  * lê como uma única tag.
  */
 describe('sanitizeTicketDescription: ">" dentro de aspas em atributo (GH-390 item 2)', () => {
-  const DANGEROUS_RE = /javascript|vbscript|data:|onclick|onerror|onmouseover|<foo|<custom-el|alert/i;
+  const DANGEROUS_RE =
+    /javascript|vbscript|data:|onclick|onerror|onmouseover|<foo|<custom-el|alert/i;
 
   it.each([
-    ['href perigoso após title com ">" (aspas duplas)', '<foo title=">" href="javascript:alert(1)">x'],
-    ['href perigoso após title com ">" (aspas simples)', "<foo title='>' href='javascript:alert(1)'>x"],
-    ['href sem aspas após title com ">"', '<foo title=">" href=javascript:alert(1)>x'],
-    ['onclick sem aspas após title com ">"', '<foo title=">" onclick=alert(1)>x'],
-    ['onclick com aspas após title com ">"', '<foo title=">" onclick="alert(1)">x'],
-    ['onerror após alt com ">" em tag desconhecida', '<foo alt=">" onerror=alert(1)>x'],
-    ['vários ">" entre aspas', '<foo a=">>>" b=">" href="javascript:alert(1)">x'],
-    ['custom element com ">" em aspas', '<custom-el title=">" href="javascript:alert(1)">x</custom-el>'],
-    ['"<" em aspas antes do atributo perigoso', '<foo title="<" onclick=alert(1)>x'],
+    [
+      'href perigoso após title com ">" (aspas duplas)',
+      '<foo title=">" href="javascript:alert(1)">x',
+    ],
+    [
+      'href perigoso após title com ">" (aspas simples)',
+      "<foo title='>' href='javascript:alert(1)'>x",
+    ],
+    [
+      'href sem aspas após title com ">"',
+      '<foo title=">" href=javascript:alert(1)>x',
+    ],
+    [
+      'onclick sem aspas após title com ">"',
+      '<foo title=">" onclick=alert(1)>x',
+    ],
+    [
+      'onclick com aspas após title com ">"',
+      '<foo title=">" onclick="alert(1)">x',
+    ],
+    [
+      'onerror após alt com ">" em tag desconhecida',
+      '<foo alt=">" onerror=alert(1)>x',
+    ],
+    [
+      'vários ">" entre aspas',
+      '<foo a=">>>" b=">" href="javascript:alert(1)">x',
+    ],
+    [
+      'custom element com ">" em aspas',
+      '<custom-el title=">" href="javascript:alert(1)">x</custom-el>',
+    ],
+    [
+      '"<" em aspas antes do atributo perigoso',
+      '<foo title="<" onclick=alert(1)>x',
+    ],
   ])('%s: tag e atributo não são gravados', (_nome, input) => {
     expect(hasHtmlMarkup(input)).toBe(true);
     expect(sanitize(input)).not.toMatch(DANGEROUS_RE);
   });
 
   it('ticketDescriptionFields e htmlToSearchText ficam coerentes', () => {
-    const fields = ticketDescriptionFields('<foo title=">" href="javascript:alert(1)">visível');
+    const fields = ticketDescriptionFields(
+      '<foo title=">" href="javascript:alert(1)">visível',
+    );
     expect(fields.description).toBe('visível');
     expect(fields.descriptionText).toBe('visível');
-    expect(htmlToSearchText('<foo title=">" onclick=alert(1)>visível')).toBe('visível');
+    expect(htmlToSearchText('<foo title=">" onclick=alert(1)>visível')).toBe(
+      'visível',
+    );
   });
 
   it('é idempotente', () => {

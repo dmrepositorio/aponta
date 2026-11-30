@@ -129,8 +129,10 @@ export const AlturaConfiguravel: Story = {
 export const Interactive: Story = {
   render: () => {
     function Demo() {
-      const [available, setAvailable] = useState<EzDoubleListItem[]>(tecnicosDisponiveis);
-      const [selected, setSelected] = useState<EzDoubleListItem[]>(tecnicosSelecionados);
+      const [available, setAvailable] =
+        useState<EzDoubleListItem[]>(tecnicosDisponiveis);
+      const [selected, setSelected] =
+        useState<EzDoubleListItem[]>(tecnicosSelecionados);
 
       return (
         <EzDoubleList

@@ -44,7 +44,10 @@ export type StatusDeskPolicy = Parameters<
 };
 
 /** CLOSED -> OPEN: a única volta permitida; quem pode fazê-la é decidido por TicketTransitionAccess. */
-export function isReopenTransition(from: TicketStatus, to: TicketStatus): boolean {
+export function isReopenTransition(
+  from: TicketStatus,
+  to: TicketStatus,
+): boolean {
   return from === TicketStatus.CLOSED && to === TicketStatus.OPEN;
 }
 
@@ -86,7 +89,8 @@ export function assertStatusChangeAllowed({
   canReleasePending,
   deskActor,
 }: StatusChangeCheck): void {
-  const reopen = isReopenTransition(from, to) && (canReopen ?? user.role === 'ADMIN');
+  const reopen =
+    isReopenTransition(from, to) && (canReopen ?? user.role === 'ADMIN');
   if (desk) {
     assertListedAgentMayMutate({ desk, user, actor: deskActor });
     assertDeskAllowsPauseResume(desk, from, to);
@@ -96,7 +100,9 @@ export function assertStatusChangeAllowed({
   // RBAC: quem libera um chamado de PENDING_APPROVAL vem de TicketTransitionAccess (hoje ADMIN, CLIENT_MASTER, AGENT_MASTER).
   const mayRelease =
     canReleasePending ??
-    (user.role === 'ADMIN' || user.role === 'CLIENT_MASTER' || user.role === 'AGENT_MASTER');
+    (user.role === 'ADMIN' ||
+      user.role === 'CLIENT_MASTER' ||
+      user.role === 'AGENT_MASTER');
   if (from === TicketStatus.PENDING_APPROVAL && !mayRelease) {
     throw new ForbiddenException(
       'Somente perfis administrativos ou responsáveis MASTER podem liberar um chamado comercial.',
@@ -115,7 +121,10 @@ export function allowedStatusesFor(
   params: Omit<StatusChangeCheck, 'to'>,
 ): TicketStatus[] {
   const candidates = [...(FORWARD_TRANSITIONS[params.from] ?? [])];
-  if (params.from === TicketStatus.CLOSED && (params.canReopen ?? params.user.role === 'ADMIN')) {
+  if (
+    params.from === TicketStatus.CLOSED &&
+    (params.canReopen ?? params.user.role === 'ADMIN')
+  ) {
     candidates.push(TicketStatus.OPEN);
   }
   return candidates.filter((to) => {

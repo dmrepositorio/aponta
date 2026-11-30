@@ -14,14 +14,14 @@ export const EzCardItem = forwardRef<HTMLDivElement, EzCardItemProps>(
         className={cn(
           'flex flex-col w-full bg-white rounded-[16px] border border-gray-100 transition-all',
           !flat && 'shadow-sm hover:shadow-md',
-          className
+          className,
         )}
         {...props}
       >
         {children}
       </div>
     );
-  }
+  },
 );
 EzCardItem.displayName = 'EzCardItem';
 
@@ -39,16 +39,24 @@ export const EzEmptyCard = forwardRef<HTMLDivElement, EzEmptyCardProps>(
         ref={ref}
         className={cn(
           'flex flex-col items-center justify-center w-full p-8 text-center bg-gray-90 rounded-[16px] border border-dashed border-gray-200',
-          className
+          className,
         )}
         {...props}
       >
         {icon && <div className="mb-4 text-gray-400">{icon}</div>}
-        {title && <h3 className="text-[16px] font-semibold text-gray-900 mb-1">{title}</h3>}
-        {description && <p className="text-[14px] text-gray-500 max-w-sm mb-4">{description}</p>}
+        {title && (
+          <h3 className="text-[16px] font-semibold text-gray-900 mb-1">
+            {title}
+          </h3>
+        )}
+        {description && (
+          <p className="text-[14px] text-gray-500 max-w-sm mb-4">
+            {description}
+          </p>
+        )}
         {action && <div>{action}</div>}
       </div>
     );
-  }
+  },
 );
 EzEmptyCard.displayName = 'EzEmptyCard';

@@ -43,12 +43,18 @@ describe('ChecklistsService', () => {
   describe('getChecklists', () => {
     it('should throw NotFoundException if ticket does not exist', async () => {
       jest.spyOn(prisma.ticket, 'findUnique').mockResolvedValue(null);
-      await expect(service.getChecklists('tkt1')).rejects.toThrow(NotFoundException);
+      await expect(service.getChecklists('tkt1')).rejects.toThrow(
+        NotFoundException,
+      );
     });
 
     it('should return checklists for a valid ticket', async () => {
-      jest.spyOn(prisma.ticket, 'findUnique').mockResolvedValue({ id: 'tkt1' } as any);
-      jest.spyOn(prisma.ticketChecklist, 'findMany').mockResolvedValue([{ id: 'chk1', title: 'Test' }] as any);
+      jest
+        .spyOn(prisma.ticket, 'findUnique')
+        .mockResolvedValue({ id: 'tkt1' } as any);
+      jest
+        .spyOn(prisma.ticketChecklist, 'findMany')
+        .mockResolvedValue([{ id: 'chk1', title: 'Test' }] as any);
       const res = await service.getChecklists('tkt1');
       expect(res).toEqual([{ id: 'chk1', title: 'Test' }]);
     });
@@ -57,19 +63,23 @@ describe('ChecklistsService', () => {
   describe('createChecklist', () => {
     it('throws NotFoundException if the ticket does not exist', async () => {
       jest.spyOn(prisma.ticket, 'findUnique').mockResolvedValue(null);
-      await expect(service.createChecklist('tkt1', { title: 'Steps' } as any)).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(
+        service.createChecklist('tkt1', { title: 'Steps' } as any),
+      ).rejects.toThrow(NotFoundException);
       expect(prisma.ticketChecklist.create).not.toHaveBeenCalled();
     });
 
     it('creates the checklist with items included when the ticket exists', async () => {
-      jest.spyOn(prisma.ticket, 'findUnique').mockResolvedValue({ id: 'tkt1' } as any);
+      jest
+        .spyOn(prisma.ticket, 'findUnique')
+        .mockResolvedValue({ id: 'tkt1' } as any);
       jest
         .spyOn(prisma.ticketChecklist, 'create')
         .mockResolvedValue({ id: 'chk1', title: 'Steps', items: [] } as any);
 
-      const result = await service.createChecklist('tkt1', { title: 'Steps' } as any);
+      const result = await service.createChecklist('tkt1', {
+        title: 'Steps',
+      } as any);
 
       expect(prisma.ticketChecklist.create).toHaveBeenCalledWith({
         data: { title: 'Steps', ticketId: 'tkt1' },
@@ -89,25 +99,39 @@ describe('ChecklistsService', () => {
     });
 
     it('creates the item when the checklist exists', async () => {
-      jest.spyOn(prisma.ticketChecklist, 'findUnique').mockResolvedValue({ id: 'chk1' } as any);
       jest
-        .spyOn(prisma.ticketChecklistItem, 'create')
-        .mockResolvedValue({ id: 'item1', text: 'Do X', checklistId: 'chk1' } as any);
+        .spyOn(prisma.ticketChecklist, 'findUnique')
+        .mockResolvedValue({ id: 'chk1' } as any);
+      jest.spyOn(prisma.ticketChecklistItem, 'create').mockResolvedValue({
+        id: 'item1',
+        text: 'Do X',
+        checklistId: 'chk1',
+      } as any);
 
-      const result = await service.addChecklistItem('tkt1', 'chk1', { text: 'Do X' } as any);
+      const result = await service.addChecklistItem('tkt1', 'chk1', {
+        text: 'Do X',
+      } as any);
 
       expect(prisma.ticketChecklistItem.create).toHaveBeenCalledWith({
         data: { text: 'Do X', checklistId: 'chk1' },
       });
-      expect(result).toEqual({ id: 'item1', text: 'Do X', checklistId: 'chk1' });
+      expect(result).toEqual({
+        id: 'item1',
+        text: 'Do X',
+        checklistId: 'chk1',
+      });
     });
   });
 
   describe('updateChecklistItem', () => {
     it('throws NotFoundException when the item does not exist', async () => {
-      jest.spyOn(prisma.ticketChecklistItem, 'findUnique').mockResolvedValue(null);
+      jest
+        .spyOn(prisma.ticketChecklistItem, 'findUnique')
+        .mockResolvedValue(null);
       await expect(
-        service.updateChecklistItem('tkt1', 'chk1', 'item1', { done: true } as any),
+        service.updateChecklistItem('tkt1', 'chk1', 'item1', {
+          done: true,
+        } as any),
       ).rejects.toThrow(NotFoundException);
       expect(prisma.ticketChecklistItem.update).not.toHaveBeenCalled();
     });
@@ -118,7 +142,9 @@ describe('ChecklistsService', () => {
         checklist: { ticketId: 'some-other-ticket' },
       } as any);
       await expect(
-        service.updateChecklistItem('tkt1', 'chk1', 'item1', { done: true } as any),
+        service.updateChecklistItem('tkt1', 'chk1', 'item1', {
+          done: true,
+        } as any),
       ).rejects.toThrow(NotFoundException);
       expect(prisma.ticketChecklistItem.update).not.toHaveBeenCalled();
     });
@@ -132,9 +158,14 @@ describe('ChecklistsService', () => {
         .spyOn(prisma.ticketChecklistItem, 'update')
         .mockResolvedValue({ id: 'item1', done: true } as any);
 
-      const result = await service.updateChecklistItem('tkt1', 'chk1', 'item1', {
-        done: true,
-      } as any);
+      const result = await service.updateChecklistItem(
+        'tkt1',
+        'chk1',
+        'item1',
+        {
+          done: true,
+        } as any,
+      );
 
       expect(prisma.ticketChecklistItem.update).toHaveBeenCalledWith({
         where: { id: 'item1' },
@@ -146,10 +177,12 @@ describe('ChecklistsService', () => {
 
   describe('deleteChecklistItem', () => {
     it('throws NotFoundException when the item does not exist', async () => {
-      jest.spyOn(prisma.ticketChecklistItem, 'findUnique').mockResolvedValue(null);
-      await expect(service.deleteChecklistItem('tkt1', 'chk1', 'item1')).rejects.toThrow(
-        NotFoundException,
-      );
+      jest
+        .spyOn(prisma.ticketChecklistItem, 'findUnique')
+        .mockResolvedValue(null);
+      await expect(
+        service.deleteChecklistItem('tkt1', 'chk1', 'item1'),
+      ).rejects.toThrow(NotFoundException);
       expect(prisma.ticketChecklistItem.delete).not.toHaveBeenCalled();
     });
 
@@ -158,9 +191,9 @@ describe('ChecklistsService', () => {
         id: 'item1',
         checklist: { ticketId: 'some-other-ticket' },
       } as any);
-      await expect(service.deleteChecklistItem('tkt1', 'chk1', 'item1')).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(
+        service.deleteChecklistItem('tkt1', 'chk1', 'item1'),
+      ).rejects.toThrow(NotFoundException);
       expect(prisma.ticketChecklistItem.delete).not.toHaveBeenCalled();
     });
 
@@ -172,23 +205,31 @@ describe('ChecklistsService', () => {
 
       await service.deleteChecklistItem('tkt1', 'chk1', 'item1');
 
-      expect(prisma.ticketChecklistItem.delete).toHaveBeenCalledWith({ where: { id: 'item1' } });
+      expect(prisma.ticketChecklistItem.delete).toHaveBeenCalledWith({
+        where: { id: 'item1' },
+      });
     });
   });
 
   describe('deleteChecklist', () => {
     it('throws NotFoundException when the checklist does not exist (or belongs to another ticket)', async () => {
       jest.spyOn(prisma.ticketChecklist, 'findUnique').mockResolvedValue(null);
-      await expect(service.deleteChecklist('tkt1', 'chk1')).rejects.toThrow(NotFoundException);
+      await expect(service.deleteChecklist('tkt1', 'chk1')).rejects.toThrow(
+        NotFoundException,
+      );
       expect(prisma.ticketChecklist.delete).not.toHaveBeenCalled();
     });
 
     it('deletes the checklist when it exists', async () => {
-      jest.spyOn(prisma.ticketChecklist, 'findUnique').mockResolvedValue({ id: 'chk1' } as any);
+      jest
+        .spyOn(prisma.ticketChecklist, 'findUnique')
+        .mockResolvedValue({ id: 'chk1' } as any);
 
       await service.deleteChecklist('tkt1', 'chk1');
 
-      expect(prisma.ticketChecklist.delete).toHaveBeenCalledWith({ where: { id: 'chk1' } });
+      expect(prisma.ticketChecklist.delete).toHaveBeenCalledWith({
+        where: { id: 'chk1' },
+      });
     });
   });
 });

@@ -55,11 +55,15 @@ describe('ArticlesController', () => {
     });
 
     it('has no @RequirePermission restriction on findAll', () => {
-      expect(Reflect.getMetadata(PERMISSIONS_KEY, controller.findAll)).toBeUndefined();
+      expect(
+        Reflect.getMetadata(PERMISSIONS_KEY, controller.findAll),
+      ).toBeUndefined();
     });
 
     it('has no @RequirePermission restriction on findOne (same public/optional-auth shape as findAll)', () => {
-      expect(Reflect.getMetadata(PERMISSIONS_KEY, controller.findOne)).toBeUndefined();
+      expect(
+        Reflect.getMetadata(PERMISSIONS_KEY, controller.findOne),
+      ).toBeUndefined();
     });
   });
 
@@ -71,7 +75,9 @@ describe('ArticlesController', () => {
 
       await controller.findAll(agent, { search: 'test' });
 
-      expect(mockArticlesService.findAll).toHaveBeenCalledWith(agent, { search: 'test' });
+      expect(mockArticlesService.findAll).toHaveBeenCalledWith(agent, {
+        search: 'test',
+      });
     });
 
     it('findOne delegates to the service with the id and current user', async () => {
@@ -79,7 +85,10 @@ describe('ArticlesController', () => {
 
       await controller.findOne('article-1', agent);
 
-      expect(mockArticlesService.findOne).toHaveBeenCalledWith('article-1', agent);
+      expect(mockArticlesService.findOne).toHaveBeenCalledWith(
+        'article-1',
+        agent,
+      );
     });
 
     it('create delegates to the service with the dto and current user', async () => {
@@ -97,7 +106,11 @@ describe('ArticlesController', () => {
 
       await controller.update('article-1', dto, agent);
 
-      expect(mockArticlesService.update).toHaveBeenCalledWith('article-1', dto, agent);
+      expect(mockArticlesService.update).toHaveBeenCalledWith(
+        'article-1',
+        dto,
+        agent,
+      );
     });
 
     it('remove delegates to the service', async () => {
@@ -105,7 +118,10 @@ describe('ArticlesController', () => {
 
       await controller.remove('article-1', agent);
 
-      expect(mockArticlesService.remove).toHaveBeenCalledWith('article-1', agent);
+      expect(mockArticlesService.remove).toHaveBeenCalledWith(
+        'article-1',
+        agent,
+      );
     });
   });
 });

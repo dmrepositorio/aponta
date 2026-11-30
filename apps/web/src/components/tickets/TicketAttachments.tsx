@@ -2,7 +2,13 @@ import { useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../lib/api';
 import { useAuthStore } from '../../stores/authStore';
-import { FileArchive, FileText, Image as ImageIcon, Paperclip, type LucideIcon } from 'lucide-react';
+import {
+  FileArchive,
+  FileText,
+  Image as ImageIcon,
+  Paperclip,
+  type LucideIcon,
+} from 'lucide-react';
 import { formatDateTime } from '../../lib/formatDateTime';
 import { EzAlert, EzButton, EzDialog, EzSpinner } from '../ds';
 
@@ -44,10 +50,13 @@ export function TicketAttachments({ ticketId }: TicketAttachmentsProps) {
   const queryClient = useQueryClient();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [pendingRemoval, setPendingRemoval] = useState<TicketAttachment | null>(null);
+  const [pendingRemoval, setPendingRemoval] = useState<TicketAttachment | null>(
+    null,
+  );
   const userId = useAuthStore((state) => state.user?.sub);
   const role = useAuthStore((state) => state.user?.role);
-  const canDeleteAny = role === 'ADMIN' || role === 'AGENT_MASTER' || role === 'AGENT';
+  const canDeleteAny =
+    role === 'ADMIN' || role === 'AGENT_MASTER' || role === 'AGENT';
 
   const { data: attachments, isLoading } = useQuery<TicketAttachment[]>({
     queryKey: attachmentsQueryKey(ticketId),
@@ -116,36 +125,38 @@ export function TicketAttachments({ ticketId }: TicketAttachmentsProps) {
           {attachments.map((attachment) => {
             const Icon = attachmentIcon(attachment.mimeType);
             return (
-            <li
-              key={attachment.id}
-              className="flex items-center justify-between gap-2 rounded-lg border border-gray-200 px-3 py-2 text-sm"
-            >
-              <div className="min-w-0">
-                <a
-                  href={attachment.fileUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="flex min-w-0 items-center gap-2 truncate text-brand-600 hover:underline"
-                >
-                  <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span className="truncate">{attachment.originalName}</span>
-                </a>
-                <p className="mt-0.5 text-xs text-gray-500">
-                  {attachment.uploader?.name ? `${attachment.uploader.name} · ` : ''}
-                  {formatDateTime(attachment.createdAt)}
-                </p>
-              </div>
-              {(canDeleteAny || attachment.uploaderId === userId) && (
-                <EzButton
-                  type="button"
-                  variant="danger"
-                  size="small"
-                  onClick={() => setPendingRemoval(attachment)}
-                >
-                  Remover
-                </EzButton>
-              )}
-            </li>
+              <li
+                key={attachment.id}
+                className="flex items-center justify-between gap-2 rounded-lg border border-gray-200 px-3 py-2 text-sm"
+              >
+                <div className="min-w-0">
+                  <a
+                    href={attachment.fileUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="flex min-w-0 items-center gap-2 truncate text-brand-600 hover:underline"
+                  >
+                    <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span className="truncate">{attachment.originalName}</span>
+                  </a>
+                  <p className="mt-0.5 text-xs text-gray-500">
+                    {attachment.uploader?.name
+                      ? `${attachment.uploader.name} · `
+                      : ''}
+                    {formatDateTime(attachment.createdAt)}
+                  </p>
+                </div>
+                {(canDeleteAny || attachment.uploaderId === userId) && (
+                  <EzButton
+                    type="button"
+                    variant="danger"
+                    size="small"
+                    onClick={() => setPendingRemoval(attachment)}
+                  >
+                    Remover
+                  </EzButton>
+                )}
+              </li>
             );
           })}
         </ul>
@@ -199,8 +210,8 @@ export function TicketAttachments({ ticketId }: TicketAttachmentsProps) {
 
       {uploadMutation.isError && (
         <EzAlert variant="error" role="alert">
-          Falha ao enviar o anexo. Verifique o tipo e o tamanho do arquivo
-          (máx. 10MB).
+          Falha ao enviar o anexo. Verifique o tipo e o tamanho do arquivo (máx.
+          10MB).
         </EzAlert>
       )}
     </section>

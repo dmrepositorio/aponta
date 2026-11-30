@@ -68,7 +68,10 @@ describe('KnowledgeFoldersController RBAC (real HTTP)', () => {
       imports: [
         ConfigModule.forRoot(),
         PassportModule,
-        JwtModule.register({ secret: 'test-secret', signOptions: { expiresIn: '1d' } }),
+        JwtModule.register({
+          secret: 'test-secret',
+          signOptions: { expiresIn: '1d' },
+        }),
       ],
       controllers: [KnowledgeFoldersController],
       providers: [
@@ -135,7 +138,9 @@ describe('KnowledgeFoldersController RBAC (real HTTP)', () => {
       .send({ name: 'Financeiro' });
 
     expect(res.status).toBe(201);
-    expect(knowledgeFoldersService.create).toHaveBeenCalledWith({ name: 'Financeiro' });
+    expect(knowledgeFoldersService.create).toHaveBeenCalledWith({
+      name: 'Financeiro',
+    });
   });
 
   it('allows a DELETE from a real ADMIN with a valid JWT', async () => {

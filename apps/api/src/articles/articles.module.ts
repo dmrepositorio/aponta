@@ -11,4 +11,4 @@ import { ArticleAccess } from './article-access';
   providers: [ArticlesService, ArticleAccess],
   exports: [ArticlesService],
 })
-export class ArticlesModule {}
+export class ArticlesModule {}

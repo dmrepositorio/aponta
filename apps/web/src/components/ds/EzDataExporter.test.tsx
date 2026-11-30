@@ -5,7 +5,9 @@ import { EzDataExporter } from './EzDataExporter';
 
 describe('EzDataExporter', () => {
   it('does not render the modal content when isOpen is false', () => {
-    render(<EzDataExporter isOpen={false} onClose={vi.fn()} onExport={vi.fn()} />);
+    render(
+      <EzDataExporter isOpen={false} onClose={vi.fn()} onExport={vi.fn()} />,
+    );
     expect(screen.queryByText('Exportar dados')).not.toBeInTheDocument();
   });
 
@@ -21,7 +23,7 @@ describe('EzDataExporter', () => {
           { value: 'page', label: 'Página atual' },
           { value: 'all', label: 'Todos os registros' },
         ]}
-      />
+      />,
     );
     expect(screen.getByText('Exportar dados')).toBeInTheDocument();
     expect(screen.getByText('CSV')).toBeInTheDocument();
@@ -40,7 +42,7 @@ describe('EzDataExporter', () => {
         onClose={vi.fn()}
         onExport={vi.fn()}
         formats={['csv', 'xlsx']}
-      />
+      />,
     );
 
     const xlsxOption = screen.getByRole('radio', { name: 'XLSX' });
@@ -63,7 +65,7 @@ describe('EzDataExporter', () => {
           { value: 'page', label: 'Página atual' },
           { value: 'all', label: 'Todos os registros' },
         ]}
-      />
+      />,
     );
 
     await user.click(screen.getByRole('radio', { name: 'XLSX' }));
@@ -81,7 +83,7 @@ describe('EzDataExporter', () => {
       () =>
         new Promise<void>((resolve) => {
           resolveExport = resolve;
-        })
+        }),
     );
 
     render(
@@ -91,7 +93,7 @@ describe('EzDataExporter', () => {
         onExport={onExport}
         formats={['csv']}
         scopes={[{ value: 'all', label: 'Todos os registros' }]}
-      />
+      />,
     );
 
     await user.click(screen.getByRole('button', { name: 'Exportar' }));
@@ -118,7 +120,7 @@ describe('EzDataExporter', () => {
         onExport={onExport}
         formats={['csv']}
         scopes={[{ value: 'all', label: 'Todos os registros' }]}
-      />
+      />,
     );
 
     await user.click(screen.getByRole('button', { name: 'Exportar' }));
@@ -141,7 +143,7 @@ describe('EzDataExporter', () => {
           { value: 'selected', label: 'Selecionados' },
           { value: 'all', label: 'Todos os registros' },
         ]}
-      />
+      />,
     );
 
     await user.click(screen.getByRole('button', { name: 'Exportar' }));
@@ -160,7 +162,7 @@ describe('EzDataExporter', () => {
           { value: 'selected', label: 'Selecionados' },
           { value: 'all', label: 'Todos os registros' },
         ]}
-      />
+      />,
     );
     expect(screen.getByText(/3/)).toBeInTheDocument();
     expect(screen.getByText(/120/)).toBeInTheDocument();
@@ -169,7 +171,9 @@ describe('EzDataExporter', () => {
   it('calls onClose when the modal close button is clicked', async () => {
     const user = userEvent.setup();
     const onClose = vi.fn();
-    render(<EzDataExporter isOpen={true} onClose={onClose} onExport={vi.fn()} />);
+    render(
+      <EzDataExporter isOpen={true} onClose={onClose} onExport={vi.fn()} />,
+    );
 
     await user.click(screen.getByLabelText('Fechar'));
     expect(onClose).toHaveBeenCalledTimes(1);

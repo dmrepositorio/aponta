@@ -45,7 +45,8 @@ export const PoucosItens: Story = {
 export const Interactive: Story = {
   render: () => {
     function Demo() {
-      const [items, setItems] = useState<EzSortableListItem[]>(etapasAtendimento);
+      const [items, setItems] =
+        useState<EzSortableListItem[]>(etapasAtendimento);
       return (
         <div className="flex flex-col gap-2">
           <span className="text-[12px] text-gray-500">

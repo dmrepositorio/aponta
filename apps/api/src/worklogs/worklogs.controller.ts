@@ -20,7 +20,12 @@ import { JwtOrTokenAuthGuard } from '../auth/guards/jwt-or-token-auth.guard';
 import { PermissionsGuard } from '../auth/guards/permissions.guard';
 import { RequirePermission } from '../auth/decorators/require-permission.decorator';
 import { CurrentUserPayload } from '../tickets/decorators/current-user.decorator';
-import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiResponse,
+  ApiTags,
+} from '@nestjs/swagger';
 
 interface AuthenticatedRequest {
   user: CurrentUserPayload;
@@ -36,20 +41,45 @@ export class WorklogsController {
 
   @Patch(':ticketId/worklog-context')
   @RequirePermission('MANAGE_BILLING')
-  @ApiOperation({ summary: 'Regularizar empresa comercial antes do primeiro apontamento' })
-  setCommercialOrganization(@Param('ticketId') ticketId: string, @Body() dto: WorklogContextDto, @Req() req: AuthenticatedRequest) {
-    return this.worklogsService.setCommercialOrganization(ticketId, dto.organizationId, req.user);
+  @ApiOperation({
+    summary: 'Regularizar empresa comercial antes do primeiro apontamento',
+  })
+  setCommercialOrganization(
+    @Param('ticketId') ticketId: string,
+    @Body() dto: WorklogContextDto,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    return this.worklogsService.setCommercialOrganization(
+      ticketId,
+      dto.organizationId,
+      req.user,
+    );
   }
 
   @Get(':ticketId/worklog-contracts')
-  @ApiOperation({ summary: 'Contratos elegíveis para um apontamento, com valores protegidos por papel' })
-  eligibleContracts(@Param('ticketId') ticketId: string, @Query() query: WorklogContractQueryDto, @Req() req: AuthenticatedRequest) {
-    return this.worklogsService.eligibleContracts(ticketId, query.startTime, query.endTime, req.user);
+  @ApiOperation({
+    summary:
+      'Contratos elegíveis para um apontamento, com valores protegidos por papel',
+  })
+  eligibleContracts(
+    @Param('ticketId') ticketId: string,
+    @Query() query: WorklogContractQueryDto,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    return this.worklogsService.eligibleContracts(
+      ticketId,
+      query.startTime,
+      query.endTime,
+      req.user,
+    );
   }
 
   @Post(':ticketId/worklogs')
   @ApiOperation({ summary: 'Registrar apontamento de horas no chamado' })
-  @ApiResponse({ status: 201, description: 'Apontamento registrado com sucesso.' })
+  @ApiResponse({
+    status: 201,
+    description: 'Apontamento registrado com sucesso.',
+  })
   create(
     @Param('ticketId') ticketId: string,
     @Body() dto: CreateWorklogDto,
@@ -69,8 +99,14 @@ export class WorklogsController {
 
   @Get(':ticketId/worklog-audit')
   @RequirePermission('VIEW_TICKET_VALUES')
-  @ApiOperation({ summary: 'Auditoria de apontamentos e estornos, preservando memória financeira' })
-  auditByTicket(@Param('ticketId') ticketId: string, @Req() req: AuthenticatedRequest) {
+  @ApiOperation({
+    summary:
+      'Auditoria de apontamentos e estornos, preservando memória financeira',
+  })
+  auditByTicket(
+    @Param('ticketId') ticketId: string,
+    @Req() req: AuthenticatedRequest,
+  ) {
     return this.worklogsService.auditByTicket(ticketId, req.user);
   }
 
@@ -85,7 +121,9 @@ export class WorklogsController {
   }
 
   @Post(':ticketId/pre-appointments')
-  @ApiOperation({ summary: 'Criar pré-apontamento (não substitui os anteriores)' })
+  @ApiOperation({
+    summary: 'Criar pré-apontamento (não substitui os anteriores)',
+  })
   @ApiResponse({ status: 201, description: 'Pré-apontamento criado.' })
   createPreAppointment(
     @Param('ticketId') ticketId: string,
@@ -112,17 +150,29 @@ export class WorklogsController {
     @Body() dto: StopPreAppointmentDto,
     @Req() req: AuthenticatedRequest,
   ) {
-    return this.worklogsService.stopPreAppointment(ticketId, preAppointmentId, dto, req.user);
+    return this.worklogsService.stopPreAppointment(
+      ticketId,
+      preAppointmentId,
+      dto,
+      req.user,
+    );
   }
 
   @Post(':ticketId/pre-appointments/:preAppointmentId/pause')
-  @ApiOperation({ summary: 'Pausar o pré-apontamento em aberto (a pausa fica gravada no servidor)' })
+  @ApiOperation({
+    summary:
+      'Pausar o pré-apontamento em aberto (a pausa fica gravada no servidor)',
+  })
   pausePreAppointment(
     @Param('ticketId') ticketId: string,
     @Param('preAppointmentId') preAppointmentId: string,
     @Req() req: AuthenticatedRequest,
   ) {
-    return this.worklogsService.pausePreAppointment(ticketId, preAppointmentId, req.user);
+    return this.worklogsService.pausePreAppointment(
+      ticketId,
+      preAppointmentId,
+      req.user,
+    );
   }
 
   @Post(':ticketId/pre-appointments/:preAppointmentId/resume')
@@ -132,7 +182,11 @@ export class WorklogsController {
     @Param('preAppointmentId') preAppointmentId: string,
     @Req() req: AuthenticatedRequest,
   ) {
-    return this.worklogsService.resumePreAppointment(ticketId, preAppointmentId, req.user);
+    return this.worklogsService.resumePreAppointment(
+      ticketId,
+      preAppointmentId,
+      req.user,
+    );
   }
 
   @Delete(':ticketId/pre-appointments/:preAppointmentId')
@@ -142,6 +196,10 @@ export class WorklogsController {
     @Param('preAppointmentId') preAppointmentId: string,
     @Req() req: AuthenticatedRequest,
   ) {
-    return this.worklogsService.deletePreAppointment(ticketId, preAppointmentId, req.user);
+    return this.worklogsService.deletePreAppointment(
+      ticketId,
+      preAppointmentId,
+      req.user,
+    );
   }
 }

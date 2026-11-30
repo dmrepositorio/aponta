@@ -85,9 +85,9 @@ describe('PublicCsatService', () => {
     it('throws NotFoundException when the token does not match any ticket', async () => {
       mockPrismaService.ticket.findUnique.mockResolvedValue(null);
 
-      await expect(
-        service.rate('bad-token', { score: 5 }),
-      ).rejects.toThrow(NotFoundException);
+      await expect(service.rate('bad-token', { score: 5 })).rejects.toThrow(
+        NotFoundException,
+      );
       expect(mockPrismaService.ticket.update).not.toHaveBeenCalled();
     });
   });

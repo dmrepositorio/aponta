@@ -628,7 +628,8 @@ export function TicketWorklogs({
         ...(isAdmin && selectedAuthorId ? { authorId: selectedAuthorId } : {}),
       });
 
-      if (saved?.approvalStatus === 'PENDING') setApprovalNotice(saved.approvalReason ?? '');
+      if (saved?.approvalStatus === 'PENDING')
+        setApprovalNotice(saved.approvalReason ?? '');
       try {
         localStorage.removeItem(draftStorageKey);
       } catch {
@@ -1368,7 +1369,10 @@ export function TicketWorklogs({
                         >
                           {item.endTime || '--'}
                           {item.lockedReason && (
-                            <span data-testid="worklog-pre-locked" className="ml-2 font-sans text-[11px] text-yellow-700">
+                            <span
+                              data-testid="worklog-pre-locked"
+                              className="ml-2 font-sans text-[11px] text-yellow-700"
+                            >
                               {LOCK_TEXT[item.lockedReason]}
                             </span>
                           )}

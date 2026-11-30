@@ -79,8 +79,17 @@ const draftOf = (user: UserListItem): Draft => ({
 
 // Limites iguais aos do DTO da API (a validação do servidor é a que vale).
 const schema = z.object({
-  name: z.string().trim().min(1, 'Nome é obrigatório').max(120, 'Nome muito longo'),
-  email: z.string().trim().min(1, 'E-mail é obrigatório').max(254, 'E-mail inválido').email('E-mail inválido'),
+  name: z
+    .string()
+    .trim()
+    .min(1, 'Nome é obrigatório')
+    .max(120, 'Nome muito longo'),
+  email: z
+    .string()
+    .trim()
+    .min(1, 'E-mail é obrigatório')
+    .max(254, 'E-mail inválido')
+    .email('E-mail inválido'),
   role: z.string().min(1, 'Tipo é obrigatório'),
   phone: z.string().trim().max(30, 'Telefone muito longo'),
   extension: z.string().trim().max(20, 'Ramal muito longo'),
@@ -93,11 +102,13 @@ function validate(draft: Draft): Partial<Record<Field, string>> {
   const result = schema.safeParse(draft);
   if (result.success) return {};
   const errors: Partial<Record<Field, string>> = {};
-  for (const issue of result.error.issues) errors[issue.path[0] as Field] ??= issue.message;
+  for (const issue of result.error.issues)
+    errors[issue.path[0] as Field] ??= issue.message;
   return errors;
 }
 
-const sameSet = (a: string[], b: string[]) => a.length === b.length && a.every((id) => b.includes(id));
+const sameSet = (a: string[], b: string[]) =>
+  a.length === b.length && a.every((id) => b.includes(id));
 
 /** O que mudou entre `base` e `draft`, no formato da API: `null` limpa os opcionais; vazio e igual não vai. */
 function buildPatch(draft: Draft, base: Draft): Partial<UserInput> {
@@ -106,23 +117,46 @@ function buildPatch(draft: Draft, base: Draft): Partial<UserInput> {
     if (draft[key].trim() !== base[key].trim()) patch[key] = draft[key].trim();
   }
   if (draft.role !== base.role) patch.role = draft.role;
-  for (const key of ['phone', 'extension', 'organizationId', 'technicalGroupId'] as const) {
-    if (draft[key].trim() !== base[key].trim()) patch[key] = draft[key].trim() || null;
+  for (const key of [
+    'phone',
+    'extension',
+    'organizationId',
+    'technicalGroupId',
+  ] as const) {
+    if (draft[key].trim() !== base[key].trim())
+      patch[key] = draft[key].trim() || null;
   }
-  if (!sameSet(draft.permissionGroupIds, base.permissionGroupIds)) patch.permissionGroupIds = draft.permissionGroupIds;
+  if (!sameSet(draft.permissionGroupIds, base.permissionGroupIds))
+    patch.permissionGroupIds = draft.permissionGroupIds;
   return patch;
 }
 
 function focusField(id: string) {
   const el = document.getElementById(id);
   // EzSelect: o select nativo fica escondido, o foco vai para o controle visível ao lado.
-  (el instanceof HTMLSelectElement ? el.parentElement?.querySelector('button') : el)?.focus();
+  (el instanceof HTMLSelectElement
+    ? el.parentElement?.querySelector('button')
+    : el
+  )?.focus();
 }
 
-function Labeled({ id, label, required, children }: { id: string; label: string; required?: boolean; children: ReactNode }) {
+function Labeled({
+  id,
+  label,
+  required,
+  children,
+}: {
+  id: string;
+  label: string;
+  required?: boolean;
+  children: ReactNode;
+}) {
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="mb-0.5 text-[14px] font-medium leading-none text-gray-900">
+      <label
+        htmlFor={id}
+        className="mb-0.5 text-[14px] font-medium leading-none text-gray-900"
+      >
         {label}
         {required && (
           <>
@@ -152,13 +186,24 @@ const withCurrent = (list: Option[] | undefined, current: Option[]) => [
  * Aba Geral: um rascunho, um Salvar, no modelo de salvamento da Mesa (DMTE-533). Sem `user`, cadastra
  * (sem senha: o usuário nasce com convite pendente); com `user`, edita só o que mudou.
  */
-function GeneralPanel({ user, onCreated }: { user?: UserListItem; onCreated?: (user: UserListItem) => void }) {
+function GeneralPanel({
+  user,
+  onCreated,
+}: {
+  user?: UserListItem;
+  onCreated?: (user: UserListItem) => void;
+}) {
   const isNew = !user;
   const canChangeRole = useHasPermission('CHANGE_USER_ROLE');
-  const [baseline, setBaseline] = useState<Draft>(() => (user ? draftOf(user) : EMPTY));
+  const [baseline, setBaseline] = useState<Draft>(() =>
+    user ? draftOf(user) : EMPTY,
+  );
   const [draft, setDraft] = useState(baseline);
   const [submitted, setSubmitted] = useState(false);
-  const [serverError, setServerError] = useState<{ email?: string; other?: string }>({});
+  const [serverError, setServerError] = useState<{
+    email?: string;
+    other?: string;
+  }>({});
   const dirty = Object.keys(buildPatch(draft, baseline)).length > 0;
   const feedback = useMesaSave(dirty);
   const create = useCreateUser();
@@ -175,7 +220,8 @@ function GeneralPanel({ user, onCreated }: { user?: UserListItem; onCreated?: (u
   const errors = submitted ? validate(draft) : {};
   const set = <K extends keyof Draft>(key: K, value: Draft[K]) => {
     setDraft((prev) => ({ ...prev, [key]: value }));
-    if (key === 'email') setServerError((prev) => ({ ...prev, email: undefined }));
+    if (key === 'email')
+      setServerError((prev) => ({ ...prev, email: undefined }));
   };
 
   const submit = (event: FormEvent) => {
@@ -192,7 +238,11 @@ function GeneralPanel({ user, onCreated }: { user?: UserListItem; onCreated?: (u
     const sent = draft;
     // 409 é e-mail já cadastrado: o erro vai no campo.
     const fail = (error: unknown) =>
-      setServerError(apiErrorStatus(error) === 409 ? { email: apiErrorMessage(error) } : { other: apiErrorMessage(error) });
+      setServerError(
+        apiErrorStatus(error) === 409
+          ? { email: apiErrorMessage(error) }
+          : { other: apiErrorMessage(error) },
+      );
     if (isNew) {
       create.mutate(patch, {
         onSuccess: (created) => {
@@ -214,15 +264,24 @@ function GeneralPanel({ user, onCreated }: { user?: UserListItem; onCreated?: (u
 
   const noChanges = !isNew && !dirty;
   const roleChanged = !isNew && draft.role !== baseline.role;
-  const technicalOptions = withCurrent(technicalGroups, user?.technicalGroup ? [user.technicalGroup] : []);
-  const permissionOptions = withCurrent(permissionGroups, user?.permissionGroups ?? []);
+  const technicalOptions = withCurrent(
+    technicalGroups,
+    user?.technicalGroup ? [user.technicalGroup] : [],
+  );
+  const permissionOptions = withCurrent(
+    permissionGroups,
+    user?.permissionGroups ?? [],
+  );
 
   return (
     <form onSubmit={submit} noValidate className="space-y-5">
       <div aria-live="polite">
         {dirty && (
           <p className="flex items-center gap-2 text-sm text-gray-700">
-            <span aria-hidden="true" className="h-2 w-2 rounded-full bg-brand-600" />
+            <span
+              aria-hidden="true"
+              className="h-2 w-2 rounded-full bg-brand-600"
+            />
             Alterações não salvas.
           </p>
         )}
@@ -259,7 +318,9 @@ function GeneralPanel({ user, onCreated }: { user?: UserListItem; onCreated?: (u
             required
             value={draft.role}
             disabled={!isNew && !canChangeRole}
-            aria-describedby={!isNew && !canChangeRole ? 'user-role-blocked' : undefined}
+            aria-describedby={
+              !isNew && !canChangeRole ? 'user-role-blocked' : undefined
+            }
             onChange={(e) => set('role', e.target.value)}
             hasError={!!errors.role}
             message={errors.role}
@@ -278,7 +339,8 @@ function GeneralPanel({ user, onCreated }: { user?: UserListItem; onCreated?: (u
           )}
           {roleChanged && (
             <p className="text-xs text-gray-700">
-              Trocar o tipo não troca os grupos de permissões já vinculados. Revise-os abaixo, se for preciso.
+              Trocar o tipo não troca os grupos de permissões já vinculados.
+              Revise-os abaixo, se for preciso.
             </p>
           )}
         </Labeled>
@@ -333,9 +395,13 @@ function GeneralPanel({ user, onCreated }: { user?: UserListItem; onCreated?: (u
         </Labeled>
 
         <fieldset className="space-y-2 md:col-span-2">
-          <legend className="mb-1 text-[14px] font-medium text-gray-900">Grupos de permissões</legend>
+          <legend className="mb-1 text-[14px] font-medium text-gray-900">
+            Grupos de permissões
+          </legend>
           {permissionOptions.length === 0 ? (
-            <p className="text-sm text-gray-500">Nenhum grupo de permissões cadastrado.</p>
+            <p className="text-sm text-gray-500">
+              Nenhum grupo de permissões cadastrado.
+            </p>
           ) : (
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               {permissionOptions.map((group) => (
@@ -348,7 +414,9 @@ function GeneralPanel({ user, onCreated }: { user?: UserListItem; onCreated?: (u
                     set(
                       'permissionGroupIds',
                       draft.permissionGroupIds.includes(group.id)
-                        ? draft.permissionGroupIds.filter((id) => id !== group.id)
+                        ? draft.permissionGroupIds.filter(
+                            (id) => id !== group.id,
+                          )
                         : [...draft.permissionGroupIds, group.id],
                     )
                   }
@@ -359,7 +427,9 @@ function GeneralPanel({ user, onCreated }: { user?: UserListItem; onCreated?: (u
         </fieldset>
       </div>
 
-      {serverError.other && <EzAlert variant="error">{serverError.other}</EzAlert>}
+      {serverError.other && (
+        <EzAlert variant="error">{serverError.other}</EzAlert>
+      )}
 
       <div className="flex items-center justify-end gap-3">
         {noChanges && (
@@ -386,7 +456,10 @@ function SecurityPanel({ user }: { user: UserListItem }) {
   const canDisableTwoFactor = useHasPermission('DISABLE_USER_TWO_FACTOR');
   const disableTwoFactor = useDisableUserTwoFactor(user.id);
   const [confirmingTwoFactor, setConfirmingTwoFactor] = useState(false);
-  const [twoFactorResult, setTwoFactorResult] = useState<{ ok: boolean; text: string } | null>(null);
+  const [twoFactorResult, setTwoFactorResult] = useState<{
+    ok: boolean;
+    text: string;
+  } | null>(null);
   const setActive = useSetUserActive();
   // O servidor já recusa inativar a si mesmo (409); aqui é só prevenção de UX.
   const isSelf = useAuthStore((state) => state.user?.sub === user.id);
@@ -396,12 +469,18 @@ function SecurityPanel({ user }: { user: UserListItem }) {
   const [confirming, setConfirming] = useState(false);
   const [activeError, setActiveError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
-  const [linkResult, setLinkResult] = useState<{ ok: boolean; text: string } | null>(null);
+  const [linkResult, setLinkResult] = useState<{
+    ok: boolean;
+    text: string;
+  } | null>(null);
 
   const toggle = () => {
     setConfirming(false);
     setActiveError(null);
-    setActive.mutate({ id: user.id, active: !user.active }, { onError: (error) => setActiveError(apiErrorMessage(error)) });
+    setActive.mutate(
+      { id: user.id, active: !user.active },
+      { onError: (error) => setActiveError(apiErrorMessage(error)) },
+    );
   };
 
   const sendLink = () => {
@@ -409,7 +488,12 @@ function SecurityPanel({ user }: { user: UserListItem }) {
     send.mutate(undefined, {
       onSuccess: () => {
         setSent(true);
-        setLinkResult({ ok: true, text: user.pending ? 'Convite enviado.' : 'Redefinição de senha enviada.' });
+        setLinkResult({
+          ok: true,
+          text: user.pending
+            ? 'Convite enviado.'
+            : 'Redefinição de senha enviada.',
+        });
       },
       onError: (error) =>
         setLinkResult({
@@ -426,8 +510,10 @@ function SecurityPanel({ user }: { user: UserListItem }) {
     setConfirmingTwoFactor(false);
     setTwoFactorResult(null);
     disableTwoFactor.mutate(undefined, {
-      onSuccess: () => setTwoFactorResult({ ok: true, text: 'Segundo fator desativado.' }),
-      onError: (error) => setTwoFactorResult({ ok: false, text: apiErrorMessage(error) }),
+      onSuccess: () =>
+        setTwoFactorResult({ ok: true, text: 'Segundo fator desativado.' }),
+      onError: (error) =>
+        setTwoFactorResult({ ok: false, text: apiErrorMessage(error) }),
     });
   };
 
@@ -465,7 +551,9 @@ function SecurityPanel({ user }: { user: UserListItem }) {
 
       {(user.pending || user.active) && (
         <section className="space-y-2">
-          <h3 className="text-[14px] font-semibold text-gray-900">{user.pending ? 'Convite' : 'Redefinição de senha'}</h3>
+          <h3 className="text-[14px] font-semibold text-gray-900">
+            {user.pending ? 'Convite' : 'Redefinição de senha'}
+          </h3>
           <p className="text-sm text-gray-700">
             {user.pending
               ? 'O usuário ainda não definiu a senha. O convite é um link de uso único, válido por 72 horas; reenviar anula o anterior.'
@@ -475,7 +563,13 @@ function SecurityPanel({ user }: { user: UserListItem }) {
             type="button"
             variant="secondary"
             size="small"
-            label={user.pending ? (sent ? 'Reenviar convite' : 'Enviar convite') : 'Redefinir senha'}
+            label={
+              user.pending
+                ? sent
+                  ? 'Reenviar convite'
+                  : 'Enviar convite'
+                : 'Redefinir senha'
+            }
             disabled={!!blocked || send.isPending}
             aria-describedby={blocked ? 'user-link-blocked' : undefined}
             onClick={sendLink}
@@ -488,7 +582,9 @@ function SecurityPanel({ user }: { user: UserListItem }) {
           <div aria-live="polite">
             {linkResult &&
               (linkResult.ok ? (
-                <p className="text-sm font-medium text-green-800">{linkResult.text}</p>
+                <p className="text-sm font-medium text-green-800">
+                  {linkResult.text}
+                </p>
               ) : (
                 <EzAlert variant="error">{linkResult.text}</EzAlert>
               ))}
@@ -497,7 +593,9 @@ function SecurityPanel({ user }: { user: UserListItem }) {
       )}
 
       <section className="space-y-2">
-        <h3 className="text-[14px] font-semibold text-gray-900">Segundo fator</h3>
+        <h3 className="text-[14px] font-semibold text-gray-900">
+          Segundo fator
+        </h3>
         <p className="text-sm text-gray-700">
           {user.twoFactorEnabled
             ? 'Ativado. O usuário informa um código do aplicativo autenticador a cada entrada.'
@@ -516,7 +614,9 @@ function SecurityPanel({ user }: { user: UserListItem }) {
         <div aria-live="polite">
           {twoFactorResult &&
             (twoFactorResult.ok ? (
-              <p className="text-sm font-medium text-green-800">{twoFactorResult.text}</p>
+              <p className="text-sm font-medium text-green-800">
+                {twoFactorResult.text}
+              </p>
             ) : (
               <EzAlert variant="error">{twoFactorResult.text}</EzAlert>
             ))}
@@ -536,7 +636,11 @@ function SecurityPanel({ user }: { user: UserListItem }) {
         open={confirming}
         variant={user.active ? 'warning' : 'info'}
         title={`${verb} usuário?`}
-        message={user.active ? 'O usuário perde o acesso ao Aponta na hora.' : 'O usuário volta a poder acessar o Aponta.'}
+        message={
+          user.active
+            ? 'O usuário perde o acesso ao Aponta na hora.'
+            : 'O usuário volta a poder acessar o Aponta.'
+        }
         onCancel={() => setConfirming(false)}
         onConfirm={toggle}
       />
@@ -551,17 +655,30 @@ const TABS = [
 ];
 
 /** Cadastro de um usuário: novo (só Geral) ou existente (Geral e Segurança). */
-export function UserForm({ user, onCreated }: { user?: UserListItem; onCreated?: (user: UserListItem) => void }) {
+export function UserForm({
+  user,
+  onCreated,
+}: {
+  user?: UserListItem;
+  onCreated?: (user: UserListItem) => void;
+}) {
   const [tab, setTab] = useState('general');
   if (!user) return <GeneralPanel onCreated={onCreated} />;
 
   return (
     <div className="space-y-5">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="min-w-0 truncate text-[18px] font-semibold text-gray-900">{user.name}</h2>
+        <h2 className="min-w-0 truncate text-[18px] font-semibold text-gray-900">
+          {user.name}
+        </h2>
         <ActiveTag active={user.active} pending={user.pending} />
       </div>
-      <EzTabs tabs={TABS} activeTab={tab} onChange={(id) => setTab(String(id))} idPrefix={TABS_ID} />
+      <EzTabs
+        tabs={TABS}
+        activeTab={tab}
+        onChange={(id) => setTab(String(id))}
+        idPrefix={TABS_ID}
+      />
       <EzCardItem
         flat
         className="p-5 md:p-6"

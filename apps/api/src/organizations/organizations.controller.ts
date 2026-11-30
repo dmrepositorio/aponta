@@ -1,4 +1,14 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, Query, UseGuards } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Patch,
+  Param,
+  Delete,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
 import { OrganizationsService } from './organizations.service';
 import { CnpjLookupService } from './cnpj-lookup.service';
 import { CreateOrganizationDto } from './dto/create-organization.dto';
@@ -14,7 +24,10 @@ import { UpdateAgentGroupDto } from './dto/update-agent-group.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { PermissionsGuard } from '../auth/guards/permissions.guard';
 import { RequirePermission } from '../auth/decorators/require-permission.decorator';
-import { CurrentUser, CurrentUserPayload } from '../tickets/decorators/current-user.decorator';
+import {
+  CurrentUser,
+  CurrentUserPayload,
+} from '../tickets/decorators/current-user.decorator';
 
 @Controller('organizations')
 @UseGuards(JwtAuthGuard)
@@ -30,7 +43,8 @@ export class OrganizationsController {
   private async deletionActor(user: CurrentUserPayload) {
     const mayRemoveAnyWorklog = await mayWorklog('REMOVE_ANY', user, {
       permissionOnly: this.flags.isRbacPermissionOnly(),
-      hasPermission: (userId, key) => this.permissionsService.hasPermission(userId, key),
+      hasPermission: (userId, key) =>
+        this.permissionsService.hasPermission(userId, key),
     });
     return { id: user.id, role: user.role, mayRemoveAnyWorklog };
   }
@@ -63,63 +77,100 @@ export class OrganizationsController {
   @Patch(':id')
   @UseGuards(PermissionsGuard)
   @RequirePermission('MANAGE_CLIENTS_AND_RESOURCE_GROUPS')
-  update(@Param('id') id: string, @Body() updateOrganizationDto: UpdateOrganizationDto) {
+  update(
+    @Param('id') id: string,
+    @Body() updateOrganizationDto: UpdateOrganizationDto,
+  ) {
     return this.organizationsService.update(id, updateOrganizationDto);
   }
 
   @Delete(':id')
   @UseGuards(PermissionsGuard)
   @RequirePermission('MANAGE_CLIENTS_AND_RESOURCE_GROUPS')
-  async remove(@Param('id') id: string, @CurrentUser() user: CurrentUserPayload) {
-    return this.organizationsService.remove(id, await this.permissionsService.canDeleteTickets(user.id), await this.deletionActor(user));
+  async remove(
+    @Param('id') id: string,
+    @CurrentUser() user: CurrentUserPayload,
+  ) {
+    return this.organizationsService.remove(
+      id,
+      await this.permissionsService.canDeleteTickets(user.id),
+      await this.deletionActor(user),
+    );
   }
 
   @Post('deletion-check')
   @UseGuards(PermissionsGuard)
   @RequirePermission('MANAGE_CLIENTS_AND_RESOURCE_GROUPS')
-  async deletionCheck(@Body() dto: DeletionCheckDto, @CurrentUser() user: CurrentUserPayload) {
-    return this.organizationsService.deletionCheck(dto.ids, await this.permissionsService.canDeleteTickets(user.id), await this.deletionActor(user));
+  async deletionCheck(
+    @Body() dto: DeletionCheckDto,
+    @CurrentUser() user: CurrentUserPayload,
+  ) {
+    return this.organizationsService.deletionCheck(
+      dto.ids,
+      await this.permissionsService.canDeleteTickets(user.id),
+      await this.deletionActor(user),
+    );
   }
 
   @Post(':id/addresses')
   @UseGuards(PermissionsGuard)
   @RequirePermission('MANAGE_CLIENTS_AND_RESOURCE_GROUPS')
-  addAddress(@Param('id') id: string, @Body() dto: CreateOrganizationAddressDto) {
+  addAddress(
+    @Param('id') id: string,
+    @Body() dto: CreateOrganizationAddressDto,
+  ) {
     return this.organizationsService.addAddress(id, dto);
   }
 
   @Delete(':id/addresses/:addressId')
   @UseGuards(PermissionsGuard)
   @RequirePermission('MANAGE_CLIENTS_AND_RESOURCE_GROUPS')
-  removeAddress(@Param('id') id: string, @Param('addressId') addressId: string) {
+  removeAddress(
+    @Param('id') id: string,
+    @Param('addressId') addressId: string,
+  ) {
     return this.organizationsService.removeAddress(id, addressId);
   }
 
   @Post(':id/contacts')
   @UseGuards(PermissionsGuard)
   @RequirePermission('MANAGE_CLIENTS_AND_RESOURCE_GROUPS')
-  addContact(@Param('id') id: string, @Body() dto: CreateOrganizationContactDto) {
+  addContact(
+    @Param('id') id: string,
+    @Body() dto: CreateOrganizationContactDto,
+  ) {
     return this.organizationsService.addContact(id, dto);
   }
 
   @Delete(':id/contacts/:contactId')
   @UseGuards(PermissionsGuard)
   @RequirePermission('MANAGE_CLIENTS_AND_RESOURCE_GROUPS')
-  removeContact(@Param('id') id: string, @Param('contactId') contactId: string) {
+  removeContact(
+    @Param('id') id: string,
+    @Param('contactId') contactId: string,
+  ) {
     return this.organizationsService.removeContact(id, contactId);
   }
 
   @Post(':id/service-desks/:deskId')
   @UseGuards(PermissionsGuard)
   @RequirePermission('MANAGE_CLIENTS_AND_RESOURCE_GROUPS')
-  linkServiceDesk(@Param('id') id: string, @Param('deskId') deskId: string, @CurrentUser() user: CurrentUserPayload) {
+  linkServiceDesk(
+    @Param('id') id: string,
+    @Param('deskId') deskId: string,
+    @CurrentUser() user: CurrentUserPayload,
+  ) {
     return this.organizationsService.linkServiceDesk(id, deskId, user.id);
   }
 
   @Delete(':id/service-desks/:deskId')
   @UseGuards(PermissionsGuard)
   @RequirePermission('MANAGE_CLIENTS_AND_RESOURCE_GROUPS')
-  unlinkServiceDesk(@Param('id') id: string, @Param('deskId') deskId: string, @CurrentUser() user: CurrentUserPayload) {
+  unlinkServiceDesk(
+    @Param('id') id: string,
+    @Param('deskId') deskId: string,
+    @CurrentUser() user: CurrentUserPayload,
+  ) {
     return this.organizationsService.unlinkServiceDesk(id, deskId, user.id);
   }
 
@@ -144,7 +195,10 @@ export class OrganizationsController {
   @Delete(':id/agent-groups/:agentGroupId')
   @UseGuards(PermissionsGuard)
   @RequirePermission('MANAGE_CLIENTS_AND_RESOURCE_GROUPS')
-  removeAgentGroup(@Param('id') id: string, @Param('agentGroupId') agentGroupId: string) {
+  removeAgentGroup(
+    @Param('id') id: string,
+    @Param('agentGroupId') agentGroupId: string,
+  ) {
     return this.organizationsService.removeAgentGroup(id, agentGroupId);
   }
 }

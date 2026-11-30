@@ -33,8 +33,10 @@ export interface EzActionsButtonAction {
   danger?: boolean;
 }
 
-export interface EzActionsButtonProps
-  extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'title'> {
+export interface EzActionsButtonProps extends Omit<
+  ButtonHTMLAttributes<HTMLButtonElement>,
+  'title'
+> {
   /**
    * Text label of the main trigger button.
    */
@@ -54,19 +56,36 @@ export interface EzActionsButtonProps
  * Aponta DS Actions Button (inspired by @sankhyalabs/ezui)
  * A button that opens a dropdown menu with secondary actions (Editar/Excluir/Duplicar).
  */
-export const EzActionsButton = forwardRef<HTMLButtonElement, EzActionsButtonProps>(
-  ({ label = 'Ações', actions, align = 'right', className, disabled, ...props }, ref) => {
+export const EzActionsButton = forwardRef<
+  HTMLButtonElement,
+  EzActionsButtonProps
+>(
+  (
+    {
+      label = 'Ações',
+      actions,
+      align = 'right',
+      className,
+      disabled,
+      ...props
+    },
+    ref,
+  ) => {
     const [isOpen, setIsOpen] = useState(false);
     const containerRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
       const handleOutsideClick = (e: MouseEvent) => {
-        if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        if (
+          containerRef.current &&
+          !containerRef.current.contains(e.target as Node)
+        ) {
           setIsOpen(false);
         }
       };
       document.addEventListener('mousedown', handleOutsideClick);
-      return () => document.removeEventListener('mousedown', handleOutsideClick);
+      return () =>
+        document.removeEventListener('mousedown', handleOutsideClick);
     }, []);
 
     // Esc fecha o menu e devolve o foco ao gatilho (padrão de menu button).
@@ -74,12 +93,18 @@ export const EzActionsButton = forwardRef<HTMLButtonElement, EzActionsButtonProp
       if (e.key === 'Escape' && isOpen) {
         e.stopPropagation();
         setIsOpen(false);
-        containerRef.current?.querySelector<HTMLButtonElement>('button[aria-haspopup]')?.focus();
+        containerRef.current
+          ?.querySelector<HTMLButtonElement>('button[aria-haspopup]')
+          ?.focus();
       }
     };
 
     return (
-      <div className="relative inline-block text-left" ref={containerRef} onKeyDown={handleKeyDown}>
+      <div
+        className="relative inline-block text-left"
+        ref={containerRef}
+        onKeyDown={handleKeyDown}
+      >
         <button
           ref={ref}
           type="button"
@@ -92,12 +117,17 @@ export const EzActionsButton = forwardRef<HTMLButtonElement, EzActionsButtonProp
             'bg-transparent text-brand-600 border-gray-200 hover:bg-gray-80 hover:border-gray-90',
             'ez-focus',
             disabled && 'opacity-50 cursor-not-allowed pointer-events-none',
-            className
+            className,
           )}
           {...props}
         >
           <span>{label}</span>
-          <ChevronDown className={cn('w-4 h-4 transition-transform', isOpen && 'rotate-180')} />
+          <ChevronDown
+            className={cn(
+              'w-4 h-4 transition-transform',
+              isOpen && 'rotate-180',
+            )}
+          />
         </button>
 
         {isOpen && !disabled && (
@@ -105,7 +135,9 @@ export const EzActionsButton = forwardRef<HTMLButtonElement, EzActionsButtonProp
             role="menu"
             className={cn(
               'absolute z-50 mt-2 w-56 rounded-[12px] bg-white shadow-lg border border-gray-100 py-1 focus:outline-none',
-              align === 'right' ? 'right-0 origin-top-right' : 'left-0 origin-top-left'
+              align === 'right'
+                ? 'right-0 origin-top-right'
+                : 'left-0 origin-top-left',
             )}
           >
             {actions.map((action, idx) => (
@@ -124,8 +156,8 @@ export const EzActionsButton = forwardRef<HTMLButtonElement, EzActionsButtonProp
                   action.disabled
                     ? 'text-gray-300 cursor-not-allowed'
                     : action.danger
-                    ? 'text-red-700 hover:bg-red-100'
-                    : 'text-gray-700 hover:bg-gray-80 hover:text-gray-900'
+                      ? 'text-red-700 hover:bg-red-100'
+                      : 'text-gray-700 hover:bg-gray-80 hover:text-gray-900',
                 )}
               >
                 {action.icon && (
@@ -140,7 +172,7 @@ export const EzActionsButton = forwardRef<HTMLButtonElement, EzActionsButtonProp
         )}
       </div>
     );
-  }
+  },
 );
 
 EzActionsButton.displayName = 'EzActionsButton';

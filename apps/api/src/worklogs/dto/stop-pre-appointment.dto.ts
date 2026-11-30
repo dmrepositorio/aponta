@@ -3,7 +3,8 @@ import { ApiPropertyOptional } from '@nestjs/swagger';
 
 export class StopPreAppointmentDto {
   @ApiPropertyOptional({
-    description: 'Instante de término (ISO 8601). Se omitido, usa o momento atual.',
+    description:
+      'Instante de término (ISO 8601). Se omitido, usa o momento atual.',
     example: '2026-10-15T15:10:00.000Z',
   })
   @IsOptional()
@@ -11,7 +12,8 @@ export class StopPreAppointmentDto {
   ending?: string;
 
   @ApiPropertyOptional({
-    description: 'Horário de término em Brasília (HH:mm). Calculado do ending se omitido.',
+    description:
+      'Horário de término em Brasília (HH:mm). Calculado do ending se omitido.',
     example: '12:10',
   })
   @IsOptional()

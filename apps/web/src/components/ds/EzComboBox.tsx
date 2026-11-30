@@ -10,8 +10,8 @@ export interface EzComboBoxProps extends SelectHTMLAttributes<HTMLSelectElement>
 /**
  * Aponta DS Combo Box (Select): `<option>` children API on top of EzSelect.
  */
-export const EzComboBox = forwardRef<HTMLSelectElement, EzComboBoxProps>((props, ref) => (
-  <EzSelect ref={ref} {...props} />
-));
+export const EzComboBox = forwardRef<HTMLSelectElement, EzComboBoxProps>(
+  (props, ref) => <EzSelect ref={ref} {...props} />,
+);
 
 EzComboBox.displayName = 'EzComboBox';

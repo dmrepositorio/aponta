@@ -22,7 +22,11 @@ interface ServiceDeskSlaFields {
   slaLowResolveHours?: number | null;
 }
 
-const PRIORITIES: { key: 'Critical' | 'High' | 'Medium' | 'Low'; label: string; defaults: { response: number; resolve: number } }[] = [
+const PRIORITIES: {
+  key: 'Critical' | 'High' | 'Medium' | 'Low';
+  label: string;
+  defaults: { response: number; resolve: number };
+}[] = [
   { key: 'Critical', label: 'Crítica', defaults: { response: 1, resolve: 4 } },
   { key: 'High', label: 'Alta', defaults: { response: 4, resolve: 8 } },
   { key: 'Medium', label: 'Média', defaults: { response: 8, resolve: 24 } },
@@ -72,12 +76,16 @@ export function ServiceDeskSlaEditor({
   const labelId = `desk-orgs-${deskId}`;
   const initialOrgIds = initial.organizations.map((org) => org.id);
   const [organizationIds, setOrganizationIds] = useState(initialOrgIds);
-  const [slaValues, setSlaValues] = useState<Record<string, string>>(() => toSlaValues(initial));
+  const [slaValues, setSlaValues] = useState<Record<string, string>>(() =>
+    toSlaValues(initial),
+  );
   const initialSla = toSlaValues(initial);
   const dirty =
     isEditing &&
     (organizationIds.join() !== initialOrgIds.join() ||
-      Object.keys(initialSla).some((key) => slaValues[key] !== initialSla[key]));
+      Object.keys(initialSla).some(
+        (key) => slaValues[key] !== initialSla[key],
+      ));
   const feedback = useMesaSave(dirty);
 
   const { data: organizations } = useQuery({
@@ -90,8 +98,12 @@ export function ServiceDeskSlaEditor({
   });
 
   const nameOf = (id: string) =>
-    [...initial.organizations, ...(organizations ?? [])].find((org) => org.id === id)?.name ?? id;
-  const addable = (organizations ?? []).filter((org) => !organizationIds.includes(org.id));
+    [...initial.organizations, ...(organizations ?? [])].find(
+      (org) => org.id === id,
+    )?.name ?? id;
+  const addable = (organizations ?? []).filter(
+    (org) => !organizationIds.includes(org.id),
+  );
 
   const mutation = useMutation({
     mutationFn: async () => {
@@ -126,18 +138,33 @@ export function ServiceDeskSlaEditor({
     return (
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="text-sm text-gray-600">
-          <span id={labelId} className="mb-1 block text-xs font-medium text-gray-500">Clientes vinculados</span>
+          <span
+            id={labelId}
+            className="mb-1 block text-xs font-medium text-gray-500"
+          >
+            Clientes vinculados
+          </span>
           {initial.organizations.length === 0 ? (
-            <strong className="text-gray-900">Mesa compartilhada (sem cliente)</strong>
+            <strong className="text-gray-900">
+              Mesa compartilhada (sem cliente)
+            </strong>
           ) : (
-            <ul aria-labelledby={labelId} className="font-semibold text-gray-900">
+            <ul
+              aria-labelledby={labelId}
+              className="font-semibold text-gray-900"
+            >
               {initial.organizations.map((org) => (
                 <li key={org.id}>{org.name}</li>
               ))}
             </ul>
           )}
         </div>
-        <EzButton type="button" variant="secondary" size="small" onClick={startEditing}>
+        <EzButton
+          type="button"
+          variant="secondary"
+          size="small"
+          onClick={startEditing}
+        >
           Editar cliente e SLA
         </EzButton>
       </div>
@@ -147,22 +174,40 @@ export function ServiceDeskSlaEditor({
   return (
     <div className="flex flex-col gap-4 text-sm">
       <div className="max-w-md">
-        <span id={labelId} className="mb-1 block text-xs font-medium text-gray-500">Clientes vinculados</span>
+        <span
+          id={labelId}
+          className="mb-1 block text-xs font-medium text-gray-500"
+        >
+          Clientes vinculados
+        </span>
         {organizationIds.length === 0 ? (
           <p className="text-gray-900">
-            <strong>Mesa compartilhada (sem cliente)</strong>: atende todos os clientes.
+            <strong>Mesa compartilhada (sem cliente)</strong>: atende todos os
+            clientes.
           </p>
         ) : (
-          <ul aria-labelledby={labelId} className="divide-y divide-gray-100 rounded-[12px] border border-gray-200">
+          <ul
+            aria-labelledby={labelId}
+            className="divide-y divide-gray-100 rounded-[12px] border border-gray-200"
+          >
             {organizationIds.map((id) => (
-              <li key={id} className="flex items-center justify-between px-3 py-2">
-                <span className="min-w-0 truncate text-gray-900">{nameOf(id)}</span>
+              <li
+                key={id}
+                className="flex items-center justify-between px-3 py-2"
+              >
+                <span className="min-w-0 truncate text-gray-900">
+                  {nameOf(id)}
+                </span>
                 <EzButton
                   type="button"
                   variant="tertiary"
                   size="x-small"
                   aria-label={`Desvincular ${nameOf(id)}`}
-                  onClick={() => setOrganizationIds((ids) => ids.filter((other) => other !== id))}
+                  onClick={() =>
+                    setOrganizationIds((ids) =>
+                      ids.filter((other) => other !== id),
+                    )
+                  }
                 >
                   Desvincular
                 </EzButton>
@@ -175,7 +220,10 @@ export function ServiceDeskSlaEditor({
             id={`desk-org-${deskId}`}
             label="Adicionar cliente"
             value=""
-            onChange={(e) => e.target.value && setOrganizationIds((ids) => [...ids, e.target.value])}
+            onChange={(e) =>
+              e.target.value &&
+              setOrganizationIds((ids) => [...ids, e.target.value])
+            }
           >
             <option value="">Selecione um cliente…</option>
             {addable.map((org) => (
@@ -197,7 +245,9 @@ export function ServiceDeskSlaEditor({
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           {PRIORITIES.map(({ key, label, defaults }) => (
             <div key={key} className="rounded-[8px] border border-gray-200 p-2">
-              <div className="text-xs font-medium text-gray-700 mb-1">{label}</div>
+              <div className="text-xs font-medium text-gray-700 mb-1">
+                {label}
+              </div>
               <div className="flex gap-2">
                 <EzTextInput
                   id={`desk-sla-${deskId}-${key}-response`}
@@ -206,7 +256,10 @@ export function ServiceDeskSlaEditor({
                   min={0}
                   value={slaValues[`${key}Response`]}
                   onChange={(e) =>
-                    setSlaValues((prev) => ({ ...prev, [`${key}Response`]: e.target.value }))
+                    setSlaValues((prev) => ({
+                      ...prev,
+                      [`${key}Response`]: e.target.value,
+                    }))
                   }
                 />
                 <EzTextInput
@@ -216,7 +269,10 @@ export function ServiceDeskSlaEditor({
                   min={0}
                   value={slaValues[`${key}Resolve`]}
                   onChange={(e) =>
-                    setSlaValues((prev) => ({ ...prev, [`${key}Resolve`]: e.target.value }))
+                    setSlaValues((prev) => ({
+                      ...prev,
+                      [`${key}Resolve`]: e.target.value,
+                    }))
                   }
                 />
               </div>
@@ -226,7 +282,12 @@ export function ServiceDeskSlaEditor({
       </div>
 
       <div className="flex gap-2 justify-end">
-        <EzButton type="button" variant="secondary" size="small" onClick={() => setIsEditing(false)}>
+        <EzButton
+          type="button"
+          variant="secondary"
+          size="small"
+          onClick={() => setIsEditing(false)}
+        >
           Cancelar
         </EzButton>
         <EzButton

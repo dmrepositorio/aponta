@@ -49,10 +49,16 @@ const sameInfo = (a: InfoDraft, b: InfoDraft) =>
   a.scheduleEnabled === b.scheduleEnabled;
 
 const TOAST_MS = 4000;
-const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
+const plural = (count: number, one: string, many: string) =>
+  `${count} ${count === 1 ? one : many}`;
 // Busca por nome sem caixa e sem acento.
-const normalize = (text: string) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-const ACTION_ERROR_FALLBACK = 'Não foi possível concluir a ação. Tente novamente.';
+const normalize = (text: string) =>
+  text
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+const ACTION_ERROR_FALLBACK =
+  'Não foi possível concluir a ação. Tente novamente.';
 
 interface SimpleUser {
   id: string;
@@ -95,18 +101,37 @@ function useAllServiceDesks() {
   });
 }
 
-function LoadErrorAlert({ message, onRetry }: { message: string; onRetry: () => void }) {
+function LoadErrorAlert({
+  message,
+  onRetry,
+}: {
+  message: string;
+  onRetry: () => void;
+}) {
   return (
     <EzAlert
       variant="error"
-      action={<EzButton variant="secondary" size="small" label="Tentar novamente" onClick={onRetry} />}
+      action={
+        <EzButton
+          variant="secondary"
+          size="small"
+          label="Tentar novamente"
+          onClick={onRetry}
+        />
+      }
     >
       {message}
     </EzAlert>
   );
 }
 
-function CreateGroupModal({ onClose, onNotify }: { onClose: () => void; onNotify: (message: string) => void }) {
+function CreateGroupModal({
+  onClose,
+  onNotify,
+}: {
+  onClose: () => void;
+  onNotify: (message: string) => void;
+}) {
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [nameError, setNameError] = useState<string | undefined>();
@@ -133,7 +158,9 @@ function CreateGroupModal({ onClose, onNotify }: { onClose: () => void; onNotify
     <EzModal isOpen onClose={onClose} title="Novo grupo de atendentes">
       <form noValidate onSubmit={handleSubmit} className="space-y-4">
         {createMutation.isError && (
-          <EzAlert variant="error">{apiErrorMessage(createMutation.error, ACTION_ERROR_FALLBACK)}</EzAlert>
+          <EzAlert variant="error">
+            {apiErrorMessage(createMutation.error, ACTION_ERROR_FALLBACK)}
+          </EzAlert>
         )}
         <EzTextInput
           id="tg-name"
@@ -178,26 +205,50 @@ function GroupDetail({
   onDeleted: () => void;
   onDirtyChange: (dirty: boolean) => void;
 }) {
-  const { data: group, isLoading, isError: isGroupError, refetch: refetchGroup } = useTechnicalGroup(groupId);
+  const {
+    data: group,
+    isLoading,
+    isError: isGroupError,
+    refetch: refetchGroup,
+  } = useTechnicalGroup(groupId);
   const [tab, setTab] = useState<DetailTab>('info');
   const updateMutation = useUpdateTechnicalGroup(groupId);
   const deleteMutation = useDeleteTechnicalGroup();
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const { addMember, removeMember } = useTechnicalGroupMemberMutations(groupId);
-  const { addOrganization, removeOrganization } = useTechnicalGroupOrganizationMutations(groupId);
-  const { addServiceDesk, removeServiceDesk } = useTechnicalGroupServiceDeskMutations(groupId);
+  const { addOrganization, removeOrganization } =
+    useTechnicalGroupOrganizationMutations(groupId);
+  const { addServiceDesk, removeServiceDesk } =
+    useTechnicalGroupServiceDeskMutations(groupId);
 
-  const { data: allUsers, isError: isUsersError, refetch: refetchUsers } = useAllUsers();
-  const { data: allOrganizations, isError: isOrganizationsError, refetch: refetchOrganizations } = useAllOrganizations();
-  const { data: allServiceDesks, isError: isServiceDesksError, refetch: refetchServiceDesks } = useAllServiceDesks();
+  const {
+    data: allUsers,
+    isError: isUsersError,
+    refetch: refetchUsers,
+  } = useAllUsers();
+  const {
+    data: allOrganizations,
+    isError: isOrganizationsError,
+    refetch: refetchOrganizations,
+  } = useAllOrganizations();
+  const {
+    data: allServiceDesks,
+    isError: isServiceDesksError,
+    refetch: refetchServiceDesks,
+  } = useAllServiceDesks();
 
   const [actionError, setActionError] = useState<string | null>(null);
   // Roda a mutação e mostra o resultado: toast de sucesso, ou o erro da API no alerta da seção.
-  const run = <V,>(mutation: UseMutationResult<unknown, unknown, V>, variables: V, success: string) => {
+  const run = <V,>(
+    mutation: UseMutationResult<unknown, unknown, V>,
+    variables: V,
+    success: string,
+  ) => {
     setActionError(null);
     mutation.mutate(variables, {
       onSuccess: () => onNotify(success),
-      onError: (error) => setActionError(apiErrorMessage(error, ACTION_ERROR_FALLBACK)),
+      onError: (error) =>
+        setActionError(apiErrorMessage(error, ACTION_ERROR_FALLBACK)),
     });
   };
 
@@ -233,7 +284,11 @@ function GroupDetail({
   if (isGroupError && !group) {
     return (
       <div className="p-5">
-        <EzEmptyCard variant="error" title="Não foi possível carregar o grupo." onRetry={() => void refetchGroup()} />
+        <EzEmptyCard
+          variant="error"
+          title="Não foi possível carregar o grupo."
+          onRetry={() => void refetchGroup()}
+        />
       </div>
     );
   }
@@ -250,10 +305,14 @@ function GroupDetail({
   const availableUsers = (allUsers ?? []).filter((u) => !memberIds.has(u.id));
 
   const orgIds = new Set(group.organizationLinks.map((l) => l.organization.id));
-  const availableOrganizations = (allOrganizations ?? []).filter((o) => !orgIds.has(o.id));
+  const availableOrganizations = (allOrganizations ?? []).filter(
+    (o) => !orgIds.has(o.id),
+  );
 
   const deskIds = new Set(group.serviceDeskLinks.map((l) => l.serviceDesk.id));
-  const availableServiceDesks = (allServiceDesks ?? []).filter((d) => !deskIds.has(d.id));
+  const availableServiceDesks = (allServiceDesks ?? []).filter(
+    (d) => !deskIds.has(d.id),
+  );
 
   const memberCount = group.members.length;
   const organizationCount = group.organizationLinks.length;
@@ -307,22 +366,32 @@ function GroupDetail({
             id="tg-detail-description"
             label="Descrição"
             value={draft.description}
-            onChange={(e) => setEdits({ ...draft, description: e.target.value })}
+            onChange={(e) =>
+              setEdits({ ...draft, description: e.target.value })
+            }
           />
           <EzCheck
             id="tg-daily-worklog"
             label="Enviar e-mail diário de apontamentos"
             checked={draft.dailyWorklogEmailEnabled}
-            onChange={(e) => setEdits({ ...draft, dailyWorklogEmailEnabled: e.target.checked })}
+            onChange={(e) =>
+              setEdits({ ...draft, dailyWorklogEmailEnabled: e.target.checked })
+            }
           />
           <EzCheck
             id="tg-schedule-enabled"
             label="Agenda habilitada"
             checked={draft.scheduleEnabled}
-            onChange={(e) => setEdits({ ...draft, scheduleEnabled: e.target.checked })}
+            onChange={(e) =>
+              setEdits({ ...draft, scheduleEnabled: e.target.checked })
+            }
           />
           <div className="flex items-center justify-end gap-3">
-            {dirty && <span className="text-[12px] font-medium text-gray-600">Alterações não salvas</span>}
+            {dirty && (
+              <span className="text-[12px] font-medium text-gray-600">
+                Alterações não salvas
+              </span>
+            )}
             <EzButton
               size="small"
               disabled={!dirty}
@@ -336,16 +405,29 @@ function GroupDetail({
       )}
 
       {tab === 'team' && isUsersError && (
-        <LoadErrorAlert message="Não foi possível carregar os usuários." onRetry={() => void refetchUsers()} />
+        <LoadErrorAlert
+          message="Não foi possível carregar os usuários."
+          onRetry={() => void refetchUsers()}
+        />
       )}
       {tab === 'team' && (
         <EzDoubleList
           availableLabel="Usuários disponíveis"
           selectedLabel="Membros da equipe"
-          available={availableUsers.map((u) => ({ id: u.id, label: u.name, description: u.email }))}
-          selected={group.members.map((m) => ({ id: m.id, label: m.name, description: m.email }))}
+          available={availableUsers.map((u) => ({
+            id: u.id,
+            label: u.name,
+            description: u.email,
+          }))}
+          selected={group.members.map((m) => ({
+            id: m.id,
+            label: m.name,
+            description: m.email,
+          }))}
           onAdd={(item) => run(addMember, String(item.id), 'Membro adicionado')}
-          onRemove={(item) => run(removeMember, String(item.id), 'Membro removido')}
+          onRemove={(item) =>
+            run(removeMember, String(item.id), 'Membro removido')
+          }
         />
       )}
 
@@ -362,17 +444,26 @@ function GroupDetail({
             <EzDoubleList
               availableLabel="Clientes disponíveis"
               selectedLabel="Clientes vinculados"
-              available={availableOrganizations.map((o) => ({ id: o.id, label: o.name }))}
+              available={availableOrganizations.map((o) => ({
+                id: o.id,
+                label: o.name,
+              }))}
               selected={group.organizationLinks.map((l) => ({
                 id: l.organization.id,
                 label: l.organization.name,
               }))}
-              onAdd={(item) => run(addOrganization, String(item.id), 'Cliente vinculado')}
-              onRemove={(item) => run(removeOrganization, String(item.id), 'Cliente desvinculado')}
+              onAdd={(item) =>
+                run(addOrganization, String(item.id), 'Cliente vinculado')
+              }
+              onRemove={(item) =>
+                run(removeOrganization, String(item.id), 'Cliente desvinculado')
+              }
             />
           </div>
           <div className="space-y-2">
-            <h3 className="text-sm font-semibold text-gray-900">Mesas de serviço</h3>
+            <h3 className="text-sm font-semibold text-gray-900">
+              Mesas de serviço
+            </h3>
             {isServiceDesksError && (
               <LoadErrorAlert
                 message="Não foi possível carregar as mesas de serviço."
@@ -382,20 +473,32 @@ function GroupDetail({
             <EzDoubleList
               availableLabel="Mesas disponíveis"
               selectedLabel="Mesas vinculadas"
-              available={availableServiceDesks.map((d) => ({ id: d.id, label: d.name }))}
+              available={availableServiceDesks.map((d) => ({
+                id: d.id,
+                label: d.name,
+              }))}
               selected={group.serviceDeskLinks.map((l) => ({
                 id: l.serviceDesk.id,
                 label: l.serviceDesk.name,
               }))}
-              onAdd={(item) => run(addServiceDesk, String(item.id), 'Mesa vinculada')}
-              onRemove={(item) => run(removeServiceDesk, String(item.id), 'Mesa desvinculada')}
+              onAdd={(item) =>
+                run(addServiceDesk, String(item.id), 'Mesa vinculada')
+              }
+              onRemove={(item) =>
+                run(removeServiceDesk, String(item.id), 'Mesa desvinculada')
+              }
             />
           </div>
         </div>
       )}
 
       <div className="flex items-center justify-end gap-3">
-        <EzButton variant="danger" size="small" leftIcon={Trash2} onClick={() => setConfirmingDelete(true)}>
+        <EzButton
+          variant="danger"
+          size="small"
+          leftIcon={Trash2}
+          onClick={() => setConfirmingDelete(true)}
+        >
           Excluir grupo
         </EzButton>
       </div>
@@ -425,14 +528,17 @@ export function TechnicalGroupsPage() {
   const [discardOpen, setDiscardOpen] = useState(false);
   const [query, setQuery] = useState('');
   const term = normalize(query.trim());
-  const visibleGroups = (groups ?? []).filter((group) => !term || normalize(group.name).includes(term));
+  const visibleGroups = (groups ?? []).filter(
+    (group) => !term || normalize(group.name).includes(term),
+  );
 
   const leaveDetail = () => {
     setDiscardOpen(false);
     setDetailDirty(false);
     setSelectedGroupId(null);
   };
-  const requestBack = () => (detailDirty ? setDiscardOpen(true) : leaveDetail());
+  const requestBack = () =>
+    detailDirty ? setDiscardOpen(true) : leaveDetail();
 
   useEffect(() => {
     if (!notice) return;
@@ -477,7 +583,11 @@ export function TechnicalGroupsPage() {
                   onChange={(event) => setQuery(event.target.value)}
                 />
               </div>
-              <EzButton size="small" leftIcon={Plus} onClick={() => setIsCreateOpen(true)}>
+              <EzButton
+                size="small"
+                leftIcon={Plus}
+                onClick={() => setIsCreateOpen(true)}
+              >
                 Novo grupo
               </EzButton>
             </div>
@@ -488,12 +598,20 @@ export function TechnicalGroupsPage() {
               <EzSpinner label="Carregando grupos…" />
             </div>
           ) : isError && !groups ? (
-            <EzEmptyCard variant="error" title="Não foi possível carregar os grupos." onRetry={() => void refetch()} />
+            <EzEmptyCard
+              variant="error"
+              title="Não foi possível carregar os grupos."
+              onRetry={() => void refetch()}
+            />
           ) : !groups || groups.length === 0 ? (
             <EzEmptyCard
               title="Nenhum grupo de atendentes cadastrado."
               action={
-                <EzButton size="small" leftIcon={Plus} onClick={() => setIsCreateOpen(true)}>
+                <EzButton
+                  size="small"
+                  leftIcon={Plus}
+                  onClick={() => setIsCreateOpen(true)}
+                >
                   Novo grupo
                 </EzButton>
               }
@@ -503,7 +621,14 @@ export function TechnicalGroupsPage() {
               icon={Search}
               title="Nenhum grupo encontrado"
               description="Tente outro nome."
-              action={<EzButton variant="secondary" size="small" label="Limpar busca" onClick={() => setQuery('')} />}
+              action={
+                <EzButton
+                  variant="secondary"
+                  size="small"
+                  label="Limpar busca"
+                  onClick={() => setQuery('')}
+                />
+              }
             />
           ) : (
             <div className="divide-y divide-gray-100 p-2">
@@ -521,12 +646,28 @@ export function TechnicalGroupsPage() {
                       <>
                         {group._count && (
                           <span className="flex items-center gap-1.5 text-[12px] font-medium text-gray-500">
-                            <span>{plural(group._count.members, 'membro', 'membros')}</span>
+                            <span>
+                              {plural(
+                                group._count.members,
+                                'membro',
+                                'membros',
+                              )}
+                            </span>
                             <span aria-hidden="true">·</span>
-                            <span>{plural(group._count.serviceDeskLinks, 'mesa', 'mesas')}</span>
+                            <span>
+                              {plural(
+                                group._count.serviceDeskLinks,
+                                'mesa',
+                                'mesas',
+                              )}
+                            </span>
                           </span>
                         )}
-                        <ChevronRight className="h-4 w-4 text-gray-400" aria-hidden="true" data-testid="group-row-chevron" />
+                        <ChevronRight
+                          className="h-4 w-4 text-gray-400"
+                          aria-hidden="true"
+                          data-testid="group-row-chevron"
+                        />
                       </>
                     }
                   >
@@ -548,11 +689,20 @@ export function TechnicalGroupsPage() {
         onConfirm={leaveDetail}
       />
 
-      {isCreateOpen && <CreateGroupModal onClose={() => setIsCreateOpen(false)} onNotify={setNotice} />}
+      {isCreateOpen && (
+        <CreateGroupModal
+          onClose={() => setIsCreateOpen(false)}
+          onNotify={setNotice}
+        />
+      )}
 
       {notice && (
         <div className="pointer-events-none fixed right-4 top-4 z-40 w-[calc(100%-2rem)] max-w-sm">
-          <EzToast variant="success" title={notice} onClose={() => setNotice(null)} />
+          <EzToast
+            variant="success"
+            title={notice}
+            onClose={() => setNotice(null)}
+          />
         </div>
       )}
     </EzPageLayout>

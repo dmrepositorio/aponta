@@ -21,13 +21,17 @@ describe('EzCardItem', () => {
 
 describe('EzEmptyCard', () => {
   it('renders the title and description', () => {
-    render(<EzEmptyCard title="No items" description="Please add some items" />);
+    render(
+      <EzEmptyCard title="No items" description="Please add some items" />,
+    );
     expect(screen.getByText('No items')).toBeInTheDocument();
     expect(screen.getByText('Please add some items')).toBeInTheDocument();
   });
 
   it('renders an icon if provided', () => {
-    render(<EzEmptyCard icon={<div data-testid="empty-icon" />} title="Empty" />);
+    render(
+      <EzEmptyCard icon={<div data-testid="empty-icon" />} title="Empty" />,
+    );
     expect(screen.getByTestId('empty-icon')).toBeInTheDocument();
   });
 

@@ -18,7 +18,11 @@ export class ContractAccess {
   ) {}
 
   canManageContracts(user: CurrentUserPayload): Promise<boolean> {
-    return this.decide(user, 'MANAGE_CONTRACTS', () => user.role === Role.ADMIN);
+    return this.decide(
+      user,
+      'MANAGE_CONTRACTS',
+      () => user.role === Role.ADMIN,
+    );
   }
 
   canManageBilling(user: CurrentUserPayload): Promise<boolean> {
@@ -27,10 +31,18 @@ export class ContractAccess {
 
   /** Hoje so AGENT e AGENT_MASTER ficam sem os valores; os grupos padrao refletem isso. */
   canViewFinancials(user: CurrentUserPayload): Promise<boolean> {
-    return this.decide(user, 'VIEW_CONTRACT_FINANCIALS', () => user.role !== Role.AGENT && user.role !== Role.AGENT_MASTER);
+    return this.decide(
+      user,
+      'VIEW_CONTRACT_FINANCIALS',
+      () => user.role !== Role.AGENT && user.role !== Role.AGENT_MASTER,
+    );
   }
 
-  private async decide(user: CurrentUserPayload, key: string, byRole: () => boolean): Promise<boolean> {
+  private async decide(
+    user: CurrentUserPayload,
+    key: string,
+    byRole: () => boolean,
+  ): Promise<boolean> {
     if (!this.flags.isRbacPermissionOnly()) return byRole();
     return this.permissions.hasPermission(user.id, key);
   }

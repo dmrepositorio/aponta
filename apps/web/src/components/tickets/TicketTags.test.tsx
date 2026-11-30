@@ -49,7 +49,9 @@ const priorityLook = (priority: TicketPriority) => {
 
 const css = readFileSync(resolve(__dirname, '../../styles.css'), 'utf8');
 const hex = (token: string) => {
-  const match = css.match(new RegExp(`--color-${token}:\\s*#([0-9a-f]{6})`, 'i'));
+  const match = css.match(
+    new RegExp(`--color-${token}:\\s*#([0-9a-f]{6})`, 'i'),
+  );
   if (!match) throw new Error('token not found: ' + token);
   return match[1];
 };
@@ -66,7 +68,9 @@ const contrast = (a: string, b: string) => {
 describe('TicketStatusTag / TicketPriorityTag (DMTE-525)', () => {
   it('shows the same labels as before', () => {
     expect(statusLook('IN_PROGRESS')).toHaveTextContent('Em Andamento');
-    expect(statusLook('PENDING_APPROVAL')).toHaveTextContent('Aguardando Aprovação');
+    expect(statusLook('PENDING_APPROVAL')).toHaveTextContent(
+      'Aguardando Aprovação',
+    );
     expect(priorityLook('CRITICAL')).toHaveTextContent('Crítica');
   });
 
@@ -96,17 +100,26 @@ describe('TicketStatusTag / TicketPriorityTag (DMTE-525)', () => {
     for (const [priority, status] of pairs) {
       expect(look(priorityLook(priority))).not.toBe(look(statusLook(status)));
     }
-    const redStatuses = statuses.filter((s) => /red-/.test(statusLook(s).outerHTML));
+    const redStatuses = statuses.filter((s) =>
+      /red-/.test(statusLook(s).outerHTML),
+    );
     expect(redStatuses).toEqual(['ESCALATED']);
-    const redPriorities = priorities.filter((p) => /red-/.test(priorityLook(p).outerHTML));
+    const redPriorities = priorities.filter((p) =>
+      /red-/.test(priorityLook(p).outerHTML),
+    );
     expect(redPriorities).toEqual(['CRITICAL']);
   });
 
   it('draws priority as 1 to 4 bars and colors only Alta and Crítica', () => {
-    const strong = priorities.filter((p) => /yellow-|red-/.test(priorityLook(p).outerHTML));
+    const strong = priorities.filter((p) =>
+      /yellow-|red-/.test(priorityLook(p).outerHTML),
+    );
     expect(strong).toEqual(['HIGH', 'CRITICAL']);
     priorities.forEach((p, index) => {
-      expect(priorityLook(p).querySelector('[data-glyph]')).toHaveAttribute('data-glyph', `bars-${index + 1}`);
+      expect(priorityLook(p).querySelector('[data-glyph]')).toHaveAttribute(
+        'data-glyph',
+        `bars-${index + 1}`,
+      );
     });
   });
 
@@ -126,12 +139,24 @@ describe('TicketStatusTag / TicketPriorityTag (DMTE-525)', () => {
       expect(contrast(text, background)).toBeGreaterThanOrEqual(4.5);
     }
     // os pares declarados são os que a tag renderiza de fato
-    expect(statusLook('OPEN').className).toContain(`text-${ticketTagTokenPairs['status'][0]}`);
-    expect(statusLook('ESCALATED').className).toContain(`text-${ticketTagTokenPairs['status:ESCALATED'][0]}`);
-    expect(priorityLook('HIGH').className).toContain(`text-${ticketTagTokenPairs['priority:HIGH'][0]}`);
-    expect(priorityLook('HIGH').className).toContain(`bg-${ticketTagTokenPairs['priority:HIGH'][1]}`);
-    expect(priorityLook('CRITICAL').className).toContain(`text-${ticketTagTokenPairs['priority:CRITICAL'][0]}`);
-    expect(priorityLook('CRITICAL').className).toContain(`bg-${ticketTagTokenPairs['priority:CRITICAL'][1]}`);
+    expect(statusLook('OPEN').className).toContain(
+      `text-${ticketTagTokenPairs['status'][0]}`,
+    );
+    expect(statusLook('ESCALATED').className).toContain(
+      `text-${ticketTagTokenPairs['status:ESCALATED'][0]}`,
+    );
+    expect(priorityLook('HIGH').className).toContain(
+      `text-${ticketTagTokenPairs['priority:HIGH'][0]}`,
+    );
+    expect(priorityLook('HIGH').className).toContain(
+      `bg-${ticketTagTokenPairs['priority:HIGH'][1]}`,
+    );
+    expect(priorityLook('CRITICAL').className).toContain(
+      `text-${ticketTagTokenPairs['priority:CRITICAL'][0]}`,
+    );
+    expect(priorityLook('CRITICAL').className).toContain(
+      `bg-${ticketTagTokenPairs['priority:CRITICAL'][1]}`,
+    );
   });
 
   it('glyph colors reach 3:1 against the white card', () => {
@@ -139,7 +164,10 @@ describe('TicketStatusTag / TicketPriorityTag (DMTE-525)', () => {
     for (const token of ticketGlyphTokens) {
       expect(contrast(token, 'gray-70')).toBeGreaterThanOrEqual(3);
     }
-    const rendered = [...statuses.map(statusLook), ...priorities.map(priorityLook)]
+    const rendered = [
+      ...statuses.map(statusLook),
+      ...priorities.map(priorityLook),
+    ]
       .map((el) => el.querySelector('[data-glyph]')!.outerHTML)
       .join(' ');
     for (const token of ticketGlyphTokens) expect(rendered).toContain(token);

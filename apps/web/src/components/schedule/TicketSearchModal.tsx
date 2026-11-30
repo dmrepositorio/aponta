@@ -78,7 +78,12 @@ export function TicketSearchModal({
   const tickets = ticketsQuery.data?.data ?? [];
 
   return (
-    <EzModal isOpen={isOpen} onClose={onClose} title="Buscar Chamado" maxWidth="lg">
+    <EzModal
+      isOpen={isOpen}
+      onClose={onClose}
+      title="Buscar Chamado"
+      maxWidth="lg"
+    >
       <div className="flex flex-col gap-3 py-2">
         <EzTextInput
           placeholder="Buscar por protocolo, título ou descrição..."
@@ -91,14 +96,19 @@ export function TicketSearchModal({
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           {showOrganizationFilter && (
             <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-1">Cliente</label>
+              <label className="block text-xs font-semibold text-gray-700 mb-1">
+                Cliente
+              </label>
               <EzSelect
                 aria-label="Filtrar por cliente"
                 value={organizationId}
                 onChange={(e) => setOrganizationId(e.target.value)}
               >
                 <option value="">Todos os clientes</option>
-                {(Array.isArray(organizationsQuery.data) ? organizationsQuery.data : []).map((org) => (
+                {(Array.isArray(organizationsQuery.data)
+                  ? organizationsQuery.data
+                  : []
+                ).map((org) => (
                   <option key={org.id} value={org.id}>
                     {org.name}
                   </option>
@@ -108,14 +118,19 @@ export function TicketSearchModal({
           )}
 
           <div>
-            <label className="block text-xs font-semibold text-gray-700 mb-1">Mesa</label>
+            <label className="block text-xs font-semibold text-gray-700 mb-1">
+              Mesa
+            </label>
             <EzSelect
-                aria-label="Filtrar por mesa"
+              aria-label="Filtrar por mesa"
               value={serviceDeskId}
               onChange={(e) => setServiceDeskId(e.target.value)}
-              >
+            >
               <option value="">Todas as mesas</option>
-              {(Array.isArray(serviceDesksQuery.data) ? serviceDesksQuery.data : []).map((sd) => (
+              {(Array.isArray(serviceDesksQuery.data)
+                ? serviceDesksQuery.data
+                : []
+              ).map((sd) => (
                 <option key={sd.id} value={sd.id}>
                   {sd.name}
                 </option>
@@ -142,7 +157,9 @@ export function TicketSearchModal({
                 className="w-full text-left px-4 py-2.5 hover:bg-gray-50 transition-colors flex items-center justify-between gap-3"
               >
                 <div className="min-w-0">
-                  <span className="text-xs font-bold text-brand-600">#{t.protocol}</span>
+                  <span className="text-xs font-bold text-brand-600">
+                    #{t.protocol}
+                  </span>
                   <p className="text-sm text-gray-900 truncate">{t.title}</p>
                 </div>
                 <TicketStatusTag status={t.status} />

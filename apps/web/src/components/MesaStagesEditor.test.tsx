@@ -57,7 +57,9 @@ describe('MesaStagesEditor', () => {
 
     expect(await screen.findByText(/Pendente \(inicial\)/)).toBeInTheDocument();
     expect(screen.getByText(/Fechado \(final\)/)).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Excluir' })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Excluir' }),
+    ).not.toBeInTheDocument();
 
     await user.type(screen.getByLabelText('Novo estágio'), 'N1');
     await user.click(screen.getByRole('button', { name: '+ Estágio' }));

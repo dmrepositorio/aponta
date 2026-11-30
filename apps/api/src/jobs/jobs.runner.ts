@@ -14,7 +14,9 @@ export class JobsRunner {
     try {
       await this.jobs.runDue(new Date());
     } catch (error) {
-      this.logger.error(`Falha ao rodar as tarefas agendadas: ${error instanceof Error ? error.message : String(error)}`);
+      this.logger.error(
+        `Falha ao rodar as tarefas agendadas: ${error instanceof Error ? error.message : String(error)}`,
+      );
     }
   }
 }

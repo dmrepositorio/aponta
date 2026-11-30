@@ -4,14 +4,19 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { EzSegmented } from './EzSegmented';
-import { classesUpTo, heightContractProblems } from '../../test-utils/controlHeight';
+import {
+  classesUpTo,
+  heightContractProblems,
+} from '../../test-utils/controlHeight';
 
 const options = [
   { value: 'list', label: 'Lista' },
   { value: 'kanban', label: 'Kanban' },
 ] as const;
 
-function renderSegmented(props: Partial<Parameters<typeof EzSegmented>[0]> = {}) {
+function renderSegmented(
+  props: Partial<Parameters<typeof EzSegmented>[0]> = {},
+) {
   return render(
     <EzSegmented
       aria-label="Visualização"
@@ -27,14 +32,24 @@ describe('EzSegmented (AC-03, AC-15)', () => {
   it('renders the options as buttons inside a named group', () => {
     renderSegmented();
     const group = screen.getByRole('group', { name: 'Visualização' });
-    expect(group).toContainElement(screen.getByRole('button', { name: 'Lista' }));
-    expect(group).toContainElement(screen.getByRole('button', { name: 'Kanban' }));
+    expect(group).toContainElement(
+      screen.getByRole('button', { name: 'Lista' }),
+    );
+    expect(group).toContainElement(
+      screen.getByRole('button', { name: 'Kanban' }),
+    );
   });
 
   it('exposes the selected option with aria-pressed', () => {
     renderSegmented({ value: 'kanban' });
-    expect(screen.getByRole('button', { name: 'Kanban' })).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByRole('button', { name: 'Lista' })).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByRole('button', { name: 'Kanban' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(screen.getByRole('button', { name: 'Lista' })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
   });
 
   it('calls onChange with the option value on click', async () => {
@@ -95,7 +110,10 @@ describe('EzSegmented size (DMTE-527 AC-02)', () => {
     const onChange = vi.fn();
     const user = userEvent.setup();
     renderSegmented({ size: 'toolbar', onChange });
-    expect(screen.getByRole('button', { name: 'Kanban' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Kanban' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
     await user.click(screen.getByRole('button', { name: 'Lista' }));
     expect(onChange).toHaveBeenCalledWith('list');
   });
@@ -103,7 +121,10 @@ describe('EzSegmented size (DMTE-527 AC-02)', () => {
 
 describe('EzSegmented story (DMTE-527 AC-02)', () => {
   it('AC-02: the story file covers the default and the toolbar size', () => {
-    const story = readFileSync(resolve(__dirname, './EzSegmented.stories.tsx'), 'utf8');
+    const story = readFileSync(
+      resolve(__dirname, './EzSegmented.stories.tsx'),
+      'utf8',
+    );
     expect(/size:\s*'toolbar'|size="toolbar"/.test(story)).toBe(true);
     expect(/size:\s*'default'|size="default"/.test(story)).toBe(true);
   });

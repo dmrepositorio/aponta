@@ -12,17 +12,44 @@ describe('commercial contract setup', () => {
   ];
   it('approves a monthly contract with explicit zero allowance and zero fee', () => {
     const save = vi.fn();
-    render(<ContractForm organizations={organizations} onSave={save} onCancel={vi.fn()} />);
-    fireEvent.change(screen.getByLabelText(/Empresa/, { selector: 'select' }), { target: { value: 'org' } });
-    fireEvent.change(screen.getByLabelText('Modalidade', { selector: 'select' }), { target: { value: 'MONTHLY_HOURS' } });
-    fireEvent.change(screen.getByLabelText('Franquia mensal (horas)'), { target: { value: '0' } });
-    fireEvent.change(screen.getByLabelText('Valor mensal (R$)'), { target: { value: '0' } });
-    fireEvent.change(screen.getByLabelText('Hora excedente (R$)'), { target: { value: '120' } });
-    fireEvent.change(screen.getByLabelText('Início da vigência'), { target: { value: '2026-10-01' } });
+    render(
+      <ContractForm
+        organizations={organizations}
+        onSave={save}
+        onCancel={vi.fn()}
+      />,
+    );
+    fireEvent.change(screen.getByLabelText(/Empresa/, { selector: 'select' }), {
+      target: { value: 'org' },
+    });
+    fireEvent.change(
+      screen.getByLabelText('Modalidade', { selector: 'select' }),
+      { target: { value: 'MONTHLY_HOURS' } },
+    );
+    fireEvent.change(screen.getByLabelText('Franquia mensal (horas)'), {
+      target: { value: '0' },
+    });
+    fireEvent.change(screen.getByLabelText('Valor mensal (R$)'), {
+      target: { value: '0' },
+    });
+    fireEvent.change(screen.getByLabelText('Hora excedente (R$)'), {
+      target: { value: '120' },
+    });
+    fireEvent.change(screen.getByLabelText('Início da vigência'), {
+      target: { value: '2026-10-01' },
+    });
     fireEvent.click(screen.getByLabelText('Desenvolvimento'));
     fireEvent.click(screen.getByLabelText('Condições comerciais aprovadas'));
     fireEvent.click(screen.getByRole('button', { name: 'Salvar contrato' }));
-    expect(save).toHaveBeenCalledWith(expect.objectContaining({ type: 'MONTHLY_HOURS', approved: true, includedMinutes: 0, monthlyFeeCents: 0, excessHourlyRateCents: 12000 }));
+    expect(save).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: 'MONTHLY_HOURS',
+        approved: true,
+        includedMinutes: 0,
+        monthlyFeeCents: 0,
+        excessHourlyRateCents: 12000,
+      }),
+    );
   });
   it('blocks approval without explicit desk coverage and commercial terms', () => {
     const save = vi.fn();
@@ -36,9 +63,12 @@ describe('commercial contract setup', () => {
     fireEvent.change(screen.getByLabelText(/Empresa/, { selector: 'select' }), {
       target: { value: 'org' },
     });
-    fireEvent.change(screen.getByLabelText('Modalidade', { selector: 'select' }), {
-      target: { value: 'HOURLY' },
-    });
+    fireEvent.change(
+      screen.getByLabelText('Modalidade', { selector: 'select' }),
+      {
+        target: { value: 'HOURLY' },
+      },
+    );
     fireEvent.click(screen.getByLabelText('Condições comerciais aprovadas'));
     fireEvent.click(screen.getByRole('button', { name: 'Salvar contrato' }));
     expect(
@@ -58,9 +88,12 @@ describe('commercial contract setup', () => {
     fireEvent.change(screen.getByLabelText(/Empresa/, { selector: 'select' }), {
       target: { value: 'org' },
     });
-    fireEvent.change(screen.getByLabelText('Modalidade', { selector: 'select' }), {
-      target: { value: 'FIXED_PROJECT' },
-    });
+    fireEvent.change(
+      screen.getByLabelText('Modalidade', { selector: 'select' }),
+      {
+        target: { value: 'FIXED_PROJECT' },
+      },
+    );
     fireEvent.change(screen.getByLabelText('Escopo aprovado'), {
       target: { value: 'API de integração' },
     });

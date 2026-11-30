@@ -53,7 +53,9 @@ describe('CatalogController', () => {
     });
 
     it('getActiveCatalog has NO permission restriction (any authenticated user)', () => {
-      expect(Reflect.getMetadata(PERMISSIONS_KEY, controller.getActiveCatalog)).toBeUndefined();
+      expect(
+        Reflect.getMetadata(PERMISSIONS_KEY, controller.getActiveCatalog),
+      ).toBeUndefined();
     });
   });
 
@@ -64,18 +66,27 @@ describe('CatalogController', () => {
 
       const result = await controller.getActiveCatalog(user, 'org-9');
 
-      expect(mockCatalogService.findActiveCatalog).toHaveBeenCalledWith(user, 'org-9');
+      expect(mockCatalogService.findActiveCatalog).toHaveBeenCalledWith(
+        user,
+        'org-9',
+      );
       expect(result).toEqual([{ id: 'cat-1' }]);
     });
   });
 
   describe('getAllCategories', () => {
     it('delegates to findAllCategories(includeItems=true, onlyActive=false)', async () => {
-      mockCatalogService.findAllCategories.mockResolvedValue([{ id: 'cat-1' }, { id: 'cat-2' }]);
+      mockCatalogService.findAllCategories.mockResolvedValue([
+        { id: 'cat-1' },
+        { id: 'cat-2' },
+      ]);
 
       const result = await controller.getAllCategories();
 
-      expect(mockCatalogService.findAllCategories).toHaveBeenCalledWith(true, false);
+      expect(mockCatalogService.findAllCategories).toHaveBeenCalledWith(
+        true,
+        false,
+      );
       expect(result).toEqual([{ id: 'cat-1' }, { id: 'cat-2' }]);
     });
   });
@@ -83,7 +94,10 @@ describe('CatalogController', () => {
   describe('createCategory', () => {
     it('delegates to the service with the given dto', async () => {
       const dto = { name: 'Infra' } as any;
-      mockCatalogService.createCategory.mockResolvedValue({ id: 'cat-1', ...dto });
+      mockCatalogService.createCategory.mockResolvedValue({
+        id: 'cat-1',
+        ...dto,
+      });
 
       const result = await controller.createCategory(dto);
 
@@ -95,11 +109,17 @@ describe('CatalogController', () => {
   describe('updateCategory', () => {
     it('delegates to the service with id and dto', async () => {
       const dto = { name: 'New Name' } as any;
-      mockCatalogService.updateCategory.mockResolvedValue({ id: 'cat-1', ...dto });
+      mockCatalogService.updateCategory.mockResolvedValue({
+        id: 'cat-1',
+        ...dto,
+      });
 
       const result = await controller.updateCategory('cat-1', dto);
 
-      expect(mockCatalogService.updateCategory).toHaveBeenCalledWith('cat-1', dto);
+      expect(mockCatalogService.updateCategory).toHaveBeenCalledWith(
+        'cat-1',
+        dto,
+      );
       expect(result).toEqual({ id: 'cat-1', ...dto });
     });
   });
@@ -117,7 +137,11 @@ describe('CatalogController', () => {
 
   describe('createItem', () => {
     it('delegates to the service with the given dto', async () => {
-      const dto = { categoryId: 'cat-1', defaultServiceDeskId: 'sd-1', title: 'Novo acesso' } as any;
+      const dto = {
+        categoryId: 'cat-1',
+        defaultServiceDeskId: 'sd-1',
+        title: 'Novo acesso',
+      } as any;
       mockCatalogService.createItem.mockResolvedValue({ id: 'item-1', ...dto });
 
       const result = await controller.createItem(dto);

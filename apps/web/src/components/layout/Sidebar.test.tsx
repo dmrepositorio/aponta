@@ -11,12 +11,17 @@ vi.mock('../../lib/api', () => ({ api: { get: vi.fn() } }));
 
 const mockNavigate = vi.fn();
 vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual<typeof import('react-router-dom')>('react-router-dom');
+  const actual =
+    await vi.importActual<typeof import('react-router-dom')>(
+      'react-router-dom',
+    );
   return { ...actual, useNavigate: () => mockNavigate };
 });
 
 function renderSidebar(initialPath = '/') {
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
   return render(
     <QueryClientProvider client={queryClient}>
       <MemoryRouter initialEntries={[initialPath]}>
@@ -26,7 +31,9 @@ function renderSidebar(initialPath = '/') {
   );
 }
 
-function loginAs(role: 'ADMIN' | 'AGENT' | 'AGENT_MASTER' | 'CLIENT' | 'CLIENT_MASTER') {
+function loginAs(
+  role: 'ADMIN' | 'AGENT' | 'AGENT_MASTER' | 'CLIENT' | 'CLIENT_MASTER',
+) {
   useAuthStore.setState({
     token: 'fake-token',
     user: { sub: 'u-1', email: 'user@aponta.com', role },
@@ -36,7 +43,14 @@ function loginAs(role: 'ADMIN' | 'AGENT' | 'AGENT_MASTER' | 'CLIENT' | 'CLIENT_M
 describe('Sidebar', () => {
   beforeEach(() => {
     useAuthStore.setState({ token: null, user: null });
-    vi.mocked(api.get).mockResolvedValue({ data: { id: 'u-1', isAdmin: false, permissions: [], canReleaseWorklogs: false } });
+    vi.mocked(api.get).mockResolvedValue({
+      data: {
+        id: 'u-1',
+        isAdmin: false,
+        permissions: [],
+        canReleaseWorklogs: false,
+      },
+    });
   });
 
   it('shows the CLIENT-specific menu without internal/agent-only modules', () => {
@@ -57,9 +71,17 @@ describe('Sidebar', () => {
     renderSidebar();
 
     const expectedOrder = [
-      'Dashboard', 'Tickets', 'Chats', 'Clientes', 'Mesa',
-      'Contratos', 'Relatórios', 'Agenda', 'Conhecimentos',
-      'Cofre de Senhas', 'Configurações',
+      'Dashboard',
+      'Tickets',
+      'Chats',
+      'Clientes',
+      'Mesa',
+      'Contratos',
+      'Relatórios',
+      'Agenda',
+      'Conhecimentos',
+      'Cofre de Senhas',
+      'Configurações',
     ];
     for (const label of expectedOrder) {
       expect(screen.getByText(label)).toBeInTheDocument();
@@ -137,7 +159,11 @@ describe('Sidebar', () => {
     const activeClasses = new Set(activeButton?.className.split(/\s+/));
 
     rerender(
-      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <QueryClientProvider
+        client={
+          new QueryClient({ defaultOptions: { queries: { retry: false } } })
+        }
+      >
         <MemoryRouter initialEntries={['/reports']}>
           <Sidebar />
         </MemoryRouter>
@@ -150,9 +176,14 @@ describe('Sidebar', () => {
     // only the color/background classes are allowed to differ.
     const boxModelClasses = (classes: Set<string>) =>
       [...classes].filter(
-        (c) => !c.startsWith('bg-') && !c.startsWith('text-') && !c.startsWith('hover:'),
+        (c) =>
+          !c.startsWith('bg-') &&
+          !c.startsWith('text-') &&
+          !c.startsWith('hover:'),
       );
-    expect(boxModelClasses(activeClasses)).toEqual(boxModelClasses(inactiveClasses));
+    expect(boxModelClasses(activeClasses)).toEqual(
+      boxModelClasses(inactiveClasses),
+    );
   });
 
   it('renders Chats as a disabled "Em breve" item that does not navigate (Issue #45 not shipped yet)', async () => {
@@ -209,7 +240,9 @@ describe('Sidebar', () => {
     await user.click(screen.getByRole('button', { name: /esconder/i }));
 
     expect(screen.queryByText('Esconder')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /expandir/i })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /expandir/i }),
+    ).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: /expandir/i }));
     expect(screen.getByText('Esconder')).toBeInTheDocument();
@@ -218,26 +251,56 @@ describe('Sidebar', () => {
 
 describe('Sidebar: Liberações (DMTE-462 T5)', () => {
   beforeEach(() => {
-    vi.mocked(api.get).mockResolvedValue({ data: { id: 'u-1', isAdmin: false, permissions: [], canReleaseWorklogs: false } });
+    vi.mocked(api.get).mockResolvedValue({
+      data: {
+        id: 'u-1',
+        isAdmin: false,
+        permissions: [],
+        canReleaseWorklogs: false,
+      },
+    });
   });
 
   it('AC-30: mostra o item Liberações só para quem tem ao menos uma das permissões de liberar, inclusive ADMIN', async () => {
-    useAuthStore.setState({ token: 'fake-token', user: { sub: 'u-1', email: 'g@aponta.com', role: 'AGENT' } });
-    vi.mocked(api.get).mockResolvedValue({ data: { id: 'u-1', isAdmin: false, permissions: [], canReleaseWorklogs: true } });
+    useAuthStore.setState({
+      token: 'fake-token',
+      user: { sub: 'u-1', email: 'g@aponta.com', role: 'AGENT' },
+    });
+    vi.mocked(api.get).mockResolvedValue({
+      data: {
+        id: 'u-1',
+        isAdmin: false,
+        permissions: [],
+        canReleaseWorklogs: true,
+      },
+    });
     renderSidebar();
     expect(await screen.findByText('Liberações')).toBeInTheDocument();
   });
 
   it('AC-30: sem a permissão o item não aparece, nem para o ADMIN', async () => {
-    useAuthStore.setState({ token: 'fake-token', user: { sub: 'u-1', email: 'admin@aponta.com', role: 'ADMIN' } });
+    useAuthStore.setState({
+      token: 'fake-token',
+      user: { sub: 'u-1', email: 'admin@aponta.com', role: 'ADMIN' },
+    });
     renderSidebar();
     await waitFor(() => expect(api.get).toHaveBeenCalledWith('/auth/me'));
     expect(screen.queryByText('Liberações')).not.toBeInTheDocument();
   });
 
   it('AC-30: o item leva à tela de liberações', async () => {
-    useAuthStore.setState({ token: 'fake-token', user: { sub: 'u-1', email: 'g@aponta.com', role: 'AGENT' } });
-    vi.mocked(api.get).mockResolvedValue({ data: { id: 'u-1', isAdmin: false, permissions: [], canReleaseWorklogs: true } });
+    useAuthStore.setState({
+      token: 'fake-token',
+      user: { sub: 'u-1', email: 'g@aponta.com', role: 'AGENT' },
+    });
+    vi.mocked(api.get).mockResolvedValue({
+      data: {
+        id: 'u-1',
+        isAdmin: false,
+        permissions: [],
+        canReleaseWorklogs: true,
+      },
+    });
     renderSidebar();
     await userEvent.click(await screen.findByText('Liberações'));
     expect(mockNavigate).toHaveBeenCalled();

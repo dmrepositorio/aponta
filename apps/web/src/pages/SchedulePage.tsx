@@ -3,7 +3,11 @@ import { useMediaQuery } from '../hooks/useMediaQuery';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../lib/api';
 import { useAuthStore } from '../stores/authStore';
-import { Appointment, AppointmentType, useAppointments } from '../hooks/useAppointments';
+import {
+  Appointment,
+  AppointmentType,
+  useAppointments,
+} from '../hooks/useAppointments';
 import { AppointmentModal } from '../components/schedule/AppointmentModal';
 import { CompromissoDetailModal } from '../components/schedule/CompromissoDetailModal';
 import {
@@ -78,10 +82,13 @@ export function SchedulePage() {
   // Abaixo de lg a grade semanal não cabe: abre em Dia e os filtros viram painel recolhível.
   const isNarrow = useMediaQuery('(max-width: 1023px)');
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [viewMode, setViewMode] = useState<'mes' | 'semana' | 'dia' | 'lista'>(() =>
-    typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 1023px)').matches
-      ? 'dia'
-      : 'semana',
+  const [viewMode, setViewMode] = useState<'mes' | 'semana' | 'dia' | 'lista'>(
+    () =>
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(max-width: 1023px)').matches
+        ? 'dia'
+        : 'semana',
   );
 
   // Filter types toggles (TiFlux "Filtrar" panel)
@@ -93,22 +100,29 @@ export function SchedulePage() {
   const [filterUserId, setFilterUserId] = useState<string>('');
 
   // Atendentes checkboxes (selected attendant IDs)
-  const [selectedAttendantIds, setSelectedAttendantIds] = useState<Set<string>>(new Set());
+  const [selectedAttendantIds, setSelectedAttendantIds] = useState<Set<string>>(
+    new Set(),
+  );
   const [selectAllAttendants, setSelectAllAttendants] = useState(true);
 
   const gridBodyRef = useRef<HTMLDivElement>(null);
 
   // Roving tabindex das células de hora (Semana/Dia): só uma célula entra na ordem de Tab
   // (evita 168 paradas na Semana); as setas movem o foco dentro do grid.
-  const [activeSlot, setActiveSlot] = useState<{ dateStr: string; hour: number } | null>(null);
+  const [activeSlot, setActiveSlot] = useState<{
+    dateStr: string;
+    hour: number;
+  } | null>(null);
   const slotRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
 
   // Modals state
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
-  const [selectedAppointment, setSelectedAppointment] = useState<Appointment | null>(null);
+  const [selectedAppointment, setSelectedAppointment] =
+    useState<Appointment | null>(null);
   const [modalInitialDate, setModalInitialDate] = useState<string | null>(null);
-  const [modalInitialType, setModalInitialType] = useState<AppointmentType>('AGENDA');
+  const [modalInitialType, setModalInitialType] =
+    useState<AppointmentType>('AGENDA');
 
   // Compute week start (Sunday = DOM) and end (Saturday = SÁB) of currentDate's week
   const { weekDays, weekStartISO, weekEndISO } = useMemo(() => {
@@ -129,40 +143,48 @@ export function SchedulePage() {
       days.push(dayDate);
     }
 
-    return { weekDays: days, weekStartISO: sunday.toISOString(), weekEndISO: saturday.toISOString() };
+    return {
+      weekDays: days,
+      weekStartISO: sunday.toISOString(),
+      weekEndISO: saturday.toISOString(),
+    };
   }, [currentDate]);
 
   // Month grid: 6 weeks (42 days) padded so the calendar always starts on
   // a Sunday and ends on a Saturday, covering the full visible range.
-  const { monthWeeks, monthGridStartISO, monthGridEndISO, monthLabel } = useMemo(() => {
-    const d = new Date(currentDate.getFullYear(), currentDate.getMonth(), 1);
-    const firstWeekday = d.getDay();
-    const gridStart = new Date(d);
-    gridStart.setDate(d.getDate() - firstWeekday);
-    gridStart.setHours(0, 0, 0, 0);
+  const { monthWeeks, monthGridStartISO, monthGridEndISO, monthLabel } =
+    useMemo(() => {
+      const d = new Date(currentDate.getFullYear(), currentDate.getMonth(), 1);
+      const firstWeekday = d.getDay();
+      const gridStart = new Date(d);
+      gridStart.setDate(d.getDate() - firstWeekday);
+      gridStart.setHours(0, 0, 0, 0);
 
-    const allDays: Date[] = [];
-    for (let i = 0; i < 42; i++) {
-      const dayDate = new Date(gridStart);
-      dayDate.setDate(gridStart.getDate() + i);
-      allDays.push(dayDate);
-    }
+      const allDays: Date[] = [];
+      for (let i = 0; i < 42; i++) {
+        const dayDate = new Date(gridStart);
+        dayDate.setDate(gridStart.getDate() + i);
+        allDays.push(dayDate);
+      }
 
-    const weeks: Date[][] = [];
-    for (let i = 0; i < allDays.length; i += 7) {
-      weeks.push(allDays.slice(i, i + 7));
-    }
+      const weeks: Date[][] = [];
+      for (let i = 0; i < allDays.length; i += 7) {
+        weeks.push(allDays.slice(i, i + 7));
+      }
 
-    const gridEnd = new Date(allDays[allDays.length - 1]);
-    gridEnd.setHours(23, 59, 59, 999);
+      const gridEnd = new Date(allDays[allDays.length - 1]);
+      gridEnd.setHours(23, 59, 59, 999);
 
-    return {
-      monthWeeks: weeks,
-      monthGridStartISO: gridStart.toISOString(),
-      monthGridEndISO: gridEnd.toISOString(),
-      monthLabel: currentDate.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }),
-    };
-  }, [currentDate]);
+      return {
+        monthWeeks: weeks,
+        monthGridStartISO: gridStart.toISOString(),
+        monthGridEndISO: gridEnd.toISOString(),
+        monthLabel: currentDate.toLocaleDateString('pt-BR', {
+          month: 'long',
+          year: 'numeric',
+        }),
+      };
+    }, [currentDate]);
 
   // Days actually rendered by the time-grid (Semana shows the week, Dia shows just one column)
   const visibleDays = useMemo(() => {
@@ -187,7 +209,14 @@ export function SchedulePage() {
     }
     // 'semana' and 'lista' both work off the current week's range
     return { startISO: weekStartISO, endISO: weekEndISO };
-  }, [viewMode, currentDate, weekStartISO, weekEndISO, monthGridStartISO, monthGridEndISO]);
+  }, [
+    viewMode,
+    currentDate,
+    weekStartISO,
+    weekEndISO,
+    monthGridStartISO,
+    monthGridEndISO,
+  ]);
 
   const headerPeriodTitle = useMemo(() => {
     if (viewMode === 'dia') {
@@ -259,7 +288,8 @@ export function SchedulePage() {
   // Lista de atendentes para o filtro do ADMIN: GET /users/agents (autorização no backend).
   const { data: agentOptions } = useQuery({
     queryKey: ['agents', 'schedule-filter'],
-    queryFn: async () => (await api.get<{ id: string; name: string }[]>('/users/agents')).data,
+    queryFn: async () =>
+      (await api.get<{ id: string; name: string }[]>('/users/agents')).data,
     enabled: user?.role === 'ADMIN',
   });
   const agentSelectOptions = Array.isArray(agentOptions) ? agentOptions : [];
@@ -282,12 +312,23 @@ export function SchedulePage() {
       if (app.type === 'ABSENCE' && !showAusencias) return false;
 
       // Attendant filter
-      if (!selectAllAttendants && app.userId && !selectedAttendantIds.has(app.userId)) {
+      if (
+        !selectAllAttendants &&
+        app.userId &&
+        !selectedAttendantIds.has(app.userId)
+      ) {
         return false;
       }
       return true;
     });
-  }, [appointments, showAgenda, showFerias, showAusencias, selectAllAttendants, selectedAttendantIds]);
+  }, [
+    appointments,
+    showAgenda,
+    showFerias,
+    showAusencias,
+    selectAllAttendants,
+    selectedAttendantIds,
+  ]);
 
   // Layout algorithm: Calculate vertical position and horizontal overlap per day
   const appointmentsByDay = useMemo(() => {
@@ -307,7 +348,8 @@ export function SchedulePage() {
 
     Object.keys(dayGrouped).forEach((dayKey) => {
       const apps = dayGrouped[dayKey].sort(
-        (a, b) => new Date(a.startTime).getTime() - new Date(b.startTime).getTime()
+        (a, b) =>
+          new Date(a.startTime).getTime() - new Date(b.startTime).getTime(),
       );
 
       // Compute overlapping clusters
@@ -316,7 +358,9 @@ export function SchedulePage() {
         const appStart = new Date(app.startTime).getTime();
         let placed = false;
         for (const cluster of clusters) {
-          const clusterEnd = Math.max(...cluster.map((c) => new Date(c.endTime).getTime()));
+          const clusterEnd = Math.max(
+            ...cluster.map((c) => new Date(c.endTime).getTime()),
+          );
           if (appStart < clusterEnd) {
             cluster.push(app);
             placed = true;
@@ -388,7 +432,10 @@ export function SchedulePage() {
     // Rola até a hora atual com uma folga de TODAY_SCROLL_MARGIN_HOURS para ver o que vem antes.
     if (gridBodyRef.current) {
       const hour = today.getHours() + today.getMinutes() / 60;
-      gridBodyRef.current.scrollTop = Math.max((hour - TODAY_SCROLL_MARGIN_HOURS - GRID_START_HOUR) * 56, 0);
+      gridBodyRef.current.scrollTop = Math.max(
+        (hour - TODAY_SCROLL_MARGIN_HOURS - GRID_START_HOUR) * 56,
+        0,
+      );
     }
   };
 
@@ -399,26 +446,49 @@ export function SchedulePage() {
       ? activeSlot
       : { dateStr: visibleDateKeys[0], hour: 8 };
 
-  const handleSlotKeyDown = (e: React.KeyboardEvent, dateStr: string, hour: number) => {
+  const handleSlotKeyDown = (
+    e: React.KeyboardEvent,
+    dateStr: string,
+    hour: number,
+  ) => {
     const dayIdx = visibleDateKeys.indexOf(dateStr);
     let nextDay = dayIdx;
     let nextHour = hour;
     switch (e.key) {
-      case 'ArrowUp': nextHour = hour - 1; break;
-      case 'ArrowDown': nextHour = hour + 1; break;
-      case 'ArrowLeft': nextDay = dayIdx - 1; break;
-      case 'ArrowRight': nextDay = dayIdx + 1; break;
-      case 'Home': nextHour = HOURS[0]; break;
-      case 'End': nextHour = HOURS[HOURS.length - 1]; break;
-      default: return;
+      case 'ArrowUp':
+        nextHour = hour - 1;
+        break;
+      case 'ArrowDown':
+        nextHour = hour + 1;
+        break;
+      case 'ArrowLeft':
+        nextDay = dayIdx - 1;
+        break;
+      case 'ArrowRight':
+        nextDay = dayIdx + 1;
+        break;
+      case 'Home':
+        nextHour = HOURS[0];
+        break;
+      case 'End':
+        nextHour = HOURS[HOURS.length - 1];
+        break;
+      default:
+        return;
     }
     e.preventDefault();
-    const target = slotRefs.current.get(`${visibleDateKeys[nextDay]}|${nextHour}`);
+    const target = slotRefs.current.get(
+      `${visibleDateKeys[nextDay]}|${nextHour}`,
+    );
     if (target) target.focus();
   };
 
   // Open creation modal
-  const handleOpenCreate =(dateStr?: string, hour?: number, type: AppointmentType = 'AGENDA') => {
+  const handleOpenCreate = (
+    dateStr?: string,
+    hour?: number,
+    type: AppointmentType = 'AGENDA',
+  ) => {
     setSelectedAppointment(null);
     setModalInitialDate(dateStr || null);
     setModalInitialType(type);
@@ -474,7 +544,9 @@ export function SchedulePage() {
         updated.add(id);
       }
       setSelectedAttendantIds(updated);
-      setSelectAllAttendants(updated.size === attendantsList.length && attendantsList.length > 0);
+      setSelectAllAttendants(
+        updated.size === attendantsList.length && attendantsList.length > 0,
+      );
     }
   };
 
@@ -506,13 +578,19 @@ export function SchedulePage() {
                   actions={[
                     {
                       label: 'Novas Férias',
-                      icon: <Clock className="w-3.5 h-3.5" aria-hidden="true" />,
-                      onClick: () => handleOpenCreate(undefined, undefined, 'VACATION'),
+                      icon: (
+                        <Clock className="w-3.5 h-3.5" aria-hidden="true" />
+                      ),
+                      onClick: () =>
+                        handleOpenCreate(undefined, undefined, 'VACATION'),
                     },
                     {
                       label: 'Nova Ausência',
-                      icon: <UserIcon className="w-3.5 h-3.5" aria-hidden="true" />,
-                      onClick: () => handleOpenCreate(undefined, undefined, 'ABSENCE'),
+                      icon: (
+                        <UserIcon className="w-3.5 h-3.5" aria-hidden="true" />
+                      ),
+                      onClick: () =>
+                        handleOpenCreate(undefined, undefined, 'ABSENCE'),
                     },
                   ]}
                 />
@@ -538,124 +616,135 @@ export function SchedulePage() {
         {/* LEFT SIDEBAR: TiFlux Filter Panels */}
         {/* ============================================================== */}
         {(!isNarrow || filtersOpen) && (
-        <aside id="schedule-filters" className="w-full lg:w-[230px] shrink-0 space-y-3.5">
-          {/* Card 2: Filtrar */}
-          <div className="bg-white border border-gray-200 rounded-[10px] p-3 shadow-2xs space-y-2.5">
-            <div className="pb-2 border-b border-gray-100">
-              <EzCheck
-                label="Filtrar"
-                labelClassName="text-xs font-bold text-gray-800"
-                checked={allTypesChecked}
-                indeterminate={someTypesChecked && !allTypesChecked}
-                onChange={(e) => {
-                  const checked = e.target.checked;
-                  setShowAgenda(checked);
-                  setShowFerias(checked);
-                  setShowAusencias(checked);
-                }}
-              />
-            </div>
-
-            <div className="space-y-2 text-xs">
-              <label className="flex items-center gap-2 cursor-pointer select-none text-gray-700">
-                <input
-                  type="checkbox"
-                  checked={showAgenda}
-                  onChange={(e) => setShowAgenda(e.target.checked)}
-                  className="w-3.5 h-3.5 rounded accent-petroleum-500"
+          <aside
+            id="schedule-filters"
+            className="w-full lg:w-[230px] shrink-0 space-y-3.5"
+          >
+            {/* Card 2: Filtrar */}
+            <div className="bg-white border border-gray-200 rounded-[10px] p-3 shadow-2xs space-y-2.5">
+              <div className="pb-2 border-b border-gray-100">
+                <EzCheck
+                  label="Filtrar"
+                  labelClassName="text-xs font-bold text-gray-800"
+                  checked={allTypesChecked}
+                  indeterminate={someTypesChecked && !allTypesChecked}
+                  onChange={(e) => {
+                    const checked = e.target.checked;
+                    setShowAgenda(checked);
+                    setShowFerias(checked);
+                    setShowAusencias(checked);
+                  }}
                 />
-                <span className="w-2 h-2 rounded-full bg-petroleum-500 inline-block" />
-                <span>Agenda</span>
-              </label>
-
-              <label className="flex items-center gap-2 cursor-pointer select-none text-gray-700">
-                <input
-                  type="checkbox"
-                  checked={showFerias}
-                  onChange={(e) => setShowFerias(e.target.checked)}
-                  className="w-3.5 h-3.5 rounded accent-green-700"
-                />
-                <span className="w-2 h-2 rounded-full bg-green-700 inline-block" />
-                <span>Férias</span>
-              </label>
-
-              <label className="flex items-center gap-2 cursor-pointer select-none text-gray-700">
-                <input
-                  type="checkbox"
-                  checked={showAusencias}
-                  onChange={(e) => setShowAusencias(e.target.checked)}
-                  className="w-3.5 h-3.5 rounded accent-yellow-800"
-                />
-                <span className="w-2 h-2 rounded-full bg-yellow-800 inline-block" />
-                <span>Ausências</span>
-              </label>
-            </div>
-          </div>
-
-          {/* Card 3: Atendentes */}
-          <div className="bg-white border border-gray-200 rounded-[10px] p-3 shadow-2xs space-y-2">
-            <div className="flex items-center justify-between pb-2 border-b border-gray-100">
-              <EzCheck
-                label="Atendentes"
-                labelClassName="text-xs font-bold text-gray-800"
-                checked={selectAllAttendants}
-                indeterminate={!selectAllAttendants && selectedAttendantIds.size > 0}
-                onChange={toggleAllAttendants}
-              />
-            </div>
-
-            {/* Filtro por atendente (só ADMIN): a API restringe a consulta ao atendente escolhido */}
-            {isAdmin && (
-              <div className="pt-1">
-                <EzSelect
-                  variant="compact"
-                  label="Atendente"
-                  value={filterUserId}
-                  onChange={(e) => setFilterUserId(e.target.value)}
-                >
-                  <option value="">Todos</option>
-                  {agentSelectOptions.map((agent) => (
-                    <option key={agent.id} value={agent.id}>
-                      {agent.name}
-                    </option>
-                  ))}
-                </EzSelect>
               </div>
-            )}
 
-            <div className="space-y-1.5 pt-1 max-h-[260px] overflow-y-auto text-xs">
-              {attendantsList.length === 0 ? (
-                <div className="text-[11px] text-gray-400 italic py-1">Nenhum atendente</div>
-              ) : (
-                attendantsList.map((att) => {
-                  const isChecked = selectAllAttendants || selectedAttendantIds.has(att.id);
-                  const color = attendantColorMap.get(att.id) || 'var(--color-brand-600)';
+              <div className="space-y-2 text-xs">
+                <label className="flex items-center gap-2 cursor-pointer select-none text-gray-700">
+                  <input
+                    type="checkbox"
+                    checked={showAgenda}
+                    onChange={(e) => setShowAgenda(e.target.checked)}
+                    className="w-3.5 h-3.5 rounded accent-petroleum-500"
+                  />
+                  <span className="w-2 h-2 rounded-full bg-petroleum-500 inline-block" />
+                  <span>Agenda</span>
+                </label>
 
-                  return (
-                    <div
-                      key={att.id}
-                      className="flex items-center justify-between py-1 px-0.5 hover:bg-gray-50 rounded"
-                    >
-                      <label className="flex items-center gap-2 cursor-pointer select-none text-gray-700 truncate flex-1">
-                        <input
-                          type="checkbox"
-                          checked={isChecked}
-                          onChange={() => toggleAttendant(att.id)}
-                          className="w-3.5 h-3.5 rounded accent-brand-600"
-                        />
-                        <span
-                          className="w-2 h-2 rounded-full shrink-0"
-                          style={{ backgroundColor: color }}
-                        />
-                        <span className="truncate text-xs font-medium">{att.name}</span>
-                      </label>
-                    </div>
-                  );
-                })
-              )}
+                <label className="flex items-center gap-2 cursor-pointer select-none text-gray-700">
+                  <input
+                    type="checkbox"
+                    checked={showFerias}
+                    onChange={(e) => setShowFerias(e.target.checked)}
+                    className="w-3.5 h-3.5 rounded accent-green-700"
+                  />
+                  <span className="w-2 h-2 rounded-full bg-green-700 inline-block" />
+                  <span>Férias</span>
+                </label>
+
+                <label className="flex items-center gap-2 cursor-pointer select-none text-gray-700">
+                  <input
+                    type="checkbox"
+                    checked={showAusencias}
+                    onChange={(e) => setShowAusencias(e.target.checked)}
+                    className="w-3.5 h-3.5 rounded accent-yellow-800"
+                  />
+                  <span className="w-2 h-2 rounded-full bg-yellow-800 inline-block" />
+                  <span>Ausências</span>
+                </label>
+              </div>
             </div>
-          </div>
-        </aside>
+
+            {/* Card 3: Atendentes */}
+            <div className="bg-white border border-gray-200 rounded-[10px] p-3 shadow-2xs space-y-2">
+              <div className="flex items-center justify-between pb-2 border-b border-gray-100">
+                <EzCheck
+                  label="Atendentes"
+                  labelClassName="text-xs font-bold text-gray-800"
+                  checked={selectAllAttendants}
+                  indeterminate={
+                    !selectAllAttendants && selectedAttendantIds.size > 0
+                  }
+                  onChange={toggleAllAttendants}
+                />
+              </div>
+
+              {/* Filtro por atendente (só ADMIN): a API restringe a consulta ao atendente escolhido */}
+              {isAdmin && (
+                <div className="pt-1">
+                  <EzSelect
+                    variant="compact"
+                    label="Atendente"
+                    value={filterUserId}
+                    onChange={(e) => setFilterUserId(e.target.value)}
+                  >
+                    <option value="">Todos</option>
+                    {agentSelectOptions.map((agent) => (
+                      <option key={agent.id} value={agent.id}>
+                        {agent.name}
+                      </option>
+                    ))}
+                  </EzSelect>
+                </div>
+              )}
+
+              <div className="space-y-1.5 pt-1 max-h-[260px] overflow-y-auto text-xs">
+                {attendantsList.length === 0 ? (
+                  <div className="text-[11px] text-gray-400 italic py-1">
+                    Nenhum atendente
+                  </div>
+                ) : (
+                  attendantsList.map((att) => {
+                    const isChecked =
+                      selectAllAttendants || selectedAttendantIds.has(att.id);
+                    const color =
+                      attendantColorMap.get(att.id) || 'var(--color-brand-600)';
+
+                    return (
+                      <div
+                        key={att.id}
+                        className="flex items-center justify-between py-1 px-0.5 hover:bg-gray-50 rounded"
+                      >
+                        <label className="flex items-center gap-2 cursor-pointer select-none text-gray-700 truncate flex-1">
+                          <input
+                            type="checkbox"
+                            checked={isChecked}
+                            onChange={() => toggleAttendant(att.id)}
+                            className="w-3.5 h-3.5 rounded accent-brand-600"
+                          />
+                          <span
+                            className="w-2 h-2 rounded-full shrink-0"
+                            style={{ backgroundColor: color }}
+                          />
+                          <span className="truncate text-xs font-medium">
+                            {att.name}
+                          </span>
+                        </label>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            </div>
+          </aside>
         )}
 
         {/* ============================================================== */}
@@ -699,13 +788,19 @@ export function SchedulePage() {
             </div>
 
             {/* Right: View switcher (Mês | Semana | Dia | Lista) */}
-            <div role="group" aria-label="Vista da agenda" className="inline-flex rounded-lg border border-gray-200 p-0.5 bg-gray-50 text-xs font-medium text-gray-600">
+            <div
+              role="group"
+              aria-label="Vista da agenda"
+              className="inline-flex rounded-lg border border-gray-200 p-0.5 bg-gray-50 text-xs font-medium text-gray-600"
+            >
               <button
                 type="button"
                 onClick={() => setViewMode('mes')}
                 aria-pressed={viewMode === 'mes'}
                 className={`px-2.5 py-1 rounded-md transition-colors ${
-                  viewMode === 'mes' ? 'bg-white shadow-2xs text-brand-700 font-semibold' : 'hover:text-gray-900'
+                  viewMode === 'mes'
+                    ? 'bg-white shadow-2xs text-brand-700 font-semibold'
+                    : 'hover:text-gray-900'
                 }`}
               >
                 Mês
@@ -727,7 +822,9 @@ export function SchedulePage() {
                 onClick={() => setViewMode('dia')}
                 aria-pressed={viewMode === 'dia'}
                 className={`px-2.5 py-1 rounded-md transition-colors ${
-                  viewMode === 'dia' ? 'bg-white shadow-2xs text-brand-700 font-semibold' : 'hover:text-gray-900'
+                  viewMode === 'dia'
+                    ? 'bg-white shadow-2xs text-brand-700 font-semibold'
+                    : 'hover:text-gray-900'
                 }`}
               >
                 Dia
@@ -737,7 +834,9 @@ export function SchedulePage() {
                 onClick={() => setViewMode('lista')}
                 aria-pressed={viewMode === 'lista'}
                 className={`px-2.5 py-1 rounded-md transition-colors ${
-                  viewMode === 'lista' ? 'bg-white shadow-2xs text-brand-700 font-semibold' : 'hover:text-gray-900'
+                  viewMode === 'lista'
+                    ? 'bg-white shadow-2xs text-brand-700 font-semibold'
+                    : 'hover:text-gray-900'
                 }`}
               >
                 Lista
@@ -794,7 +893,9 @@ export function SchedulePage() {
                 {/* Day Header Row: Time gutter header + day columns (sticky so it scrolls in lockstep with the body, keeping columns aligned) */}
                 <div
                   className="sticky top-0 z-20 grid border-b border-gray-200 bg-gray-50/70 text-center font-medium text-xs"
-                  style={{ gridTemplateColumns: `56px repeat(${visibleDays.length}, 1fr)` }}
+                  style={{
+                    gridTemplateColumns: `56px repeat(${visibleDays.length}, 1fr)`,
+                  }}
                 >
                   {/* Empty top-left time cell */}
                   <div className="border-r border-gray-200 h-10" />
@@ -803,19 +904,30 @@ export function SchedulePage() {
                   {visibleDays.map((day) => {
                     const dateStr = formatDateKey(day);
                     const isToday = dateStr === todayDateStr;
-                    const dayName = day.toLocaleDateString('pt-BR', { weekday: 'short' }).toUpperCase();
+                    const dayName = day
+                      .toLocaleDateString('pt-BR', { weekday: 'short' })
+                      .toUpperCase();
                     const dayNum = String(day.getDate()).padStart(2, '0');
-                    const monthNum = String(day.getMonth() + 1).padStart(2, '0');
+                    const monthNum = String(day.getMonth() + 1).padStart(
+                      2,
+                      '0',
+                    );
 
                     return (
                       <div
                         key={dateStr}
                         className={`h-10 flex items-center justify-center gap-1 border-r border-gray-200 last:border-r-0 ${
-                          isToday ? 'bg-brand-50 text-brand-800 font-bold' : 'text-gray-700'
+                          isToday
+                            ? 'bg-brand-50 text-brand-800 font-bold'
+                            : 'text-gray-700'
                         }`}
                       >
-                        <span className="uppercase text-[11px] font-bold">{dayName}.</span>
-                        <span className="text-[11px]">{dayNum}/{monthNum}</span>
+                        <span className="uppercase text-[11px] font-bold">
+                          {dayName}.
+                        </span>
+                        <span className="text-[11px]">
+                          {dayNum}/{monthNum}
+                        </span>
                       </div>
                     );
                   })}
@@ -824,13 +936,18 @@ export function SchedulePage() {
                 {/* Grid Body: Time slots + Event columns */}
                 <div
                   className="grid relative"
-                  style={{ gridTemplateColumns: `56px repeat(${visibleDays.length}, 1fr)` }}
+                  style={{
+                    gridTemplateColumns: `56px repeat(${visibleDays.length}, 1fr)`,
+                  }}
                 >
                   {/* Left Time Gutter Column */}
                   <div className="border-r border-gray-200 text-right pr-2 py-1 select-none text-[11px] text-gray-500 font-medium">
                     {HOURS.map((hour) => {
                       const isCurrentHour =
-                        now.getHours() === hour && visibleDays.some((d) => formatDateKey(d) === todayDateStr);
+                        now.getHours() === hour &&
+                        visibleDays.some(
+                          (d) => formatDateKey(d) === todayDateStr,
+                        );
 
                       return (
                         <div
@@ -838,9 +955,20 @@ export function SchedulePage() {
                           className="h-[56px] border-b border-gray-100/60 relative flex items-start justify-end pt-1"
                         >
                           {isCurrentHour && (
-                            <span className="text-petroleum-600 font-bold mr-1 text-[10px]" aria-hidden="true">▶</span>
+                            <span
+                              className="text-petroleum-600 font-bold mr-1 text-[10px]"
+                              aria-hidden="true"
+                            >
+                              ▶
+                            </span>
                           )}
-                          <span className={isCurrentHour ? 'text-petroleum-700 font-bold' : ''}>
+                          <span
+                            className={
+                              isCurrentHour
+                                ? 'text-petroleum-700 font-bold'
+                                : ''
+                            }
+                          >
                             {String(hour).padStart(2, '0')}
                           </span>
                         </div>
@@ -865,9 +993,16 @@ export function SchedulePage() {
                         {HOURS.map((hour) => {
                           const hourLabel = `${String(hour).padStart(2, '0')}:00`;
                           if (!canCreate) {
-                            return <div key={hour} className="h-[56px] border-b border-gray-100" />;
+                            return (
+                              <div
+                                key={hour}
+                                className="h-[56px] border-b border-gray-100"
+                              />
+                            );
                           }
-                          const isTabStop = tabStopSlot.dateStr === dateStr && tabStopSlot.hour === hour;
+                          const isTabStop =
+                            tabStopSlot.dateStr === dateStr &&
+                            tabStopSlot.hour === hour;
                           const slotKey = `${dateStr}|${hour}`;
                           return (
                             <button
@@ -879,7 +1014,9 @@ export function SchedulePage() {
                               }}
                               tabIndex={isTabStop ? 0 : -1}
                               onFocus={() => setActiveSlot({ dateStr, hour })}
-                              onKeyDown={(e) => handleSlotKeyDown(e, dateStr, hour)}
+                              onKeyDown={(e) =>
+                                handleSlotKeyDown(e, dateStr, hour)
+                              }
                               onClick={() => handleOpenCreate(dateStr, hour)}
                               className="block w-full h-[56px] border-b border-gray-100 hover:bg-brand-50/40 cursor-pointer transition-colors ez-focus-inset"
                               aria-label={`Adicionar compromisso às ${hourLabel}, ${day.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}`}
@@ -889,86 +1026,106 @@ export function SchedulePage() {
                         })}
 
                         {/* Red Current Time Line */}
-                        {isToday && currentTimeTop >= 0 && currentTimeTop <= HOURS.length * 56 && (
-                          <div
-                            className="absolute left-0 right-0 z-20 pointer-events-none flex items-center"
-                            style={{ top: `${currentTimeTop}px` }}
-                          >
-                            <span className="w-2 h-2 rounded-full bg-petroleum-500 -ml-1 shrink-0" />
-                            <div className="flex-1 border-t-2 border-petroleum-500" />
-                          </div>
-                        )}
+                        {isToday &&
+                          currentTimeTop >= 0 &&
+                          currentTimeTop <= HOURS.length * 56 && (
+                            <div
+                              className="absolute left-0 right-0 z-20 pointer-events-none flex items-center"
+                              style={{ top: `${currentTimeTop}px` }}
+                            >
+                              <span className="w-2 h-2 rounded-full bg-petroleum-500 -ml-1 shrink-0" />
+                              <div className="flex-1 border-t-2 border-petroleum-500" />
+                            </div>
+                          )}
 
                         {/* Positioned Appointment Cards */}
-                        {dayPositionedApps.map(({ appointment: app, top, height, colIndex, totalCols }) => {
-                          const leftPct = (colIndex / totalCols) * 100;
-                          const widthPct = 100 / totalCols;
+                        {dayPositionedApps.map(
+                          ({
+                            appointment: app,
+                            top,
+                            height,
+                            colIndex,
+                            totalCols,
+                          }) => {
+                            const leftPct = (colIndex / totalCols) * 100;
+                            const widthPct = 100 / totalCols;
 
-                          const startHM = new Date(app.startTime).toLocaleTimeString('pt-BR', {
-                            hour: '2-digit',
-                            minute: '2-digit',
-                          });
-                          const endHM = new Date(app.endTime).toLocaleTimeString('pt-BR', {
-                            hour: '2-digit',
-                            minute: '2-digit',
-                          });
+                            const startHM = new Date(
+                              app.startTime,
+                            ).toLocaleTimeString('pt-BR', {
+                              hour: '2-digit',
+                              minute: '2-digit',
+                            });
+                            const endHM = new Date(
+                              app.endTime,
+                            ).toLocaleTimeString('pt-BR', {
+                              hour: '2-digit',
+                              minute: '2-digit',
+                            });
 
-                          return (
-                            <div
-                              key={app.id}
-                              role="button"
-                              tabIndex={0}
-                              aria-label={`${app.ticket?.protocol ? `#${app.ticket.protocol} - ` : ''}${app.title}, ${startHM} às ${endHM}`}
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleOpenDetail(app);
-                              }}
-                              onKeyDown={(e) => {
-                                if (e.target !== e.currentTarget) return;
-                                if (e.key === 'Enter' || e.key === ' ') {
-                                  e.preventDefault();
+                            return (
+                              <div
+                                key={app.id}
+                                role="button"
+                                tabIndex={0}
+                                aria-label={`${app.ticket?.protocol ? `#${app.ticket.protocol} - ` : ''}${app.title}, ${startHM} às ${endHM}`}
+                                onClick={(e) => {
+                                  e.stopPropagation();
                                   handleOpenDetail(app);
-                                }
-                              }}
-                              style={{
-                                top: `${top}px`,
-                                height: `${height}px`,
-                                left: `${leftPct}%`,
-                                width: `calc(${widthPct}% - 4px)`,
-                              }}
-                              className={`absolute mx-0.5 rounded-[6px] p-2 text-white ${TYPE_BG[app.type]} shadow-xs cursor-pointer hover:brightness-105 transition-all overflow-hidden flex flex-col z-10 ez-focus`}
-                            >
-                              {/* Time Pill Badge & Type */}
-                              <div className="flex items-center justify-between gap-1">
-                                <span className="inline-block bg-black/25 text-white text-xs font-semibold px-1.5 py-0.5 rounded leading-none">
-                                  {startHM} - {endHM}
-                                </span>
-                                <span className="text-xs text-white font-medium">
-                                  {TYPE_LABELS[app.type]}
-                                </span>
-                              </div>
-
-                              {/* Title in bold uppercase */}
-                              <div className="text-white font-bold text-xs leading-tight line-clamp-2 mt-1 uppercase">
-                                {app.ticket?.protocol ? `#${app.ticket.protocol} - ${app.title}` : app.title}
-                              </div>
-
-                              {/* Attendant & Organization metadata */}
-                              {app.user && (
-                                <div className="flex items-center gap-1 text-xs text-white truncate mt-1">
-                                  <UserIcon className="w-2.5 h-2.5 shrink-0" />
-                                  <span className="truncate">{app.user.name}</span>
+                                }}
+                                onKeyDown={(e) => {
+                                  if (e.target !== e.currentTarget) return;
+                                  if (e.key === 'Enter' || e.key === ' ') {
+                                    e.preventDefault();
+                                    handleOpenDetail(app);
+                                  }
+                                }}
+                                style={{
+                                  top: `${top}px`,
+                                  height: `${height}px`,
+                                  left: `${leftPct}%`,
+                                  width: `calc(${widthPct}% - 4px)`,
+                                }}
+                                className={`absolute mx-0.5 rounded-[6px] p-2 text-white ${TYPE_BG[app.type]} shadow-xs cursor-pointer hover:brightness-105 transition-all overflow-hidden flex flex-col z-10 ez-focus`}
+                              >
+                                {/* Time Pill Badge & Type */}
+                                <div className="flex items-center justify-between gap-1">
+                                  <span className="inline-block bg-black/25 text-white text-xs font-semibold px-1.5 py-0.5 rounded leading-none">
+                                    {startHM} - {endHM}
+                                  </span>
+                                  <span className="text-xs text-white font-medium">
+                                    {TYPE_LABELS[app.type]}
+                                  </span>
                                 </div>
-                              )}
-                              {app.organization && (
-                                <div className="flex items-center gap-1 text-xs text-white truncate">
-                                  <Building className="w-2.5 h-2.5 shrink-0" />
-                                  <span className="truncate">{app.organization.name}</span>
+
+                                {/* Title in bold uppercase */}
+                                <div className="text-white font-bold text-xs leading-tight line-clamp-2 mt-1 uppercase">
+                                  {app.ticket?.protocol
+                                    ? `#${app.ticket.protocol} - ${app.title}`
+                                    : app.title}
                                 </div>
-                              )}
-                            </div>
-                          );
-                        })}
+
+                                {/* Attendant & Organization metadata */}
+                                {app.user && (
+                                  <div className="flex items-center gap-1 text-xs text-white truncate mt-1">
+                                    <UserIcon className="w-2.5 h-2.5 shrink-0" />
+                                    <span className="truncate">
+                                      {app.user.name}
+                                    </span>
+                                  </div>
+                                )}
+                                {app.organization && (
+                                  <div className="flex items-center gap-1 text-xs text-white truncate">
+                                    <Building className="w-2.5 h-2.5 shrink-0" />
+                                    <span className="truncate">
+                                      {app.organization.name}
+                                    </span>
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          },
+                        )}
                       </div>
                     );
                   })}
@@ -1014,7 +1171,6 @@ export function SchedulePage() {
   );
 }
 
-
 interface MonthViewProps {
   monthWeeks: Date[][];
   currentDate: Date;
@@ -1024,7 +1180,14 @@ interface MonthViewProps {
   onSelectAppointment: (appointment: Appointment) => void;
 }
 
-function MonthView({ monthWeeks, currentDate, todayDateStr, appointments, onSelectDay, onSelectAppointment }: MonthViewProps) {
+function MonthView({
+  monthWeeks,
+  currentDate,
+  todayDateStr,
+  appointments,
+  onSelectDay,
+  onSelectAppointment,
+}: MonthViewProps) {
   const byDay = useMemo(() => {
     const map: Record<string, Appointment[]> = {};
     appointments.forEach((app) => {
@@ -1033,7 +1196,10 @@ function MonthView({ monthWeeks, currentDate, todayDateStr, appointments, onSele
       map[key].push(app);
     });
     Object.values(map).forEach((list) =>
-      list.sort((a, b) => new Date(a.startTime).getTime() - new Date(b.startTime).getTime())
+      list.sort(
+        (a, b) =>
+          new Date(a.startTime).getTime() - new Date(b.startTime).getTime(),
+      ),
     );
     return map;
   }, [appointments]);
@@ -1045,7 +1211,9 @@ function MonthView({ monthWeeks, currentDate, todayDateStr, appointments, onSele
     <div className="flex-1 overflow-y-auto p-2">
       <div className="grid grid-cols-7 border-b border-gray-200 text-center text-[11px] font-bold text-gray-500 uppercase">
         {WEEKDAY_LABELS.map((label) => (
-          <div key={label} className="py-2">{label}</div>
+          <div key={label} className="py-2">
+            {label}
+          </div>
         ))}
       </div>
       <div className="grid grid-cols-7">
@@ -1082,7 +1250,11 @@ function MonthView({ monthWeeks, currentDate, todayDateStr, appointments, onSele
                   onSelectDay(day);
                 }}
                 className={`inline-flex items-center justify-center w-6 h-6 rounded-full text-xs font-semibold ez-focus ${
-                  isToday ? 'bg-brand-600 text-white' : isCurrentMonth ? 'text-gray-800' : 'text-gray-400'
+                  isToday
+                    ? 'bg-brand-600 text-white'
+                    : isCurrentMonth
+                      ? 'text-gray-800'
+                      : 'text-gray-400'
                 }`}
               >
                 {day.getDate()}
@@ -1097,7 +1269,7 @@ function MonthView({ monthWeeks, currentDate, todayDateStr, appointments, onSele
                       onSelectAppointment(app);
                     }}
                     className={`w-full truncate text-left text-xs px-1 py-0.5 min-h-6 rounded text-white ${TYPE_BG[app.type]}`}
-                    
+
                     title={app.title}
                   >
                     {app.title}
@@ -1131,10 +1303,18 @@ interface ListViewProps {
   onCreate?: () => void;
 }
 
-function ListView({ appointments, onSelectAppointment, onCreate }: ListViewProps) {
+function ListView({
+  appointments,
+  onSelectAppointment,
+  onCreate,
+}: ListViewProps) {
   const sorted = useMemo(
-    () => [...appointments].sort((a, b) => new Date(a.startTime).getTime() - new Date(b.startTime).getTime()),
-    [appointments]
+    () =>
+      [...appointments].sort(
+        (a, b) =>
+          new Date(a.startTime).getTime() - new Date(b.startTime).getTime(),
+      ),
+    [appointments],
   );
 
   if (sorted.length === 0) {
@@ -1142,7 +1322,15 @@ function ListView({ appointments, onSelectAppointment, onCreate }: ListViewProps
       <div className="flex-1 flex items-center justify-center p-8">
         <EzEmptyCard
           title="Nenhum compromisso no período selecionado."
-          action={onCreate ? <EzButton size="small" label="Novo agendamento" onClick={onCreate} /> : undefined}
+          action={
+            onCreate ? (
+              <EzButton
+                size="small"
+                label="Novo agendamento"
+                onClick={onCreate}
+              />
+            ) : undefined
+          }
         />
       </div>
     );
@@ -1160,23 +1348,43 @@ function ListView({ appointments, onSelectAppointment, onCreate }: ListViewProps
             onClick={() => onSelectAppointment(app)}
             className="w-full text-left px-4 py-3 flex items-center gap-3 hover:bg-gray-50 transition-colors"
           >
-            <div className={`w-1.5 h-10 rounded-full shrink-0 ${TYPE_BG[app.type]}`} />
+            <div
+              className={`w-1.5 h-10 rounded-full shrink-0 ${TYPE_BG[app.type]}`}
+            />
             <div className="min-w-[150px] text-xs text-gray-600">
               <div className="font-semibold text-gray-800">
-                {start.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' })}
+                {start.toLocaleDateString('pt-BR', {
+                  day: '2-digit',
+                  month: 'short',
+                })}
               </div>
               <div>
-                {start.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })} –{' '}
-                {end.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
+                {start.toLocaleTimeString('pt-BR', {
+                  hour: '2-digit',
+                  minute: '2-digit',
+                })}{' '}
+                –{' '}
+                {end.toLocaleTimeString('pt-BR', {
+                  hour: '2-digit',
+                  minute: '2-digit',
+                })}
               </div>
             </div>
             <div className="flex-1 min-w-0">
               <p className="text-sm font-medium text-gray-900 truncate">
-                {app.ticket?.protocol ? `#${app.ticket.protocol} - ${app.title}` : app.title}
+                {app.ticket?.protocol
+                  ? `#${app.ticket.protocol} - ${app.title}`
+                  : app.title}
               </p>
-              {app.user && <p className="text-xs text-gray-500 truncate">{app.user.name}</p>}
+              {app.user && (
+                <p className="text-xs text-gray-500 truncate">
+                  {app.user.name}
+                </p>
+              )}
             </div>
-            <span className="text-[10px] font-semibold uppercase text-gray-400 shrink-0">{TYPE_LABELS[app.type]}</span>
+            <span className="text-[10px] font-semibold uppercase text-gray-400 shrink-0">
+              {TYPE_LABELS[app.type]}
+            </span>
           </button>
         );
       })}

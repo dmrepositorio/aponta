@@ -12,7 +12,10 @@ export type EzEntityListItem = {
   checked: boolean;
 };
 
-export type EzEntityListProps = Omit<HTMLAttributes<HTMLDivElement>, 'onChange' | 'onToggle'> & {
+export type EzEntityListProps = Omit<
+  HTMLAttributes<HTMLDivElement>,
+  'onChange' | 'onToggle'
+> & {
   /**
    * Items rendered as checkbox rows.
    */
@@ -56,7 +59,7 @@ export const EzEntityList = forwardRef<HTMLDivElement, EzEntityListProps>(
       className,
       ...props
     },
-    ref
+    ref,
   ) => {
     const [searchTerm, setSearchTerm] = useState('');
 
@@ -68,17 +71,21 @@ export const EzEntityList = forwardRef<HTMLDivElement, EzEntityListProps>(
     const visibleItems = onSearch
       ? items
       : items.filter((item) =>
-          item.label.toLowerCase().includes(searchTerm.toLowerCase())
+          item.label.toLowerCase().includes(searchTerm.toLowerCase()),
         );
 
     return (
-      <div ref={ref} className={cn('flex flex-col w-full gap-3', className)} {...props}>
+      <div
+        ref={ref}
+        className={cn('flex flex-col w-full gap-3', className)}
+        {...props}
+      >
         <div
           className={cn(
             'relative flex items-center w-full overflow-hidden transition-colors border',
             'rounded-[12px] bg-white h-[42px]',
             'focus-within:border-brand-600 focus-within:ring-1 focus-within:ring-brand-600',
-            'border-gray-200 hover:border-gray-300'
+            'border-gray-200 hover:border-gray-300',
           )}
         >
           <div className="flex items-center justify-center shrink-0 pl-3 pr-2 text-gray-500">
@@ -107,7 +114,7 @@ export const EzEntityList = forwardRef<HTMLDivElement, EzEntityListProps>(
                 key={item.id}
                 className={cn(
                   'flex items-center px-4 py-3 transition-colors',
-                  item.checked ? 'bg-brand-50' : 'hover:bg-gray-90'
+                  item.checked ? 'bg-brand-50' : 'hover:bg-gray-90',
                 )}
               >
                 <EzCheck
@@ -122,7 +129,7 @@ export const EzEntityList = forwardRef<HTMLDivElement, EzEntityListProps>(
         </div>
       </div>
     );
-  }
+  },
 );
 
 EzEntityList.displayName = 'EzEntityList';

@@ -13,7 +13,13 @@ describe('EzTextEdit', () => {
   it('switches to an input on click and saves on Enter', async () => {
     const handleChange = vi.fn();
     const handleSave = vi.fn();
-    render(<EzTextEdit value="Original" onChange={handleChange} onSave={handleSave} />);
+    render(
+      <EzTextEdit
+        value="Original"
+        onChange={handleChange}
+        onSave={handleSave}
+      />,
+    );
 
     await userEvent.click(screen.getByText('Original'));
     const input = screen.getByRole('textbox');
@@ -46,11 +52,20 @@ describe('EzTextEdit', () => {
     it('saving shows Salvando… and marks the button busy', () => {
       render(<EzTextEdit value="Original" onChange={() => undefined} saving />);
       expect(screen.getByText('Salvando…')).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: 'Original' })).toHaveAttribute('aria-busy', 'true');
+      expect(screen.getByRole('button', { name: 'Original' })).toHaveAttribute(
+        'aria-busy',
+        'true',
+      );
     });
 
     it('error shows the message, marks the button invalid and describes it with the message', () => {
-      render(<EzTextEdit value="Original" onChange={() => undefined} error="Falha ao salvar" />);
+      render(
+        <EzTextEdit
+          value="Original"
+          onChange={() => undefined}
+          error="Falha ao salvar"
+        />,
+      );
       const button = screen.getByRole('button', { name: 'Original' });
       expect(screen.getByText('Falha ao salvar')).toBeInTheDocument();
       expect(button).toHaveAttribute('aria-invalid', 'true');
@@ -60,7 +75,9 @@ describe('EzTextEdit', () => {
     it('shows neither indicator by default', () => {
       render(<EzTextEdit value="Original" onChange={() => undefined} />);
       expect(screen.queryByText('Salvando…')).not.toBeInTheDocument();
-      expect(screen.getByRole('button', { name: 'Original' })).not.toHaveAttribute('aria-busy');
+      expect(
+        screen.getByRole('button', { name: 'Original' }),
+      ).not.toHaveAttribute('aria-busy');
     });
   });
 });

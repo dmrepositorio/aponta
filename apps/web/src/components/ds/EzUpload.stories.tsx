@@ -35,7 +35,8 @@ export const ComTiposAceitos: Story = {
 export const ComErro: Story = {
   args: {
     hasError: true,
-    message: 'Arquivo excede o limite de 10MB permitido para anexos de chamado.',
+    message:
+      'Arquivo excede o limite de 10MB permitido para anexos de chamado.',
     onChange: () => undefined,
   },
 };
@@ -60,13 +61,17 @@ export const Interativo: Story = {
             multiple
             accept=".pdf,.png,.jpg"
             message="Formatos aceitos: PDF, PNG ou JPG — anexos do chamado"
-            onChange={(newFiles: any[]) => setFiles((current) => [...current, ...newFiles])}
+            onChange={(newFiles: any[]) =>
+              setFiles((current) => [...current, ...newFiles])
+            }
           />
           {files.map((file, index) => (
             <EzFileItem
               key={`${file.name}-${index}`}
               file={file}
-              onRemove={() => setFiles((current) => current.filter((_, i) => i !== index))}
+              onRemove={() =>
+                setFiles((current) => current.filter((_, i) => i !== index))
+              }
             />
           ))}
         </div>

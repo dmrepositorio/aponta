@@ -89,18 +89,18 @@ describe('ServiceDesksController', () => {
     });
 
     it('requires MANAGE_SERVICE_DESKS on stage mutations', () => {
-      expect(Reflect.getMetadata(PERMISSIONS_KEY, controller.createStage)).toEqual([
-        'MANAGE_SERVICE_DESKS',
-      ]);
-      expect(Reflect.getMetadata(PERMISSIONS_KEY, controller.updateStage)).toEqual([
-        'MANAGE_SERVICE_DESKS',
-      ]);
-      expect(Reflect.getMetadata(PERMISSIONS_KEY, controller.reorderStages)).toEqual([
-        'MANAGE_SERVICE_DESKS',
-      ]);
-      expect(Reflect.getMetadata(PERMISSIONS_KEY, controller.removeStage)).toEqual([
-        'MANAGE_SERVICE_DESKS',
-      ]);
+      expect(
+        Reflect.getMetadata(PERMISSIONS_KEY, controller.createStage),
+      ).toEqual(['MANAGE_SERVICE_DESKS']);
+      expect(
+        Reflect.getMetadata(PERMISSIONS_KEY, controller.updateStage),
+      ).toEqual(['MANAGE_SERVICE_DESKS']);
+      expect(
+        Reflect.getMetadata(PERMISSIONS_KEY, controller.reorderStages),
+      ).toEqual(['MANAGE_SERVICE_DESKS']);
+      expect(
+        Reflect.getMetadata(PERMISSIONS_KEY, controller.removeStage),
+      ).toEqual(['MANAGE_SERVICE_DESKS']);
     });
 
     it('does not restrict listStages to any permission', () => {
@@ -110,11 +110,15 @@ describe('ServiceDesksController', () => {
     });
 
     it('does not restrict findAll to any permission', () => {
-      expect(Reflect.getMetadata(PERMISSIONS_KEY, controller.findAll)).toBeUndefined();
+      expect(
+        Reflect.getMetadata(PERMISSIONS_KEY, controller.findAll),
+      ).toBeUndefined();
     });
 
     it('does not restrict findOne to any permission', () => {
-      expect(Reflect.getMetadata(PERMISSIONS_KEY, controller.findOne)).toBeUndefined();
+      expect(
+        Reflect.getMetadata(PERMISSIONS_KEY, controller.findOne),
+      ).toBeUndefined();
     });
   });
 
@@ -130,7 +134,6 @@ describe('ServiceDesksController', () => {
     });
 
     function contextFor(
-
       handler: (...args: any[]) => unknown,
       user?: { id: string; role: Role },
     ): ExecutionContext {
@@ -146,26 +149,38 @@ describe('ServiceDesksController', () => {
     it('blocks CLIENT without MANAGE_SERVICE_DESKS on create', async () => {
       mockPermissionsService.hasPermission.mockResolvedValue(false);
       await expect(
-        guard.canActivate(contextFor(controller.create, { id: 'c-1', role: Role.CLIENT })),
+        guard.canActivate(
+          contextFor(controller.create, { id: 'c-1', role: Role.CLIENT }),
+        ),
       ).resolves.toBe(false);
     });
 
     it('blocks AGENT without MANAGE_SERVICE_DESKS on update', async () => {
       mockPermissionsService.hasPermission.mockResolvedValue(false);
       await expect(
-        guard.canActivate(contextFor(controller.update, { id: 'a-1', role: Role.AGENT })),
+        guard.canActivate(
+          contextFor(controller.update, { id: 'a-1', role: Role.AGENT }),
+        ),
       ).resolves.toBe(false);
     });
 
     it('blocks unauthenticated (no user) on remove', async () => {
-      await expect(guard.canActivate(contextFor(controller.remove))).resolves.toBe(false);
+      await expect(
+        guard.canActivate(contextFor(controller.remove)),
+      ).resolves.toBe(false);
     });
 
     it('allows ADMIN on create/update/remove without checking PermissionsService', async () => {
       const admin = { id: 'admin-1', role: Role.ADMIN };
-      await expect(guard.canActivate(contextFor(controller.create, admin))).resolves.toBe(true);
-      await expect(guard.canActivate(contextFor(controller.update, admin))).resolves.toBe(true);
-      await expect(guard.canActivate(contextFor(controller.remove, admin))).resolves.toBe(true);
+      await expect(
+        guard.canActivate(contextFor(controller.create, admin)),
+      ).resolves.toBe(true);
+      await expect(
+        guard.canActivate(contextFor(controller.update, admin)),
+      ).resolves.toBe(true);
+      await expect(
+        guard.canActivate(contextFor(controller.remove, admin)),
+      ).resolves.toBe(true);
       expect(mockPermissionsService.hasPermission).not.toHaveBeenCalled();
     });
 
@@ -173,24 +188,34 @@ describe('ServiceDesksController', () => {
       mockPermissionsService.hasPermission.mockResolvedValueOnce(true);
       await expect(
         guard.canActivate(
-          contextFor(controller.updateBusinessHours, { id: 'm-1', role: Role.AGENT_MASTER }),
+          contextFor(controller.updateBusinessHours, {
+            id: 'm-1',
+            role: Role.AGENT_MASTER,
+          }),
         ),
       ).resolves.toBe(true);
 
       mockPermissionsService.hasPermission.mockResolvedValueOnce(false);
       await expect(
         guard.canActivate(
-          contextFor(controller.updateBusinessHours, { id: 'a-1', role: Role.AGENT }),
+          contextFor(controller.updateBusinessHours, {
+            id: 'a-1',
+            role: Role.AGENT,
+          }),
         ),
       ).resolves.toBe(false);
     });
 
     it('allows any authenticated user on findAll/findOne (no @RequirePermission metadata)', async () => {
       await expect(
-        guard.canActivate(contextFor(controller.findAll, { id: 'c-1', role: Role.CLIENT })),
+        guard.canActivate(
+          contextFor(controller.findAll, { id: 'c-1', role: Role.CLIENT }),
+        ),
       ).resolves.toBe(true);
       await expect(
-        guard.canActivate(contextFor(controller.findOne, { id: 'a-1', role: Role.AGENT })),
+        guard.canActivate(
+          contextFor(controller.findOne, { id: 'a-1', role: Role.AGENT }),
+        ),
       ).resolves.toBe(true);
       expect(mockPermissionsService.hasPermission).not.toHaveBeenCalled();
     });
@@ -204,11 +229,7 @@ describe('ServiceDesksController', () => {
     // NestJS would actually apply PermissionsGuard to the route - these tests
     // fail if @UseGuards(PermissionsGuard) is deleted or reordered on a
     // handler, even though @RequirePermission(...) metadata is untouched.
-    function methodGuards(
-
-      handler: (...args: any[]) => unknown,
-
-    ): any[] {
+    function methodGuards(handler: (...args: any[]) => unknown): any[] {
       return Reflect.getMetadata(GUARDS_METADATA, handler) ?? [];
     }
 
@@ -253,9 +274,15 @@ describe('ServiceDesksController', () => {
       const dto = { name: 'Front Desk' };
       mockServiceDesksService.create.mockResolvedValue({ id: '1', ...dto });
 
-      const result = await controller.create(dto, { id: 'admin-1', role: Role.ADMIN });
+      const result = await controller.create(dto, {
+        id: 'admin-1',
+        role: Role.ADMIN,
+      });
 
-      expect(mockServiceDesksService.create).toHaveBeenCalledWith(dto, 'admin-1');
+      expect(mockServiceDesksService.create).toHaveBeenCalledWith(
+        dto,
+        'admin-1',
+      );
       expect(result).toEqual({ id: '1', ...dto });
     });
 
@@ -282,9 +309,16 @@ describe('ServiceDesksController', () => {
       const dto = { name: 'New Name' };
       mockServiceDesksService.update.mockResolvedValue({ id: '1', ...dto });
 
-      const result = await controller.update('1', dto, { id: 'admin-1', role: Role.ADMIN });
+      const result = await controller.update('1', dto, {
+        id: 'admin-1',
+        role: Role.ADMIN,
+      });
 
-      expect(mockServiceDesksService.update).toHaveBeenCalledWith('1', dto, 'admin-1');
+      expect(mockServiceDesksService.update).toHaveBeenCalledWith(
+        '1',
+        dto,
+        'admin-1',
+      );
       expect(result).toEqual({ id: '1', ...dto });
     });
 
@@ -319,14 +353,17 @@ describe('ServiceDesksController', () => {
 
       const result = await controller.updateBusinessHours('1', dto);
 
-      expect(
-        mockServiceDesksService.updateBusinessHours,
-      ).toHaveBeenCalledWith('1', dto);
+      expect(mockServiceDesksService.updateBusinessHours).toHaveBeenCalledWith(
+        '1',
+        dto,
+      );
       expect(result).toEqual(expected);
     });
 
     it('importNationalHolidays delegates to the service with the parsed year', async () => {
-      const expected = [{ date: '2026-01-01', name: 'Confraternização mundial' }];
+      const expected = [
+        { date: '2026-01-01', name: 'Confraternização mundial' },
+      ];
       mockServiceDesksService.importNationalHolidays.mockResolvedValue(
         expected,
       );

@@ -16,7 +16,14 @@ describe('AuthController', () => {
     findById: jest.Mock;
     toSafeUser: jest.Mock;
   };
-  let permissionsService: { getEffectivePermissions: jest.Mock; canViewTicketValues: jest.Mock; canEditWorklogStartTime: jest.Mock; canReleaseWorklogWithoutSchedule: jest.Mock; canReleaseWorklogs: jest.Mock; canDeleteTickets: jest.Mock };
+  let permissionsService: {
+    getEffectivePermissions: jest.Mock;
+    canViewTicketValues: jest.Mock;
+    canEditWorklogStartTime: jest.Mock;
+    canReleaseWorklogWithoutSchedule: jest.Mock;
+    canReleaseWorklogs: jest.Mock;
+    canDeleteTickets: jest.Mock;
+  };
 
   const mockSafeUser = {
     id: 'user-1',
@@ -38,7 +45,9 @@ describe('AuthController', () => {
       toSafeUser: jest.fn((user: typeof mockSafeUser) => user),
     };
     permissionsService = {
-      getEffectivePermissions: jest.fn().mockResolvedValue(new Set(['MANAGE_USERS'])),
+      getEffectivePermissions: jest
+        .fn()
+        .mockResolvedValue(new Set(['MANAGE_USERS'])),
       canViewTicketValues: jest.fn().mockResolvedValue(false),
       canEditWorklogStartTime: jest.fn().mockResolvedValue(false),
       canReleaseWorklogWithoutSchedule: jest.fn().mockResolvedValue(false),
@@ -52,7 +61,13 @@ describe('AuthController', () => {
         { provide: AuthService, useValue: authService },
         { provide: UsersService, useValue: usersService },
         { provide: PermissionsService, useValue: permissionsService },
-        { provide: TwoFactorService, useValue: { challengeFor: jest.fn().mockResolvedValue(null), completeChallenge: jest.fn() } },
+        {
+          provide: TwoFactorService,
+          useValue: {
+            challengeFor: jest.fn().mockResolvedValue(null),
+            completeChallenge: jest.fn(),
+          },
+        },
       ],
     }).compile();
 
@@ -125,7 +140,10 @@ describe('AuthController', () => {
       );
       // DMTE-551: a sessão que trocou a senha recebe um token novo.
       expect(authService.login).toHaveBeenCalledWith(mockSafeUser);
-      expect(result).toEqual({ message: 'Password updated successfully', access_token: 'signed-jwt-token' });
+      expect(result).toEqual({
+        message: 'Password updated successfully',
+        access_token: 'signed-jwt-token',
+      });
     });
   });
 
@@ -137,7 +155,9 @@ describe('AuthController', () => {
       const result = await controller.getProfile(req as never);
 
       expect(usersService.findById).toHaveBeenCalledWith(mockSafeUser.id);
-      expect(permissionsService.getEffectivePermissions).toHaveBeenCalledWith(mockSafeUser.id);
+      expect(permissionsService.getEffectivePermissions).toHaveBeenCalledWith(
+        mockSafeUser.id,
+      );
       expect(result).toEqual({
         ...mockSafeUser,
         isAdmin: false,
@@ -158,7 +178,16 @@ describe('AuthController', () => {
       const result = await controller.getProfile(req as never);
 
       expect(permissionsService.getEffectivePermissions).not.toHaveBeenCalled();
-      expect(result).toEqual({ ...adminUser, isAdmin: true, permissions: [], canViewTicketValues: false, canEditWorklogStartTime: false, canReleaseWorklogWithoutSchedule: false, canReleaseWorklogs: false, canDeleteTickets: false });
+      expect(result).toEqual({
+        ...adminUser,
+        isAdmin: true,
+        permissions: [],
+        canViewTicketValues: false,
+        canEditWorklogStartTime: false,
+        canReleaseWorklogWithoutSchedule: false,
+        canReleaseWorklogs: false,
+        canDeleteTickets: false,
+      });
     });
 
     it('AC-04: ADMIN com a permissão no grupo recebe canViewTicketValues verdadeiro', async () => {
@@ -168,8 +197,13 @@ describe('AuthController', () => {
 
       const result = await controller.getProfile({ user: adminUser } as never);
 
-      expect(permissionsService.canViewTicketValues).toHaveBeenCalledWith('admin-1');
-      expect(result).toMatchObject({ isAdmin: true, canViewTicketValues: true });
+      expect(permissionsService.canViewTicketValues).toHaveBeenCalledWith(
+        'admin-1',
+      );
+      expect(result).toMatchObject({
+        isAdmin: true,
+        canViewTicketValues: true,
+      });
     });
 
     it('DMTE-560 AC-06: ADMIN sem DELETE_TICKETS no grupo recebe canDeleteTickets falso; com a chave no grupo, verdadeiro', async () => {
@@ -180,7 +214,9 @@ describe('AuthController', () => {
       permissionsService.canDeleteTickets.mockResolvedValue(true);
       const withKey = await controller.getProfile({ user: adminUser } as never);
 
-      expect(permissionsService.canDeleteTickets).toHaveBeenCalledWith('admin-1');
+      expect(permissionsService.canDeleteTickets).toHaveBeenCalledWith(
+        'admin-1',
+      );
       expect(without).toMatchObject({ isAdmin: true, canDeleteTickets: false });
       expect(withKey).toMatchObject({ isAdmin: true, canDeleteTickets: true });
     });
@@ -192,19 +228,28 @@ describe('AuthController', () => {
 
       const result = await controller.getProfile({ user: adminUser } as never);
 
-      expect(permissionsService.canReleaseWorklogs).toHaveBeenCalledWith('admin-1');
+      expect(permissionsService.canReleaseWorklogs).toHaveBeenCalledWith(
+        'admin-1',
+      );
       expect(result).toMatchObject({ isAdmin: true, canReleaseWorklogs: true });
     });
 
     it('DMTE-462 T2 AC-12: devolve canReleaseWorklogWithoutSchedule verdadeiro quando o grupo concede, inclusive ao ADMIN', async () => {
       const adminUser = { ...mockSafeUser, id: 'admin-1', role: 'ADMIN' };
       usersService.findById = jest.fn().mockResolvedValue(adminUser);
-      permissionsService.canReleaseWorklogWithoutSchedule.mockResolvedValue(true);
+      permissionsService.canReleaseWorklogWithoutSchedule.mockResolvedValue(
+        true,
+      );
 
       const result = await controller.getProfile({ user: adminUser } as never);
 
-      expect(permissionsService.canReleaseWorklogWithoutSchedule).toHaveBeenCalledWith('admin-1');
-      expect(result).toMatchObject({ isAdmin: true, canReleaseWorklogWithoutSchedule: true });
+      expect(
+        permissionsService.canReleaseWorklogWithoutSchedule,
+      ).toHaveBeenCalledWith('admin-1');
+      expect(result).toMatchObject({
+        isAdmin: true,
+        canReleaseWorklogWithoutSchedule: true,
+      });
     });
 
     it('DMTE-462 AC-04: devolve canEditWorklogStartTime verdadeiro quando o grupo concede, inclusive ao ADMIN', async () => {
@@ -214,8 +259,13 @@ describe('AuthController', () => {
 
       const result = await controller.getProfile({ user: adminUser } as never);
 
-      expect(permissionsService.canEditWorklogStartTime).toHaveBeenCalledWith('admin-1');
-      expect(result).toMatchObject({ isAdmin: true, canEditWorklogStartTime: true });
+      expect(permissionsService.canEditWorklogStartTime).toHaveBeenCalledWith(
+        'admin-1',
+      );
+      expect(result).toMatchObject({
+        isAdmin: true,
+        canEditWorklogStartTime: true,
+      });
     });
   });
 

@@ -84,7 +84,9 @@ export const Interactive: Story = {
             value={status}
             onChange={(e) => setStatus(e.target.value)}
           />
-          <p className="text-[13px] text-gray-700">Status selecionado: {status}</p>
+          <p className="text-[13px] text-gray-700">
+            Status selecionado: {status}
+          </p>
         </div>
       );
     }

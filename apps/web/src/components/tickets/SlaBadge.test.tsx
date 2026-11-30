@@ -4,10 +4,14 @@ import { SlaBadge } from './SlaBadge';
 
 describe('SlaBadge', () => {
   it('renders nothing when status is null or undefined', () => {
-    const { container: c1 } = render(<SlaBadge status={null} label="Resposta" />);
+    const { container: c1 } = render(
+      <SlaBadge status={null} label="Resposta" />,
+    );
     expect(c1).toBeEmptyDOMElement();
 
-    const { container: c2 } = render(<SlaBadge status={undefined} label="Resposta" />);
+    const { container: c2 } = render(
+      <SlaBadge status={undefined} label="Resposta" />,
+    );
     expect(c2).toBeEmptyDOMElement();
   });
 
@@ -38,7 +42,9 @@ describe('SlaBadge', () => {
   });
 
   it('GH-446 DET-03: com SLA pausado mostra "Pausado" neutro em vez do selo verde/vermelho', () => {
-    const { container, rerender } = render(<SlaBadge status="ON_TRACK" label="SLA" paused />);
+    const { container, rerender } = render(
+      <SlaBadge status="ON_TRACK" label="SLA" paused />,
+    );
     expect(screen.getByText(/pausado/i)).toBeInTheDocument();
     expect(screen.queryByText(/dentro do prazo/i)).not.toBeInTheDocument();
     expect(container.firstElementChild?.className).toMatch(/gray/);

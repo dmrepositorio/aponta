@@ -55,7 +55,7 @@ export function EzDialog({
     'h-5 w-5 shrink-0',
     variant === 'danger' && 'text-red-600',
     variant === 'warning' && 'text-yellow-600',
-    variant === 'info' && 'text-brand-600'
+    variant === 'info' && 'text-brand-600',
   );
 
   return createPortal(
@@ -74,9 +74,18 @@ export function EzDialog({
         <div className="flex items-center justify-between border-b border-gray-100 px-6 py-4">
           <div className="flex items-center gap-2">
             <Icon className={iconClass} />
-            <span id={titleId} className="text-[16px] font-semibold text-gray-900">{title}</span>
+            <span
+              id={titleId}
+              className="text-[16px] font-semibold text-gray-900"
+            >
+              {title}
+            </span>
           </div>
-          <button onClick={onCancel} aria-label="Fechar diálogo" className="inline-flex min-h-11 min-w-11 sm:min-h-9 sm:min-w-9 items-center justify-center rounded-full p-1 text-gray-600 hover:bg-gray-100 hover:text-gray-700 ez-focus">
+          <button
+            onClick={onCancel}
+            aria-label="Fechar diálogo"
+            className="inline-flex min-h-11 min-w-11 sm:min-h-9 sm:min-w-9 items-center justify-center rounded-full p-1 text-gray-600 hover:bg-gray-100 hover:text-gray-700 ez-focus"
+          >
             <X className="h-4 w-4" />
           </button>
         </div>
@@ -85,7 +94,12 @@ export function EzDialog({
           {children}
         </div>
         <div className="flex items-center justify-end gap-3 border-t border-gray-100 bg-gray-90/50 px-6 py-4 rounded-b-[24px]">
-          <EzButton ref={cancelRef} variant="secondary" label={cancelLabel} onClick={onCancel} />
+          <EzButton
+            ref={cancelRef}
+            variant="secondary"
+            label={cancelLabel}
+            onClick={onCancel}
+          />
           <EzButton
             variant={variant === 'danger' ? 'danger' : 'primary'}
             label={confirmLabel}
@@ -96,6 +110,6 @@ export function EzDialog({
         </div>
       </div>
     </div>,
-    document.body
+    document.body,
   );
 }

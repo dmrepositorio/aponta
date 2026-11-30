@@ -44,8 +44,20 @@ export type EzPrintSelectorProps = {
  * caller owns `options` and the real print action via `onPrint`.
  */
 export const EzPrintSelector = forwardRef<HTMLDivElement, EzPrintSelectorProps>(
-  ({ isOpen, options, onPrint, onCancel, title = 'Selecionar impressora', className }, ref) => {
-    const [selectedId, setSelectedId] = useState<string | undefined>(options[0]?.id);
+  (
+    {
+      isOpen,
+      options,
+      onPrint,
+      onCancel,
+      title = 'Selecionar impressora',
+      className,
+    },
+    ref,
+  ) => {
+    const [selectedId, setSelectedId] = useState<string | undefined>(
+      options[0]?.id,
+    );
     const [remember, setRemember] = useState(false);
 
     useEffect(() => {
@@ -76,7 +88,11 @@ export const EzPrintSelector = forwardRef<HTMLDivElement, EzPrintSelectorProps>(
         className={className}
         footer={
           <>
-            <EzButton variant="secondary" label="Cancelar" onClick={handleCancel} />
+            <EzButton
+              variant="secondary"
+              label="Cancelar"
+              onClick={handleCancel}
+            />
             <EzButton
               variant="primary"
               label="Imprimir"
@@ -88,7 +104,11 @@ export const EzPrintSelector = forwardRef<HTMLDivElement, EzPrintSelectorProps>(
         }
       >
         <div className={cn('flex flex-col gap-4')}>
-          <div role="radiogroup" aria-label={title} className="flex flex-col gap-3">
+          <div
+            role="radiogroup"
+            aria-label={title}
+            className="flex flex-col gap-3"
+          >
             {options.map((option) => (
               <EzRadioButton
                 key={option.id}
@@ -109,7 +129,7 @@ export const EzPrintSelector = forwardRef<HTMLDivElement, EzPrintSelectorProps>(
         </div>
       </EzModal>
     );
-  }
+  },
 );
 
 EzPrintSelector.displayName = 'EzPrintSelector';

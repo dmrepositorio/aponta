@@ -26,7 +26,10 @@ export interface TechnicalGroupDetail extends TechnicalGroupListItem {
 
 const LIST_KEY = ['technical-groups'];
 
-function invalidateGroup(queryClient: ReturnType<typeof useQueryClient>, id: string) {
+function invalidateGroup(
+  queryClient: ReturnType<typeof useQueryClient>,
+  id: string,
+) {
   void queryClient.invalidateQueries({ queryKey: LIST_KEY });
   void queryClient.invalidateQueries({ queryKey: [...LIST_KEY, id] });
 }
@@ -35,7 +38,8 @@ export function useTechnicalGroups() {
   return useQuery({
     queryKey: LIST_KEY,
     queryFn: async () => {
-      const { data } = await api.get<TechnicalGroupListItem[]>('/technical-groups');
+      const { data } =
+        await api.get<TechnicalGroupListItem[]>('/technical-groups');
       return data;
     },
   });
@@ -45,7 +49,9 @@ export function useTechnicalGroup(id: string | null) {
   return useQuery({
     queryKey: [...LIST_KEY, id],
     queryFn: async () => {
-      const { data } = await api.get<TechnicalGroupDetail>(`/technical-groups/${id}`);
+      const { data } = await api.get<TechnicalGroupDetail>(
+        `/technical-groups/${id}`,
+      );
       return data;
     },
     enabled: !!id,
@@ -61,7 +67,10 @@ export function useCreateTechnicalGroup() {
       dailyWorklogEmailEnabled?: boolean;
       scheduleEnabled?: boolean;
     }) => {
-      const { data } = await api.post<TechnicalGroupListItem>('/technical-groups', dto);
+      const { data } = await api.post<TechnicalGroupListItem>(
+        '/technical-groups',
+        dto,
+      );
       return data;
     },
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: LIST_KEY }),
@@ -71,13 +80,18 @@ export function useCreateTechnicalGroup() {
 export function useUpdateTechnicalGroup(id: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (dto: Partial<{
-      name: string;
-      description: string;
-      dailyWorklogEmailEnabled: boolean;
-      scheduleEnabled: boolean;
-    }>) => {
-      const { data } = await api.patch<TechnicalGroupDetail>(`/technical-groups/${id}`, dto);
+    mutationFn: async (
+      dto: Partial<{
+        name: string;
+        description: string;
+        dailyWorklogEmailEnabled: boolean;
+        scheduleEnabled: boolean;
+      }>,
+    ) => {
+      const { data } = await api.patch<TechnicalGroupDetail>(
+        `/technical-groups/${id}`,
+        dto,
+      );
       return data;
     },
     onSuccess: () => invalidateGroup(queryClient, id),
@@ -125,7 +139,9 @@ export function useTechnicalGroupOrganizationMutations(id: string) {
   });
   const removeOrganization = useMutation({
     mutationFn: async (organizationId: string) => {
-      await api.delete(`/technical-groups/${id}/organizations/${organizationId}`);
+      await api.delete(
+        `/technical-groups/${id}/organizations/${organizationId}`,
+      );
     },
     onSuccess: () => invalidateGroup(queryClient, id),
   });
@@ -142,7 +158,9 @@ export function useTechnicalGroupServiceDeskMutations(id: string) {
   });
   const removeServiceDesk = useMutation({
     mutationFn: async (serviceDeskId: string) => {
-      await api.delete(`/technical-groups/${id}/service-desks/${serviceDeskId}`);
+      await api.delete(
+        `/technical-groups/${id}/service-desks/${serviceDeskId}`,
+      );
     },
     onSuccess: () => invalidateGroup(queryClient, id),
   });

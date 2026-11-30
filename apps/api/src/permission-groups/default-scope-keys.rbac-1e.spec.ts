@@ -48,30 +48,46 @@ const ADDED_FOR_ROLE: Record<Role, string[]> = {
 
 const sorted = (list: readonly string[]) => [...list].sort();
 const relevant = (permissions: readonly string[]) =>
-  permissions.filter((k) => ALL_SCOPE_KEYS.includes(k) || k === REMOVE_ATTACHMENTS);
+  permissions.filter(
+    (k) => ALL_SCOPE_KEYS.includes(k) || k === REMOVE_ATTACHMENTS,
+  );
 
 describe('Fase 1e: catálogo (#540)', () => {
-  it.each(ALL_SCOPE_KEYS)('%s está no catálogo, uma vez só, com rótulo e categoria', (key) => {
-    const entries = PERMISSION_CATALOG.filter((p) => p.key === key);
-    expect(entries).toHaveLength(1);
-    expect(entries[0]?.label.trim().length).toBeGreaterThan(3);
-    expect(entries[0]?.category).toBeTruthy();
-  });
+  it.each(ALL_SCOPE_KEYS)(
+    '%s está no catálogo, uma vez só, com rótulo e categoria',
+    (key) => {
+      const entries = PERMISSION_CATALOG.filter((p) => p.key === key);
+      expect(entries).toHaveLength(1);
+      expect(entries[0]?.label.trim().length).toBeGreaterThan(3);
+      expect(entries[0]?.category).toBeTruthy();
+    },
+  );
 
   it('nenhuma chave de escopo é GROUP_ONLY (todas valem para o grupo Administrador)', () => {
-    for (const key of [...ALL_SCOPE_KEYS, REMOVE_ATTACHMENTS]) expect(GROUP_ONLY_KEYS).not.toContain(key);
+    for (const key of [...ALL_SCOPE_KEYS, REMOVE_ATTACHMENTS])
+      expect(GROUP_ONLY_KEYS).not.toContain(key);
   });
 });
 
 describe('Fase 1e: grupos padrão recebem as chaves novas (#540)', () => {
-  it.each(Object.values(Role))('%s tem exatamente as chaves de escopo (e de anexo) esperadas', (role) => {
-    const expected = role === Role.ADMIN ? [...ADDED_FOR_ROLE[role], REMOVE_ATTACHMENTS] : ADDED_FOR_ROLE[role];
-    expect(sorted(relevant(DEFAULT_PERMISSION_GROUPS[role].permissions))).toEqual(sorted(expected));
-  });
+  it.each(Object.values(Role))(
+    '%s tem exatamente as chaves de escopo (e de anexo) esperadas',
+    (role) => {
+      const expected =
+        role === Role.ADMIN
+          ? [...ADDED_FOR_ROLE[role], REMOVE_ATTACHMENTS]
+          : ADDED_FOR_ROLE[role];
+      expect(
+        sorted(relevant(DEFAULT_PERMISSION_GROUPS[role].permissions)),
+      ).toEqual(sorted(expected));
+    },
+  );
 
   it('Cliente Master e Cliente não removem anexo de outra pessoa', () => {
     for (const role of [Role.CLIENT_MASTER, Role.CLIENT]) {
-      expect(DEFAULT_PERMISSION_GROUPS[role].permissions).not.toContain(REMOVE_ATTACHMENTS);
+      expect(DEFAULT_PERMISSION_GROUPS[role].permissions).not.toContain(
+        REMOVE_ATTACHMENTS,
+      );
     }
   });
 
@@ -91,15 +107,25 @@ function findMigration(): { name: string; sql: string } | undefined {
     .filter((name) => /^\d{14}_rbac_1e_/.test(name))
     .map((name) => ({ name, file: join(migrationsDir, name, 'migration.sql') }))
     .filter(({ file }) => existsSync(file))
-    .map(({ name, file }) => ({ name, sql: readFileSync(file, 'utf8').replace(/\r\n/g, '\n') }))[0];
+    .map(({ name, file }) => ({
+      name,
+      sql: readFileSync(file, 'utf8').replace(/\r\n/g, '\n'),
+    }))[0];
 }
 
-const statements = (sql: string) => sql.split(/;\s*\n/).filter((s) => /\bUPDATE\b/i.test(s));
-const keysIn = (list: string) => [...list.matchAll(/'([A-Z_]+)'/g)].map((m) => m[1] as string);
-const defaultKeyOf = (stmt: string) => /WHERE "defaultKey" = '([a-z-]+)'/.exec(stmt)?.[1];
-const roleOfKey = (key: string | undefined) => Object.values(Role).find((r) => DEFAULT_GROUP_KEY[r] === key);
-const unnestOf = (stmt: string) => /unnest\(ARRAY\[([^\]]*)\]/.exec(stmt)?.[1] ?? '';
-const stmtFor = (sql: string, role: Role) => statements(sql).find((s) => defaultKeyOf(s) === DEFAULT_GROUP_KEY[role]) ?? '';
+const statements = (sql: string) =>
+  sql.split(/;\s*\n/).filter((s) => /\bUPDATE\b/i.test(s));
+const keysIn = (list: string) =>
+  [...list.matchAll(/'([A-Z_]+)'/g)].map((m) => m[1] as string);
+const defaultKeyOf = (stmt: string) =>
+  /WHERE "defaultKey" = '([a-z-]+)'/.exec(stmt)?.[1];
+const roleOfKey = (key: string | undefined) =>
+  Object.values(Role).find((r) => DEFAULT_GROUP_KEY[r] === key);
+const unnestOf = (stmt: string) =>
+  /unnest\(ARRAY\[([^\]]*)\]/.exec(stmt)?.[1] ?? '';
+const stmtFor = (sql: string, role: Role) =>
+  statements(sql).find((s) => defaultKeyOf(s) === DEFAULT_GROUP_KEY[role]) ??
+  '';
 
 describe('Fase 1e: migração aditiva e idempotente (#540)', () => {
   const sql = () => findMigration()?.sql ?? '';
@@ -109,22 +135,32 @@ describe('Fase 1e: migração aditiva e idempotente (#540)', () => {
   });
 
   it('é posterior à migração do 1b', () => {
-    expect((findMigration()?.name ?? '') > '20261127130000_rbac_1b_default_group_key').toBe(true);
+    expect(
+      (findMigration()?.name ?? '') >
+        '20261127130000_rbac_1b_default_group_key',
+    ).toBe(true);
   });
 
   it('tem um UPDATE por grupo padrão, localizado por defaultKey e não por nome', () => {
     expect(sql()).not.toBe('');
     const updates = statements(sql());
     expect(updates).toHaveLength(Object.values(Role).length);
-    expect(sorted(updates.map((s) => defaultKeyOf(s) ?? 'ausente'))).toEqual(sorted(Object.values(DEFAULT_GROUP_KEY)));
+    expect(sorted(updates.map((s) => defaultKeyOf(s) ?? 'ausente'))).toEqual(
+      sorted(Object.values(DEFAULT_GROUP_KEY)),
+    );
     for (const stmt of updates) expect(stmt).not.toMatch(/"name"\s*=/);
   });
 
-  it.each(Object.values(Role))('o UPDATE do grupo de %s acrescenta exatamente as chaves esperadas', (role) => {
-    const stmt = stmtFor(sql(), role);
-    expect(stmt).not.toBe('');
-    expect(sorted(keysIn(unnestOf(stmt)))).toEqual(sorted(ADDED_FOR_ROLE[role]));
-  });
+  it.each(Object.values(Role))(
+    'o UPDATE do grupo de %s acrescenta exatamente as chaves esperadas',
+    (role) => {
+      const stmt = stmtFor(sql(), role);
+      expect(stmt).not.toBe('');
+      expect(sorted(keysIn(unnestOf(stmt)))).toEqual(
+        sorted(ADDED_FOR_ROLE[role]),
+      );
+    },
+  );
 
   it('cada UPDATE acrescenta ao array existente (SET "permissions" = "permissions" || ARRAY(...)), só o que falta', () => {
     const updates = statements(sql());
@@ -139,7 +175,8 @@ describe('Fase 1e: migração aditiva e idempotente (#540)', () => {
     const updates = statements(sql());
     expect(updates).toHaveLength(Object.values(Role).length);
     for (const stmt of updates) {
-      const guard = /NOT \("permissions" @> ARRAY\[([^\]]*)\]/.exec(stmt)?.[1] ?? '';
+      const guard =
+        /NOT \("permissions" @> ARRAY\[([^\]]*)\]/.exec(stmt)?.[1] ?? '';
       expect(keysIn(unnestOf(stmt)).length).toBeGreaterThan(0);
       expect(sorted(keysIn(guard))).toEqual(sorted(keysIn(unnestOf(stmt))));
     }
@@ -147,7 +184,9 @@ describe('Fase 1e: migração aditiva e idempotente (#540)', () => {
 
   it('só atualiza o grupo do defaultKey e nunca remove, apaga ou insere', () => {
     expect(sql()).not.toBe('');
-    expect(sql()).not.toMatch(/array_remove|\bDELETE\b|\bDROP\b|\bTRUNCATE\b|\bINSERT\b|\bALTER\b/i);
+    expect(sql()).not.toMatch(
+      /array_remove|\bDELETE\b|\bDROP\b|\bTRUNCATE\b|\bINSERT\b|\bALTER\b/i,
+    );
     for (const stmt of statements(sql())) {
       expect(roleOfKey(defaultKeyOf(stmt))).toBeDefined();
       expect(stmt).toMatch(/"updatedAt" = CURRENT_TIMESTAMP/);
@@ -159,7 +198,11 @@ describe('Fase 1e: migração aditiva e idempotente (#540)', () => {
       const stmt = stmtFor(sql(), role);
       expect(stmt).not.toBe('');
       for (const key of keysIn(unnestOf(stmt))) {
-        expect({ role, key, has: DEFAULT_PERMISSION_GROUPS[role].permissions.includes(key) }).toEqual({ role, key, has: true });
+        expect({
+          role,
+          key,
+          has: DEFAULT_PERMISSION_GROUPS[role].permissions.includes(key),
+        }).toEqual({ role, key, has: true });
       }
     }
   });
@@ -167,15 +210,30 @@ describe('Fase 1e: migração aditiva e idempotente (#540)', () => {
 
 describe('Fase 1e: equivalência ScopeResolver (chaves do grupo padrão) = TenantHelper (#540)', () => {
   const orgs: Array<string | null | undefined> = ['org-a', null, undefined, ''];
-  const cases = Object.values(Role).flatMap((role) => orgs.map((org) => ({ role, org })));
+  const cases = Object.values(Role).flatMap((role) =>
+    orgs.map((org) => ({ role, org })),
+  );
 
-  it.each(cases)('perfil $role, organizationId=$org: mesmo where em todas as entidades', ({ role, org }) => {
-    const user: CurrentUserPayload = { id: 'u1', role, organizationId: org };
-    const perms = DEFAULT_PERMISSION_GROUPS[role].permissions;
-    expect(ScopeResolver.getTicketWhere(user, perms)).toEqual(TenantHelper.getTicketWhere(user));
-    expect(ScopeResolver.getServiceDeskWhere(user, perms)).toEqual(TenantHelper.getServiceDeskWhere(user));
-    expect(ScopeResolver.getCredentialWhere(user, perms)).toEqual(TenantHelper.getCredentialWhere(user));
-    expect(ScopeResolver.getContractWhere(user, perms)).toEqual(TenantHelper.getContractWhere(user));
-    expect(ScopeResolver.getAppointmentWhere(user, perms)).toEqual(TenantHelper.getAppointmentWhere(user));
-  });
+  it.each(cases)(
+    'perfil $role, organizationId=$org: mesmo where em todas as entidades',
+    ({ role, org }) => {
+      const user: CurrentUserPayload = { id: 'u1', role, organizationId: org };
+      const perms = DEFAULT_PERMISSION_GROUPS[role].permissions;
+      expect(ScopeResolver.getTicketWhere(user, perms)).toEqual(
+        TenantHelper.getTicketWhere(user),
+      );
+      expect(ScopeResolver.getServiceDeskWhere(user, perms)).toEqual(
+        TenantHelper.getServiceDeskWhere(user),
+      );
+      expect(ScopeResolver.getCredentialWhere(user, perms)).toEqual(
+        TenantHelper.getCredentialWhere(user),
+      );
+      expect(ScopeResolver.getContractWhere(user, perms)).toEqual(
+        TenantHelper.getContractWhere(user),
+      );
+      expect(ScopeResolver.getAppointmentWhere(user, perms)).toEqual(
+        TenantHelper.getAppointmentWhere(user),
+      );
+    },
+  );
 });

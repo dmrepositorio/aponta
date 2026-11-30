@@ -1,4 +1,14 @@
-import { Body, Controller, Get, Headers, Param, Post, Query, Res, UnauthorizedException } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Headers,
+  Param,
+  Post,
+  Query,
+  Res,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { AuthService } from '../auth/auth.service';
 import { TwoFactorService } from '../two-factor/two-factor.service';
@@ -29,7 +39,13 @@ export class SocialAuthController {
   @Get(':provider/start')
   start(@Param('provider') provider: string, @Res() res: Reply) {
     const { location, cookie } = this.social.start(provider);
-    res.cookie(cookie.name, cookie.value, { httpOnly: true, sameSite: 'lax', secure: cookie.secure, path: '/api/auth/social', maxAge: cookie.maxAgeSeconds * 1000 });
+    res.cookie(cookie.name, cookie.value, {
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: cookie.secure,
+      path: '/api/auth/social',
+      maxAge: cookie.maxAgeSeconds * 1000,
+    });
     res.redirect(location);
   }
 
@@ -41,7 +57,9 @@ export class SocialAuthController {
     @Headers('cookie') cookieHeader: string | undefined,
     @Res() res: Reply,
   ) {
-    const cookie = new RegExp(`(?:^|;\\s*)${OAUTH_COOKIE}=([0-9a-f]+)`).exec(cookieHeader ?? '')?.[1];
+    const cookie = new RegExp(`(?:^|;\\s*)${OAUTH_COOKIE}=([0-9a-f]+)`).exec(
+      cookieHeader ?? '',
+    )?.[1];
     res.redirect(await this.social.callback(provider, query, cookie));
   }
 
@@ -51,8 +69,12 @@ export class SocialAuthController {
     const userId = this.social.exchange(dto.code);
     const user = await this.usersService.findById(userId);
     // Conta inativada entre o retorno do provedor e a troca não entra.
-    if (!user || !user.active) throw new UnauthorizedException('Código inválido.');
+    if (!user || !user.active)
+      throw new UnauthorizedException('Código inválido.');
     // Mesma regra do login por senha: quem tem segundo fator recebe o desafio, não o JWT.
-    return (await this.twoFactor.challengeFor(user)) ?? this.authService.login(this.usersService.toSafeUser(user));
+    return (
+      (await this.twoFactor.challengeFor(user)) ??
+      this.authService.login(this.usersService.toSafeUser(user))
+    );
   }
 }

@@ -3,7 +3,10 @@ import { createPortal } from 'react-dom';
 import { X, RotateCcw, Eye, EyeOff, Search, Settings } from 'lucide-react';
 import { useEscapeLayer } from '../../hooks/useEscapeLayer';
 import { EzTabs } from './EzTabs';
-import { EzLayoutFormConfig, EzLayoutFormConfigLayout } from './EzLayoutFormConfig';
+import {
+  EzLayoutFormConfig,
+  EzLayoutFormConfigLayout,
+} from './EzLayoutFormConfig';
 import { cn } from './utils';
 
 export interface ScreenConfigColumnItem {
@@ -40,7 +43,7 @@ export function EzEntityScreenConfigModal({
   const [search, setSearch] = useState('');
 
   const filteredColumns = columns.filter((c) =>
-    c.label.toLowerCase().includes(search.toLowerCase())
+    c.label.toLowerCase().includes(search.toLowerCase()),
   );
 
   return createPortal(
@@ -89,8 +92,12 @@ export function EzEntityScreenConfigModal({
               {/* Density Options */}
               <div className="flex items-center justify-between p-3 rounded-[8px] bg-gray-50 border border-gray-200">
                 <div>
-                  <span className="text-[13px] font-medium text-gray-800 block">Densidade das Linhas</span>
-                  <span className="text-[11px] text-gray-500">Compacto (~25px, padrão Sankhya) ou Confortável (~40px)</span>
+                  <span className="text-[13px] font-medium text-gray-800 block">
+                    Densidade das Linhas
+                  </span>
+                  <span className="text-[11px] text-gray-500">
+                    Compacto (~25px, padrão Sankhya) ou Confortável (~40px)
+                  </span>
                 </div>
                 <div className="flex items-center gap-1 bg-white border border-gray-200 rounded-[6px] p-0.5">
                   <button
@@ -101,7 +108,7 @@ export function EzEntityScreenConfigModal({
                       'px-2.5 py-1 text-[11px] font-medium rounded-[4px] transition-colors cursor-pointer',
                       density === 'compact'
                         ? 'bg-brand-600 text-white shadow-xs'
-                        : 'text-gray-600 hover:bg-gray-100'
+                        : 'text-gray-600 hover:bg-gray-100',
                     )}
                   >
                     Compacto
@@ -114,7 +121,7 @@ export function EzEntityScreenConfigModal({
                       'px-2.5 py-1 text-[11px] font-medium rounded-[4px] transition-colors cursor-pointer',
                       density === 'comfortable'
                         ? 'bg-brand-600 text-white shadow-xs'
-                        : 'text-gray-600 hover:bg-gray-100'
+                        : 'text-gray-600 hover:bg-gray-100',
                     )}
                   >
                     Confortável
@@ -137,7 +144,9 @@ export function EzEntityScreenConfigModal({
               {/* Columns Checklist */}
               <div>
                 <span className="text-[11px] font-semibold text-gray-400 uppercase tracking-wider block mb-2">
-                  Visibilidade das Colunas ({columns.filter((c) => c.isVisible).length} de {columns.length} visíveis)
+                  Visibilidade das Colunas (
+                  {columns.filter((c) => c.isVisible).length} de{' '}
+                  {columns.length} visíveis)
                 </span>
                 <div className="space-y-1 max-h-56 overflow-y-auto pr-1">
                   {filteredColumns.map((c) => (
@@ -153,7 +162,12 @@ export function EzEntityScreenConfigModal({
                           onChange={() => onToggleColumn(c.id)}
                           className="w-4 h-4 rounded border-gray-300 text-brand-600 cursor-pointer ez-focus"
                         />
-                        <span className={cn('text-gray-800 font-medium', !c.isVisible && 'text-gray-400 line-through')}>
+                        <span
+                          className={cn(
+                            'text-gray-800 font-medium',
+                            !c.isVisible && 'text-gray-400 line-through',
+                          )}
+                        >
                           {c.label}
                         </span>
                       </div>
@@ -175,9 +189,12 @@ export function EzEntityScreenConfigModal({
           ) : (
             <div className="space-y-4">
               <div>
-                <span className="text-[13px] font-medium text-gray-800 block">Distribuição dos Campos no Formulário</span>
+                <span className="text-[13px] font-medium text-gray-800 block">
+                  Distribuição dos Campos no Formulário
+                </span>
                 <span className="text-[11px] text-gray-500 block mb-3">
-                  Escolha como os campos serão dispostos ao abrir o registro em Modo Formulário:
+                  Escolha como os campos serão dispostos ao abrir o registro em
+                  Modo Formulário:
                 </span>
                 <EzLayoutFormConfig
                   defaultLayout={formLayout}
@@ -210,6 +227,6 @@ export function EzEntityScreenConfigModal({
         </div>
       </div>
     </div>,
-    document.body
+    document.body,
   );
 }

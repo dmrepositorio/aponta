@@ -4,7 +4,14 @@ import { EzTimeInput } from './EzTimeInput';
 
 describe('EzTimeInput', () => {
   it('renders a native time input with the given value', () => {
-    render(<EzTimeInput label="Hora" value="08:30" onChange={() => undefined} readOnly />);
+    render(
+      <EzTimeInput
+        label="Hora"
+        value="08:30"
+        onChange={() => undefined}
+        readOnly
+      />,
+    );
     const input = screen.getByDisplayValue('08:30');
     expect(input).toHaveAttribute('type', 'time');
     expect(screen.getByText('Hora')).toBeInTheDocument();
@@ -20,7 +27,13 @@ describe('EzTimeInput', () => {
 
   it('applies the error border class when hasError is true', () => {
     const { container } = render(
-      <EzTimeInput label="Hora" value="08:00" onChange={() => undefined} hasError message="Obrigatório" />
+      <EzTimeInput
+        label="Hora"
+        value="08:00"
+        onChange={() => undefined}
+        hasError
+        message="Obrigatório"
+      />,
     );
     expect(container.querySelector('.border-red-600')).toBeInTheDocument();
     expect(screen.getByText('Obrigatório')).toBeInTheDocument();

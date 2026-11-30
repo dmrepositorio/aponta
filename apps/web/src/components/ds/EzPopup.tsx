@@ -1,4 +1,10 @@
-import { HTMLAttributes, forwardRef, ReactNode, useEffect, useRef } from 'react';
+import {
+  HTMLAttributes,
+  forwardRef,
+  ReactNode,
+  useEffect,
+  useRef,
+} from 'react';
 import { cn } from './utils';
 import { useEscapeLayer } from '../../hooks/useEscapeLayer';
 
@@ -28,19 +34,34 @@ export interface EzPopupProps extends HTMLAttributes<HTMLDivElement> {
  * overlay behind it (unlike `EzModal`). Closes on outside click.
  */
 export const EzPopup = forwardRef<HTMLDivElement, EzPopupProps>(
-  ({ trigger, open, onClose, position = 'bottom', className, children, ...props }, ref) => {
+  (
+    {
+      trigger,
+      open,
+      onClose,
+      position = 'bottom',
+      className,
+      children,
+      ...props
+    },
+    ref,
+  ) => {
     const containerRef = useRef<HTMLDivElement>(null);
     useEscapeLayer(onClose, open);
 
     useEffect(() => {
       if (!open) return;
       const handleOutsideClick = (e: MouseEvent) => {
-        if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        if (
+          containerRef.current &&
+          !containerRef.current.contains(e.target as Node)
+        ) {
           onClose();
         }
       };
       document.addEventListener('mousedown', handleOutsideClick);
-      return () => document.removeEventListener('mousedown', handleOutsideClick);
+      return () =>
+        document.removeEventListener('mousedown', handleOutsideClick);
     }, [open, onClose]);
 
     return (
@@ -57,7 +78,7 @@ export const EzPopup = forwardRef<HTMLDivElement, EzPopupProps>(
               position === 'top' && 'bottom-full mb-2 left-0',
               position === 'left' && 'right-full mr-2 top-0',
               position === 'right' && 'left-full ml-2 top-0',
-              className
+              className,
             )}
             {...props}
           >
@@ -66,7 +87,7 @@ export const EzPopup = forwardRef<HTMLDivElement, EzPopupProps>(
         )}
       </div>
     );
-  }
+  },
 );
 
 EzPopup.displayName = 'EzPopup';

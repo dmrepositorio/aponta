@@ -7,25 +7,26 @@ export interface EzSidebarNavigatorProps extends HTMLAttributes<HTMLElement> {
   collapsed?: boolean;
 }
 
-export const EzSidebarNavigator = forwardRef<HTMLElement, EzSidebarNavigatorProps>(
-  ({ collapsed = false, className, children, ...props }, ref) => {
-    return (
-      <nav
-        ref={ref}
-        className={cn(
-          'flex flex-col h-full bg-white border-r border-gray-200 transition-all duration-300 shrink-0',
-          collapsed ? 'w-[64px] min-w-[64px]' : 'w-[240px] min-w-[240px]',
-          className
-        )}
-        {...props}
-      >
-        <div className="flex flex-col flex-1 gap-1 p-2 overflow-y-auto no-scrollbar">
-          {children}
-        </div>
-      </nav>
-    );
-  }
-);
+export const EzSidebarNavigator = forwardRef<
+  HTMLElement,
+  EzSidebarNavigatorProps
+>(({ collapsed = false, className, children, ...props }, ref) => {
+  return (
+    <nav
+      ref={ref}
+      className={cn(
+        'flex flex-col h-full bg-white border-r border-gray-200 transition-all duration-300 shrink-0',
+        collapsed ? 'w-[64px] min-w-[64px]' : 'w-[240px] min-w-[240px]',
+        className,
+      )}
+      {...props}
+    >
+      <div className="flex flex-col flex-1 gap-1 p-2 overflow-y-auto no-scrollbar">
+        {children}
+      </div>
+    </nav>
+  );
+});
 EzSidebarNavigator.displayName = 'EzSidebarNavigator';
 
 export interface EzSidebarButtonProps extends HTMLAttributes<HTMLButtonElement> {
@@ -38,13 +39,21 @@ export interface EzSidebarButtonProps extends HTMLAttributes<HTMLButtonElement> 
   disabled?: boolean;
 }
 
-export const EzSidebarButton = forwardRef<HTMLButtonElement, EzSidebarButtonProps>(
-  ({ active, collapsed, icon, label, disabled, onClick, className, ...props }, ref) => {
+export const EzSidebarButton = forwardRef<
+  HTMLButtonElement,
+  EzSidebarButtonProps
+>(
+  (
+    { active, collapsed, icon, label, disabled, onClick, className, ...props },
+    ref,
+  ) => {
     return (
       <button
         ref={ref}
         type="button"
-        title={collapsed ? (disabled ? `${label} (Em breve)` : label) : undefined}
+        title={
+          collapsed ? (disabled ? `${label} (Em breve)` : label) : undefined
+        }
         disabled={disabled}
         aria-disabled={disabled}
         onClick={disabled ? undefined : onClick}
@@ -53,14 +62,26 @@ export const EzSidebarButton = forwardRef<HTMLButtonElement, EzSidebarButtonProp
           active
             ? 'bg-brand-100 text-brand-700'
             : 'text-gray-700 hover:bg-gray-80 hover:text-gray-900',
-          disabled && 'opacity-50 cursor-not-allowed hover:bg-transparent hover:text-gray-700',
+          disabled &&
+            'opacity-50 cursor-not-allowed hover:bg-transparent hover:text-gray-700',
           collapsed ? 'justify-center px-0' : 'justify-start',
-          className
+          className,
         )}
         {...props}
       >
-        {icon && <span className={cn('flex shrink-0 items-center justify-center', collapsed ? 'w-6 h-6' : 'w-5 h-5')}>{icon}</span>}
-        {!collapsed && <span className="truncate flex-1 text-left">{label}</span>}
+        {icon && (
+          <span
+            className={cn(
+              'flex shrink-0 items-center justify-center',
+              collapsed ? 'w-6 h-6' : 'w-5 h-5',
+            )}
+          >
+            {icon}
+          </span>
+        )}
+        {!collapsed && (
+          <span className="truncate flex-1 text-left">{label}</span>
+        )}
         {!collapsed && disabled && (
           <EzBadge size="small" colorClass="bg-gray-100 text-gray-500 shrink-0">
             Em breve
@@ -68,6 +89,6 @@ export const EzSidebarButton = forwardRef<HTMLButtonElement, EzSidebarButtonProp
         )}
       </button>
     );
-  }
+  },
 );
 EzSidebarButton.displayName = 'EzSidebarButton';

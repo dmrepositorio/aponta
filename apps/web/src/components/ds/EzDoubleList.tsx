@@ -14,7 +14,9 @@ export interface EzDoubleListItem {
 }
 
 function textOf(node: ReactNode): string {
-  return typeof node === 'string' || typeof node === 'number' ? String(node) : '';
+  return typeof node === 'string' || typeof node === 'number'
+    ? String(node)
+    : '';
 }
 
 function itemName(item: EzDoubleListItem): string {
@@ -24,10 +26,15 @@ function itemName(item: EzDoubleListItem): string {
 function matches(item: EzDoubleListItem, query: string): boolean {
   const q = query.trim().toLocaleLowerCase();
   if (!q) return true;
-  return `${itemName(item)} ${textOf(item.description)}`.toLocaleLowerCase().includes(q);
+  return `${itemName(item)} ${textOf(item.description)}`
+    .toLocaleLowerCase()
+    .includes(q);
 }
 
-export interface EzDoubleListProps extends Omit<HTMLAttributes<HTMLDivElement>, 'onChange'> {
+export interface EzDoubleListProps extends Omit<
+  HTMLAttributes<HTMLDivElement>,
+  'onChange'
+> {
   available: EzDoubleListItem[];
   selected: EzDoubleListItem[];
   onAdd: (item: EzDoubleListItem) => void;
@@ -60,15 +67,21 @@ export const EzDoubleList = forwardRef<HTMLDivElement, EzDoubleListProps>(
       className,
       ...props
     },
-    ref
+    ref,
   ) => {
     const [availableQuery, setAvailableQuery] = useState('');
     const [selectedQuery, setSelectedQuery] = useState('');
     const remote = !!onAvailableSearch;
-    const shownAvailable = remote ? available : available.filter((i) => matches(i, availableQuery));
+    const shownAvailable = remote
+      ? available
+      : available.filter((i) => matches(i, availableQuery));
     const shownSelected = selected.filter((i) => matches(i, selectedQuery));
 
-    const searchBox = (name: string, value: string, onChange: (v: string) => void) =>
+    const searchBox = (
+      name: string,
+      value: string,
+      onChange: (v: string) => void,
+    ) =>
       searchable ? (
         <div className="px-2 pt-2">
           <EzTextInput
@@ -84,11 +97,21 @@ export const EzDoubleList = forwardRef<HTMLDivElement, EzDoubleListProps>(
       ) : null;
 
     return (
-      <div ref={ref} className={cn('flex flex-col sm:flex-row w-full gap-4 items-stretch', className)} {...props}>
+      <div
+        ref={ref}
+        className={cn(
+          'flex flex-col sm:flex-row w-full gap-4 items-stretch',
+          className,
+        )}
+        {...props}
+      >
         {/* Available List */}
         <div className="flex flex-col flex-1 border border-gray-200 rounded-[12px] bg-white overflow-hidden">
           <div className="px-4 py-3 border-b border-gray-200 bg-gray-90 text-[14px] font-semibold text-gray-900">
-            {availableLabel} <span className="text-gray-500 font-normal ml-1">({available.length})</span>
+            {availableLabel}{' '}
+            <span className="text-gray-500 font-normal ml-1">
+              ({available.length})
+            </span>
           </div>
           {searchBox(availableLabel, availableQuery, (value) => {
             setAvailableQuery(value);
@@ -100,15 +123,24 @@ export const EzDoubleList = forwardRef<HTMLDivElement, EzDoubleListProps>(
             style={{ maxHeight: listMaxHeight }}
           >
             {remote && availableStatus === 'loading' ? (
-              <div className="p-4 text-center text-sm text-gray-500">Carregando…</div>
+              <div className="p-4 text-center text-sm text-gray-500">
+                Carregando…
+              </div>
             ) : remote && availableStatus === 'error' ? (
-              <div role="alert" className="p-4 text-center text-sm text-red-600">
+              <div
+                role="alert"
+                className="p-4 text-center text-sm text-red-600"
+              >
                 Não foi possível carregar a lista
               </div>
             ) : available.length === 0 && !(remote && availableQuery.trim()) ? (
-              <div className="p-4 text-center text-sm text-gray-500">Nenhum item disponível</div>
+              <div className="p-4 text-center text-sm text-gray-500">
+                Nenhum item disponível
+              </div>
             ) : shownAvailable.length === 0 ? (
-              <div className="p-4 text-center text-sm text-gray-500">Nenhum resultado para a busca</div>
+              <div className="p-4 text-center text-sm text-gray-500">
+                Nenhum resultado para a busca
+              </div>
             ) : (
               <EzList flush>
                 {shownAvailable.map((item) => (
@@ -142,7 +174,10 @@ export const EzDoubleList = forwardRef<HTMLDivElement, EzDoubleListProps>(
         {/* Selected List */}
         <div className="flex flex-col flex-1 border border-brand-200 rounded-[12px] bg-white overflow-hidden ring-1 ring-brand-100">
           <div className="px-4 py-3 border-b border-brand-100 bg-brand-50 text-[14px] font-semibold text-brand-900">
-            {selectedLabel} <span className="text-brand-600 font-normal ml-1">({selected.length})</span>
+            {selectedLabel}{' '}
+            <span className="text-brand-600 font-normal ml-1">
+              ({selected.length})
+            </span>
           </div>
           {searchBox(selectedLabel, selectedQuery, setSelectedQuery)}
           <div
@@ -151,9 +186,13 @@ export const EzDoubleList = forwardRef<HTMLDivElement, EzDoubleListProps>(
             style={{ maxHeight: listMaxHeight }}
           >
             {selected.length === 0 ? (
-              <div className="p-4 text-center text-sm text-gray-500">Nenhum item selecionado</div>
+              <div className="p-4 text-center text-sm text-gray-500">
+                Nenhum item selecionado
+              </div>
             ) : shownSelected.length === 0 ? (
-              <div className="p-4 text-center text-sm text-gray-500">Nenhum resultado para a busca</div>
+              <div className="p-4 text-center text-sm text-gray-500">
+                Nenhum resultado para a busca
+              </div>
             ) : (
               <EzList flush>
                 {shownSelected.map((item) => (
@@ -185,6 +224,6 @@ export const EzDoubleList = forwardRef<HTMLDivElement, EzDoubleListProps>(
         </div>
       </div>
     );
-  }
+  },
 );
 EzDoubleList.displayName = 'EzDoubleList';

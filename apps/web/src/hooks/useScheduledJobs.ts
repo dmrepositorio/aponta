@@ -25,15 +25,22 @@ const KEY = ['scheduled-jobs'];
 export function useScheduledJobs() {
   return useQuery({
     queryKey: KEY,
-    queryFn: async () => (await api.get<ScheduledJob[]>('/scheduled-jobs')).data,
+    queryFn: async () =>
+      (await api.get<ScheduledJob[]>('/scheduled-jobs')).data,
   });
 }
 
 export function useUpdateScheduledJob() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async ({ type, ...body }: { type: string; cron?: string; enabled?: boolean }) =>
-      (await api.patch<ScheduledJob>(`/scheduled-jobs/${type}`, body)).data,
+    mutationFn: async ({
+      type,
+      ...body
+    }: {
+      type: string;
+      cron?: string;
+      enabled?: boolean;
+    }) => (await api.patch<ScheduledJob>(`/scheduled-jobs/${type}`, body)).data,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: KEY }),
   });
 }

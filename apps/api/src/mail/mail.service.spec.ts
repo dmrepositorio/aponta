@@ -58,11 +58,13 @@ describe('MailService', () => {
 
     it('gracefully handles missing credentials / transporter failure', async () => {
       // Simulate production missing password to avoid throwing and crashing the app
-      configService.get.mockReturnValue(null); 
+      configService.get.mockReturnValue(null);
       // Emulating a fail gracefully log strategy - or we can throw. Let's say we expect it to not crash if SMTP is unconfigured.
       mockSendMail.mockRejectedValueOnce(new Error('SMTP Error'));
-      
-      const loggerSpy = jest.spyOn(service['logger'], 'error').mockImplementation(() => undefined);
+
+      const loggerSpy = jest
+        .spyOn(service['logger'], 'error')
+        .mockImplementation(() => undefined);
 
       await service.sendEmail({
         to: 'client@example.com',

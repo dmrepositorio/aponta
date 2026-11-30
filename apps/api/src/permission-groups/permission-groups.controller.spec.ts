@@ -34,7 +34,9 @@ describe('PermissionGroupsController', () => {
       ],
     }).compile();
 
-    controller = module.get<PermissionGroupsController>(PermissionGroupsController);
+    controller = module.get<PermissionGroupsController>(
+      PermissionGroupsController,
+    );
     jest.clearAllMocks();
   });
 
@@ -43,10 +45,9 @@ describe('PermissionGroupsController', () => {
   });
 
   it('registers JwtAuthGuard and PermissionsGuard at the class level', () => {
-    expect(Reflect.getMetadata(GUARDS_METADATA, PermissionGroupsController)).toEqual([
-      JwtAuthGuard,
-      PermissionsGuard,
-    ]);
+    expect(
+      Reflect.getMetadata(GUARDS_METADATA, PermissionGroupsController),
+    ).toEqual([JwtAuthGuard, PermissionsGuard]);
   });
 
   it('requires MANAGE_PERMISSION_GROUPS on every handler', () => {
@@ -65,7 +66,9 @@ describe('PermissionGroupsController', () => {
     ];
 
     for (const handler of handlers) {
-      expect(Reflect.getMetadata(PERMISSIONS_KEY, handler)).toEqual(['MANAGE_PERMISSION_GROUPS']);
+      expect(Reflect.getMetadata(PERMISSIONS_KEY, handler)).toEqual([
+        'MANAGE_PERMISSION_GROUPS',
+      ]);
     }
   });
 
@@ -79,12 +82,16 @@ describe('PermissionGroupsController', () => {
     it('getCatalog expõe as chaves das decisões abertas do lote 1i (#588) com rótulo em português, para a tela de permissões', () => {
       const catalog = controller.getCatalog();
       const expected: Record<string, string> = {
-        RELEASE_PENDING_APPROVAL_TICKETS: 'Liberar chamado em aprovação pendente',
-        VIEW_ALLOWED_STATUSES: 'Receber a lista de status permitidos no chamado',
+        RELEASE_PENDING_APPROVAL_TICKETS:
+          'Liberar chamado em aprovação pendente',
+        VIEW_ALLOWED_STATUSES:
+          'Receber a lista de status permitidos no chamado',
         CREATE_APPOINTMENTS_ON_AGENDA: 'Criar compromissos na agenda',
       };
       for (const [key, label] of Object.entries(expected)) {
-        expect(catalog.filter((p) => p.key === key)).toEqual([{ key, category: 'TECHNICAL', label }]);
+        expect(catalog.filter((p) => p.key === key)).toEqual([
+          { key, category: 'TECHNICAL', label },
+        ]);
       }
     });
 
@@ -138,7 +145,10 @@ describe('PermissionGroupsController', () => {
 
     it('removeTechnicalGroup delegates to the service with group and technical-group ids', async () => {
       await controller.removeTechnicalGroup('g-1', 't-1');
-      expect(mockService.removeTechnicalGroup).toHaveBeenCalledWith('g-1', 't-1');
+      expect(mockService.removeTechnicalGroup).toHaveBeenCalledWith(
+        'g-1',
+        't-1',
+      );
     });
   });
 });

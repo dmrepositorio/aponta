@@ -22,7 +22,8 @@ export const Default: Story = {
     open: true,
     variant: 'info',
     title: 'Reabrir chamado',
-    message: 'Deseja reabrir o chamado #4821? O cliente será notificado por e-mail.',
+    message:
+      'Deseja reabrir o chamado #4821? O cliente será notificado por e-mail.',
     onConfirm: () => undefined,
     onCancel: () => undefined,
   },
@@ -33,7 +34,8 @@ export const Danger: Story = {
     open: true,
     variant: 'danger',
     title: 'Excluir chamado',
-    message: 'Esta ação é irreversível. Todos os anexos e o histórico de interações do chamado #4821 serão removidos.',
+    message:
+      'Esta ação é irreversível. Todos os anexos e o histórico de interações do chamado #4821 serão removidos.',
     onConfirm: () => undefined,
     onCancel: () => undefined,
   },
@@ -57,7 +59,8 @@ export const Warning: Story = {
     open: true,
     variant: 'warning',
     title: 'SLA prestes a estourar',
-    message: 'O chamado #4830 vence em 15 minutos. Deseja escalonar para o nível 2 de suporte?',
+    message:
+      'O chamado #4830 vence em 15 minutos. Deseja escalonar para o nível 2 de suporte?',
     onConfirm: () => undefined,
     onCancel: () => undefined,
   },
@@ -69,7 +72,11 @@ export const Interactive: Story = {
       const [open, setOpen] = useState(false);
       return (
         <div>
-          <EzButton variant="primary" label="Cancelar contrato" onClick={() => setOpen(true)} />
+          <EzButton
+            variant="primary"
+            label="Cancelar contrato"
+            onClick={() => setOpen(true)}
+          />
           <EzDialog
             open={open}
             variant="danger"
@@ -95,8 +102,12 @@ export const DangerWithList: Story = {
     onCancel: () => undefined,
     children: (
       <ul className="mt-3 space-y-1">
-        <li className="font-medium text-gray-900">Suporte mensal · Social Tecnologia</li>
-        <li className="font-medium text-gray-900">Banco de horas · Refrigeração Mota</li>
+        <li className="font-medium text-gray-900">
+          Suporte mensal · Social Tecnologia
+        </li>
+        <li className="font-medium text-gray-900">
+          Banco de horas · Refrigeração Mota
+        </li>
       </ul>
     ),
   },
@@ -117,7 +128,8 @@ export const DangerWithFailures: Story = {
         <li className="font-medium text-gray-900">
           Suporte mensal · Social Tecnologia
           <span className="block font-normal text-red-700">
-            Contrato com apontamentos não pode ser excluído; desative-o para preservar o histórico
+            Contrato com apontamentos não pode ser excluído; desative-o para
+            preservar o histórico
           </span>
         </li>
       </ul>

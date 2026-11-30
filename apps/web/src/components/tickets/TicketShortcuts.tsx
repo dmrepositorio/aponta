@@ -1,5 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
-import { Clock, PauseCircle, ShieldCheck, TicketCheck, User, UserX } from 'lucide-react';
+import {
+  Clock,
+  PauseCircle,
+  ShieldCheck,
+  TicketCheck,
+  User,
+  UserX,
+} from 'lucide-react';
 import { api } from '../../lib/api';
 import type { TicketFiltersInput } from '../../hooks/useTickets';
 import { EzBadge } from '../ds';
@@ -9,7 +16,13 @@ const AUTHORIZER_ROLES = ['ADMIN', 'AGENT_MASTER', 'CLIENT_MASTER'];
 
 type ShortcutPatch = Pick<
   TicketFiltersInput,
-  'status' | 'closedOnly' | 'notClosed' | 'unassigned' | 'paused' | 'overdue' | 'mine'
+  | 'status'
+  | 'closedOnly'
+  | 'notClosed'
+  | 'unassigned'
+  | 'paused'
+  | 'overdue'
+  | 'mine'
 >;
 
 /** Ligar um atalho assume o recorte de status: a API sobrepõe `status`/`closedOnly` a estes filtros, e o botão aceso mentiria. */
@@ -37,9 +50,19 @@ interface TicketShortcutsProps {
 type BooleanFilter = 'mine' | 'unassigned' | 'overdue' | 'paused';
 
 /** Visões de trabalho sobre filtros que a lista e a Busca avançada já têm; as de atendimento ficam ocultas para CLIENT. */
-const filterShortcuts: { label: string; icon: typeof Clock; filter: BooleanFilter; hideForClient?: boolean }[] = [
+const filterShortcuts: {
+  label: string;
+  icon: typeof Clock;
+  filter: BooleanFilter;
+  hideForClient?: boolean;
+}[] = [
   { label: 'Meus', icon: User, filter: 'mine', hideForClient: true },
-  { label: 'Não atendidos', icon: UserX, filter: 'unassigned', hideForClient: true },
+  {
+    label: 'Não atendidos',
+    icon: UserX,
+    filter: 'unassigned',
+    hideForClient: true,
+  },
   { label: 'Vencidos', icon: Clock, filter: 'overdue' },
   { label: 'Pausados', icon: PauseCircle, filter: 'paused' },
 ];
@@ -75,16 +98,23 @@ export function TicketShortcuts({
   const { data: authorizationTotal } = useQuery({
     queryKey: ['tickets', 'authorization-count'],
     queryFn: async () => {
-      const { data } = await api.get<{ meta?: { total?: number } }>('/tickets', {
-        params: { status: 'PENDING_APPROVAL', limit: 1 },
-      });
+      const { data } = await api.get<{ meta?: { total?: number } }>(
+        '/tickets',
+        {
+          params: { status: 'PENDING_APPROVAL', limit: 1 },
+        },
+      );
       return data?.meta?.total ?? 0;
     },
     enabled: canAuthorize,
   });
 
   return (
-    <div role="group" aria-label="Atalhos da lista" className="flex flex-wrap items-center gap-2">
+    <div
+      role="group"
+      aria-label="Atalhos da lista"
+      className="flex flex-wrap items-center gap-2"
+    >
       {canAuthorize && (
         <button
           type="button"
@@ -102,7 +132,11 @@ export function TicketShortcuts({
           Autorizações
           <span aria-live="polite">
             {authorizationTotal ? (
-              <EzBadge size="small" colorClass="bg-yellow-100 text-yellow-800" className="tabular-nums">
+              <EzBadge
+                size="small"
+                colorClass="bg-yellow-100 text-yellow-800"
+                className="tabular-nums"
+              >
                 {authorizationTotal}
               </EzBadge>
             ) : null}
@@ -126,7 +160,11 @@ export function TicketShortcuts({
         aria-pressed={closedActive}
         className={buttonClass(closedActive)}
         onClick={() =>
-          onSelect(closedActive ? { closedOnly: undefined } : { ...CLEAR_STATUS_FILTERS, closedOnly: true })
+          onSelect(
+            closedActive
+              ? { closedOnly: undefined }
+              : { ...CLEAR_STATUS_FILTERS, closedOnly: true },
+          )
         }
       >
         <TicketCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -155,7 +193,13 @@ function FilterShortcut({
       type="button"
       aria-pressed={active}
       className={buttonClass(active)}
-      onClick={() => onSelect(active ? { [filter]: undefined } : { ...CLEAR_STATUS_FILTERS, [filter]: true })}
+      onClick={() =>
+        onSelect(
+          active
+            ? { [filter]: undefined }
+            : { ...CLEAR_STATUS_FILTERS, [filter]: true },
+        )
+      }
     >
       <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
       {label}

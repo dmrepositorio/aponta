@@ -34,12 +34,17 @@ export function TicketCsat({ ticket }: TicketCsatProps) {
   });
 
   const renderStars = (currentScore: number, interactive = false) => {
-    const starClass = (star: number) => (star <= currentScore ? 'text-brand-600' : 'text-gray-300');
+    const starClass = (star: number) =>
+      star <= currentScore ? 'text-brand-600' : 'text-gray-300';
 
     // Só leitura: um único elemento com a nota, em vez de cinco botões desabilitados.
     if (!interactive) {
       return (
-        <div role="img" aria-label={`Nota ${currentScore} de 5`} className="flex gap-1 text-2xl">
+        <div
+          role="img"
+          aria-label={`Nota ${currentScore} de 5`}
+          className="flex gap-1 text-2xl"
+        >
           {[1, 2, 3, 4, 5].map((star) => (
             <span key={star} aria-hidden="true" className={starClass(star)}>
               ★
@@ -50,7 +55,11 @@ export function TicketCsat({ ticket }: TicketCsatProps) {
     }
 
     return (
-      <div role="group" aria-labelledby="csat-score-label" className="flex gap-1 text-2xl">
+      <div
+        role="group"
+        aria-labelledby="csat-score-label"
+        className="flex gap-1 text-2xl"
+      >
         {[1, 2, 3, 4, 5].map((star) => (
           <button
             key={star}
@@ -69,7 +78,7 @@ export function TicketCsat({ ticket }: TicketCsatProps) {
 
   // Nao foi avaliado ainda e nao pode ser
   if (!hasRated && !canRate) {
-    return null; 
+    return null;
   }
 
   // Visualizacao da nota dada
@@ -77,10 +86,14 @@ export function TicketCsat({ ticket }: TicketCsatProps) {
     return (
       <div className="mt-6 p-4 rounded-lg bg-brand-50 border border-brand-100 flex flex-col sm:flex-row sm:justify-between items-start sm:items-center">
         <div>
-          <h3 className="text-sm font-semibold text-brand-900 mb-1">Avaliação do Chamado</h3>
+          <h3 className="text-sm font-semibold text-brand-900 mb-1">
+            Avaliação do Chamado
+          </h3>
           {renderStars(ticket.csatScore as number, false)}
           {ticket.csatComment && (
-            <p className="text-sm text-brand-800 mt-2 italic">"{ticket.csatComment}"</p>
+            <p className="text-sm text-brand-800 mt-2 italic">
+              "{ticket.csatComment}"
+            </p>
           )}
         </div>
         {canRate && (
@@ -104,9 +117,12 @@ export function TicketCsat({ ticket }: TicketCsatProps) {
   // Formulário de notas (hasRated && isEditing OU !hasRated && canRate)
   return (
     <div className="mt-6 p-4 rounded-card bg-white border border-gray-100 shadow-card">
-      <h3 className="text-lg font-semibold text-gray-900 mb-2">Avalie nosso atendimento</h3>
+      <h3 className="text-lg font-semibold text-gray-900 mb-2">
+        Avalie nosso atendimento
+      </h3>
       <p className="text-sm text-gray-500 mb-4">
-        Seu chamado foi resolvido! Gostaríamos muito de saber como foi a sua experiência.
+        Seu chamado foi resolvido! Gostaríamos muito de saber como foi a sua
+        experiência.
       </p>
 
       <form
@@ -117,14 +133,20 @@ export function TicketCsat({ ticket }: TicketCsatProps) {
         className="space-y-4"
       >
         <div>
-          <span id="csat-score-label" className="mb-1 block text-sm font-medium">
+          <span
+            id="csat-score-label"
+            className="mb-1 block text-sm font-medium"
+          >
             Nota
           </span>
           {renderStars(score, true)}
         </div>
 
         <div>
-          <label htmlFor="csat-comment" className="block text-sm font-medium mb-1">
+          <label
+            htmlFor="csat-comment"
+            className="block text-sm font-medium mb-1"
+          >
             Comentário (opcional)
           </label>
           <textarea

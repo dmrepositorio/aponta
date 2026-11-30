@@ -158,17 +158,24 @@ export function useReportWorkload(agentId?: string) {
   return useQuery({
     queryKey: ['reports', 'workload', agentId].filter(Boolean),
     queryFn: async () => {
-      const { data } = await api.get<WorkloadItem[]>('/reports/workload', { params: { agentId } });
+      const { data } = await api.get<WorkloadItem[]>('/reports/workload', {
+        params: { agentId },
+      });
       return data;
     },
   });
 }
 
-export function useReportBilling(enabled: boolean, filters: { contractId?: string; startDate?: string; endDate?: string } = {}) {
+export function useReportBilling(
+  enabled: boolean,
+  filters: { contractId?: string; startDate?: string; endDate?: string } = {},
+) {
   return useQuery({
     queryKey: ['reports', 'billing', filters],
     queryFn: async () => {
-      const { data } = await api.get<BillingItem[]>('/reports/billing', { params: filters });
+      const { data } = await api.get<BillingItem[]>('/reports/billing', {
+        params: filters,
+      });
       return data;
     },
     enabled,

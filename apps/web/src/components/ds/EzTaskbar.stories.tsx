@@ -18,7 +18,16 @@ type Story = StoryObj<typeof EzTaskbar>;
 
 export const Default: Story = {
   args: {
-    buttons: ['PREVIOUS', 'NEXT', 'DIVIDER', 'CLONE', 'REMOVE', 'DIVIDER', 'INSERT', 'SAVE'],
+    buttons: [
+      'PREVIOUS',
+      'NEXT',
+      'DIVIDER',
+      'CLONE',
+      'REMOVE',
+      'DIVIDER',
+      'INSERT',
+      'SAVE',
+    ],
     onAction: () => undefined,
   },
 };

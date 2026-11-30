@@ -29,7 +29,7 @@ describe('EzListItem', () => {
         title="Com extras"
         icon={<span data-testid="icon">I</span>}
         rightContent={<span data-testid="right">R</span>}
-      />
+      />,
     );
     expect(screen.getByTestId('icon')).toBeInTheDocument();
     expect(screen.getByTestId('right')).toBeInTheDocument();

@@ -46,20 +46,42 @@ describe('withoutVoidSlash equivale à regex antiga (GH-390)', () => {
     ' /> /> />',
   ];
 
-  it.each(CORPUS.map((c) => [JSON.stringify(c), c]))('corpus fixo %s', (_n, input) => {
-    expect(withoutVoidSlash(input)).toBe(OLD(input));
-  });
+  it.each(CORPUS.map((c) => [JSON.stringify(c), c]))(
+    'corpus fixo %s',
+    (_n, input) => {
+      expect(withoutVoidSlash(input)).toBe(OLD(input));
+    },
+  );
 
   it('corpus aleatório com semente fixa (20000 entradas curtas)', () => {
-    const alphabet = [' ', ' ', '\n', '\t', ' ', '/', '/', '>', '>', '<', 'a', 'b', '=', '"', ' '];
+    const alphabet = [
+      ' ',
+      ' ',
+      '\n',
+      '\t',
+      ' ',
+      '/',
+      '/',
+      '>',
+      '>',
+      '<',
+      'a',
+      'b',
+      '=',
+      '"',
+      ' ',
+    ];
     const next = rng(390);
     for (let k = 0; k < 20000; k++) {
       const len = Math.floor(next() * 14);
       let s = '';
-      for (let c = 0; c < len; c++) s += alphabet[Math.floor(next() * alphabet.length)];
+      for (let c = 0; c < len; c++)
+        s += alphabet[Math.floor(next() * alphabet.length)];
       const got = withoutVoidSlash(s);
       if (got !== OLD(s)) {
-        throw new Error(`divergência para ${JSON.stringify(s)}: ${JSON.stringify(got)} != ${JSON.stringify(OLD(s))}`);
+        throw new Error(
+          `divergência para ${JSON.stringify(s)}: ${JSON.stringify(got)} != ${JSON.stringify(OLD(s))}`,
+        );
       }
     }
   });

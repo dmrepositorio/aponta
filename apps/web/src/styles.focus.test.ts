@@ -14,7 +14,9 @@ const color = (name: string) => {
 
 // WCAG 2.x relative luminance and contrast ratio
 const luminance = (hex: string) => {
-  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  const [r, g, b] = [1, 3, 5]
+    .map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+    .map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 };
 const contrast = (a: string, b: string) => {
@@ -28,15 +30,23 @@ describe('focus token (DMTE-532)', () => {
     expect(css).toMatch(/--focus-ring-width:\s*2px/);
     expect(css).toMatch(/--focus-ring-offset:\s*2px/);
 
-    const utility = (name: string) => css.match(new RegExp(`@utility ${name} \\{([\\s\\S]*?)\\n\\}`))?.[1] ?? '';
+    const utility = (name: string) =>
+      css.match(new RegExp(`@utility ${name} \\{([\\s\\S]*?)\\n\\}`))?.[1] ??
+      '';
     const outer = utility('ez-focus');
     const inset = utility('ez-focus-inset');
     expect(outer).toContain(':focus-visible');
-    expect(outer).toContain('outline: var(--focus-ring-width) solid var(--color-focus)');
+    expect(outer).toContain(
+      'outline: var(--focus-ring-width) solid var(--color-focus)',
+    );
     expect(outer).toContain('outline-offset: var(--focus-ring-offset)');
     expect(inset).toContain(':focus-visible');
-    expect(inset).toContain('outline: var(--focus-ring-width) solid var(--color-focus)');
-    expect(inset).toContain('outline-offset: calc(var(--focus-ring-offset) * -1)');
+    expect(inset).toContain(
+      'outline: var(--focus-ring-width) solid var(--color-focus)',
+    );
+    expect(inset).toContain(
+      'outline-offset: calc(var(--focus-ring-offset) * -1)',
+    );
   });
 
   it('keeps the focus color at 3:1 or more on every tab surface', () => {

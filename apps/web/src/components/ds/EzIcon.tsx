@@ -31,13 +31,13 @@ export const EzIcon = forwardRef<HTMLSpanElement, EzIconProps>(
           size === 'large' && 'w-5 h-5',
           size === 'x-large' && 'w-6 h-6',
           colorClass || 'text-current',
-          className
+          className,
         )}
         {...props}
       >
         {icon}
       </span>
     );
-  }
+  },
 );
 EzIcon.displayName = 'EzIcon';

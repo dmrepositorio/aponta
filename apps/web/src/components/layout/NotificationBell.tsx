@@ -1,9 +1,14 @@
 import { useFeatureFlag } from '../../hooks/useFeatureFlag';
-import { useMarkAllNotificationsRead, useMarkNotificationRead, useNotifications } from '../../hooks/useNotifications';
+import {
+  useMarkAllNotificationsRead,
+  useMarkNotificationRead,
+  useNotifications,
+} from '../../hooks/useNotifications';
 import { useOpenInTab } from '../../contexts/TabsContext';
 import { EzNotificationBell } from '../ds/EzNotificationBell';
 
-const tabTitle = (link: string) => (link.startsWith('/releases') ? 'Liberações' : 'Ticket');
+const tabTitle = (link: string) =>
+  link.startsWith('/releases') ? 'Liberações' : 'Ticket';
 
 /** DMTE-462 T6: sino do cabeçalho. Atrás da flag sino-notificacoes: desligada, não aparece nem consulta a API. */
 export function NotificationBell() {

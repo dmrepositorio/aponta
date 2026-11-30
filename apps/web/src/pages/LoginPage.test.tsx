@@ -19,12 +19,16 @@ const FLAG = 'convite-e-redefinicao-usuario';
 /** DMTE-550: a tela lê GET /feature-flags (público); por padrão a flag está desligada. */
 function mockFlag(on: boolean) {
   vi.mocked(api.get).mockImplementation((url: string) =>
-    url === '/feature-flags' ? Promise.resolve({ data: { [FLAG]: on } }) : Promise.reject(new Error(`Unexpected GET ${url}`)),
+    url === '/feature-flags'
+      ? Promise.resolve({ data: { [FLAG]: on } })
+      : Promise.reject(new Error(`Unexpected GET ${url}`)),
   );
 }
 
 function renderLoginPage() {
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
   return render(
     <QueryClientProvider client={queryClient}>
       <MemoryRouter>
@@ -45,9 +49,7 @@ describe('LoginPage', () => {
     renderLoginPage();
     expect(screen.getByLabelText(/e-mail/i)).toBeInTheDocument();
     expect(screen.getByLabelText('Senha')).toBeInTheDocument();
-    expect(
-      screen.getByRole('button', { name: /entrar/i }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /entrar/i })).toBeInTheDocument();
   });
 
   it('should show validation errors when submitted empty', async () => {
@@ -56,9 +58,7 @@ describe('LoginPage', () => {
 
     await user.click(screen.getByRole('button', { name: /entrar/i }));
 
-    expect(
-      await screen.findByText(/e-mail inválido/i),
-    ).toBeInTheDocument();
+    expect(await screen.findByText(/e-mail inválido/i)).toBeInTheDocument();
     expect(api.post).not.toHaveBeenCalled();
   });
 
@@ -106,7 +106,10 @@ describe('LoginPage', () => {
 
   it('LOG-02: após 401 o foco vai para o campo de senha, que mantém o valor, e o erro é um alerta', async () => {
     const user = userEvent.setup();
-    vi.mocked(api.post).mockRejectedValueOnce({ isAxiosError: true, response: { status: 401 } });
+    vi.mocked(api.post).mockRejectedValueOnce({
+      isAxiosError: true,
+      response: { status: 401 },
+    });
 
     renderLoginPage();
 
@@ -114,7 +117,9 @@ describe('LoginPage', () => {
     await user.type(screen.getByLabelText('Senha'), 'wrongpassword');
     await user.click(screen.getByRole('button', { name: 'Entrar' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(/e-mail ou senha inválidos/i);
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      /e-mail ou senha inválidos/i,
+    );
     await waitFor(() => expect(screen.getByLabelText('Senha')).toHaveFocus());
     expect(screen.getByLabelText('Senha')).toHaveValue('wrongpassword');
   });
@@ -123,16 +128,26 @@ describe('LoginPage', () => {
     mockFlag(true);
     renderLoginPage();
 
-    const forgot = await screen.findByRole('button', { name: 'Esqueci minha senha' });
+    const forgot = await screen.findByRole('button', {
+      name: 'Esqueci minha senha',
+    });
     const password = screen.getByLabelText('Senha');
     const submit = screen.getByRole('button', { name: 'Entrar' });
-    expect(password.compareDocumentPosition(forgot) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(forgot.compareDocumentPosition(submit) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(
+      password.compareDocumentPosition(forgot) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      forgot.compareDocumentPosition(submit) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 
   it('LOG-07: 429 no login por senha mostra a frase de limite, a mesma do segundo fator', async () => {
     const user = userEvent.setup();
-    vi.mocked(api.post).mockRejectedValueOnce({ isAxiosError: true, response: { status: 429 } });
+    vi.mocked(api.post).mockRejectedValueOnce({
+      isAxiosError: true,
+      response: { status: 429 },
+    });
 
     renderLoginPage();
 
@@ -140,7 +155,11 @@ describe('LoginPage', () => {
     await user.type(screen.getByLabelText('Senha'), 'password123');
     await user.click(screen.getByRole('button', { name: 'Entrar' }));
 
-    expect(await screen.findByText('Muitas tentativas. Aguarde um minuto e tente de novo.')).toBeInTheDocument();
+    expect(
+      await screen.findByText(
+        'Muitas tentativas. Aguarde um minuto e tente de novo.',
+      ),
+    ).toBeInTheDocument();
     expect(screen.queryByText(/algo deu errado/i)).not.toBeInTheDocument();
   });
 
@@ -156,8 +175,12 @@ describe('LoginPage', () => {
 
     it('AC-21: with the flag off the Esqueci minha senha link does not appear', async () => {
       renderLoginPage();
-      await waitFor(() => expect(api.get).toHaveBeenCalledWith('/feature-flags'));
-      expect(screen.getByRole('button', { name: /entrar/i })).toBeInTheDocument();
+      await waitFor(() =>
+        expect(api.get).toHaveBeenCalledWith('/feature-flags'),
+      );
+      expect(
+        screen.getByRole('button', { name: /entrar/i }),
+      ).toBeInTheDocument();
       expect(screen.queryByRole('button', ASK)).not.toBeInTheDocument();
       expect(screen.queryByRole('link', ASK)).not.toBeInTheDocument();
     });
@@ -166,7 +189,9 @@ describe('LoginPage', () => {
       const user = userEvent.setup();
       const dialog = await openModal(user);
 
-      expect(within(dialog).getByText('Esqueci minha senha')).toBeInTheDocument();
+      expect(
+        within(dialog).getByText('Esqueci minha senha'),
+      ).toBeInTheDocument();
       expect(within(dialog).getAllByRole('textbox')).toHaveLength(1);
       expect(within(dialog).getByLabelText(/e-mail/i)).toBeInTheDocument();
       expect(within(dialog).queryByLabelText(/senha/i)).not.toBeInTheDocument();
@@ -177,7 +202,9 @@ describe('LoginPage', () => {
       const dialog = await openModal(user);
 
       await user.click(within(dialog).getByRole('button', { name: 'Enviar' }));
-      expect(await within(dialog).findByText(/e-mail inválido/i)).toBeInTheDocument();
+      expect(
+        await within(dialog).findByText(/e-mail inválido/i),
+      ).toBeInTheDocument();
 
       await user.type(within(dialog).getByLabelText(/e-mail/i), 'sem-arroba');
       await user.click(within(dialog).getByRole('button', { name: 'Enviar' }));
@@ -190,12 +217,20 @@ describe('LoginPage', () => {
       vi.mocked(api.post).mockResolvedValueOnce({ data: { ok: true } });
       const dialog = await openModal(user);
 
-      await user.type(within(dialog).getByLabelText(/e-mail/i), 'jane@example.com');
+      await user.type(
+        within(dialog).getByLabelText(/e-mail/i),
+        'jane@example.com',
+      );
       await user.click(within(dialog).getByRole('button', { name: 'Enviar' }));
 
-      expect(await within(dialog).findByText(/se o e-mail estiver cadastrado/i)).toBeInTheDocument();
+      expect(
+        await within(dialog).findByText(/se o e-mail estiver cadastrado/i),
+      ).toBeInTheDocument();
       expect(vi.mocked(api.post).mock.calls).toHaveLength(1);
-      expect(vi.mocked(api.post).mock.calls[0].slice(0, 2)).toEqual(['/auth/forgot-password', { email: 'jane@example.com' }]);
+      expect(vi.mocked(api.post).mock.calls[0].slice(0, 2)).toEqual([
+        '/auth/forgot-password',
+        { email: 'jane@example.com' },
+      ]);
     });
 
     it('AC-24: shows the same message whichever e-mail was typed, so it does not reveal who has an account', async () => {
@@ -203,10 +238,15 @@ describe('LoginPage', () => {
       vi.mocked(api.post).mockResolvedValue({ data: { ok: true } });
       const dialog = await openModal(user);
 
-      await user.type(within(dialog).getByLabelText(/e-mail/i), 'quem-nao-existe@example.com');
+      await user.type(
+        within(dialog).getByLabelText(/e-mail/i),
+        'quem-nao-existe@example.com',
+      );
       await user.click(within(dialog).getByRole('button', { name: 'Enviar' }));
 
-      const message = await within(dialog).findByText(/se o e-mail estiver cadastrado/i);
+      const message = await within(dialog).findByText(
+        /se o e-mail estiver cadastrado/i,
+      );
       expect(message.textContent).not.toContain('quem-nao-existe@example.com');
     });
 
@@ -215,23 +255,38 @@ describe('LoginPage', () => {
       vi.mocked(api.post).mockReturnValueOnce(new Promise(() => {}));
       const dialog = await openModal(user);
 
-      await user.type(within(dialog).getByLabelText(/e-mail/i), 'jane@example.com');
+      await user.type(
+        within(dialog).getByLabelText(/e-mail/i),
+        'jane@example.com',
+      );
       await user.click(within(dialog).getByRole('button', { name: 'Enviar' }));
 
-      expect(await within(dialog).findByRole('button', { name: 'Enviando…' })).toBeDisabled();
+      expect(
+        await within(dialog).findByRole('button', { name: 'Enviando…' }),
+      ).toBeDisabled();
     });
 
     it('LOG-12: 429 mostra a frase de limite, distinta da falha genérica, sem citar o e-mail', async () => {
       const user = userEvent.setup();
-      vi.mocked(api.post).mockRejectedValueOnce({ isAxiosError: true, response: { status: 429 } });
+      vi.mocked(api.post).mockRejectedValueOnce({
+        isAxiosError: true,
+        response: { status: 429 },
+      });
       const dialog = await openModal(user);
 
-      await user.type(within(dialog).getByLabelText(/e-mail/i), 'jane@example.com');
+      await user.type(
+        within(dialog).getByLabelText(/e-mail/i),
+        'jane@example.com',
+      );
       await user.click(within(dialog).getByRole('button', { name: 'Enviar' }));
 
-      const alert = await within(dialog).findByText('Muitas tentativas. Aguarde um minuto e tente de novo.');
+      const alert = await within(dialog).findByText(
+        'Muitas tentativas. Aguarde um minuto e tente de novo.',
+      );
       expect(alert.textContent).not.toContain('jane@example.com');
-      expect(within(dialog).queryByText(/algo deu errado/i)).not.toBeInTheDocument();
+      expect(
+        within(dialog).queryByText(/algo deu errado/i),
+      ).not.toBeInTheDocument();
     });
 
     it('LOG-12: falha que não é 429 continua com a frase genérica', async () => {
@@ -239,10 +294,15 @@ describe('LoginPage', () => {
       vi.mocked(api.post).mockRejectedValueOnce(new Error('Network Error'));
       const dialog = await openModal(user);
 
-      await user.type(within(dialog).getByLabelText(/e-mail/i), 'jane@example.com');
+      await user.type(
+        within(dialog).getByLabelText(/e-mail/i),
+        'jane@example.com',
+      );
       await user.click(within(dialog).getByRole('button', { name: 'Enviar' }));
 
-      expect(await within(dialog).findByText(/algo deu errado\. tente novamente/i)).toBeInTheDocument();
+      expect(
+        await within(dialog).findByText(/algo deu errado\. tente novamente/i),
+      ).toBeInTheDocument();
     });
 
     it('AC-24: Escape closes the modal and the focus goes back to Esqueci minha senha', async () => {
@@ -254,7 +314,9 @@ describe('LoginPage', () => {
       within(dialog).getByRole('button', { name: 'Cancelar' }).focus();
       await user.keyboard('{Escape}');
 
-      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+      await waitFor(() =>
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+      );
       expect(trigger).toHaveFocus();
     });
 
@@ -280,7 +342,9 @@ describe('LoginPage', () => {
       await user.type(within(dialog).getByLabelText(/e-mail/i), hostile);
       await user.click(within(dialog).getByRole('button', { name: 'Enviar' }));
 
-      expect(await within(dialog).findByText(/e-mail inválido/i)).toBeInTheDocument();
+      expect(
+        await within(dialog).findByText(/e-mail inválido/i),
+      ).toBeInTheDocument();
       expect(api.post).not.toHaveBeenCalled();
       expect(document.body.querySelector('script')).toBeNull();
       expect(dialog.textContent).not.toContain('alert(1)');

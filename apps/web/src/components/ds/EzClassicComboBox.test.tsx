@@ -17,7 +17,11 @@ describe('EzClassicComboBox', () => {
 
     await user.click(screen.getByRole('combobox', { name: /categoria/i }));
 
-    expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['Opção 1', 'Opção 2', 'Opção 3']);
+    expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual([
+      'Opção 1',
+      'Opção 2',
+      'Opção 3',
+    ]);
   });
 
   it('fires onChange when a different option is selected', async () => {
@@ -40,7 +44,13 @@ describe('EzClassicComboBox', () => {
   });
 
   it('renders error message styling when hasError is true', () => {
-    render(<EzClassicComboBox options={options} hasError message="Campo obrigatório" />);
+    render(
+      <EzClassicComboBox
+        options={options}
+        hasError
+        message="Campo obrigatório"
+      />,
+    );
     const msgContainer = screen.getByText('Campo obrigatório').closest('div');
     expect(msgContainer).toHaveClass('text-red-700');
   });

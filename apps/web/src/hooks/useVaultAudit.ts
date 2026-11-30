@@ -49,7 +49,10 @@ export function useVaultAudit(filters: VaultAuditFilters, enabled: boolean) {
   return useQuery({
     queryKey: ['vault', 'audit', filters],
     queryFn: async () => {
-      const { data } = await api.get<{ data: VaultAuditLogEntry[]; meta: VaultListMeta }>('/vault/audit', {
+      const { data } = await api.get<{
+        data: VaultAuditLogEntry[];
+        meta: VaultListMeta;
+      }>('/vault/audit', {
         params: filters,
       });
       return data;

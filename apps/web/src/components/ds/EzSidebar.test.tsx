@@ -9,7 +9,7 @@ describe('EzSidebar', () => {
       render(
         <EzSidebarNavigator>
           <div data-testid="sidebar-child">Child Content</div>
-        </EzSidebarNavigator>
+        </EzSidebarNavigator>,
       );
       expect(screen.getByTestId('sidebar-child')).toBeInTheDocument();
     });
@@ -18,7 +18,7 @@ describe('EzSidebar', () => {
       const { container } = render(
         <EzSidebarNavigator collapsed>
           <div>Child Content</div>
-        </EzSidebarNavigator>
+        </EzSidebarNavigator>,
       );
       expect(container.firstChild).toBeInTheDocument();
     });
@@ -37,7 +37,7 @@ describe('EzSidebar', () => {
             <div>Child Content</div>
           </EzSidebarNavigator>
           <div style={{ width: '4000px' }}>Very wide sibling content</div>
-        </div>
+        </div>,
       );
       const nav = container.querySelector('nav');
       expect(nav?.className).toContain('shrink-0');
@@ -50,7 +50,7 @@ describe('EzSidebar', () => {
             <div>Child Content</div>
           </EzSidebarNavigator>
           <div style={{ width: '4000px' }}>Very wide sibling content</div>
-        </div>
+        </div>,
       );
       const collapsedNav = container.querySelector('nav');
       expect(collapsedNav?.className).toContain('shrink-0');
@@ -73,7 +73,12 @@ describe('EzSidebar', () => {
     });
 
     it('renders icon if provided', () => {
-      render(<EzSidebarButton label="Home" icon={<span data-testid="icon">H</span>} />);
+      render(
+        <EzSidebarButton
+          label="Home"
+          icon={<span data-testid="icon">H</span>}
+        />,
+      );
       expect(screen.getByTestId('icon')).toBeInTheDocument();
     });
 

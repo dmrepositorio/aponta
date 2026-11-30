@@ -30,7 +30,9 @@ describe('EzRadioButton', () => {
   });
 
   it('renders correctly with error styling class indicator', () => {
-    const { container } = render(<EzRadioButton label="Error option" hasError />);
+    const { container } = render(
+      <EzRadioButton label="Error option" hasError />,
+    );
     const labelParent = container.querySelector('label');
     expect(labelParent).toBeInTheDocument();
     // Assuming error logic visually marks radio

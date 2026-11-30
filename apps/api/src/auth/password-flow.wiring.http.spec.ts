@@ -27,7 +27,11 @@ describe('Rotas públicas de senha na aplicação real (DMTE-551)', () => {
     app = module.createNestApplication();
     await app.init();
   };
-  const post = (url: string, body: object) => request(app.getHttpServer()).post(url).set('X-Forwarded-For', '203.0.113.9').send(body);
+  const post = (url: string, body: object) =>
+    request(app.getHttpServer())
+      .post(url)
+      .set('X-Forwarded-For', '203.0.113.9')
+      .send(body);
 
   afterEach(async () => {
     await app?.close();
@@ -39,7 +43,9 @@ describe('Rotas públicas de senha na aplicação real (DMTE-551)', () => {
   it('AC-24: com a flag ligada, "Esqueci minha senha" responde 200 igual para qualquer e-mail', async () => {
     await boot('true');
 
-    const res = await post('/auth/forgot-password', { email: 'ninguem@aponta.test' });
+    const res = await post('/auth/forgot-password', {
+      email: 'ninguem@aponta.test',
+    });
 
     expect(res.status).toBe(200);
     expect(res.body).toEqual({ ok: true });
@@ -48,7 +54,10 @@ describe('Rotas públicas de senha na aplicação real (DMTE-551)', () => {
   it('AC-24: com a flag ligada, definir senha com link inválido responde 400 e não 404', async () => {
     await boot('true');
 
-    const res = await post('/auth/password/set', { token: 'link-que-nao-existe', password: 'Cavalo#Azul-7418' });
+    const res = await post('/auth/password/set', {
+      token: 'link-que-nao-existe',
+      password: 'Cavalo#Azul-7418',
+    });
 
     expect(res.status).toBe(400);
   });
@@ -56,7 +65,17 @@ describe('Rotas públicas de senha na aplicação real (DMTE-551)', () => {
   it('AC-24: com a flag desligada, as duas rotas somem (404)', async () => {
     await boot('false');
 
-    expect((await post('/auth/forgot-password', { email: 'ninguem@aponta.test' })).status).toBe(404);
-    expect((await post('/auth/password/set', { token: 'x', password: 'Cavalo#Azul-7418' })).status).toBe(404);
+    expect(
+      (await post('/auth/forgot-password', { email: 'ninguem@aponta.test' }))
+        .status,
+    ).toBe(404);
+    expect(
+      (
+        await post('/auth/password/set', {
+          token: 'x',
+          password: 'Cavalo#Azul-7418',
+        })
+      ).status,
+    ).toBe(404);
   });
 });

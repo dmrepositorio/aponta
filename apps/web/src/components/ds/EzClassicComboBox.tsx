@@ -21,16 +21,17 @@ export interface EzClassicComboBoxProps extends SelectHTMLAttributes<HTMLSelectE
  * Aponta DS Classic Combo Box (inspired by @sankhyalabs/ezui)
  * EzSelect with the "classic" Sankhya visual: square corners, denser layout.
  */
-export const EzClassicComboBox = forwardRef<HTMLSelectElement, EzClassicComboBoxProps>(
-  ({ options, ...props }, ref) => (
-    <EzSelect ref={ref} variant="classic" {...props}>
-      {options.map((opt) => (
-        <option key={opt.value} value={opt.value} disabled={opt.disabled}>
-          {opt.label}
-        </option>
-      ))}
-    </EzSelect>
-  )
-);
+export const EzClassicComboBox = forwardRef<
+  HTMLSelectElement,
+  EzClassicComboBoxProps
+>(({ options, ...props }, ref) => (
+  <EzSelect ref={ref} variant="classic" {...props}>
+    {options.map((opt) => (
+      <option key={opt.value} value={opt.value} disabled={opt.disabled}>
+        {opt.label}
+      </option>
+    ))}
+  </EzSelect>
+));
 
 EzClassicComboBox.displayName = 'EzClassicComboBox';

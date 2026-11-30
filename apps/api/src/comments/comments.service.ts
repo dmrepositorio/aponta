@@ -42,12 +42,25 @@ export class CommentsService {
     @Optional() private readonly scope?: ScopeAccess,
   ) {}
 
-  withTransaction(database: Prisma.TransactionClient, afterCommit: Array<() => void>) {
-    const events = { emit: (name: string, payload: unknown) => {
-      afterCommit.push(() => { this.eventEmitter.emit(name, payload); });
-      return true;
-    } } as EventEmitter2;
-    return new CommentsService(database as PrismaService, events, this.maskAccess, this.deskAccess, this.scope);
+  withTransaction(
+    database: Prisma.TransactionClient,
+    afterCommit: Array<() => void>,
+  ) {
+    const events = {
+      emit: (name: string, payload: unknown) => {
+        afterCommit.push(() => {
+          this.eventEmitter.emit(name, payload);
+        });
+        return true;
+      },
+    } as EventEmitter2;
+    return new CommentsService(
+      database as PrismaService,
+      events,
+      this.maskAccess,
+      this.deskAccess,
+      this.scope,
+    );
   }
 
   /**
@@ -62,7 +75,10 @@ export class CommentsService {
     dto: CreateCommentDto,
     currentUser: CurrentUserPayload,
   ): Promise<Comment> {
-    const ticketForAuth = await this.assertTicketVisibleTo(ticketId, currentUser);
+    const ticketForAuth = await this.assertTicketVisibleTo(
+      ticketId,
+      currentUser,
+    );
 
     const isInternal =
       (dto.isInternal ?? false) &&
@@ -85,7 +101,7 @@ export class CommentsService {
       },
       include: {
         author: { select: { email: true } },
-      }
+      },
     });
 
     const ticket = await this.prisma.ticket.findUnique({

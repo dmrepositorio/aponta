@@ -1,4 +1,13 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  Patch,
+  Post,
+  UseGuards,
+} from '@nestjs/common';
 import { KnowledgeFoldersService } from './knowledge-folders.service';
 import { OptionalJwtOrTokenAuthGuard } from '../auth/guards/optional-jwt-or-token-auth.guard';
 import { PermissionsGuard } from '../auth/guards/permissions.guard';
@@ -18,7 +27,9 @@ import { UpdateKnowledgeFolderDto } from './dto/update-knowledge-folder.dto';
 @UseGuards(OptionalJwtOrTokenAuthGuard)
 @Controller('knowledge-folders')
 export class KnowledgeFoldersController {
-  constructor(private readonly knowledgeFoldersService: KnowledgeFoldersService) {}
+  constructor(
+    private readonly knowledgeFoldersService: KnowledgeFoldersService,
+  ) {}
 
   @Get()
   findAll() {

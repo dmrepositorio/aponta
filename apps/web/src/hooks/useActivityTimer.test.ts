@@ -36,14 +36,22 @@ describe('useActivityTimer', () => {
       }),
     );
     vi.mocked(api.post).mockImplementation((url: string, body?: unknown) => {
-      const control = String(url).match(/\/pre-appointments\/([^/]+)\/(pause|resume)$/);
+      const control = String(url).match(
+        /\/pre-appointments\/([^/]+)\/(pause|resume)$/,
+      );
       if (control) {
         store = store.map((row) =>
           row.id === control[1]
-            ? { ...row, pausedAt: control[2] === 'pause' ? new Date().toISOString() : null }
+            ? {
+                ...row,
+                pausedAt:
+                  control[2] === 'pause' ? new Date().toISOString() : null,
+              }
             : row,
         );
-        return Promise.resolve({ data: store.find((row) => row.id === control[1]) });
+        return Promise.resolve({
+          data: store.find((row) => row.id === control[1]),
+        });
       }
       const input = (body || {}) as { beginning?: string; initTime?: string };
       const created: PreAppointment = {
@@ -197,13 +205,17 @@ describe('useActivityTimer', () => {
       result.current.handlePauseTimer();
     });
     await waitFor(() => expect(result.current.timerPaused).toBe(true));
-    expect(api.post).toHaveBeenCalledWith('/tickets/ticket-1/pre-appointments/pre-1/pause');
+    expect(api.post).toHaveBeenCalledWith(
+      '/tickets/ticket-1/pre-appointments/pre-1/pause',
+    );
 
     act(() => {
       result.current.handleResumeTimer();
     });
     await waitFor(() => expect(result.current.timerPaused).toBe(false));
-    expect(api.post).toHaveBeenCalledWith('/tickets/ticket-1/pre-appointments/pre-1/resume');
+    expect(api.post).toHaveBeenCalledWith(
+      '/tickets/ticket-1/pre-appointments/pre-1/resume',
+    );
     expect(result.current.items).toHaveLength(1);
   });
 

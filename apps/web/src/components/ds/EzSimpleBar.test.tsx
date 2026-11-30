@@ -4,14 +4,18 @@ import { EzSimpleBar } from './EzSimpleBar';
 
 describe('EzSimpleBar', () => {
   it('renders the title and optional subtitle', () => {
-    render(<EzSimpleBar title="Título do header" subtitle="Subtítulo do header" />);
+    render(
+      <EzSimpleBar title="Título do header" subtitle="Subtítulo do header" />,
+    );
     expect(screen.getByText('Título do header')).toBeInTheDocument();
     expect(screen.getByText('Subtítulo do header')).toBeInTheDocument();
   });
 
   it('does not render a back button when onBack is not provided', () => {
     render(<EzSimpleBar title="Sem botão de voltar" />);
-    expect(screen.queryByRole('button', { name: 'Voltar' })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Voltar' }),
+    ).not.toBeInTheDocument();
   });
 
   it('renders a back button and calls onBack when clicked', () => {
@@ -26,13 +30,20 @@ describe('EzSimpleBar', () => {
     render(
       <EzSimpleBar title="Com ações">
         <button type="button">Ação personalizada</button>
-      </EzSimpleBar>
+      </EzSimpleBar>,
     );
-    expect(screen.getByRole('button', { name: 'Ação personalizada' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Ação personalizada' }),
+    ).toBeInTheDocument();
   });
 
   it('renders the actions prop as an alternative to children', () => {
-    render(<EzSimpleBar title="Com prop actions" actions={<span>Conteúdo à direita</span>} />);
+    render(
+      <EzSimpleBar
+        title="Com prop actions"
+        actions={<span>Conteúdo à direita</span>}
+      />,
+    );
     expect(screen.getByText('Conteúdo à direita')).toBeInTheDocument();
   });
 
@@ -47,7 +58,7 @@ describe('EzSimpleBar', () => {
         title="Relatórios de Vendas"
         breadcrumbItems={breadcrumbItems}
         onBreadcrumbItemClick={onBreadcrumbItemClick}
-      />
+      />,
     );
     expect(screen.getByText('Tela principal')).toBeInTheDocument();
     expect(screen.getByText('Tela atual')).toBeInTheDocument();

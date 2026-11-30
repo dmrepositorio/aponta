@@ -34,14 +34,15 @@ const createEmptyItem = (): Ticket => ({ id: '', title: '', priority: '' });
 describe('EzSimpleCrud', () => {
   it('renders the grid by default with the IN_MEMORY data', () => {
     render(
-      <EzSimpleCrud tableLabel="Grade de exemplo"
+      <EzSimpleCrud
+        tableLabel="Grade de exemplo"
         columns={columns}
         fields={fields}
         mode="IN_MEMORY"
         data={data}
         getId={getId}
         createEmptyItem={createEmptyItem}
-      />
+      />,
     );
 
     expect(screen.getByText('Impressora não liga')).toBeInTheDocument();
@@ -52,35 +53,41 @@ describe('EzSimpleCrud', () => {
   it('clicking INSERT shows an empty form', async () => {
     const user = userEvent.setup();
     render(
-      <EzSimpleCrud tableLabel="Grade de exemplo"
+      <EzSimpleCrud
+        tableLabel="Grade de exemplo"
         columns={columns}
         fields={fields}
         mode="IN_MEMORY"
         data={data}
         getId={getId}
         createEmptyItem={createEmptyItem}
-      />
+      />,
     );
 
     await user.click(screen.getByRole('button', { name: 'Incluir' }));
 
     expect(screen.getByLabelText('Título')).toHaveValue('');
     expect(screen.getByRole('button', { name: 'Salvar' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Cancelar' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Incluir' })).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Cancelar' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Incluir' }),
+    ).not.toBeInTheDocument();
   });
 
   it('clicking a grid row shows the form filled with that item', async () => {
     const user = userEvent.setup();
     render(
-      <EzSimpleCrud tableLabel="Grade de exemplo"
+      <EzSimpleCrud
+        tableLabel="Grade de exemplo"
         columns={columns}
         fields={fields}
         mode="IN_MEMORY"
         data={data}
         getId={getId}
         createEmptyItem={createEmptyItem}
-      />
+      />,
     );
 
     const checkboxes = screen.getAllByRole('checkbox');
@@ -97,7 +104,8 @@ describe('EzSimpleCrud', () => {
     function Wrapper() {
       const [items, setItems] = useState<Ticket[]>(data);
       return (
-        <EzSimpleCrud tableLabel="Grade de exemplo"
+        <EzSimpleCrud
+          tableLabel="Grade de exemplo"
           columns={columns}
           fields={fields}
           mode="IN_MEMORY"
@@ -117,14 +125,17 @@ describe('EzSimpleCrud', () => {
 
     expect(screen.getByText('Novo chamado')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Incluir' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Salvar' })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Salvar' }),
+    ).not.toBeInTheDocument();
   });
 
   it('CANCEL returns to the grid without changing the dataset', async () => {
     const user = userEvent.setup();
     const onDataChange = vi.fn();
     render(
-      <EzSimpleCrud tableLabel="Grade de exemplo"
+      <EzSimpleCrud
+        tableLabel="Grade de exemplo"
         columns={columns}
         fields={fields}
         mode="IN_MEMORY"
@@ -132,7 +143,7 @@ describe('EzSimpleCrud', () => {
         onDataChange={onDataChange}
         getId={getId}
         createEmptyItem={createEmptyItem}
-      />
+      />,
     );
 
     await user.click(screen.getByRole('button', { name: 'Incluir' }));
@@ -150,18 +161,19 @@ describe('EzSimpleCrud', () => {
       () =>
         new Promise<Ticket[]>((resolve) => {
           resolveFetch = resolve;
-        })
+        }),
     );
 
     render(
-      <EzSimpleCrud tableLabel="Grade de exemplo"
+      <EzSimpleCrud
+        tableLabel="Grade de exemplo"
         columns={columns}
         fields={fields}
         mode="SERVER"
         onFetch={onFetch}
         getId={getId}
         createEmptyItem={createEmptyItem}
-      />
+      />,
     );
 
     expect(onFetch).toHaveBeenCalledTimes(1);
@@ -170,18 +182,25 @@ describe('EzSimpleCrud', () => {
 
     resolveFetch(data);
 
-    await waitFor(() => expect(screen.queryByRole('status')).not.toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.queryByRole('status')).not.toBeInTheDocument(),
+    );
     expect(screen.getByText('Impressora não liga')).toBeInTheDocument();
   });
 
   it('SERVER mode SAVE calls onSave and adds the returned item to the grid', async () => {
     const user = userEvent.setup();
     const onFetch = vi.fn().mockResolvedValue(data);
-    const savedItem: Ticket = { id: '3', title: 'Novo chamado via servidor', priority: 'Média' };
+    const savedItem: Ticket = {
+      id: '3',
+      title: 'Novo chamado via servidor',
+      priority: 'Média',
+    };
     const onSave = vi.fn().mockResolvedValue(savedItem);
 
     render(
-      <EzSimpleCrud tableLabel="Grade de exemplo"
+      <EzSimpleCrud
+        tableLabel="Grade de exemplo"
         columns={columns}
         fields={fields}
         mode="SERVER"
@@ -189,24 +208,32 @@ describe('EzSimpleCrud', () => {
         onSave={onSave}
         getId={getId}
         createEmptyItem={createEmptyItem}
-      />
+      />,
     );
 
-    await waitFor(() => expect(screen.getByText('Impressora não liga')).toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.getByText('Impressora não liga')).toBeInTheDocument(),
+    );
 
     await user.click(screen.getByRole('button', { name: 'Incluir' }));
-    await user.type(screen.getByLabelText('Título'), 'Novo chamado via servidor');
+    await user.type(
+      screen.getByLabelText('Título'),
+      'Novo chamado via servidor',
+    );
     await user.click(screen.getByRole('button', { name: 'Salvar' }));
 
     await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
-    await waitFor(() => expect(screen.getByText('Novo chamado via servidor')).toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.getByText('Novo chamado via servidor')).toBeInTheDocument(),
+    );
   });
 
   it('renders a CONFIGURATOR button that calls onOpenConfigurator when provided', async () => {
     const user = userEvent.setup();
     const onOpenConfigurator = vi.fn();
     render(
-      <EzSimpleCrud tableLabel="Grade de exemplo"
+      <EzSimpleCrud
+        tableLabel="Grade de exemplo"
         columns={columns}
         fields={fields}
         mode="IN_MEMORY"
@@ -214,7 +241,7 @@ describe('EzSimpleCrud', () => {
         getId={getId}
         createEmptyItem={createEmptyItem}
         onOpenConfigurator={onOpenConfigurator}
-      />
+      />,
     );
 
     await user.click(screen.getByRole('button', { name: 'Configurador' }));

@@ -14,8 +14,11 @@ describe('OrganizationsService: CNPJ já usado por outro cliente (DMTE-559)', ()
         create: jest.fn().mockResolvedValue({ id: 'new' }),
         update: jest.fn().mockResolvedValue({ id: 'org-1' }),
         findUnique: jest.fn().mockResolvedValue({ id: 'org-1', users: [] }),
-        findFirst: jest.fn(async ({ where }: any) =>
-          rows.find((r) => where.cnpj.in.includes(r.cnpj) && r.id !== where.id?.not) ?? null,
+        findFirst: jest.fn(
+          async ({ where }: any) =>
+            rows.find(
+              (r) => where.cnpj.in.includes(r.cnpj) && r.id !== where.id?.not,
+            ) ?? null,
         ),
       },
       article: { findMany: jest.fn().mockResolvedValue([]) },
@@ -26,28 +29,39 @@ describe('OrganizationsService: CNPJ já usado por outro cliente (DMTE-559)', ()
   it.each([
     ['dígitos', DIGITS],
     ['pontuado', FORMATTED],
-  ])('AC-05: recusa o cadastro com 409 quando o CNPJ de outro cliente está gravado em %s', async (_label, stored) => {
-    const { prisma, service } = fakeDb([{ id: 'org-2', cnpj: stored }]);
+  ])(
+    'AC-05: recusa o cadastro com 409 quando o CNPJ de outro cliente está gravado em %s',
+    async (_label, stored) => {
+      const { prisma, service } = fakeDb([{ id: 'org-2', cnpj: stored }]);
 
-    const error = await service.create({ name: 'Dup', cnpj: DIGITS } as any).catch((e) => e);
+      const error = await service
+        .create({ name: 'Dup', cnpj: DIGITS } as any)
+        .catch((e) => e);
 
-    expect(error).toBeInstanceOf(ConflictException);
-    expect(error.message).toBe(MESSAGE);
-    expect(prisma.organization.create).not.toHaveBeenCalled();
-  });
+      expect(error).toBeInstanceOf(ConflictException);
+      expect(error.message).toBe(MESSAGE);
+      expect(prisma.organization.create).not.toHaveBeenCalled();
+    },
+  );
 
   it('AC-05: cadastra quando nenhum cliente tem o CNPJ', async () => {
-    const { prisma, service } = fakeDb([{ id: 'org-2', cnpj: '07671166000189' }]);
+    const { prisma, service } = fakeDb([
+      { id: 'org-2', cnpj: '07671166000189' },
+    ]);
 
     await service.create({ name: 'Novo', cnpj: DIGITS } as any);
 
-    expect(prisma.organization.create).toHaveBeenCalledWith({ data: { name: 'Novo', cnpj: DIGITS } });
+    expect(prisma.organization.create).toHaveBeenCalledWith({
+      data: { name: 'Novo', cnpj: DIGITS },
+    });
   });
 
   it('AC-06: recusa a edição com 409 quando o CNPJ é de outro cliente', async () => {
     const { prisma, service } = fakeDb([{ id: 'org-2', cnpj: FORMATTED }]);
 
-    const error = await service.update('org-1', { cnpj: DIGITS } as any).catch((e) => e);
+    const error = await service
+      .update('org-1', { cnpj: DIGITS } as any)
+      .catch((e) => e);
 
     expect(error).toBeInstanceOf(ConflictException);
     expect(error.message).toBe(MESSAGE);

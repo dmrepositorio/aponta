@@ -11,14 +11,21 @@ const meta: Meta<typeof EzButton> = {
   component: EzButton,
   tags: ['autodocs'],
   argTypes: {
-    variant: { control: 'select', options: ['primary', 'secondary', 'tertiary', 'danger'] },
-    size: { control: 'select', options: ['x-small', 'small', 'medium', 'large'] },
+    variant: {
+      control: 'select',
+      options: ['primary', 'secondary', 'tertiary', 'danger'],
+    },
+    size: {
+      control: 'select',
+      options: ['x-small', 'small', 'medium', 'large'],
+    },
     loading: { control: 'boolean' },
     disabledReason: { control: 'text' },
     type: {
       control: 'select',
       options: ['button', 'submit', 'reset'],
-      description: 'Padrão "button": só envia formulário com type="submit" explícito.',
+      description:
+        'Padrão "button": só envia formulário com type="submit" explícito.',
     },
   },
 };
@@ -83,7 +90,11 @@ export const LoadingVariants: Story = {
 export const DisabledWithReason: Story = {
   render: () => (
     <div className="flex items-center gap-3">
-      <EzButton label="Aprovar" disabled disabledReason="Preencha o cliente para aprovar" />
+      <EzButton
+        label="Aprovar"
+        disabled
+        disabledReason="Preencha o cliente para aprovar"
+      />
       <EzButton
         label="Buscar CNPJ"
         variant="secondary"

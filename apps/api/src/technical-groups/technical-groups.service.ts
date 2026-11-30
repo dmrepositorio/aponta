@@ -1,4 +1,8 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateTechnicalGroupDto } from './dto/create-technical-group.dto';
 import { UpdateTechnicalGroupDto } from './dto/update-technical-group.dto';
@@ -18,7 +22,9 @@ export class TechnicalGroupsService {
     // Aditivo: só os números (_count), sem dados de membros ou mesas. Mesmo escopo do findOne.
     return this.prisma.technicalGroup.findMany({
       orderBy: { name: 'asc' },
-      include: { _count: { select: { members: true, serviceDeskLinks: true } } },
+      include: {
+        _count: { select: { members: true, serviceDeskLinks: true } },
+      },
     });
   }
 
@@ -83,7 +89,12 @@ export class TechnicalGroupsService {
   async addOrganization(id: string, organizationId: string) {
     await this.findOne(id);
     return this.prisma.technicalGroupOrganization.upsert({
-      where: { technicalGroupId_organizationId: { technicalGroupId: id, organizationId } },
+      where: {
+        technicalGroupId_organizationId: {
+          technicalGroupId: id,
+          organizationId,
+        },
+      },
       update: {},
       create: { technicalGroupId: id, organizationId },
     });
@@ -92,14 +103,21 @@ export class TechnicalGroupsService {
   async removeOrganization(id: string, organizationId: string) {
     await this.findOne(id);
     return this.prisma.technicalGroupOrganization.delete({
-      where: { technicalGroupId_organizationId: { technicalGroupId: id, organizationId } },
+      where: {
+        technicalGroupId_organizationId: {
+          technicalGroupId: id,
+          organizationId,
+        },
+      },
     });
   }
 
   async addServiceDesk(id: string, serviceDeskId: string) {
     await this.findOne(id);
     return this.prisma.technicalGroupServiceDesk.upsert({
-      where: { technicalGroupId_serviceDeskId: { technicalGroupId: id, serviceDeskId } },
+      where: {
+        technicalGroupId_serviceDeskId: { technicalGroupId: id, serviceDeskId },
+      },
       update: {},
       create: { technicalGroupId: id, serviceDeskId },
     });
@@ -108,7 +126,9 @@ export class TechnicalGroupsService {
   async removeServiceDesk(id: string, serviceDeskId: string) {
     await this.findOne(id);
     return this.prisma.technicalGroupServiceDesk.delete({
-      where: { technicalGroupId_serviceDeskId: { technicalGroupId: id, serviceDeskId } },
+      where: {
+        technicalGroupId_serviceDeskId: { technicalGroupId: id, serviceDeskId },
+      },
     });
   }
 }

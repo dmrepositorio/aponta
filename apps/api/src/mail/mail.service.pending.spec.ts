@@ -3,13 +3,42 @@ import { MailService } from './mail.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 const mockSendMail = jest.fn();
-jest.mock('nodemailer', () => ({ createTransport: jest.fn(() => ({ sendMail: mockSendMail })) }));
+jest.mock('nodemailer', () => ({
+  createTransport: jest.fn(() => ({ sendMail: mockSendMail })),
+}));
 
 const mail = { to: 'Pendente@Aponta.test', subject: 'Assunto', text: 'Corpo' };
 const build = (pending: boolean) => {
-  const config = { get: (key: string) => ({ SMTP_HOST: 'smtp.aponta.test', SMTP_PORT: 587, SMTP_USER: 'bot', SMTP_PASS: 'segredo' } as Record<string, unknown>)[key] };
-  const prisma = { user: { findUnique: jest.fn().mockResolvedValue(pending ? { id: 'u1', password: null } : { id: 'u2', password: 'hash' }), findFirst: jest.fn() } };
-  return { service: new MailService(config as unknown as ConfigService, prisma as unknown as PrismaService), prisma };
+  const config = {
+    get: (key: string) =>
+      (
+        ({
+          SMTP_HOST: 'smtp.aponta.test',
+          SMTP_PORT: 587,
+          SMTP_USER: 'bot',
+          SMTP_PASS: 'segredo',
+        }) as Record<string, unknown>
+      )[key],
+  };
+  const prisma = {
+    user: {
+      findUnique: jest
+        .fn()
+        .mockResolvedValue(
+          pending
+            ? { id: 'u1', password: null }
+            : { id: 'u2', password: 'hash' },
+        ),
+      findFirst: jest.fn(),
+    },
+  };
+  return {
+    service: new MailService(
+      config as unknown as ConfigService,
+      prisma as unknown as PrismaService,
+    ),
+    prisma,
+  };
 };
 
 describe('DMTE-550 D17: o sistema não escreve para quem tem convite pendente', () => {
@@ -21,7 +50,9 @@ describe('DMTE-550 D17: o sistema não escreve para quem tem convite pendente', 
   });
 
   it('envia o próprio convite ao usuário pendente (toPendingUser)', async () => {
-    await expect(build(true).service.sendEmail(mail, { toPendingUser: true })).resolves.toBe(true);
+    await expect(
+      build(true).service.sendEmail(mail, { toPendingUser: true }),
+    ).resolves.toBe(true);
     expect(mockSendMail).toHaveBeenCalledTimes(1);
   });
 
@@ -35,7 +66,9 @@ describe('DMTE-550 D17: o sistema não escreve para quem tem convite pendente', 
 
     await service.sendEmail(mail);
 
-    expect(prisma.user.findUnique).toHaveBeenCalledWith(expect.objectContaining({ where: { email: 'pendente@aponta.test' } }));
+    expect(prisma.user.findUnique).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { email: 'pendente@aponta.test' } }),
+    );
     expect(prisma.user.findFirst).not.toHaveBeenCalled();
   });
 });

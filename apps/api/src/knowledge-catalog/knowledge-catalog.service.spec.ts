@@ -71,7 +71,9 @@ describe('KnowledgeCatalogService', () => {
     it('throws NotFoundException when the item does not exist', async () => {
       mockPrisma.knowledgeCatalogItem.findUnique.mockResolvedValue(null);
 
-      await expect(service.findOne('missing-id')).rejects.toThrow(NotFoundException);
+      await expect(service.findOne('missing-id')).rejects.toThrow(
+        NotFoundException,
+      );
     });
 
     it('returns the item when it exists', async () => {
@@ -86,12 +88,20 @@ describe('KnowledgeCatalogService', () => {
 
   describe('create', () => {
     it('creates the item via the Prisma client (no raw SQL)', async () => {
-      const dto = { name: 'Treinamento', description: 'Agendamento de treinamentos' };
-      mockPrisma.knowledgeCatalogItem.create.mockResolvedValue({ id: 'item-1', ...dto });
+      const dto = {
+        name: 'Treinamento',
+        description: 'Agendamento de treinamentos',
+      };
+      mockPrisma.knowledgeCatalogItem.create.mockResolvedValue({
+        id: 'item-1',
+        ...dto,
+      });
 
       const result = await service.create(dto as any);
 
-      expect(mockPrisma.knowledgeCatalogItem.create).toHaveBeenCalledWith({ data: dto });
+      expect(mockPrisma.knowledgeCatalogItem.create).toHaveBeenCalledWith({
+        data: dto,
+      });
       expect(result).toEqual({ id: 'item-1', ...dto });
     });
   });
@@ -100,17 +110,24 @@ describe('KnowledgeCatalogService', () => {
     it('throws NotFoundException when the item does not exist', async () => {
       mockPrisma.knowledgeCatalogItem.findUnique.mockResolvedValue(null);
 
-      await expect(service.update('missing-id', { name: 'X' } as any)).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(
+        service.update('missing-id', { name: 'X' } as any),
+      ).rejects.toThrow(NotFoundException);
       expect(mockPrisma.knowledgeCatalogItem.update).not.toHaveBeenCalled();
     });
 
     it('updates the item when it exists', async () => {
-      mockPrisma.knowledgeCatalogItem.findUnique.mockResolvedValue({ id: 'item-1' });
-      mockPrisma.knowledgeCatalogItem.update.mockResolvedValue({ id: 'item-1', name: 'Novo nome' });
+      mockPrisma.knowledgeCatalogItem.findUnique.mockResolvedValue({
+        id: 'item-1',
+      });
+      mockPrisma.knowledgeCatalogItem.update.mockResolvedValue({
+        id: 'item-1',
+        name: 'Novo nome',
+      });
 
-      const result = await service.update('item-1', { name: 'Novo nome' } as any);
+      const result = await service.update('item-1', {
+        name: 'Novo nome',
+      } as any);
 
       expect(mockPrisma.knowledgeCatalogItem.update).toHaveBeenCalledWith({
         where: { id: 'item-1' },
@@ -124,17 +141,25 @@ describe('KnowledgeCatalogService', () => {
     it('throws NotFoundException when the item does not exist', async () => {
       mockPrisma.knowledgeCatalogItem.findUnique.mockResolvedValue(null);
 
-      await expect(service.remove('missing-id')).rejects.toThrow(NotFoundException);
+      await expect(service.remove('missing-id')).rejects.toThrow(
+        NotFoundException,
+      );
       expect(mockPrisma.knowledgeCatalogItem.delete).not.toHaveBeenCalled();
     });
 
     it('deletes the item when it exists', async () => {
-      mockPrisma.knowledgeCatalogItem.findUnique.mockResolvedValue({ id: 'item-1' });
-      mockPrisma.knowledgeCatalogItem.delete.mockResolvedValue({ id: 'item-1' });
+      mockPrisma.knowledgeCatalogItem.findUnique.mockResolvedValue({
+        id: 'item-1',
+      });
+      mockPrisma.knowledgeCatalogItem.delete.mockResolvedValue({
+        id: 'item-1',
+      });
 
       const result = await service.remove('item-1');
 
-      expect(mockPrisma.knowledgeCatalogItem.delete).toHaveBeenCalledWith({ where: { id: 'item-1' } });
+      expect(mockPrisma.knowledgeCatalogItem.delete).toHaveBeenCalledWith({
+        where: { id: 'item-1' },
+      });
       expect(result).toEqual({ id: 'item-1' });
     });
   });

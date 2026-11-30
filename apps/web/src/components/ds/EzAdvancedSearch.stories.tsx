@@ -1,6 +1,10 @@
 import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { EzAdvancedSearch, type SearchResultItem, type SearchTreeNode } from './EzAdvancedSearch';
+import {
+  EzAdvancedSearch,
+  type SearchResultItem,
+  type SearchTreeNode,
+} from './EzAdvancedSearch';
 
 /**
  * Aponta DS Advanced Search — espelha o `snk-pesquisa` do catálogo Sankhya DS.
@@ -20,10 +24,18 @@ export default meta;
 type Story = StoryObj<typeof EzAdvancedSearch>;
 
 const MOCK_ORGANIZATIONS: SearchResultItem[] = [
-  { id: 1, title: 'Social Tecnologia', subtitle: 'Cliente ativo — 12 contratos' },
+  {
+    id: 1,
+    title: 'Social Tecnologia',
+    subtitle: 'Cliente ativo — 12 contratos',
+  },
   { id: 2, title: 'Acme Corporação', subtitle: 'Cliente ativo — 3 contratos' },
   { id: 3, title: 'Omega Serviços', subtitle: 'Cliente inativo desde 2024' },
-  { id: 4, title: 'Delta Soluções Industriais', subtitle: 'Cliente ativo — 7 contratos' },
+  {
+    id: 4,
+    title: 'Delta Soluções Industriais',
+    subtitle: 'Cliente ativo — 7 contratos',
+  },
 ];
 
 const MOCK_TREE: SearchTreeNode[] = [
@@ -45,7 +57,9 @@ const mockSearchLoader = (text: string): Promise<SearchResultItem[]> =>
   new Promise((resolve) => {
     setTimeout(() => {
       const filtered = text
-        ? MOCK_ORGANIZATIONS.filter((item) => item.title.toLowerCase().includes(text.toLowerCase()))
+        ? MOCK_ORGANIZATIONS.filter((item) =>
+            item.title.toLowerCase().includes(text.toLowerCase()),
+          )
         : MOCK_ORGANIZATIONS;
       resolve(filtered);
     }, 400);
@@ -64,7 +78,11 @@ export const ModoLista: Story = {
         </span>
         <EzAdvancedSearch
           searchLoader={mockSearchLoader}
-          onSelect={(item) => setSelected('title' in item ? String(item.title) : String(item.label))}
+          onSelect={(item) =>
+            setSelected(
+              'title' in item ? String(item.title) : String(item.label),
+            )
+          }
           viewMode="list"
         />
       </div>
@@ -82,7 +100,11 @@ export const ModoGrade: Story = {
         </span>
         <EzAdvancedSearch
           searchLoader={mockSearchLoader}
-          onSelect={(item) => setSelected('title' in item ? String(item.title) : String(item.label))}
+          onSelect={(item) =>
+            setSelected(
+              'title' in item ? String(item.title) : String(item.label),
+            )
+          }
           viewMode="grid"
         />
       </div>
@@ -101,7 +123,11 @@ export const ComArvoreHierarquica: Story = {
         <EzAdvancedSearch
           searchLoader={mockSearchLoader}
           treeLoader={mockTreeLoader}
-          onSelect={(item) => setSelected('title' in item ? String(item.title) : String(item.label))}
+          onSelect={(item) =>
+            setSelected(
+              'title' in item ? String(item.title) : String(item.label),
+            )
+          }
         />
       </div>
     );

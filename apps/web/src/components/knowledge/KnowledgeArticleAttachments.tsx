@@ -91,7 +91,9 @@ export function KnowledgeArticleAttachments({
       </h3>
 
       {attachments.length === 0 && (
-        <p className="text-sm text-gray-500">Nenhum anexo neste artigo ainda.</p>
+        <p className="text-sm text-gray-500">
+          Nenhum anexo neste artigo ainda.
+        </p>
       )}
 
       {attachments.length > 0 && (
@@ -107,7 +109,9 @@ export function KnowledgeArticleAttachments({
                 rel="noreferrer"
                 className="flex min-w-0 items-center gap-2 truncate text-brand-600 hover:underline"
               >
-                <span aria-hidden="true">{formatIcon(attachment.mimeType)}</span>
+                <span aria-hidden="true">
+                  {formatIcon(attachment.mimeType)}
+                </span>
                 <span className="truncate">{attachment.originalName}</span>
               </a>
               {canManage && (
@@ -157,8 +161,8 @@ export function KnowledgeArticleAttachments({
 
       {uploadMutation.isError && (
         <EzAlert variant="error" role="alert">
-          Falha ao enviar o anexo. Verifique o tipo e o tamanho do arquivo
-          (máx. 25MB).
+          Falha ao enviar o anexo. Verifique o tipo e o tamanho do arquivo (máx.
+          25MB).
         </EzAlert>
       )}
     </section>

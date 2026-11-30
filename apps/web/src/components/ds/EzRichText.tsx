@@ -138,7 +138,11 @@ export function collectImageFiles(data: DataTransfer | null): File[] {
   return files;
 }
 
-export function insertImageAtCursor(view: EditorView, url: string, alt: string) {
+export function insertImageAtCursor(
+  view: EditorView,
+  url: string,
+  alt: string,
+) {
   const image = view.state.schema.nodes.image;
   if (!image) return;
   const imageNode = image.create({ src: url, alt });
@@ -247,14 +251,26 @@ export const EzRichText = forwardRef<HTMLDivElement, EzRichTextProps>(
           autocapitalize: 'sentences',
         },
         handlePaste(_view, event) {
-          if (!tryHandleImageFiles(_view, event.clipboardData ?? null, onUploadImageRef.current)) {
+          if (
+            !tryHandleImageFiles(
+              _view,
+              event.clipboardData ?? null,
+              onUploadImageRef.current,
+            )
+          ) {
             return false;
           }
           event.preventDefault();
           return true;
         },
         handleDrop(_view, event) {
-          if (!tryHandleImageFiles(_view, event.dataTransfer ?? null, onUploadImageRef.current)) {
+          if (
+            !tryHandleImageFiles(
+              _view,
+              event.dataTransfer ?? null,
+              onUploadImageRef.current,
+            )
+          ) {
             return false;
           }
           event.preventDefault();
@@ -296,7 +312,8 @@ export const EzRichText = forwardRef<HTMLDivElement, EzRichTextProps>(
           active
             ? 'bg-brand-100 text-brand-700'
             : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900',
-          (btnDisabled || disabled) && 'opacity-50 cursor-not-allowed hover:bg-transparent hover:text-gray-600'
+          (btnDisabled || disabled) &&
+            'opacity-50 cursor-not-allowed hover:bg-transparent hover:text-gray-600',
         )}
       >
         <IconNode className="w-4 h-4" />
@@ -313,7 +330,12 @@ export const EzRichText = forwardRef<HTMLDivElement, EzRichTextProps>(
         editor.chain().focus().extendMarkRange('link').unsetLink().run();
         return;
       }
-      editor.chain().focus().extendMarkRange('link').setLink({ href: url }).run();
+      editor
+        .chain()
+        .focus()
+        .extendMarkRange('link')
+        .setLink({ href: url })
+        .run();
     };
 
     const handleAddImage = () => {
@@ -357,7 +379,7 @@ export const EzRichText = forwardRef<HTMLDivElement, EzRichTextProps>(
             className={cn(
               'text-[14px] font-medium leading-none mb-0.5 select-none',
               disabled ? 'text-gray-400' : 'text-gray-900',
-              hasError && 'text-red-700'
+              hasError && 'text-red-700',
             )}
           >
             {label}
@@ -367,8 +389,10 @@ export const EzRichText = forwardRef<HTMLDivElement, EzRichTextProps>(
         <div
           className={cn(
             'flex flex-col w-full border rounded-[12px] bg-white overflow-hidden transition-colors',
-            hasError ? 'border-red-600' : 'border-gray-200 focus-within:border-brand-600 focus-within:ring-1 focus-within:ring-brand-600',
-            disabled && 'bg-gray-80 border-gray-100'
+            hasError
+              ? 'border-red-600'
+              : 'border-gray-200 focus-within:border-brand-600 focus-within:ring-1 focus-within:ring-brand-600',
+            disabled && 'bg-gray-80 border-gray-100',
           )}
         >
           {/* Toolbar */}
@@ -464,21 +488,27 @@ export const EzRichText = forwardRef<HTMLDivElement, EzRichTextProps>(
               icon={AlignCenter}
               title="Centralizar"
               active={editor?.isActive({ textAlign: 'center' })}
-              onClick={() => editor?.chain().focus().setTextAlign('center').run()}
+              onClick={() =>
+                editor?.chain().focus().setTextAlign('center').run()
+              }
               disabled={formattingDisabled}
             />
             <ToolbarButton
               icon={AlignRight}
               title="Alinhar à direita"
               active={editor?.isActive({ textAlign: 'right' })}
-              onClick={() => editor?.chain().focus().setTextAlign('right').run()}
+              onClick={() =>
+                editor?.chain().focus().setTextAlign('right').run()
+              }
               disabled={formattingDisabled}
             />
             <ToolbarButton
               icon={AlignJustify}
               title="Justificar"
               active={editor?.isActive({ textAlign: 'justify' })}
-              onClick={() => editor?.chain().focus().setTextAlign('justify').run()}
+              onClick={() =>
+                editor?.chain().focus().setTextAlign('justify').run()
+              }
               disabled={formattingDisabled}
             />
 
@@ -522,7 +552,11 @@ export const EzRichText = forwardRef<HTMLDivElement, EzRichTextProps>(
               title="Inserir tabela"
               active={editor?.isActive('table')}
               onClick={() =>
-                editor?.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()
+                editor
+                  ?.chain()
+                  .focus()
+                  .insertTable({ rows: 3, cols: 3, withHeaderRow: true })
+                  .run()
               }
               disabled={formattingDisabled}
             />
@@ -634,13 +668,15 @@ export const EzRichText = forwardRef<HTMLDivElement, EzRichTextProps>(
                   minHeightClass,
                 )}
               >
-                {renderPreview
-                  ? renderPreview(editor?.getHTML() || value || '')
-                  : (
-                    <div
-                      dangerouslySetInnerHTML={{ __html: editor?.getHTML() || value || '' }}
-                    />
-                  )}
+                {renderPreview ? (
+                  renderPreview(editor?.getHTML() || value || '')
+                ) : (
+                  <div
+                    dangerouslySetInnerHTML={{
+                      __html: editor?.getHTML() || value || '',
+                    }}
+                  />
+                )}
               </div>
             ) : (
               <EditorContent editor={editor} />
@@ -653,7 +689,7 @@ export const EzRichText = forwardRef<HTMLDivElement, EzRichTextProps>(
             className={cn(
               'flex items-center gap-1.5 text-[12px] font-medium leading-none mt-0.5',
               hasError ? 'text-red-700' : 'text-gray-500',
-              disabled && 'text-gray-400'
+              disabled && 'text-gray-400',
             )}
           >
             <span>{message}</span>
@@ -661,7 +697,7 @@ export const EzRichText = forwardRef<HTMLDivElement, EzRichTextProps>(
         )}
       </div>
     );
-  }
+  },
 );
 
 EzRichText.displayName = 'EzRichText';

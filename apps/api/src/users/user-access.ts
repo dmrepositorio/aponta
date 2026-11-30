@@ -31,7 +31,12 @@ export class UserAccess {
    */
   async canViewAgentDirectory(user: CurrentUserPayload): Promise<boolean> {
     if (!this.isPermissionOnly()) return user.role === Role.ADMIN;
-    return (await this.permissions?.hasPermission(user.id, 'VIEW_AGENT_DIRECTORY')) ?? false;
+    return (
+      (await this.permissions?.hasPermission(
+        user.id,
+        'VIEW_AGENT_DIRECTORY',
+      )) ?? false
+    );
   }
 
   isPermissionOnly(): boolean {
@@ -43,9 +48,17 @@ export class UserAccess {
    * pelo grupo de atendentes (mesma regra da lista de agentes de ReportsService, #562).
    */
   agentsWhere(): Prisma.UserWhereInput {
-    if (!this.isPermissionOnly()) return { role: { in: [Role.AGENT, Role.AGENT_MASTER, Role.ADMIN] } };
-    const group = { permissionGroup: { permissions: { has: 'CREATE_EDIT_WORKLOGS' } } };
-    return { OR: [{ permissionGroupLinks: { some: group } }, { technicalGroup: { permissionGroupLinks: { some: group } } }] };
+    if (!this.isPermissionOnly())
+      return { role: { in: [Role.AGENT, Role.AGENT_MASTER, Role.ADMIN] } };
+    const group = {
+      permissionGroup: { permissions: { has: 'CREATE_EDIT_WORKLOGS' } },
+    };
+    return {
+      OR: [
+        { permissionGroupLinks: { some: group } },
+        { technicalGroup: { permissionGroupLinks: { some: group } } },
+      ],
+    };
   }
 
   /**
@@ -54,11 +67,24 @@ export class UserAccess {
    */
   protectedAdminWhere(): Prisma.UserWhereInput | undefined {
     if (!this.isPermissionOnly()) return undefined;
-    return { active: true, permissionGroupLinks: { some: { permissionGroup: { defaultKey: DEFAULT_GROUP_KEY[Role.ADMIN] } } } };
+    return {
+      active: true,
+      permissionGroupLinks: {
+        some: {
+          permissionGroup: { defaultKey: DEFAULT_GROUP_KEY[Role.ADMIN] },
+        },
+      },
+    };
   }
 
   private inAdminGroup(): Prisma.UserWhereInput {
-    return { permissionGroupLinks: { some: { permissionGroup: { defaultKey: DEFAULT_GROUP_KEY[Role.ADMIN] } } } };
+    return {
+      permissionGroupLinks: {
+        some: {
+          permissionGroup: { defaultKey: DEFAULT_GROUP_KEY[Role.ADMIN] },
+        },
+      },
+    };
   }
 
   /**
@@ -67,7 +93,8 @@ export class UserAccess {
    * da acesso; cobre tambem o grupo e os caminhos que antes nao tinham guarda.
    */
   lastAdminWhere(): Prisma.UserWhereInput {
-    if (this.isPermissionOnly()) return { active: true, ...this.inAdminGroup() };
+    if (this.isPermissionOnly())
+      return { active: true, ...this.inAdminGroup() };
     return { active: true, OR: [{ role: Role.ADMIN }, this.inAdminGroup()] };
   }
 
@@ -77,19 +104,44 @@ export class UserAccess {
    * desligado; ligado, o perfil e rotulo). Se ninguem em `leavingIds` e administrador, nada a barrar.
    * shortcut: sem isolamento serializavel, como no `setActiveMany`; duas saidas simultaneas podem passar juntas.
    */
-  async assertAdminRemains(db: Pick<Prisma.TransactionClient, 'user'>, leavingIds: string[], lose: AdminLoss = { group: true, role: true }): Promise<void> {
+  async assertAdminRemains(
+    db: Pick<Prisma.TransactionClient, 'user'>,
+    leavingIds: string[],
+    lose: AdminLoss = { group: true, role: true },
+  ): Promise<void> {
     const admin = this.lastAdminWhere();
-    if ((await db.user.count({ where: { ...admin, id: { in: leavingIds } } })) === 0) return;
-    if ((await db.user.count({ where: { ...admin, id: { notIn: leavingIds } } })) > 0) return;
+    if (
+      (await db.user.count({ where: { ...admin, id: { in: leavingIds } } })) ===
+      0
+    )
+      return;
+    if (
+      (await db.user.count({
+        where: { ...admin, id: { notIn: leavingIds } },
+      })) > 0
+    )
+      return;
     const keeps: Prisma.UserWhereInput[] = [];
     if (!lose.group) keeps.push(this.inAdminGroup());
-    if (!lose.role && !this.isPermissionOnly()) keeps.push({ role: Role.ADMIN });
-    if (keeps.length && (await db.user.count({ where: { active: true, OR: keeps, id: { in: leavingIds } } })) > 0) return;
-    throw new ConflictException('Não é possível remover o último administrador ativo.');
+    if (!lose.role && !this.isPermissionOnly())
+      keeps.push({ role: Role.ADMIN });
+    if (
+      keeps.length &&
+      (await db.user.count({
+        where: { active: true, OR: keeps, id: { in: leavingIds } },
+      })) > 0
+    )
+      return;
+    throw new ConflictException(
+      'Não é possível remover o último administrador ativo.',
+    );
   }
 
   /** O grupo padrao Administrador (achado pela `defaultKey`) nunca e excluido: a exclusao leva todos os membros. */
   assertGroupDeletable(group: { defaultKey: string | null }): void {
-    if (group.defaultKey === DEFAULT_GROUP_KEY[Role.ADMIN]) throw new ConflictException('O grupo Administrador não pode ser excluído.');
+    if (group.defaultKey === DEFAULT_GROUP_KEY[Role.ADMIN])
+      throw new ConflictException(
+        'O grupo Administrador não pode ser excluído.',
+      );
   }
 }

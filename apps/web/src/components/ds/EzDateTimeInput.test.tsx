@@ -4,7 +4,14 @@ import { EzDateTimeInput } from './EzDateTimeInput';
 
 describe('EzDateTimeInput', () => {
   it('renders with datetime-local type', () => {
-    render(<EzDateTimeInput label="Data" id="dt" value="2024-01-01T10:00" onChange={() => undefined} />);
+    render(
+      <EzDateTimeInput
+        label="Data"
+        id="dt"
+        value="2024-01-01T10:00"
+        onChange={() => undefined}
+      />,
+    );
     const input = screen.getByLabelText('Data') as HTMLInputElement;
     expect(input.type).toBe('datetime-local');
   });
@@ -12,7 +19,9 @@ describe('EzDateTimeInput', () => {
   it('calls onChange on user input', () => {
     const onChange = vi.fn();
     render(<EzDateTimeInput value="" onChange={onChange} aria-label="dt" />);
-    fireEvent.change(screen.getByLabelText('dt'), { target: { value: '2024-02-02T12:00' } });
+    fireEvent.change(screen.getByLabelText('dt'), {
+      target: { value: '2024-02-02T12:00' },
+    });
     expect(onChange).toHaveBeenCalled();
   });
 

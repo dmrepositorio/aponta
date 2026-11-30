@@ -11,7 +11,10 @@ const enumBody = /enum TicketStatus \{([^}]*)\}/.exec(schema)?.[1] ?? '';
 
 describe('TicketStatus enum (DMTE-490 AC-04)', () => {
   it('declares PENDING_SANKHYA and keeps every previous value', () => {
-    const values = enumBody.split('\n').map((l) => l.trim()).filter(Boolean);
+    const values = enumBody
+      .split('\n')
+      .map((l) => l.trim())
+      .filter(Boolean);
     expect(values).toEqual([
       'ESCALATED',
       'PENDING_CUSTOMER',
@@ -29,10 +32,14 @@ describe('TicketStatus enum (DMTE-490 AC-04)', () => {
     const migrations = join(__dirname, 'migrations');
     const sql = readdirSync(migrations, { withFileTypes: true })
       .filter((d) => d.isDirectory())
-      .map((d) => readFileSync(join(migrations, d.name, 'migration.sql'), 'utf8'))
+      .map((d) =>
+        readFileSync(join(migrations, d.name, 'migration.sql'), 'utf8'),
+      )
       .filter((text) => text.includes('PENDING_SANKHYA'));
 
     expect(sql).toHaveLength(1);
-    expect(sql[0].trim()).toBe(`ALTER TYPE "TicketStatus" ADD VALUE 'PENDING_SANKHYA';`);
+    expect(sql[0].trim()).toBe(
+      `ALTER TYPE "TicketStatus" ADD VALUE 'PENDING_SANKHYA';`,
+    );
   });
 });

@@ -2,9 +2,15 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { TicketsHeader } from './TicketsHeader';
-import { classTokens, classesUpTo, heightContractProblems } from '../../test-utils/controlHeight';
+import {
+  classTokens,
+  classesUpTo,
+  heightContractProblems,
+} from '../../test-utils/controlHeight';
 
-function renderHeader(props: Partial<Parameters<typeof TicketsHeader>[0]> = {}) {
+function renderHeader(
+  props: Partial<Parameters<typeof TicketsHeader>[0]> = {},
+) {
   const defaultProps: Parameters<typeof TicketsHeader>[0] = {
     isClient: false,
     viewMode: 'kanban',
@@ -20,27 +26,43 @@ describe('TicketsHeader (D3)', () => {
   it('shows "Tickets" as the title, in that position, with Lista/Kanban, Buscar and Busca avançada (AC2)', () => {
     renderHeader();
 
-    expect(screen.getByRole('heading', { name: 'Tickets' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'Tickets' }),
+    ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Lista' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Kanban' })).toBeInTheDocument();
     expect(screen.getByLabelText(/buscar/i)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Busca avançada' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Busca avançada' }),
+    ).toBeInTheDocument();
   });
 
   it('AC-03: exposes the view switch as a named group with the current view pressed', () => {
     renderHeader({ viewMode: 'kanban' });
 
     const group = screen.getByRole('group', { name: /visualização/i });
-    expect(group).toContainElement(screen.getByRole('button', { name: 'Lista' }));
-    expect(screen.getByRole('button', { name: 'Kanban' })).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByRole('button', { name: 'Lista' })).toHaveAttribute('aria-pressed', 'false');
+    expect(group).toContainElement(
+      screen.getByRole('button', { name: 'Lista' }),
+    );
+    expect(screen.getByRole('button', { name: 'Kanban' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(screen.getByRole('button', { name: 'Lista' })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
   });
 
   it('hides the Lista/Kanban toggle for CLIENT (AC2)', () => {
     renderHeader({ isClient: true });
 
-    expect(screen.queryByRole('button', { name: 'Lista' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Kanban' })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Lista' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Kanban' }),
+    ).not.toBeInTheDocument();
   });
 
   it('calls onViewModeChange when a toggle button is clicked', async () => {
@@ -60,7 +82,9 @@ describe('TicketsHeader (D3)', () => {
     await user.type(screen.getByLabelText(/buscar/i), 'impressora');
     expect(onSearchChange).not.toHaveBeenCalled();
 
-    await waitFor(() => expect(onSearchChange).toHaveBeenCalledWith('impressora'));
+    await waitFor(() =>
+      expect(onSearchChange).toHaveBeenCalledWith('impressora'),
+    );
   });
 
   it('calls onOpenAdvancedSearch when "Busca avançada" is clicked', async () => {
@@ -85,15 +109,25 @@ describe('TicketsHeader: escala de altura e quebra em telas estreitas (DMTE-527 
   it('AC-01: busca, Busca avançada e Lista/Kanban usam o token de 36 px a partir de sm e 44 px abaixo', () => {
     const { container } = renderHeader();
     const root = container.parentElement;
-    expect(heightContractProblems(classesUpTo(search(), root), 'toolbar')).toEqual([]);
-    expect(heightContractProblems(classesUpTo(advanced(), root), 'toolbar')).toEqual([]);
+    expect(
+      heightContractProblems(classesUpTo(search(), root), 'toolbar'),
+    ).toEqual([]);
+    expect(
+      heightContractProblems(classesUpTo(advanced(), root), 'toolbar'),
+    ).toEqual([]);
     const group = screen.getByRole('group', { name: /visualização/i });
-    expect(heightContractProblems(classesUpTo(group, root), 'toolbar')).toEqual([]);
+    expect(heightContractProblems(classesUpTo(group, root), 'toolbar')).toEqual(
+      [],
+    );
   });
 
   it('AC-01: nenhum controle do cabeçalho segue no token de 42 px', () => {
     const { container } = renderHeader();
-    for (const control of [search(), advanced(), screen.getByRole('group', { name: /visualização/i })]) {
+    for (const control of [
+      search(),
+      advanced(),
+      screen.getByRole('group', { name: /visualização/i }),
+    ]) {
       expect(control.className).not.toContain('--control-height-md');
     }
     expect(container.innerHTML).not.toContain('--control-height-md');
@@ -102,7 +136,11 @@ describe('TicketsHeader: escala de altura e quebra em telas estreitas (DMTE-527 
   it('AC-01: o título "Tickets" usa o token de 36 px a partir de sm', () => {
     renderHeader();
     expect(
-      heightContractProblems(screen.getByRole('heading', { name: 'Tickets' }).className, 'toolbar', { touchFloor: false }),
+      heightContractProblems(
+        screen.getByRole('heading', { name: 'Tickets' }).className,
+        'toolbar',
+        { touchFloor: false },
+      ),
     ).toEqual([]);
   });
 
@@ -110,7 +148,9 @@ describe('TicketsHeader: escala de altura e quebra em telas estreitas (DMTE-527 
     const { container } = renderHeader();
     const tokens = classTokens(classesUpTo(search(), container.parentElement));
     expect(tokens).toContain('w-full');
-    expect(tokens.filter((token) => /^sm:w-/.test(token) && token !== 'sm:w-full')).toEqual([]);
+    expect(
+      tokens.filter((token) => /^sm:w-/.test(token) && token !== 'sm:w-full'),
+    ).toEqual([]);
   });
 
   it('AC-03: abaixo de 640 px "Busca avançada" ocupa a largura total e volta ao tamanho natural a partir de sm', () => {
@@ -123,13 +163,22 @@ describe('TicketsHeader: escala de altura e quebra em telas estreitas (DMTE-527 
   it('AC-03: abaixo de 640 px busca e "Busca avançada" ficam uma por linha (o pai quebra ou empilha)', () => {
     renderHeader();
     const parent = commonAncestor(search(), advanced());
-    expect(classTokens(parent.className).filter((token) => /^(flex-col|flex-wrap|grid)$/.test(token))).not.toEqual([]);
+    expect(
+      classTokens(parent.className).filter((token) =>
+        /^(flex-col|flex-wrap|grid)$/.test(token),
+      ),
+    ).not.toEqual([]);
   });
 
   it('AC-03: título e Lista/Kanban continuam juntos na primeira linha', () => {
     renderHeader();
     const title = screen.getByRole('heading', { name: 'Tickets' });
-    expect(commonAncestor(title, screen.getByRole('group', { name: /visualização/i })).contains(search())).toBe(false);
+    expect(
+      commonAncestor(
+        title,
+        screen.getByRole('group', { name: /visualização/i }),
+      ).contains(search()),
+    ).toBe(false);
   });
   it('TKT-04: a tecla "/" fora de campo de texto move o foco para Buscar', async () => {
     const user = userEvent.setup();

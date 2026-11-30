@@ -46,6 +46,8 @@ describe('EzSortableList', () => {
 
   it('applies the default border class to each row', () => {
     render(<EzSortableList items={items} onReorder={() => undefined} />);
-    expect(screen.getByTestId('sortable-item-1')).toHaveClass('border-gray-200');
+    expect(screen.getByTestId('sortable-item-1')).toHaveClass(
+      'border-gray-200',
+    );
   });
 });

@@ -7,7 +7,7 @@ describe('EzForm', () => {
     render(
       <EzForm>
         <span>Campo</span>
-      </EzForm>
+      </EzForm>,
     );
     expect(screen.getByText('Campo')).toBeInTheDocument();
   });
@@ -17,7 +17,7 @@ describe('EzForm', () => {
     render(
       <EzForm onSubmit={onSubmit} data-testid="form">
         <button type="submit">Enviar</button>
-      </EzForm>
+      </EzForm>,
     );
     fireEvent.submit(screen.getByTestId('form'));
     expect(onSubmit).toHaveBeenCalled();

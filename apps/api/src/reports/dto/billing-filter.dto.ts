@@ -7,12 +7,17 @@ export class BillingFilterDto {
   @IsUUID()
   contractId?: string;
 
-  @ApiPropertyOptional({ description: 'Início inclusivo do intervalo de ciclos mensais (ISO 8601)' })
+  @ApiPropertyOptional({
+    description: 'Início inclusivo do intervalo de ciclos mensais (ISO 8601)',
+  })
   @IsOptional()
   @IsDateString()
   startDate?: string;
 
-  @ApiPropertyOptional({ description: 'Fim exclusivo do intervalo de ciclos mensais (ISO 8601). Segmentos históricos não são rateados.' })
+  @ApiPropertyOptional({
+    description:
+      'Fim exclusivo do intervalo de ciclos mensais (ISO 8601). Segmentos históricos não são rateados.',
+  })
   @IsOptional()
   @IsDateString()
   endDate?: string;

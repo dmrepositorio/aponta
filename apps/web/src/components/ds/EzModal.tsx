@@ -1,4 +1,13 @@
-import { HTMLAttributes, KeyboardEvent, forwardRef, ReactNode, useEffect, useId, useRef, useState } from 'react';
+import {
+  HTMLAttributes,
+  KeyboardEvent,
+  forwardRef,
+  ReactNode,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from 'react';
 import { createPortal } from 'react-dom';
 import { cn } from './utils';
 import { X } from 'lucide-react';
@@ -7,7 +16,10 @@ import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useScrollLock } from '../../hooks/useScrollLock';
 import { EzDialog } from './EzDialog';
 
-export interface EzModalProps extends Omit<HTMLAttributes<HTMLDivElement>, 'title'> {
+export interface EzModalProps extends Omit<
+  HTMLAttributes<HTMLDivElement>,
+  'title'
+> {
   isOpen: boolean;
   onClose: () => void;
   title?: ReactNode;
@@ -29,7 +41,23 @@ export interface EzModalProps extends Omit<HTMLAttributes<HTMLDivElement>, 'titl
  * Aponta DS Modal (Dialog)
  */
 export const EzModal = forwardRef<HTMLDivElement, EzModalProps>(
-  ({ isOpen, onClose, title, footer, preventOutsideClose = false, dirty = false, maxWidth = 'md', trapFocus = true, className, children, onKeyDown, ...props }, ref) => {
+  (
+    {
+      isOpen,
+      onClose,
+      title,
+      footer,
+      preventOutsideClose = false,
+      dirty = false,
+      maxWidth = 'md',
+      trapFocus = true,
+      className,
+      children,
+      onKeyDown,
+      ...props
+    },
+    ref,
+  ) => {
     const [mounted, setMounted] = useState(false);
     const [confirmingDiscard, setConfirmingDiscard] = useState(false);
     const titleId = useId();
@@ -64,21 +92,21 @@ export const EzModal = forwardRef<HTMLDivElement, EzModalProps>(
     if (!mounted || !isOpen) return null;
 
     const maxWidthClass = {
-      'sm': 'max-w-sm',
-      'md': 'max-w-md',
-      'lg': 'max-w-lg',
-      'xl': 'max-w-xl',
+      sm: 'max-w-sm',
+      md: 'max-w-md',
+      lg: 'max-w-lg',
+      xl: 'max-w-xl',
       '2xl': 'max-w-2xl',
       '3xl': 'max-w-3xl',
       '4xl': 'max-w-4xl',
       '5xl': 'max-w-5xl',
-      'full': 'max-w-[calc(100%-2rem)]',
+      full: 'max-w-[calc(100%-2rem)]',
     }[maxWidth];
 
     const content = (
       <div className="fixed inset-0 z-50 flex flex-col items-center justify-center sm:py-8 sm:px-4">
         {/* Backdrop */}
-        <div 
+        <div
           className="fixed inset-0 bg-gray-900/60 transition-opacity animate-in fade-in duration-200"
           onClick={() => !preventOutsideClose && requestClose()}
         />
@@ -95,13 +123,16 @@ export const EzModal = forwardRef<HTMLDivElement, EzModalProps>(
             'relative flex flex-col w-full h-full sm:h-auto bg-white sm:rounded-[24px] shadow-2xl animate-in zoom-in-95 duration-200',
             maxWidthClass,
             trapFocus && 'focus:outline-none',
-            className
+            className,
           )}
           {...props}
         >
           {/* Header */}
           <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
-            <div id={titleId} className="text-[18px] font-semibold text-gray-900 pr-4">
+            <div
+              id={titleId}
+              className="text-[18px] font-semibold text-gray-900 pr-4"
+            >
               {title}
             </div>
             <button
@@ -144,7 +175,7 @@ export const EzModal = forwardRef<HTMLDivElement, EzModalProps>(
         />
       </>
     );
-  }
+  },
 );
 
 EzModal.displayName = 'EzModal';

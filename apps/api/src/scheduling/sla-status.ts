@@ -27,15 +27,15 @@ export function getSlaStatus(
   if (!deadline) {
     return null;
   }
-  
+
   let currentPauseMs = 0;
   if (slaPausedAt) {
     currentPauseMs = Math.max(0, now.getTime() - slaPausedAt.getTime());
   }
-  const totalPauseMs = (slaAccumulatedPauseTime * 60000) + currentPauseMs;
-  
+  const totalPauseMs = slaAccumulatedPauseTime * 60000 + currentPauseMs;
+
   const effectiveDeadlineMs = deadline.getTime() + totalPauseMs;
-  
+
   if (now.getTime() >= effectiveDeadlineMs) {
     return 'BREACHED';
   }
@@ -47,8 +47,9 @@ export function getSlaStatus(
 
   const rawElapsedMs = now.getTime() - createdAt.getTime();
   const activeElapsedMs = rawElapsedMs - totalPauseMs;
-  
-  const elapsedFraction = activeElapsedMs / (deadline.getTime() - createdAt.getTime());
+
+  const elapsedFraction =
+    activeElapsedMs / (deadline.getTime() - createdAt.getTime());
 
   return elapsedFraction >= AT_RISK_THRESHOLD ? 'AT_RISK' : 'ON_TRACK';
 }

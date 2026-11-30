@@ -1,7 +1,18 @@
-import { Body, Controller, Delete, Get, Param, Post, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  Post,
+  UseGuards,
+} from '@nestjs/common';
 import { ApiTokensService } from './api-tokens.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
-import { CurrentUser, CurrentUserPayload } from '../tickets/decorators/current-user.decorator';
+import {
+  CurrentUser,
+  CurrentUserPayload,
+} from '../tickets/decorators/current-user.decorator';
 import { CreateApiTokenDto } from './dto/create-api-token.dto';
 
 /**
@@ -28,10 +39,7 @@ export class ApiTokensController {
   }
 
   @Delete(':id')
-  revoke(
-    @Param('id') id: string,
-    @CurrentUser() user: CurrentUserPayload,
-  ) {
+  revoke(@Param('id') id: string, @CurrentUser() user: CurrentUserPayload) {
     return this.apiTokensService.revoke(id, user);
   }
 }

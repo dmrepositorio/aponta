@@ -18,7 +18,8 @@ type Story = StoryObj<typeof EzCollapsibleBox>;
 export const Default: Story = {
   args: {
     title: 'Detalhes do contrato #112',
-    children: 'Plano mensal de suporte com SLA de 4h para chamados críticos. Vigência: 01/01/2026 a 31/12/2026.',
+    children:
+      'Plano mensal de suporte com SLA de 4h para chamados críticos. Vigência: 01/01/2026 a 31/12/2026.',
   },
 };
 
@@ -26,7 +27,8 @@ export const AbertoPorPadrao: Story = {
   args: {
     title: 'Histórico do chamado #4821',
     defaultOpen: true,
-    children: '04/10 09h12 — Chamado aberto pelo cliente. 04/10 10h05 — Técnico designado. 05/10 14h40 — Aguardando retorno do cliente.',
+    children:
+      '04/10 09h12 — Chamado aberto pelo cliente. 04/10 10h05 — Técnico designado. 05/10 14h40 — Aguardando retorno do cliente.',
   },
 };
 
@@ -50,10 +52,12 @@ export const Interactive: Story = {
       return (
         <div className="flex flex-col gap-2 w-full max-w-[480px]">
           <EzCollapsibleBox title="Dados do cliente">
-            Social Tecnologia LTDA — CNPJ 12.345.678/0001-90. Cliente ativo desde 2021, com 12 contratos vigentes.
+            Social Tecnologia LTDA — CNPJ 12.345.678/0001-90. Cliente ativo
+            desde 2021, com 12 contratos vigentes.
           </EzCollapsibleBox>
           <EzCollapsibleBox title="Chamados em aberto (3)">
-            #4830 — Impressora fiscal sem comunicação. #4821 — Servidor de produção instável. #4815 — Troca de toner preventiva.
+            #4830 — Impressora fiscal sem comunicação. #4821 — Servidor de
+            produção instável. #4815 — Troca de toner preventiva.
           </EzCollapsibleBox>
         </div>
       );

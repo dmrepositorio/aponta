@@ -1,4 +1,9 @@
-import { BadGatewayException, BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadGatewayException,
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { FeatureFlagsService } from '../feature-flags/feature-flags.service';
 
 export interface CnpjLookupResult {
@@ -27,9 +32,21 @@ interface Provider {
  * (a ReceitaWS limita a 3 consultas por janela).
  */
 const PROVIDERS: readonly Provider[] = [
-  { url: (d) => `https://brasilapi.com.br/api/cnpj/v1/${d}`, legalName: 'razao_social', tradeName: 'nome_fantasia' },
-  { url: (d) => `https://receitaws.com.br/v1/cnpj/${d}`, legalName: 'nome', tradeName: 'fantasia' },
-  { url: (d) => `https://minhareceita.org/${d}`, legalName: 'razao_social', tradeName: 'nome_fantasia' },
+  {
+    url: (d) => `https://brasilapi.com.br/api/cnpj/v1/${d}`,
+    legalName: 'razao_social',
+    tradeName: 'nome_fantasia',
+  },
+  {
+    url: (d) => `https://receitaws.com.br/v1/cnpj/${d}`,
+    legalName: 'nome',
+    tradeName: 'fantasia',
+  },
+  {
+    url: (d) => `https://minhareceita.org/${d}`,
+    legalName: 'razao_social',
+    tradeName: 'nome_fantasia',
+  },
 ];
 
 /** Três provedores em série: o pior caso da consulta é 3 x 8 s. */
@@ -48,29 +65,41 @@ export class CnpjLookupService {
 
   async lookup(cnpj: string): Promise<CnpjLookupResult> {
     const digits = cnpj.replace(/\D/g, '');
-    const providers = this.flags.isEnabled('consulta-cnpj-alternativa') ? PROVIDERS : [PROVIDERS[0]];
+    const providers = this.flags.isEnabled('consulta-cnpj-alternativa')
+      ? PROVIDERS
+      : [PROVIDERS[0]];
     let failed = false;
     for (const provider of providers) {
       const outcome = await this.query(provider, digits);
-      if (outcome === 'invalid') throw new BadRequestException(`CNPJ ${cnpj} inválido`);
+      if (outcome === 'invalid')
+        throw new BadRequestException(`CNPJ ${cnpj} inválido`);
       if (outcome === 'failed') failed = true;
       else if (outcome !== 'not-found') return outcome;
     }
     // Com algum provedor fora do ar não dá para afirmar que o CNPJ não existe.
-    if (failed) throw new BadGatewayException('Falha ao consultar o CNPJ. Tente novamente mais tarde.');
+    if (failed)
+      throw new BadGatewayException(
+        'Falha ao consultar o CNPJ. Tente novamente mais tarde.',
+      );
     throw new NotFoundException(`CNPJ ${cnpj} não encontrado`);
   }
 
   private async query(provider: Provider, digits: string): Promise<Outcome> {
     try {
       const response = await fetch(provider.url(digits), {
-        headers: { 'User-Agent': 'Aponta-Helpdesk/1.0 (+https://aponta.dmtecnologia.cloud)' },
+        headers: {
+          'User-Agent':
+            'Aponta-Helpdesk/1.0 (+https://aponta.dmtecnologia.cloud)',
+        },
         signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
       });
       if (response.status === 404) return 'not-found';
       if (response.status === 400) return 'invalid';
       if (!response.ok) return 'failed';
-      const data = (await response.json()) as Record<string, string | null> | null;
+      const data = (await response.json()) as Record<
+        string,
+        string | null
+      > | null;
       if (data?.status === 'ERROR') return 'not-found';
       const legalName = data?.[provider.legalName];
       // Corpo inesperado (nulo, sem razão social) é falha do provedor: a cadeia segue.
@@ -81,7 +110,8 @@ export class CnpjLookupService {
         tradeName: data[provider.tradeName] || null,
         address: {
           zipCode: data.cep?.replace(/\D/g, '') || null,
-          street: [data.logradouro, data.numero].filter(Boolean).join(', ') || null,
+          street:
+            [data.logradouro, data.numero].filter(Boolean).join(', ') || null,
           neighborhood: data.bairro || null,
           city: data.municipio || null,
           state: data.uf || null,

@@ -139,13 +139,13 @@ describe('RegisterPage', () => {
     ).not.toBeInTheDocument();
 
     // Must show a message that makes clear the account WAS created.
-    expect(
-      await screen.findByText(/conta criada/i),
-    ).toBeInTheDocument();
+    expect(await screen.findByText(/conta criada/i)).toBeInTheDocument();
 
     // Must provide a path to /login (either a visible link, or the page
     // navigated there automatically).
-    const loginLink = screen.queryByRole('link', { name: /entre com sua conta/i });
+    const loginLink = screen.queryByRole('link', {
+      name: /entre com sua conta/i,
+    });
     expect(loginLink).toBeInTheDocument();
 
     // The user should never have been logged in with a token.
@@ -157,7 +157,9 @@ describe('RegisterPage', () => {
     expect(alert).toHaveClass('bg-yellow-100');
     expect(alert).not.toHaveClass('bg-red-100');
     expect(screen.queryByLabelText(/^senha$/i)).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /criar conta/i })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /criar conta/i }),
+    ).not.toBeInTheDocument();
   });
 
   it('REG-08: nome só com espaços é rejeitado com "Nome é obrigatório" e nada é enviado', async () => {
@@ -175,7 +177,9 @@ describe('RegisterPage', () => {
 
   it('REG-08: o nome é enviado sem os espaços das pontas', async () => {
     const user = userEvent.setup();
-    vi.mocked(api.post).mockResolvedValueOnce({ data: {} }).mockResolvedValueOnce({ data: { access_token: 't' } });
+    vi.mocked(api.post)
+      .mockResolvedValueOnce({ data: {} })
+      .mockResolvedValueOnce({ data: { access_token: 't' } });
     renderRegisterPage();
     await user.type(screen.getByLabelText(/nome/i), '  Jane Doe  ');
     await user.type(screen.getByLabelText(/e-mail/i), 'jane@example.com');
@@ -184,7 +188,9 @@ describe('RegisterPage', () => {
     await user.click(screen.getByRole('button', { name: /criar conta/i }));
 
     await waitFor(() => expect(api.post).toHaveBeenCalled());
-    expect(vi.mocked(api.post).mock.calls[0][1]).toMatchObject({ name: 'Jane Doe' });
+    expect(vi.mocked(api.post).mock.calls[0][1]).toMatchObject({
+      name: 'Jane Doe',
+    });
   });
 
   it('REG-02: não envia senha que cumpre só o tamanho e mostra erro no campo', async () => {
@@ -196,8 +202,13 @@ describe('RegisterPage', () => {
     await user.type(screen.getByLabelText(/confirmar senha/i), 'aaaaaaaaaa');
     await user.click(screen.getByRole('button', { name: /criar conta/i }));
 
-    expect(await screen.findByText(/senha não atende a todas as regras/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/^senha$/i)).toHaveAttribute('aria-invalid', 'true');
+    expect(
+      await screen.findByText(/senha não atende a todas as regras/i),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText(/^senha$/i)).toHaveAttribute(
+      'aria-invalid',
+      'true',
+    );
     expect(api.post).not.toHaveBeenCalled();
   });
 
@@ -212,7 +223,9 @@ describe('RegisterPage', () => {
     await user.type(confirm, 'Outra#Senha-9999');
     await user.click(screen.getByRole('button', { name: /criar conta/i }));
 
-    expect(await screen.findByText(/as senhas não coincidem/i)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/as senhas não coincidem/i),
+    ).toBeInTheDocument();
     expect(confirm).toHaveAttribute('aria-invalid', 'true');
     expect(api.post).not.toHaveBeenCalled();
   });
@@ -223,6 +236,11 @@ describe('RegisterPage', () => {
     renderRegisterPage();
     await fillAndSubmit(user);
     expect(screen.queryByLabelText(/confirmar senha/i)).toBeInTheDocument();
-    await waitFor(() => expect(api.post).toHaveBeenCalledWith('/auth/register', expect.not.objectContaining({ confirmPassword: expect.anything() })));
+    await waitFor(() =>
+      expect(api.post).toHaveBeenCalledWith(
+        '/auth/register',
+        expect.not.objectContaining({ confirmPassword: expect.anything() }),
+      ),
+    );
   });
 });

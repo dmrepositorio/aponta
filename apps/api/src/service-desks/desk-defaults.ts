@@ -1,7 +1,4 @@
-import {
-  ServiceDeskSectionKey,
-  TicketPriority,
-} from '@prisma/client';
+import { ServiceDeskSectionKey, TicketPriority } from '@prisma/client';
 
 export const DEFAULT_DESK_PRIORITIES: {
   ticketPriority: TicketPriority;
@@ -10,10 +7,34 @@ export const DEFAULT_DESK_PRIORITIES: {
   sortOrder: number;
   enabled: boolean;
 }[] = [
-  { ticketPriority: TicketPriority.CRITICAL, label: 'Crítica', icon: 'critical', sortOrder: 0, enabled: true },
-  { ticketPriority: TicketPriority.HIGH, label: 'Alta', icon: 'high', sortOrder: 1, enabled: true },
-  { ticketPriority: TicketPriority.MEDIUM, label: 'Média', icon: 'medium', sortOrder: 2, enabled: true },
-  { ticketPriority: TicketPriority.LOW, label: 'Baixa', icon: 'low', sortOrder: 3, enabled: true },
+  {
+    ticketPriority: TicketPriority.CRITICAL,
+    label: 'Crítica',
+    icon: 'critical',
+    sortOrder: 0,
+    enabled: true,
+  },
+  {
+    ticketPriority: TicketPriority.HIGH,
+    label: 'Alta',
+    icon: 'high',
+    sortOrder: 1,
+    enabled: true,
+  },
+  {
+    ticketPriority: TicketPriority.MEDIUM,
+    label: 'Média',
+    icon: 'medium',
+    sortOrder: 2,
+    enabled: true,
+  },
+  {
+    ticketPriority: TicketPriority.LOW,
+    label: 'Baixa',
+    icon: 'low',
+    sortOrder: 3,
+    enabled: true,
+  },
 ];
 
 const ENABLED_SECTIONS = new Set<ServiceDeskSectionKey>([
@@ -30,13 +51,13 @@ export const DEFAULT_DESK_SECTIONS: {
   key: ServiceDeskSectionKey;
   enabled: boolean;
   sortOrder: number;
-}[] = (
-  Object.values(ServiceDeskSectionKey) as ServiceDeskSectionKey[]
-).map((key, sortOrder) => ({
-  key,
-  enabled: ENABLED_SECTIONS.has(key),
-  sortOrder,
-}));
+}[] = (Object.values(ServiceDeskSectionKey) as ServiceDeskSectionKey[]).map(
+  (key, sortOrder) => ({
+    key,
+    enabled: ENABLED_SECTIONS.has(key),
+    sortOrder,
+  }),
+);
 
 export const DEFAULT_DESK_STAGES: {
   name: string;

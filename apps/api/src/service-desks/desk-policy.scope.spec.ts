@@ -14,7 +14,11 @@ import { CurrentUserPayload } from '../tickets/decorators/current-user.decorator
  * Fase 0b-1 (#525, tracker #523): caracterização da política de mesas por perfil
  * (isClientRole, mesa interna, mesa só para atendentes, mesa listada).
  */
-const user = (id: string, role: Role, organizationId?: string | null): CurrentUserPayload => ({
+const user = (
+  id: string,
+  role: Role,
+  organizationId?: string | null,
+): CurrentUserPayload => ({
   id,
   role,
   organizationId,
@@ -26,7 +30,12 @@ const client = user('client', Role.CLIENT, 'org-a');
 const clientMaster = user('client-master', Role.CLIENT_MASTER, 'org-a');
 const spy = { id: 'spy', role: 'SPY' as Role };
 
-const requester = { name: 'Ana', email: 'ana@exemplo.test', phone: '1', extension: '2' };
+const requester = {
+  name: 'Ana',
+  email: 'ana@exemplo.test',
+  phone: '1',
+  extension: '2',
+};
 const openDesk = {
   active: true,
   acceptingNewTickets: true,
@@ -64,37 +73,64 @@ describe('isClientRole', () => {
 });
 
 describe('assertDeskAllowsOpen: mesa por perfil', () => {
-  it.each([admin, agent, agentMaster, client, clientMaster])('$role abre em mesa ativa e aberta', (u) => {
-    expect(() => open(openDesk, u)).not.toThrow();
-  });
+  it.each([admin, agent, agentMaster, client, clientMaster])(
+    '$role abre em mesa ativa e aberta',
+    (u) => {
+      expect(() => open(openDesk, u)).not.toThrow();
+    },
+  );
 
   it.each([admin, agent, agentMaster, client, clientMaster])(
     '$role não abre em mesa inativa nem com acceptingNewTickets=false (nem o ADMIN)',
     (u) => {
-      expect(() => open({ ...openDesk, active: false }, u)).toThrow(BadRequestException);
-      expect(() => open({ ...openDesk, acceptingNewTickets: false }, u)).toThrow(BadRequestException);
+      expect(() => open({ ...openDesk, active: false }, u)).toThrow(
+        BadRequestException,
+      );
+      expect(() =>
+        open({ ...openDesk, acceptingNewTickets: false }, u),
+      ).toThrow(BadRequestException);
     },
   );
 
-  it.each([client, clientMaster])('$role é barrado em mesa de uso interno', (u) => {
-    expect(() => open({ ...openDesk, internalUse: true }, u)).toThrow(ForbiddenException);
-  });
+  it.each([client, clientMaster])(
+    '$role é barrado em mesa de uso interno',
+    (u) => {
+      expect(() => open({ ...openDesk, internalUse: true }, u)).toThrow(
+        ForbiddenException,
+      );
+    },
+  );
 
-  it.each([admin, agent, agentMaster])('$role abre em mesa de uso interno', (u) => {
-    expect(() => open({ ...openDesk, internalUse: true }, u)).not.toThrow();
-  });
+  it.each([admin, agent, agentMaster])(
+    '$role abre em mesa de uso interno',
+    (u) => {
+      expect(() => open({ ...openDesk, internalUse: true }, u)).not.toThrow();
+    },
+  );
 
-  it.each([client, clientMaster])('$role é barrado em mesa só para atendentes', (u) => {
-    expect(() => open({ ...openDesk, openByAgentsOnly: true }, u)).toThrow(ForbiddenException);
-  });
+  it.each([client, clientMaster])(
+    '$role é barrado em mesa só para atendentes',
+    (u) => {
+      expect(() => open({ ...openDesk, openByAgentsOnly: true }, u)).toThrow(
+        ForbiddenException,
+      );
+    },
+  );
 
-  it.each([admin, agent, agentMaster])('$role abre em mesa só para atendentes', (u) => {
-    expect(() => open({ ...openDesk, openByAgentsOnly: true }, u)).not.toThrow();
-  });
+  it.each([admin, agent, agentMaster])(
+    '$role abre em mesa só para atendentes',
+    (u) => {
+      expect(() =>
+        open({ ...openDesk, openByAgentsOnly: true }, u),
+      ).not.toThrow();
+    },
+  );
 
   it('papel desconhecido passa pelas travas de mesa interna e só para atendentes', () => {
     // CARACTERIZAÇÃO: comportamento atual, pode ser defeito (ver #523)
-    expect(() => open({ ...openDesk, internalUse: true, openByAgentsOnly: true }, spy)).not.toThrow();
+    expect(() =>
+      open({ ...openDesk, internalUse: true, openByAgentsOnly: true }, spy),
+    ).not.toThrow();
   });
 
   describe('mesa listada (listedGroupsOnly)', () => {
@@ -115,12 +151,21 @@ describe('assertDeskAllowsOpen: mesa por perfil', () => {
     });
 
     it('AGENT sem vínculo é barrado quando unlistedCanCreateTicket=false', () => {
-      expect(() => open(listed, user('other', Role.AGENT))).toThrow(ForbiddenException);
-      expect(() => open(listed, user('other', Role.AGENT_MASTER))).toThrow(ForbiddenException);
+      expect(() => open(listed, user('other', Role.AGENT))).toThrow(
+        ForbiddenException,
+      );
+      expect(() => open(listed, user('other', Role.AGENT_MASTER))).toThrow(
+        ForbiddenException,
+      );
     });
 
     it('AGENT sem vínculo abre quando unlistedCanCreateTicket=true', () => {
-      expect(() => open({ ...listed, unlistedCanCreateTicket: true }, user('other', Role.AGENT))).not.toThrow();
+      expect(() =>
+        open(
+          { ...listed, unlistedCanCreateTicket: true },
+          user('other', Role.AGENT),
+        ),
+      ).not.toThrow();
     });
 
     it('ADMIN abre mesmo sem vínculo', () => {
@@ -141,8 +186,16 @@ describe('assertListedAgentMayMutate: quem a trava alcança', () => {
     agents: [{ id: 'agent' }],
     agentGroups: [{ members: [{ id: 'agent-master' }] }],
   };
-  const mutate = (desk: typeof listedDesk | { listedGroupsOnly: boolean; agents: { id: string }[]; agentGroups: [] }, u: CurrentUserPayload) =>
-    assertListedAgentMayMutate({ desk, user: u });
+  const mutate = (
+    desk:
+      | typeof listedDesk
+      | {
+          listedGroupsOnly: boolean;
+          agents: { id: string }[];
+          agentGroups: [];
+        },
+    u: CurrentUserPayload,
+  ) => assertListedAgentMayMutate({ desk, user: u });
 
   it('AGENT e AGENT_MASTER listados (direto ou por grupo) manipulam', () => {
     expect(() => mutate(listedDesk, agent)).not.toThrow();
@@ -150,16 +203,27 @@ describe('assertListedAgentMayMutate: quem a trava alcança', () => {
   });
 
   it('AGENT e AGENT_MASTER sem vínculo são barrados em mesa listada', () => {
-    expect(() => mutate(listedDesk, user('other', Role.AGENT))).toThrow(ForbiddenException);
-    expect(() => mutate(listedDesk, user('other', Role.AGENT_MASTER))).toThrow(ForbiddenException);
+    expect(() => mutate(listedDesk, user('other', Role.AGENT))).toThrow(
+      ForbiddenException,
+    );
+    expect(() => mutate(listedDesk, user('other', Role.AGENT_MASTER))).toThrow(
+      ForbiddenException,
+    );
   });
 
   it('mesa sem listedGroupsOnly não barra atendente sem vínculo', () => {
-    expect(() => mutate({ ...listedDesk, listedGroupsOnly: false }, user('other', Role.AGENT))).not.toThrow();
+    expect(() =>
+      mutate(
+        { ...listedDesk, listedGroupsOnly: false },
+        user('other', Role.AGENT),
+      ),
+    ).not.toThrow();
   });
 
   it('ADMIN manipula mesmo sem vínculo', () => {
-    expect(() => mutate({ ...listedDesk, agents: [], agentGroups: [] }, admin)).not.toThrow();
+    expect(() =>
+      mutate({ ...listedDesk, agents: [], agentGroups: [] }, admin),
+    ).not.toThrow();
   });
 
   it('CLIENT, CLIENT_MASTER e papel desconhecido passam pela trava de mesa listada, sem vínculo', () => {
@@ -192,7 +256,9 @@ describe('deskServesOrganization', () => {
 });
 
 describe('isDeskUsableBy: matriz perfil x mesa', () => {
-  const desk = (over: Partial<DeskCatalogContext> = {}): DeskCatalogContext => ({
+  const desk = (
+    over: Partial<DeskCatalogContext> = {},
+  ): DeskCatalogContext => ({
     active: true,
     acceptingNewTickets: true,
     internalUse: false,
@@ -209,72 +275,145 @@ describe('isDeskUsableBy: matriz perfil x mesa', () => {
   it.each([admin, agent, agentMaster, client, clientMaster, spy])(
     '$role não usa mesa inativa nem com acceptingNewTickets=false',
     (u) => {
-      const withLink = { agents: [{ id: u.id }], allowCrossDeskInteraction: true };
-      expect(isDeskUsableBy(desk({ ...withLink, active: false }), u)).toBe(false);
-      expect(isDeskUsableBy(desk({ ...withLink, acceptingNewTickets: false }), u)).toBe(false);
+      const withLink = {
+        agents: [{ id: u.id }],
+        allowCrossDeskInteraction: true,
+      };
+      expect(isDeskUsableBy(desk({ ...withLink, active: false }), u)).toBe(
+        false,
+      );
+      expect(
+        isDeskUsableBy(desk({ ...withLink, acceptingNewTickets: false }), u),
+      ).toBe(false);
     },
   );
 
   it('ADMIN usa qualquer mesa ativa e aberta, interna, só de atendentes ou de outro Cliente', () => {
     expect(isDeskUsableBy(desk({ internalUse: true }), admin)).toBe(true);
     expect(isDeskUsableBy(desk({ openByAgentsOnly: true }), admin)).toBe(true);
-    expect(isDeskUsableBy(desk({ organizations: [{ id: 'org-b' }] }), admin)).toBe(true);
+    expect(
+      isDeskUsableBy(desk({ organizations: [{ id: 'org-b' }] }), admin),
+    ).toBe(true);
     expect(isDeskUsableBy(desk({ listedGroupsOnly: true }), admin)).toBe(true);
   });
 
-  it.each([client, clientMaster])('$role usa mesa global ou da própria organização', (u) => {
-    expect(isDeskUsableBy(desk(), u)).toBe(true);
-    expect(isDeskUsableBy(desk({ organizations: [{ id: 'org-a' }] }), u)).toBe(true);
-  });
+  it.each([client, clientMaster])(
+    '$role usa mesa global ou da própria organização',
+    (u) => {
+      expect(isDeskUsableBy(desk(), u)).toBe(true);
+      expect(
+        isDeskUsableBy(desk({ organizations: [{ id: 'org-a' }] }), u),
+      ).toBe(true);
+    },
+  );
 
-  it.each([client, clientMaster])('$role não usa mesa interna, só de atendentes nem de outro Cliente', (u) => {
-    expect(isDeskUsableBy(desk({ internalUse: true }), u)).toBe(false);
-    expect(isDeskUsableBy(desk({ openByAgentsOnly: true }), u)).toBe(false);
-    expect(isDeskUsableBy(desk({ organizations: [{ id: 'org-b' }] }), u)).toBe(false);
-  });
+  it.each([client, clientMaster])(
+    '$role não usa mesa interna, só de atendentes nem de outro Cliente',
+    (u) => {
+      expect(isDeskUsableBy(desk({ internalUse: true }), u)).toBe(false);
+      expect(isDeskUsableBy(desk({ openByAgentsOnly: true }), u)).toBe(false);
+      expect(
+        isDeskUsableBy(desk({ organizations: [{ id: 'org-b' }] }), u),
+      ).toBe(false);
+    },
+  );
 
-  it.each([client, clientMaster])('$role sem organização só usa mesa global', (u) => {
-    const noOrg = { ...u, organizationId: undefined };
-    expect(isDeskUsableBy(desk(), noOrg)).toBe(true);
-    expect(isDeskUsableBy(desk({ organizations: [{ id: 'org-a' }] }), noOrg)).toBe(false);
-  });
+  it.each([client, clientMaster])(
+    '$role sem organização só usa mesa global',
+    (u) => {
+      const noOrg = { ...u, organizationId: undefined };
+      expect(isDeskUsableBy(desk(), noOrg)).toBe(true);
+      expect(
+        isDeskUsableBy(desk({ organizations: [{ id: 'org-a' }] }), noOrg),
+      ).toBe(false);
+    },
+  );
 
   it('cliente não ganha acesso por estar listado como agente nem por allowCrossDeskInteraction', () => {
-    const blocked = desk({ internalUse: true, agents: [{ id: 'client' }], allowCrossDeskInteraction: true });
+    const blocked = desk({
+      internalUse: true,
+      agents: [{ id: 'client' }],
+      allowCrossDeskInteraction: true,
+    });
     expect(isDeskUsableBy(blocked, client)).toBe(false);
   });
 
-  it.each([agent, agentMaster])('$role usa mesa em que está listado (direto ou por grupo)', (u) => {
-    expect(isDeskUsableBy(desk({ agents: [{ id: u.id }] }), u)).toBe(true);
-    expect(isDeskUsableBy(desk({ agentGroups: [{ members: [{ id: u.id }] }] }), u)).toBe(true);
-  });
+  it.each([agent, agentMaster])(
+    '$role usa mesa em que está listado (direto ou por grupo)',
+    (u) => {
+      expect(isDeskUsableBy(desk({ agents: [{ id: u.id }] }), u)).toBe(true);
+      expect(
+        isDeskUsableBy(desk({ agentGroups: [{ members: [{ id: u.id }] }] }), u),
+      ).toBe(true);
+    },
+  );
 
-  it.each([agent, agentMaster])('$role sem vínculo só usa mesa com allowCrossDeskInteraction', (u) => {
-    expect(isDeskUsableBy(desk(), u)).toBe(false);
-    expect(isDeskUsableBy(desk({ allowCrossDeskInteraction: true }), u)).toBe(true);
-  });
+  it.each([agent, agentMaster])(
+    '$role sem vínculo só usa mesa com allowCrossDeskInteraction',
+    (u) => {
+      expect(isDeskUsableBy(desk(), u)).toBe(false);
+      expect(isDeskUsableBy(desk({ allowCrossDeskInteraction: true }), u)).toBe(
+        true,
+      );
+    },
+  );
 
-  it.each([agent, agentMaster])('$role usa mesa interna e só de atendentes quando tem acesso', (u) => {
-    // CARACTERIZAÇÃO: comportamento atual, pode ser defeito (ver #523)
-    expect(isDeskUsableBy(desk({ internalUse: true, openByAgentsOnly: true, agents: [{ id: u.id }] }), u)).toBe(true);
-  });
+  it.each([agent, agentMaster])(
+    '$role usa mesa interna e só de atendentes quando tem acesso',
+    (u) => {
+      // CARACTERIZAÇÃO: comportamento atual, pode ser defeito (ver #523)
+      expect(
+        isDeskUsableBy(
+          desk({
+            internalUse: true,
+            openByAgentsOnly: true,
+            agents: [{ id: u.id }],
+          }),
+          u,
+        ),
+      ).toBe(true);
+    },
+  );
 
-  it.each([agent, agentMaster])('$role não é filtrado por Cliente da mesa', (u) => {
-    // CARACTERIZAÇÃO: comportamento atual, pode ser defeito (ver #523)
-    expect(isDeskUsableBy(desk({ organizations: [{ id: 'org-b' }], agents: [{ id: u.id }] }), u)).toBe(true);
-  });
+  it.each([agent, agentMaster])(
+    '$role não é filtrado por Cliente da mesa',
+    (u) => {
+      // CARACTERIZAÇÃO: comportamento atual, pode ser defeito (ver #523)
+      expect(
+        isDeskUsableBy(
+          desk({ organizations: [{ id: 'org-b' }], agents: [{ id: u.id }] }),
+          u,
+        ),
+      ).toBe(true);
+    },
+  );
 
   it.each([agent, agentMaster])(
     '$role em mesa listada só usa se listado ou se não listados podem criar',
     (u) => {
-      const listedOnly = { listedGroupsOnly: true, allowCrossDeskInteraction: true };
+      const listedOnly = {
+        listedGroupsOnly: true,
+        allowCrossDeskInteraction: true,
+      };
       expect(isDeskUsableBy(desk(listedOnly), u)).toBe(false);
-      expect(isDeskUsableBy(desk({ ...listedOnly, unlistedCanCreateTicket: true }), u)).toBe(true);
-      expect(isDeskUsableBy(desk({ ...listedOnly, agents: [{ id: u.id }] }), u)).toBe(true);
+      expect(
+        isDeskUsableBy(
+          desk({ ...listedOnly, unlistedCanCreateTicket: true }),
+          u,
+        ),
+      ).toBe(true);
+      expect(
+        isDeskUsableBy(desk({ ...listedOnly, agents: [{ id: u.id }] }), u),
+      ).toBe(true);
     },
   );
 
   it('papel desconhecido não usa mesa nenhuma', () => {
-    expect(isDeskUsableBy(desk({ allowCrossDeskInteraction: true, agents: [{ id: 'spy' }] }), spy)).toBe(false);
+    expect(
+      isDeskUsableBy(
+        desk({ allowCrossDeskInteraction: true, agents: [{ id: 'spy' }] }),
+        spy,
+      ),
+    ).toBe(false);
   });
 });

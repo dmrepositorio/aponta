@@ -2,7 +2,11 @@ import { Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Role } from '@prisma/client';
 import { UserAccess } from '../users/user-access';
-import { assertAdminPermissions, assertAdminUpdate, isAdminGroup } from './admin-group-guard';
+import {
+  assertAdminPermissions,
+  assertAdminUpdate,
+  isAdminGroup,
+} from './admin-group-guard';
 import { DEFAULT_GROUP_KEY } from './default-permission-groups';
 import { CreatePermissionGroupDto } from './dto/create-permission-group.dto';
 import { UpdatePermissionGroupDto } from './dto/update-permission-group.dto';
@@ -55,10 +59,19 @@ export class PermissionGroupsService {
     const group = await this.findOne(id);
     if (isAdminGroup(group)) assertAdminUpdate(dto);
     // So nome e descricao: o corpo nunca grava `defaultKey` nem `permissions` por aqui (lote 2i).
-    return this.prisma.permissionGroup.update({ where: { id }, data: { ...(dto.name !== undefined && { name: dto.name }), ...(dto.description !== undefined && { description: dto.description }) } });
+    return this.prisma.permissionGroup.update({
+      where: { id },
+      data: {
+        ...(dto.name !== undefined && { name: dto.name }),
+        ...(dto.description !== undefined && { description: dto.description }),
+      },
+    });
   }
 
-  async updatePermissions(id: string, dto: UpdatePermissionGroupPermissionsDto) {
+  async updatePermissions(
+    id: string,
+    dto: UpdatePermissionGroupPermissionsDto,
+  ) {
     const group = await this.findOne(id);
     if (isAdminGroup(group)) assertAdminPermissions(dto.permissions);
     return this.prisma.permissionGroup.update({
@@ -84,7 +97,11 @@ export class PermissionGroupsService {
 
   async removeUser(id: string, userId: string) {
     const group = await this.findOne(id);
-    if (group.defaultKey === DEFAULT_GROUP_KEY[Role.ADMIN]) await this.access?.assertAdminRemains(this.prisma, [userId], { group: true, role: false });
+    if (group.defaultKey === DEFAULT_GROUP_KEY[Role.ADMIN])
+      await this.access?.assertAdminRemains(this.prisma, [userId], {
+        group: true,
+        role: false,
+      });
     return this.prisma.permissionGroupUser.delete({
       where: { permissionGroupId_userId: { permissionGroupId: id, userId } },
     });
@@ -94,7 +111,10 @@ export class PermissionGroupsService {
     await this.findOne(id);
     return this.prisma.permissionGroupTechnicalGroup.upsert({
       where: {
-        permissionGroupId_technicalGroupId: { permissionGroupId: id, technicalGroupId },
+        permissionGroupId_technicalGroupId: {
+          permissionGroupId: id,
+          technicalGroupId,
+        },
       },
       update: {},
       create: { permissionGroupId: id, technicalGroupId },
@@ -105,7 +125,10 @@ export class PermissionGroupsService {
     await this.findOne(id);
     return this.prisma.permissionGroupTechnicalGroup.delete({
       where: {
-        permissionGroupId_technicalGroupId: { permissionGroupId: id, technicalGroupId },
+        permissionGroupId_technicalGroupId: {
+          permissionGroupId: id,
+          technicalGroupId,
+        },
       },
     });
   }

@@ -1,4 +1,9 @@
-import { keepPreviousData, useMutation, useQueryClient, useQuery } from '@tanstack/react-query';
+import {
+  keepPreviousData,
+  useMutation,
+  useQueryClient,
+  useQuery,
+} from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useEscapeLayer } from '../hooks/useEscapeLayer';
@@ -8,7 +13,15 @@ import { useAuthStore } from '../stores/authStore';
 import type { Ticket, TicketPriority } from '../hooks/useTickets';
 import type { TicketFormValues } from '../components/tickets/TicketForm';
 import { TicketForm } from '../components/tickets/TicketForm';
-import { EzCardItem, EzAlert, EzButton, EzDialog, EzSearch, EzSpinner, EzToast } from '../components/ds';
+import {
+  EzCardItem,
+  EzAlert,
+  EzButton,
+  EzDialog,
+  EzSearch,
+  EzSpinner,
+  EzToast,
+} from '../components/ds';
 
 export interface CatalogItem {
   id: string;
@@ -28,13 +41,20 @@ export interface CatalogCategory {
 
 const SAVED_TOAST_MS = 5000;
 
-const GENERIC_SUBMIT_ERROR = 'Falha ao criar o chamado. Verifique os dados e tente novamente.';
+const GENERIC_SUBMIT_ERROR =
+  'Falha ao criar o chamado. Verifique os dados e tente novamente.';
 
 /** Texto de erro da API (`response.data.message`, string ou lista do class-validator), se houver. */
 function apiErrorMessage(error: unknown): string | null {
-  const message = (error as { response?: { data?: { message?: unknown } } } | null)?.response?.data?.message;
+  const message = (
+    error as { response?: { data?: { message?: unknown } } } | null
+  )?.response?.data?.message;
   if (Array.isArray(message)) {
-    const joined = message.filter((item): item is string => typeof item === 'string' && !!item.trim()).join('; ');
+    const joined = message
+      .filter(
+        (item): item is string => typeof item === 'string' && !!item.trim(),
+      )
+      .join('; ');
     return joined || null;
   }
   return typeof message === 'string' && message.trim() ? message : null;
@@ -44,7 +64,8 @@ export function CreateTicketPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const [selectedCatalogItem, setSelectedCatalogItem] = useState<CatalogItem | null>(null);
+  const [selectedCatalogItem, setSelectedCatalogItem] =
+    useState<CatalogItem | null>(null);
   // "Salvar e criar novo": trocar a key remonta o TicketForm (campos, anexos e erros voltam ao
   // inicial). Catálogo e Cliente vivem aqui na página, então sobrevivem ao remontar.
   const [formKey, setFormKey] = useState(0);
@@ -56,13 +77,17 @@ export function CreateTicketPage() {
   const submittingRef = useRef(false);
 
   const currentUser = useAuthStore((state) => state.user);
-  const isClientBase = currentUser?.role === 'CLIENT' || currentUser?.role === 'CLIENT_MASTER';
+  const isClientBase =
+    currentUser?.role === 'CLIENT' || currentUser?.role === 'CLIENT_MASTER';
   const [organizationId, setOrganizationId] = useState('');
 
   const { data: organizations = [] } = useQuery({
     queryKey: ['organizations', { active: true }],
     queryFn: async () => {
-      const { data } = await api.get<{ id: string; name: string }[]>('/organizations', { params: { active: true } });
+      const { data } = await api.get<{ id: string; name: string }[]>(
+        '/organizations',
+        { params: { active: true } },
+      );
       return data;
     },
     enabled: !isClientBase,
@@ -129,7 +154,10 @@ export function CreateTicketPage() {
       if (values.parentId) {
         steps.push({
           warning: 'O chamado não foi vinculado ao ticket pai.',
-          run: () => api.patch(`/tickets/${data.id}/parent`, { parentTicketId: values.parentId }),
+          run: () =>
+            api.patch(`/tickets/${data.id}/parent`, {
+              parentTicketId: values.parentId,
+            }),
         });
       }
       for (const file of values.attachments ?? []) {
@@ -145,7 +173,9 @@ export function CreateTicketPage() {
         });
       }
       const results = await Promise.allSettled(steps.map((step) => step.run()));
-      const warnings = steps.filter((_, index) => results[index].status === 'rejected').map((step) => step.warning);
+      const warnings = steps
+        .filter((_, index) => results[index].status === 'rejected')
+        .map((step) => step.warning);
 
       return { ticket: data, warnings };
     },
@@ -153,7 +183,9 @@ export function CreateTicketPage() {
       void queryClient.invalidateQueries({ queryKey: ['tickets'] });
       if (warnings.length > 0) {
         // Também em "Salvar e criar novo": o aviso só existe no detalhe do chamado criado.
-        navigate(`/tickets/${data.id}`, { state: { createWarnings: warnings } });
+        navigate(`/tickets/${data.id}`, {
+          state: { createWarnings: warnings },
+        });
         return;
       }
       if (values.saveAndNew) {
@@ -191,11 +223,18 @@ export function CreateTicketPage() {
     setSelectedCatalogItem(null);
   };
   // Esc e Voltar compartilham a regra: formulário alterado pede confirmação antes de descartar.
-  const requestLeaveForm = () => (formDirty ? setConfirmDiscard(true) : leaveForm());
-  useEscapeLayer(requestLeaveForm, showCatalog && !!selectedCatalogItem, 'page');
+  const requestLeaveForm = () =>
+    formDirty ? setConfirmDiscard(true) : leaveForm();
+  useEscapeLayer(
+    requestLeaveForm,
+    showCatalog && !!selectedCatalogItem,
+    'page',
+  );
 
   const catalogUnavailable = catalogError && (
-    <EzAlert variant="warning">Catálogo indisponível; abra um chamado em branco</EzAlert>
+    <EzAlert variant="warning">
+      Catálogo indisponível; abra um chamado em branco
+    </EzAlert>
   );
 
   if (catalogLoading) {
@@ -211,11 +250,17 @@ export function CreateTicketPage() {
     const categories = catalog.filter((category) => category.items.length > 0);
     return (
       <div className="space-y-6 pt-4">
-        <div data-testid="catalog-header" className="flex flex-wrap items-start justify-between gap-3">
+        <div
+          data-testid="catalog-header"
+          className="flex flex-wrap items-start justify-between gap-3"
+        >
           <div className="min-w-[16rem] flex-1 space-y-1">
-            <h1 className="text-[20px] font-semibold text-gray-900">Catálogo de Serviços</h1>
+            <h1 className="text-[20px] font-semibold text-gray-900">
+              Catálogo de Serviços
+            </h1>
             <p className="text-gray-500 text-sm">
-              Selecione o tipo de solicitação abaixo para direcionamentos automáticos.
+              Selecione o tipo de solicitação abaixo para direcionamentos
+              automáticos.
             </p>
           </div>
           <EzButton
@@ -242,9 +287,14 @@ export function CreateTicketPage() {
               label="Cliente"
               placeholder="Buscar cliente…"
               autoComplete="off"
-              options={organizations.map((org) => ({ label: org.name, value: org.id }))}
+              options={organizations.map((org) => ({
+                label: org.name,
+                value: org.id,
+              }))}
               value={organizationId || null}
-              onChange={(value) => setOrganizationId(value ? String(value) : '')}
+              onChange={(value) =>
+                setOrganizationId(value ? String(value) : '')
+              }
             />
           </div>
         )}
@@ -252,14 +302,19 @@ export function CreateTicketPage() {
         {catalogUnavailable}
 
         <div aria-live="polite" aria-busy={catalogFetching}>
-          {categories.length === 0 ? (catalogError ? null : (
-            <p className="text-sm text-gray-500">
-              {organizationId
-                ? 'Nenhum serviço do catálogo para este Cliente.'
-                : 'Nenhum serviço disponível no catálogo.'}
-            </p>
-          )) : (
-            <div data-testid="catalog-columns" className="columns-1 gap-4 sm:columns-2 md:columns-3 xl:columns-4">
+          {categories.length === 0 ? (
+            catalogError ? null : (
+              <p className="text-sm text-gray-500">
+                {organizationId
+                  ? 'Nenhum serviço do catálogo para este Cliente.'
+                  : 'Nenhum serviço disponível no catálogo.'}
+              </p>
+            )
+          ) : (
+            <div
+              data-testid="catalog-columns"
+              className="columns-1 gap-4 sm:columns-2 md:columns-3 xl:columns-4"
+            >
               {categories.map((category) => (
                 <EzCardItem
                   key={category.id}
@@ -285,7 +340,10 @@ export function CreateTicketPage() {
                             {item.icon ? (
                               <span aria-hidden="true">{item.icon}</span>
                             ) : (
-                              <FileText aria-hidden="true" className="mr-1 inline h-4 w-4 align-[-2px]" />
+                              <FileText
+                                aria-hidden="true"
+                                className="mr-1 inline h-4 w-4 align-[-2px]"
+                              />
                             )}{' '}
                             {item.title}
                           </span>
@@ -319,13 +377,17 @@ export function CreateTicketPage() {
             aria-label="Voltar para o catálogo"
           />
         )}
-        <h1 className="text-[20px] font-semibold text-gray-900">Abrir Chamado</h1>
+        <h1 className="text-[20px] font-semibold text-gray-900">
+          Abrir Chamado
+        </h1>
       </div>
 
       {selectedCatalogItem && selectedCatalogItem.id !== 'custom' && (
         <EzAlert variant="info" className="mb-4">
           <span className="font-bold">Serviço Selecionado:</span>{' '}
-          {selectedCatalogItem.icon && <span aria-hidden="true">{selectedCatalogItem.icon} </span>}
+          {selectedCatalogItem.icon && (
+            <span aria-hidden="true">{selectedCatalogItem.icon} </span>
+          )}
           {selectedCatalogItem.title}
         </EzAlert>
       )}
@@ -334,7 +396,9 @@ export function CreateTicketPage() {
 
       <TicketForm
         key={formKey}
-        catalogOverride={selectedCatalogItem?.id === 'custom' ? undefined : selectedCatalogItem}
+        catalogOverride={
+          selectedCatalogItem?.id === 'custom' ? undefined : selectedCatalogItem
+        }
         lockedOrganizationId={organizationId || undefined}
         onSubmit={(values) => {
           if (submittingRef.current) return;
@@ -362,7 +426,11 @@ export function CreateTicketPage() {
       {savedNotice && (
         <div className="pointer-events-none fixed right-4 top-4 z-40 w-[calc(100%-2rem)] max-w-sm">
           <div>
-            <EzToast variant="success" title="Chamado criado." onClose={() => setSavedNotice(false)} />
+            <EzToast
+              variant="success"
+              title="Chamado criado."
+              onClose={() => setSavedNotice(false)}
+            />
           </div>
         </div>
       )}

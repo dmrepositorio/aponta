@@ -55,9 +55,14 @@ export async function linkFixtureUserToDefaultPermissionGroup(
   // role. Fixture ADMIN e CLIENT_MASTER entram nele.
   if (role === 'ADMIN' || role === 'CLIENT_MASTER') {
     const values =
-      (await prisma.permissionGroup.findFirst({ where: { name: 'Valores de tickets' } })) ??
+      (await prisma.permissionGroup.findFirst({
+        where: { name: 'Valores de tickets' },
+      })) ??
       (await prisma.permissionGroup.create({
-        data: { name: 'Valores de tickets', permissions: ['VIEW_TICKET_VALUES'] },
+        data: {
+          name: 'Valores de tickets',
+          permissions: ['VIEW_TICKET_VALUES'],
+        },
       }));
     await prisma.permissionGroupUser.create({
       data: { permissionGroupId: values.id, userId },
@@ -68,9 +73,14 @@ export async function linkFixtureUserToDefaultPermissionGroup(
   // Os specs lançam apontamento como ADMIN, AGENT_MASTER e AGENT, então os três fixtures entram no grupo.
   if (role === 'ADMIN' || role === 'AGENT_MASTER' || role === 'AGENT') {
     const startTime =
-      (await prisma.permissionGroup.findFirst({ where: { name: 'Edição de hora inicial' } })) ??
+      (await prisma.permissionGroup.findFirst({
+        where: { name: 'Edição de hora inicial' },
+      })) ??
       (await prisma.permissionGroup.create({
-        data: { name: 'Edição de hora inicial', permissions: ['EDIT_WORKLOG_START_TIME'] },
+        data: {
+          name: 'Edição de hora inicial',
+          permissions: ['EDIT_WORKLOG_START_TIME'],
+        },
       }));
     await prisma.permissionGroupUser.create({
       data: { permissionGroupId: startTime.id, userId },

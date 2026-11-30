@@ -4,13 +4,27 @@ import { describe, expect, it, vi } from 'vitest';
 import { EzNotificationBell } from './EzNotificationBell';
 
 const ITEMS = [
-  { id: 'n-1', title: 'Cronômetro encerrado automaticamente: ticket T-1001', body: 'Texto.', readAt: null, createdAt: '2026-11-13T10:00:00.000Z' },
+  {
+    id: 'n-1',
+    title: 'Cronômetro encerrado automaticamente: ticket T-1001',
+    body: 'Texto.',
+    readAt: null,
+    createdAt: '2026-11-13T10:00:00.000Z',
+  },
 ];
 
 function renderBell() {
   const onOpen = vi.fn();
   const onItemClick = vi.fn();
-  render(<EzNotificationBell items={ITEMS} unreadCount={1} onOpen={onOpen} onItemClick={onItemClick} onMarkAllRead={vi.fn()} />);
+  render(
+    <EzNotificationBell
+      items={ITEMS}
+      unreadCount={1}
+      onOpen={onOpen}
+      onItemClick={onItemClick}
+      onMarkAllRead={vi.fn()}
+    />,
+  );
   return { onOpen, onItemClick };
 }
 

@@ -1,26 +1,47 @@
-import { ConflictException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateOrganizationDto } from './dto/create-organization.dto';
 import { UpdateOrganizationDto } from './dto/update-organization.dto';
 import { Prisma } from '@prisma/client';
-import { checkOrganizationDeletion, DeletionActor, OrganizationDeletionCheck } from './organization-deletion';
+import {
+  checkOrganizationDeletion,
+  DeletionActor,
+  OrganizationDeletionCheck,
+} from './organization-deletion';
 import { CreateOrganizationAddressDto } from './dto/create-organization-address.dto';
 import { CreateOrganizationContactDto } from './dto/create-organization-contact.dto';
 
 // DMTE-554: cnpj e cpf são @unique; sem isto a violação chega ao usuário como 500 sem mensagem.
 function rethrowDuplicateDocument(error: unknown): never {
-  if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+  if (
+    error instanceof Prisma.PrismaClientKnownRequestError &&
+    error.code === 'P2002'
+  ) {
     // Com o adapter-pg o campo vem em driverAdapterError.cause.constraint (index ou fields), sem `target`.
-    const constraint = (error.meta?.driverAdapterError as { cause?: { constraint?: { index?: string; fields?: string[] } } } | undefined)
-      ?.cause?.constraint;
-    const target = [error.meta?.target, constraint?.index, constraint?.fields].flat().join(',');
+    const constraint = (
+      error.meta?.driverAdapterError as
+        | { cause?: { constraint?: { index?: string; fields?: string[] } } }
+        | undefined
+    )?.cause?.constraint;
+    const target = [error.meta?.target, constraint?.index, constraint?.fields]
+      .flat()
+      .join(',');
     const field = ['cnpj', 'cpf'].find((name) => target.includes(name));
-    if (field) throw new ConflictException(`Já existe um cliente com este ${field.toUpperCase()}.`);
+    if (field)
+      throw new ConflictException(
+        `Já existe um cliente com este ${field.toUpperCase()}.`,
+      );
   }
   throw error;
 }
 
-const formatCnpj = (digits: string) => digits.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/, '$1.$2.$3/$4-$5');
+const formatCnpj = (digits: string) =>
+  digits.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/, '$1.$2.$3/$4-$5');
 
 @Injectable()
 export class OrganizationsService {
@@ -32,10 +53,14 @@ export class OrganizationsService {
   private async assertCnpjFree(cnpj: string | undefined, ownId?: string) {
     if (!cnpj) return;
     const other = await this.prisma.organization.findFirst({
-      where: { cnpj: { in: [cnpj, formatCnpj(cnpj)] }, ...(ownId && { id: { not: ownId } }) },
+      where: {
+        cnpj: { in: [cnpj, formatCnpj(cnpj)] },
+        ...(ownId && { id: { not: ownId } }),
+      },
       select: { id: true },
     });
-    if (other) throw new ConflictException('Já existe um cliente com este CNPJ.');
+    if (other)
+      throw new ConflictException('Já existe um cliente com este CNPJ.');
   }
 
   async create(createOrganizationDto: CreateOrganizationDto) {
@@ -73,7 +98,7 @@ export class OrganizationsService {
       include: {
         _count: { select: { users: true } },
         agentGroups: { select: { id: true, name: true, active: true } },
-      }
+      },
     });
   }
 
@@ -86,9 +111,11 @@ export class OrganizationsService {
         contacts: true,
         serviceDesks: { select: { id: true, name: true } },
         agentGroups: {
-          include: { members: { select: { id: true, name: true, email: true } } },
+          include: {
+            members: { select: { id: true, name: true, email: true } },
+          },
         },
-      }
+      },
     });
     if (!org) {
       throw new NotFoundException(`Organization with ID ${id} not found`);
@@ -105,8 +132,16 @@ export class OrganizationsService {
   }
 
   /** DMTE-560: para cada cliente, o que impede a exclusão e o que sairia junto. */
-  async deletionCheck(ids: string[], canDeleteTickets: boolean, user?: DeletionActor): Promise<OrganizationDeletionCheck[]> {
-    return Promise.all([...new Set(ids)].map((id) => checkOrganizationDeletion(this.prisma, id, canDeleteTickets, user)));
+  async deletionCheck(
+    ids: string[],
+    canDeleteTickets: boolean,
+    user?: DeletionActor,
+  ): Promise<OrganizationDeletionCheck[]> {
+    return Promise.all(
+      [...new Set(ids)].map((id) =>
+        checkOrganizationDeletion(this.prisma, id, canDeleteTickets, user),
+      ),
+    );
   }
 
   /** DMTE-560: exclusão definitiva (substitui o "só inativa" da DMTE-481); a checagem é refeita sob trava de linha. */
@@ -114,22 +149,36 @@ export class OrganizationsService {
     try {
       await this.prisma.$transaction(
         async (db) => {
-          await db.$queryRaw(Prisma.sql`SELECT id FROM "Organization" WHERE id = ${id} FOR UPDATE`);
-          const check = await checkOrganizationDeletion(db, id, canDeleteTickets, actor);
+          await db.$queryRaw(
+            Prisma.sql`SELECT id FROM "Organization" WHERE id = ${id} FOR UPDATE`,
+          );
+          const check = await checkOrganizationDeletion(
+            db,
+            id,
+            canDeleteTickets,
+            actor,
+          );
           if (!check.canDelete) {
             throw new ConflictException({
               message: `Não é possível excluir o cliente ${check.name}: há vínculos que impedem a exclusão.`,
               blockers: check.blockers,
             });
           }
-          await db.organizationDeskEvent.deleteMany({ where: { organizationId: id } });
+          await db.organizationDeskEvent.deleteMany({
+            where: { organizationId: id },
+          });
           await db.organization.delete({ where: { id } });
         },
         { timeout: 30000 },
       );
     } catch (error) {
-      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2003') {
-        throw new ConflictException('Não é possível excluir o cliente: surgiu um vínculo novo durante a exclusão. Tente de novo.');
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2003'
+      ) {
+        throw new ConflictException(
+          'Não é possível excluir o cliente: surgiu um vínculo novo durante a exclusão. Tente de novo.',
+        );
       }
       throw error;
     }
@@ -146,7 +195,9 @@ export class OrganizationsService {
 
   async removeAddress(organizationId: string, addressId: string) {
     await this.findOne(organizationId);
-    const address = await this.prisma.organizationAddress.findUnique({ where: { id: addressId } });
+    const address = await this.prisma.organizationAddress.findUnique({
+      where: { id: addressId },
+    });
     if (!address || address.organizationId !== organizationId) {
       throw new NotFoundException(`Address with ID ${addressId} not found`);
     }
@@ -162,7 +213,9 @@ export class OrganizationsService {
 
   async removeContact(organizationId: string, contactId: string) {
     await this.findOne(organizationId);
-    const contact = await this.prisma.organizationContact.findUnique({ where: { id: contactId } });
+    const contact = await this.prisma.organizationContact.findUnique({
+      where: { id: contactId },
+    });
     if (!contact || contact.organizationId !== organizationId) {
       throw new NotFoundException(`Contact with ID ${contactId} not found`);
     }
@@ -170,48 +223,83 @@ export class OrganizationsService {
   }
 
   /** Tiflux-parity (#57): aba "Relacionamentos" — vincular/desvincular uma Mesa a este cliente (N:N). */
-  async linkServiceDesk(organizationId: string, serviceDeskId: string, createdBy?: string) {
-    await this.prisma.$transaction(async db => {
-    await db.$queryRaw(Prisma.sql`SELECT id FROM "Organization" WHERE id = ${organizationId} FOR UPDATE`);
-    await db.$queryRaw(Prisma.sql`SELECT id FROM "ServiceDesk" WHERE id = ${serviceDeskId} FOR UPDATE`);
-    const organization = await db.organization.findUnique({ where: { id: organizationId } });
-    if (!organization) throw new NotFoundException('Organização não encontrada');
-    const desk = await db.serviceDesk.findUnique({ where: { id: serviceDeskId } });
-    if (!desk) {
-      throw new NotFoundException(`ServiceDesk with ID ${serviceDeskId} not found`);
-    }
-    await db.organization.update({
-      where: { id: organizationId },
-      data: { serviceDesks: { connect: { id: serviceDeskId } } },
-    });
-    await db.organizationDeskEvent.create({data:{organizationId,serviceDeskId,linked:true,createdBy}});
+  async linkServiceDesk(
+    organizationId: string,
+    serviceDeskId: string,
+    createdBy?: string,
+  ) {
+    await this.prisma.$transaction(async (db) => {
+      await db.$queryRaw(
+        Prisma.sql`SELECT id FROM "Organization" WHERE id = ${organizationId} FOR UPDATE`,
+      );
+      await db.$queryRaw(
+        Prisma.sql`SELECT id FROM "ServiceDesk" WHERE id = ${serviceDeskId} FOR UPDATE`,
+      );
+      const organization = await db.organization.findUnique({
+        where: { id: organizationId },
+      });
+      if (!organization)
+        throw new NotFoundException('Organização não encontrada');
+      const desk = await db.serviceDesk.findUnique({
+        where: { id: serviceDeskId },
+      });
+      if (!desk) {
+        throw new NotFoundException(
+          `ServiceDesk with ID ${serviceDeskId} not found`,
+        );
+      }
+      await db.organization.update({
+        where: { id: organizationId },
+        data: { serviceDesks: { connect: { id: serviceDeskId } } },
+      });
+      await db.organizationDeskEvent.create({
+        data: { organizationId, serviceDeskId, linked: true, createdBy },
+      });
     });
     return this.findOne(organizationId);
   }
 
-  async unlinkServiceDesk(organizationId: string, serviceDeskId: string, createdBy?: string) {
-    await this.prisma.$transaction(async db => {
-    await db.$queryRaw(Prisma.sql`SELECT id FROM "Organization" WHERE id = ${organizationId} FOR UPDATE`);
-    await db.$queryRaw(Prisma.sql`SELECT id FROM "ServiceDesk" WHERE id = ${serviceDeskId} FOR UPDATE`);
-    const organization = await db.organization.findUnique({ where: { id: organizationId } });
-    if (!organization) throw new NotFoundException('Organização não encontrada');
-    await db.organization.update({
-      where: { id: organizationId },
-      data: { serviceDesks: { disconnect: { id: serviceDeskId } } },
-    });
-    await db.organizationDeskEvent.create({data:{organizationId,serviceDeskId,linked:false,createdBy}});
+  async unlinkServiceDesk(
+    organizationId: string,
+    serviceDeskId: string,
+    createdBy?: string,
+  ) {
+    await this.prisma.$transaction(async (db) => {
+      await db.$queryRaw(
+        Prisma.sql`SELECT id FROM "Organization" WHERE id = ${organizationId} FOR UPDATE`,
+      );
+      await db.$queryRaw(
+        Prisma.sql`SELECT id FROM "ServiceDesk" WHERE id = ${serviceDeskId} FOR UPDATE`,
+      );
+      const organization = await db.organization.findUnique({
+        where: { id: organizationId },
+      });
+      if (!organization)
+        throw new NotFoundException('Organização não encontrada');
+      await db.organization.update({
+        where: { id: organizationId },
+        data: { serviceDesks: { disconnect: { id: serviceDeskId } } },
+      });
+      await db.organizationDeskEvent.create({
+        data: { organizationId, serviceDeskId, linked: false, createdBy },
+      });
     });
     return this.findOne(organizationId);
   }
 
   /** Tiflux-parity (#57): CRUD de Grupos de Atendentes — entidade por cliente. */
-  async createAgentGroup(organizationId: string, dto: { name: string; memberIds?: string[] }) {
+  async createAgentGroup(
+    organizationId: string,
+    dto: { name: string; memberIds?: string[] },
+  ) {
     await this.findOne(organizationId);
     return this.prisma.agentGroup.create({
       data: {
         name: dto.name,
         organizationId,
-        ...(dto.memberIds && { members: { connect: dto.memberIds.map((id) => ({ id })) } }),
+        ...(dto.memberIds && {
+          members: { connect: dto.memberIds.map((id) => ({ id })) },
+        }),
       },
       include: { members: { select: { id: true, name: true, email: true } } },
     });
@@ -222,25 +310,35 @@ export class OrganizationsService {
     agentGroupId: string,
     dto: { name?: string; memberIds?: string[]; active?: boolean },
   ) {
-    const group = await this.prisma.agentGroup.findUnique({ where: { id: agentGroupId } });
+    const group = await this.prisma.agentGroup.findUnique({
+      where: { id: agentGroupId },
+    });
     if (!group || group.organizationId !== organizationId) {
-      throw new NotFoundException(`AgentGroup with ID ${agentGroupId} not found`);
+      throw new NotFoundException(
+        `AgentGroup with ID ${agentGroupId} not found`,
+      );
     }
     const { memberIds, ...data } = dto;
     return this.prisma.agentGroup.update({
       where: { id: agentGroupId },
       data: {
         ...data,
-        ...(memberIds !== undefined && { members: { set: memberIds.map((id) => ({ id })) } }),
+        ...(memberIds !== undefined && {
+          members: { set: memberIds.map((id) => ({ id })) },
+        }),
       },
       include: { members: { select: { id: true, name: true, email: true } } },
     });
   }
 
   async removeAgentGroup(organizationId: string, agentGroupId: string) {
-    const group = await this.prisma.agentGroup.findUnique({ where: { id: agentGroupId } });
+    const group = await this.prisma.agentGroup.findUnique({
+      where: { id: agentGroupId },
+    });
     if (!group || group.organizationId !== organizationId) {
-      throw new NotFoundException(`AgentGroup with ID ${agentGroupId} not found`);
+      throw new NotFoundException(
+        `AgentGroup with ID ${agentGroupId} not found`,
+      );
     }
     return this.prisma.agentGroup.delete({ where: { id: agentGroupId } });
   }

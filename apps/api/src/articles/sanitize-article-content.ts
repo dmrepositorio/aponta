@@ -46,16 +46,7 @@ const ALLOWED_TAGS = [
   'span',
 ];
 
-const STYLED_TAGS = [
-  'span',
-  'p',
-  'h1',
-  'h2',
-  'h3',
-  'blockquote',
-  'td',
-  'th',
-];
+const STYLED_TAGS = ['span', 'p', 'h1', 'h2', 'h3', 'blockquote', 'td', 'th'];
 
 const ALLOWED_ATTRIBUTES: Record<string, string[]> = {
   a: ['href', 'target', 'rel'],

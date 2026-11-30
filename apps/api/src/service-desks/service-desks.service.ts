@@ -1,11 +1,21 @@
-import { ConflictException, Injectable, NotFoundException, Optional } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+  Optional,
+} from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateServiceDeskDto } from './dto/create-service-desk.dto';
 import { UpdateServiceDeskDto } from './dto/update-service-desk.dto';
 import { UpdateBusinessHoursDto } from './dto/update-business-hours.dto';
 import { HolidaysImportService } from './holidays-import.service';
-import { DEFAULT_DESK_PRIORITIES, DEFAULT_DESK_SECTIONS, DEFAULT_DESK_STAGES, DESK_INCLUDE } from './desk-defaults';
+import {
+  DEFAULT_DESK_PRIORITIES,
+  DEFAULT_DESK_SECTIONS,
+  DEFAULT_DESK_STAGES,
+  DESK_INCLUDE,
+} from './desk-defaults';
 import { TenantHelper } from '../core/security/tenant.helper';
 import { ScopeAccess } from '../core/security/scope-access';
 import { CurrentUserPayload } from '../tickets/decorators/current-user.decorator';
@@ -27,28 +37,43 @@ export class ServiceDesksService {
       ticketSections: _ticketSections,
       ...data
     } = createServiceDeskDto;
-    const persist = (db: Prisma.TransactionClient) => db.serviceDesk.create({
-      data: {
-        ...data,
-        ...(agentIds && { agents: { connect: agentIds.map((id) => ({ id })) } }),
-        ...(organizationIds && {
-          organizations: { connect: organizationIds.map((id) => ({ id })) },
-        }),
-        ...(agentGroupIds && {
-          agentGroups: { connect: agentGroupIds.map((id) => ({ id })) },
-        }),
-        priorities: { create: DEFAULT_DESK_PRIORITIES },
-        ticketSections: { create: DEFAULT_DESK_SECTIONS },
-        stages: { create: DEFAULT_DESK_STAGES },
-      },
-      include: DESK_INCLUDE,
-    });
-    const desk = organizationIds?.length ? await this.prisma.$transaction(async db => {
-      for (const orgId of [...new Set(organizationIds)].sort()) await db.$queryRaw(Prisma.sql`SELECT id FROM "Organization" WHERE id = ${orgId} FOR UPDATE`);
-      const created = await persist(db);
-      await db.organizationDeskEvent.createMany({data:[...new Set(organizationIds)].map(organizationId=>({organizationId,serviceDeskId:created.id,linked:true,createdBy}))});
-      return created;
-    }) : await persist(this.prisma);
+    const persist = (db: Prisma.TransactionClient) =>
+      db.serviceDesk.create({
+        data: {
+          ...data,
+          ...(agentIds && {
+            agents: { connect: agentIds.map((id) => ({ id })) },
+          }),
+          ...(organizationIds && {
+            organizations: { connect: organizationIds.map((id) => ({ id })) },
+          }),
+          ...(agentGroupIds && {
+            agentGroups: { connect: agentGroupIds.map((id) => ({ id })) },
+          }),
+          priorities: { create: DEFAULT_DESK_PRIORITIES },
+          ticketSections: { create: DEFAULT_DESK_SECTIONS },
+          stages: { create: DEFAULT_DESK_STAGES },
+        },
+        include: DESK_INCLUDE,
+      });
+    const desk = organizationIds?.length
+      ? await this.prisma.$transaction(async (db) => {
+          for (const orgId of [...new Set(organizationIds)].sort())
+            await db.$queryRaw(
+              Prisma.sql`SELECT id FROM "Organization" WHERE id = ${orgId} FOR UPDATE`,
+            );
+          const created = await persist(db);
+          await db.organizationDeskEvent.createMany({
+            data: [...new Set(organizationIds)].map((organizationId) => ({
+              organizationId,
+              serviceDeskId: created.id,
+              linked: true,
+              createdBy,
+            })),
+          });
+          return created;
+        })
+      : await persist(this.prisma);
     const [initial, final] = await Promise.all([
       this.prisma.ticketStage.findFirst({
         where: { serviceDeskId: desk.id, isInitial: true },
@@ -67,7 +92,9 @@ export class ServiceDesksService {
 
   async findAll(user: CurrentUserPayload) {
     return this.prisma.serviceDesk.findMany({
-      where: this.scope ? await this.scope.serviceDeskWhere(user) : TenantHelper.getServiceDeskWhere(user),
+      where: this.scope
+        ? await this.scope.serviceDeskWhere(user)
+        : TenantHelper.getServiceDeskWhere(user),
       include: DESK_INCLUDE,
     });
   }
@@ -83,10 +110,14 @@ export class ServiceDesksService {
     return serviceDesk;
   }
 
-  async update(id: string, updateServiceDeskDto: UpdateServiceDeskDto, createdBy?: string) {
+  async update(
+    id: string,
+    updateServiceDeskDto: UpdateServiceDeskDto,
+    createdBy?: string,
+  ) {
     const serviceDesk = await this.prisma.serviceDesk.findUnique({
       where: { id },
-      include: {organizations:{select:{id:true}}},
+      include: { organizations: { select: { id: true } } },
     });
     if (!serviceDesk) {
       throw new NotFoundException(`ServiceDesk with ID ${id} not found`);
@@ -100,35 +131,74 @@ export class ServiceDesksService {
       ticketSections,
       ...data
     } = updateServiceDeskDto;
-    const persist = (db: Prisma.TransactionClient) => db.serviceDesk.update({
-      where: { id },
-      data: {
-        ...data,
-        ...(agentIds !== undefined && {
-          agents: { set: agentIds.map((agentId) => ({ id: agentId })) },
-        }),
-        ...(organizationIds !== undefined && {
-          organizations: { set: organizationIds.map((orgId) => ({ id: orgId })) },
-        }),
-        ...(agentGroupIds !== undefined && {
-          agentGroups: { set: agentGroupIds.map((groupId) => ({ id: groupId })) },
-        }),
-      },
-    });
+    const persist = (db: Prisma.TransactionClient) =>
+      db.serviceDesk.update({
+        where: { id },
+        data: {
+          ...data,
+          ...(agentIds !== undefined && {
+            agents: { set: agentIds.map((agentId) => ({ id: agentId })) },
+          }),
+          ...(organizationIds !== undefined && {
+            organizations: {
+              set: organizationIds.map((orgId) => ({ id: orgId })),
+            },
+          }),
+          ...(agentGroupIds !== undefined && {
+            agentGroups: {
+              set: agentGroupIds.map((groupId) => ({ id: groupId })),
+            },
+          }),
+        },
+      });
     if (organizationIds !== undefined || data.active !== undefined) {
-      const previous = (serviceDesk.organizations ?? []).map(org=>org.id).sort();
+      const previous = (serviceDesk.organizations ?? [])
+        .map((org) => org.id)
+        .sort();
       const desired = organizationIds ?? previous;
-      await this.prisma.$transaction(async db => {
-        for (const orgId of [...new Set([...previous,...desired])].sort()) await db.$queryRaw(Prisma.sql`SELECT id FROM "Organization" WHERE id = ${orgId} FOR UPDATE`);
+      await this.prisma.$transaction(async (db) => {
+        for (const orgId of [...new Set([...previous, ...desired])].sort())
+          await db.$queryRaw(
+            Prisma.sql`SELECT id FROM "Organization" WHERE id = ${orgId} FOR UPDATE`,
+          );
         // All reciprocal link mutations take Organization then ServiceDesk locks.
-        await db.$queryRaw(Prisma.sql`SELECT id FROM "ServiceDesk" WHERE id = ${id} FOR UPDATE`);
-        const latest = await db.serviceDesk.findUnique({where:{id},include:{organizations:{select:{id:true}}}});
+        await db.$queryRaw(
+          Prisma.sql`SELECT id FROM "ServiceDesk" WHERE id = ${id} FOR UPDATE`,
+        );
+        const latest = await db.serviceDesk.findUnique({
+          where: { id },
+          include: { organizations: { select: { id: true } } },
+        });
         if (!latest) throw new NotFoundException('Mesa não encontrada');
-        if (JSON.stringify((latest.organizations ?? []).map(org=>org.id).sort()) !== JSON.stringify(previous)) throw new ConflictException('Vínculos alterados simultaneamente; recarregue a mesa');
+        if (
+          JSON.stringify(
+            (latest.organizations ?? []).map((org) => org.id).sort(),
+          ) !== JSON.stringify(previous)
+        )
+          throw new ConflictException(
+            'Vínculos alterados simultaneamente; recarregue a mesa',
+          );
         await persist(db);
-        const removed = previous.filter(org=>!desired.includes(org)).map(organizationId=>({organizationId,serviceDeskId:id,linked:false,createdBy}));
-        const added = desired.filter(org=>!previous.includes(org)).map(organizationId=>({organizationId,serviceDeskId:id,linked:true,createdBy}));
-        if (added.length || removed.length) await db.organizationDeskEvent.createMany({data:[...removed,...added]});
+        const removed = previous
+          .filter((org) => !desired.includes(org))
+          .map((organizationId) => ({
+            organizationId,
+            serviceDeskId: id,
+            linked: false,
+            createdBy,
+          }));
+        const added = desired
+          .filter((org) => !previous.includes(org))
+          .map((organizationId) => ({
+            organizationId,
+            serviceDeskId: id,
+            linked: true,
+            createdBy,
+          }));
+        if (added.length || removed.length)
+          await db.organizationDeskEvent.createMany({
+            data: [...removed, ...added],
+          });
       });
     } else await persist(this.prisma);
 
@@ -136,12 +206,17 @@ export class ServiceDesksService {
       await Promise.all(
         priorities.map((priority) =>
           this.prisma.serviceDeskPriority.updateMany({
-            where: { serviceDeskId: id, ticketPriority: priority.ticketPriority },
+            where: {
+              serviceDeskId: id,
+              ticketPriority: priority.ticketPriority,
+            },
             data: {
               enabled: priority.enabled,
               ...(priority.label !== undefined && { label: priority.label }),
               ...(priority.icon !== undefined && { icon: priority.icon }),
-              ...(priority.sortOrder !== undefined && { sortOrder: priority.sortOrder }),
+              ...(priority.sortOrder !== undefined && {
+                sortOrder: priority.sortOrder,
+              }),
             },
           }),
         ),
@@ -154,7 +229,9 @@ export class ServiceDesksService {
             where: { serviceDeskId: id, key: section.key },
             data: {
               enabled: section.enabled,
-              ...(section.sortOrder !== undefined && { sortOrder: section.sortOrder }),
+              ...(section.sortOrder !== undefined && {
+                sortOrder: section.sortOrder,
+              }),
             },
           }),
         ),

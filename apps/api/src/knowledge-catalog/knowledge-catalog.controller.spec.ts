@@ -20,13 +20,18 @@ describe('KnowledgeCatalogController', () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [KnowledgeCatalogController],
       providers: [
-        { provide: KnowledgeCatalogService, useValue: mockKnowledgeCatalogService },
+        {
+          provide: KnowledgeCatalogService,
+          useValue: mockKnowledgeCatalogService,
+        },
         { provide: PermissionsService, useValue: { hasPermission: jest.fn() } },
         Reflector,
       ],
     }).compile();
 
-    controller = module.get<KnowledgeCatalogController>(KnowledgeCatalogController);
+    controller = module.get<KnowledgeCatalogController>(
+      KnowledgeCatalogController,
+    );
     jest.clearAllMocks();
   });
 
@@ -36,11 +41,15 @@ describe('KnowledgeCatalogController', () => {
 
   describe('@RequirePermission metadata', () => {
     it('has no @RequirePermission restriction on findAll (public/optional-auth browsing)', () => {
-      expect(Reflect.getMetadata(PERMISSIONS_KEY, controller.findAll)).toBeUndefined();
+      expect(
+        Reflect.getMetadata(PERMISSIONS_KEY, controller.findAll),
+      ).toBeUndefined();
     });
 
     it('has no @RequirePermission restriction on findOne', () => {
-      expect(Reflect.getMetadata(PERMISSIONS_KEY, controller.findOne)).toBeUndefined();
+      expect(
+        Reflect.getMetadata(PERMISSIONS_KEY, controller.findOne),
+      ).toBeUndefined();
     });
 
     it('requires MANAGE_SERVICE_CATALOGS on create', () => {
@@ -68,7 +77,9 @@ describe('KnowledgeCatalogController', () => {
 
       await controller.findAll({ search: 'trein' });
 
-      expect(mockKnowledgeCatalogService.findAll).toHaveBeenCalledWith({ search: 'trein' });
+      expect(mockKnowledgeCatalogService.findAll).toHaveBeenCalledWith({
+        search: 'trein',
+      });
     });
 
     it('findOne delegates to the service with the id', async () => {
@@ -76,12 +87,17 @@ describe('KnowledgeCatalogController', () => {
 
       await controller.findOne('item-1');
 
-      expect(mockKnowledgeCatalogService.findOne).toHaveBeenCalledWith('item-1');
+      expect(mockKnowledgeCatalogService.findOne).toHaveBeenCalledWith(
+        'item-1',
+      );
     });
 
     it('create delegates to the service with the dto', async () => {
       const dto = { name: 'Treinamento' };
-      mockKnowledgeCatalogService.create.mockResolvedValue({ id: 'item-1', ...dto });
+      mockKnowledgeCatalogService.create.mockResolvedValue({
+        id: 'item-1',
+        ...dto,
+      });
 
       await controller.create(dto as any);
 
@@ -90,11 +106,17 @@ describe('KnowledgeCatalogController', () => {
 
     it('update delegates to the service with the id and dto', async () => {
       const dto = { name: 'Novo nome' };
-      mockKnowledgeCatalogService.update.mockResolvedValue({ id: 'item-1', ...dto });
+      mockKnowledgeCatalogService.update.mockResolvedValue({
+        id: 'item-1',
+        ...dto,
+      });
 
       await controller.update('item-1', dto as any);
 
-      expect(mockKnowledgeCatalogService.update).toHaveBeenCalledWith('item-1', dto);
+      expect(mockKnowledgeCatalogService.update).toHaveBeenCalledWith(
+        'item-1',
+        dto,
+      );
     });
 
     it('remove delegates to the service with the id', async () => {

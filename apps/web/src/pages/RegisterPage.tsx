@@ -24,10 +24,18 @@ const registerSchema = z
   })
   .superRefine(({ name, email, password, confirmPassword }, ctx) => {
     if (password && !allRulesMet(password, { name, email })) {
-      ctx.addIssue({ code: 'custom', path: ['password'], message: 'A senha não atende a todas as regras da lista.' });
+      ctx.addIssue({
+        code: 'custom',
+        path: ['password'],
+        message: 'A senha não atende a todas as regras da lista.',
+      });
     }
     if (confirmPassword !== password) {
-      ctx.addIssue({ code: 'custom', path: ['confirmPassword'], message: 'As senhas não coincidem.' });
+      ctx.addIssue({
+        code: 'custom',
+        path: ['confirmPassword'],
+        message: 'As senhas não coincidem.',
+      });
     }
   });
 
@@ -69,10 +77,10 @@ export function RegisterPage() {
     // regardless of what happens next. Any failure below must not be
     // reported using the same "registration failed" messaging.
     try {
-      const { data } = await api.post<{ access_token: string }>(
-        '/auth/login',
-        { email: values.email, password: values.password },
-      );
+      const { data } = await api.post<{ access_token: string }>('/auth/login', {
+        email: values.email,
+        password: values.password,
+      });
       login(data.access_token);
       navigate('/');
     } catch {
@@ -84,7 +92,9 @@ export function RegisterPage() {
     return (
       <div className="flex min-h-screen items-center justify-center bg-gray-80 text-gray-900">
         <EzCardItem className="w-full max-w-sm space-y-4 p-6">
-          <h1 className="text-[20px] font-semibold text-gray-900">Cadastro realizado</h1>
+          <h1 className="text-[20px] font-semibold text-gray-900">
+            Cadastro realizado
+          </h1>
           <EzAlert variant="warning">
             Conta criada com sucesso! Houve um problema ao fazer login
             automaticamente — por favor{' '}
@@ -100,9 +110,15 @@ export function RegisterPage() {
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-gray-80 px-4 text-gray-900">
-      <form onSubmit={handleSubmit(onSubmit)} noValidate className="w-full max-w-sm">
+      <form
+        onSubmit={handleSubmit(onSubmit)}
+        noValidate
+        className="w-full max-w-sm"
+      >
         <EzCardItem className="space-y-4 p-6">
-          <h1 className="text-[20px] font-semibold text-gray-900">Criar conta</h1>
+          <h1 className="text-[20px] font-semibold text-gray-900">
+            Criar conta
+          </h1>
 
           <EzTextInput
             id="name"
@@ -133,7 +149,11 @@ export function RegisterPage() {
             message={errors.password?.message}
             {...register('password')}
           />
-          <PasswordRules password={watch('password') ?? ''} name={watch('name')} email={watch('email')} />
+          <PasswordRules
+            password={watch('password') ?? ''}
+            name={watch('name')}
+            email={watch('email')}
+          />
 
           <EzTextInput
             id="confirmPassword"

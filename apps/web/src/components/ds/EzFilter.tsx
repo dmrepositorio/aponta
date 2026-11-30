@@ -16,7 +16,12 @@ export interface EzFilterProps {
   className?: string;
 }
 
-export function EzFilter({ filters, onRemove, onAdd, className }: EzFilterProps) {
+export function EzFilter({
+  filters,
+  onRemove,
+  onAdd,
+  className,
+}: EzFilterProps) {
   return (
     <div className={cn('flex flex-wrap items-center gap-2', className)}>
       {filters.map((filter) => (
@@ -27,7 +32,13 @@ export function EzFilter({ filters, onRemove, onAdd, className }: EzFilterProps)
         />
       ))}
       {onAdd && (
-        <EzButton variant="tertiary" size="small" leftIcon={Plus} label="Adicionar filtro" onClick={onAdd} />
+        <EzButton
+          variant="tertiary"
+          size="small"
+          leftIcon={Plus}
+          label="Adicionar filtro"
+          onClick={onAdd}
+        />
       )}
     </div>
   );

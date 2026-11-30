@@ -1,9 +1,6 @@
 import type { SlaStatus } from '../../hooks/useTickets';
 
-const STATUS_CONFIG: Record<
-  SlaStatus,
-  { text: string; className: string }
-> = {
+const STATUS_CONFIG: Record<SlaStatus, { text: string; className: string }> = {
   ON_TRACK: {
     text: 'Dentro do prazo',
     className: 'bg-green-100 text-green-800',

@@ -56,7 +56,8 @@ export function EzSegmented<T extends string>({
               selected
                 ? 'border-gray-200 bg-white text-brand-600 shadow-sm'
                 : 'border-transparent text-gray-500 hover:text-gray-900',
-              option.disabled && 'cursor-not-allowed opacity-50 hover:text-gray-500',
+              option.disabled &&
+                'cursor-not-allowed opacity-50 hover:text-gray-500',
             )}
           >
             {option.label}

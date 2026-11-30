@@ -22,7 +22,13 @@ describe('EzFilter', () => {
   });
 
   it('renders add filter button only when onAdd is provided', () => {
-    render(<EzFilter filters={filters} onRemove={() => undefined} onAdd={() => undefined} />);
+    render(
+      <EzFilter
+        filters={filters}
+        onRemove={() => undefined}
+        onAdd={() => undefined}
+      />,
+    );
     expect(screen.getByText('Adicionar filtro')).toBeInTheDocument();
   });
 });

@@ -3,7 +3,10 @@ import { Check, Lock, Paperclip, Pencil, Trash2 } from 'lucide-react';
 import { EzButton, EzCardItem, EzTag } from '../ds';
 import { cn } from '../ds/utils';
 import { articleExcerpt } from './articleExcerpt';
-import { KnowledgeArticleAttachments, type KnowledgeAttachment } from './KnowledgeArticleAttachments';
+import {
+  KnowledgeArticleAttachments,
+  type KnowledgeAttachment,
+} from './KnowledgeArticleAttachments';
 import { FOCUS_RING } from './knowledgeStyles';
 
 const COLLAPSED_TAGS = 5;
@@ -49,14 +52,18 @@ export function KnowledgeArticleCard({
   onDelete,
 }: KnowledgeArticleCardProps) {
   const [expanded, setExpanded] = useState(false);
-  const excerpt = useMemo(() => articleExcerpt(article.content), [article.content]);
+  const excerpt = useMemo(
+    () => articleExcerpt(article.content),
+    [article.content],
+  );
   const attachments = article.attachments ?? [];
   const tags = article.tags ?? [];
   const hiddenTags = expanded ? 0 : Math.max(0, tags.length - COLLAPSED_TAGS);
   const visibleTags = expanded ? tags : tags.slice(0, COLLAPSED_TAGS);
   // Corpo só de marcação vazia (`<p></p>`) não esconde nada; imagem e tabela contam como conteúdo.
   const hasBody = excerpt !== '' || /<(img|table)\b/i.test(article.content);
-  const hasHiddenContent = hasBody || attachments.length > 0 || tags.length > COLLAPSED_TAGS;
+  const hasHiddenContent =
+    hasBody || attachments.length > 0 || tags.length > COLLAPSED_TAGS;
   // Uma edição pode esvaziar o que estava escondido: sem o botão não há como recolher, então volta recolhido.
   if (expanded && !hasHiddenContent) setExpanded(false);
   const bodyId = `article-body-${article.id}`;
@@ -66,7 +73,9 @@ export function KnowledgeArticleCard({
     <article className="flex min-w-0">
       <EzCardItem flat className="min-w-0 gap-2 p-4">
         <div className="min-w-0">
-          <h2 className="break-words text-[18px] font-semibold text-gray-900">{article.title}</h2>
+          <h2 className="break-words text-[18px] font-semibold text-gray-900">
+            {article.title}
+          </h2>
         </div>
 
         {(article.visibility === 'PRIVATE' ||
@@ -92,7 +101,8 @@ export function KnowledgeArticleCard({
               <span className="inline-flex items-center gap-1 text-xs text-gray-500">
                 <Paperclip className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>
-                  {attachments.length} {attachments.length === 1 ? 'anexo' : 'anexos'}
+                  {attachments.length}{' '}
+                  {attachments.length === 1 ? 'anexo' : 'anexos'}
                 </span>
               </span>
             )}
@@ -100,7 +110,9 @@ export function KnowledgeArticleCard({
         )}
 
         {!expanded && excerpt && (
-          <p className="line-clamp-3 break-words text-sm text-gray-700">{excerpt}</p>
+          <p className="line-clamp-3 break-words text-sm text-gray-700">
+            {excerpt}
+          </p>
         )}
 
         {expanded && (
@@ -134,12 +146,18 @@ export function KnowledgeArticleCard({
                   <EzTag
                     label={`#${t}`}
                     variant={active ? 'ocean' : 'gray'}
-                    leftIcon={active ? <Check className="h-3 w-3" aria-hidden="true" /> : undefined}
+                    leftIcon={
+                      active ? (
+                        <Check className="h-3 w-3" aria-hidden="true" />
+                      ) : undefined
+                    }
                   />
                 </button>
               );
             })}
-            {hiddenTags > 0 && <EzTag label={`+${hiddenTags}`} variant="gray" />}
+            {hiddenTags > 0 && (
+              <EzTag label={`+${hiddenTags}`} variant="gray" />
+            )}
           </div>
         )}
 
@@ -168,7 +186,13 @@ export function KnowledgeArticleCard({
             )}
             {canAuthor && (
               <div className="ml-auto flex flex-wrap gap-6">
-                <EzButton variant="tertiary" size="small" className="px-0" leftIcon={Pencil} onClick={onEdit}>
+                <EzButton
+                  variant="tertiary"
+                  size="small"
+                  className="px-0"
+                  leftIcon={Pencil}
+                  onClick={onEdit}
+                >
                   Editar
                 </EzButton>
                 {canDelete && (

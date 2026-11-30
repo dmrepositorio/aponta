@@ -34,7 +34,9 @@ describe('PublicCsatPage', () => {
   });
 
   it('CSA-08: o carregamento é anunciado com role=status e texto de contraste AA', () => {
-    (api.get as ReturnType<typeof vi.fn>).mockReturnValue(new Promise(() => {}));
+    (api.get as ReturnType<typeof vi.fn>).mockReturnValue(
+      new Promise(() => {}),
+    );
 
     renderPage();
 
@@ -45,13 +47,26 @@ describe('PublicCsatPage', () => {
 
   it('CSA-09: após confirmar, o agradecimento é um status maior e recebe o foco', async () => {
     (api.get as ReturnType<typeof vi.fn>).mockResolvedValue({
-      data: { protocol: '2026-0001', title: 'Impressora não funciona', score: null, comment: null },
+      data: {
+        protocol: '2026-0001',
+        title: 'Impressora não funciona',
+        score: null,
+        comment: null,
+      },
     });
-    (api.patch as ReturnType<typeof vi.fn>).mockResolvedValue({ data: { id: 'ticket-1', csatScore: 5, csatComment: null } });
+    (api.patch as ReturnType<typeof vi.fn>).mockResolvedValue({
+      data: { id: 'ticket-1', csatScore: 5, csatComment: null },
+    });
     const user = userEvent.setup();
     renderPage();
 
-    await user.click(await screen.findByRole('button', { name: /confirmar avaliação/i }, { timeout: 5000 }));
+    await user.click(
+      await screen.findByRole(
+        'button',
+        { name: /confirmar avaliação/i },
+        { timeout: 5000 },
+      ),
+    );
 
     const thanks = await screen.findByRole('status', {}, { timeout: 5000 });
     expect(thanks).toHaveTextContent(/obrigado/i);
@@ -135,10 +150,7 @@ describe('PublicCsatPage', () => {
     );
 
     await user.click(screen.getByRole('radio', { name: '4 estrelas' }));
-    await user.type(
-      screen.getByLabelText(/comentário/i),
-      'Bom atendimento',
-    );
+    await user.type(screen.getByLabelText(/comentário/i), 'Bom atendimento');
     await user.click(
       screen.getByRole('button', { name: /confirmar avaliação/i }),
     );
@@ -257,7 +269,9 @@ describe('PublicCsatPage', () => {
   it('announces the invalid-link block as an alert on 404 (CSA-03)', async () => {
     (api.get as ReturnType<typeof vi.fn>).mockRejectedValue(httpError(404));
     renderPage('bad-token');
-    expect(await screen.findByRole('alert')).toHaveTextContent(/link inválido/i);
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      /link inválido/i,
+    );
   });
 
   it('announces a submit failure with role=alert, distinct for network/5xx (CSA-05)', async () => {

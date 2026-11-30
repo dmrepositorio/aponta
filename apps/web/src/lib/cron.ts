@@ -5,7 +5,20 @@ interface CronField {
   names?: string[];
 }
 
-const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+const MONTHS = [
+  'jan',
+  'feb',
+  'mar',
+  'apr',
+  'may',
+  'jun',
+  'jul',
+  'aug',
+  'sep',
+  'oct',
+  'nov',
+  'dec',
+];
 const WEEKDAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 
 const FIELDS: CronField[] = [
@@ -40,7 +53,8 @@ function validateItem(item: string, field: CronField): string | null {
   const end = to === undefined ? start : toValue(to, field);
   if (start === null || end === null) return invalid;
   if (start < field.min || end > field.max) return invalid;
-  if (end < start) return `Intervalo inválido no campo ${field.name}: o início passa do fim.`;
+  if (end < start)
+    return `Intervalo inválido no campo ${field.name}: o início passa do fim.`;
   return null;
 }
 

@@ -39,9 +39,12 @@ export function brasiliaTimeString(date: Date = new Date()): string {
   return `${pad2(hour)}:${pad2(minute)}`;
 }
 
-export function addMinutesToTime(timeOfDay: string, minutesToAdd: number): string {
+export function addMinutesToTime(
+  timeOfDay: string,
+  minutesToAdd: number,
+): string {
   const [hours, minutes] = timeOfDay.split(':').map(Number);
-  const total = ((hours * 60 + minutes + minutesToAdd) % 1440 + 1440) % 1440;
+  const total = (((hours * 60 + minutes + minutesToAdd) % 1440) + 1440) % 1440;
   return `${pad2(Math.floor(total / 60))}:${pad2(total % 60)}`;
 }
 
@@ -65,7 +68,10 @@ export function prefillFromTimer(
   const startTime = brasiliaTimeString(start);
   let endTime = brasiliaTimeString(end);
   if (startTime === endTime) {
-    endTime = addMinutesToTime(startTime, Math.max(1, Math.ceil(elapsedSeconds / 60) || 1));
+    endTime = addMinutesToTime(
+      startTime,
+      Math.max(1, Math.ceil(elapsedSeconds / 60) || 1),
+    );
   }
   return { day, startTime, endTime };
 }

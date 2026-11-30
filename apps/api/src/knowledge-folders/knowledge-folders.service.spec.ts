@@ -36,7 +36,11 @@ describe('KnowledgeFoldersService', () => {
     it('creates a folder with the given name/description/icon', async () => {
       mockPrisma.knowledgeFolder.create.mockResolvedValue({ id: 'f-1' });
 
-      await service.create({ name: 'Financeiro', description: 'Notas fiscais', icon: '📁' });
+      await service.create({
+        name: 'Financeiro',
+        description: 'Notas fiscais',
+        icon: '📁',
+      });
 
       expect(mockPrisma.knowledgeFolder.create).toHaveBeenCalledWith({
         data: { name: 'Financeiro', description: 'Notas fiscais', icon: '📁' },
@@ -48,14 +52,17 @@ describe('KnowledgeFoldersService', () => {
     it('throws NotFoundException if the folder does not exist', async () => {
       mockPrisma.knowledgeFolder.findUnique.mockResolvedValue(null);
 
-      await expect(service.update('missing', { name: 'Novo nome' })).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(
+        service.update('missing', { name: 'Novo nome' }),
+      ).rejects.toThrow(NotFoundException);
     });
 
     it('updates an existing folder', async () => {
       mockPrisma.knowledgeFolder.findUnique.mockResolvedValue({ id: 'f-1' });
-      mockPrisma.knowledgeFolder.update.mockResolvedValue({ id: 'f-1', name: 'Novo nome' });
+      mockPrisma.knowledgeFolder.update.mockResolvedValue({
+        id: 'f-1',
+        name: 'Novo nome',
+      });
 
       await service.update('f-1', { name: 'Novo nome' });
 
@@ -70,7 +77,9 @@ describe('KnowledgeFoldersService', () => {
     it('throws NotFoundException if the folder does not exist', async () => {
       mockPrisma.knowledgeFolder.findUnique.mockResolvedValue(null);
 
-      await expect(service.remove('missing')).rejects.toThrow(NotFoundException);
+      await expect(service.remove('missing')).rejects.toThrow(
+        NotFoundException,
+      );
     });
 
     it('removes the folder without touching its articles (ON DELETE SET NULL handles orphaning)', async () => {
@@ -79,7 +88,9 @@ describe('KnowledgeFoldersService', () => {
 
       await service.remove('f-1');
 
-      expect(mockPrisma.knowledgeFolder.delete).toHaveBeenCalledWith({ where: { id: 'f-1' } });
+      expect(mockPrisma.knowledgeFolder.delete).toHaveBeenCalledWith({
+        where: { id: 'f-1' },
+      });
       expect(mockPrisma.article.deleteMany).not.toHaveBeenCalled();
     });
   });

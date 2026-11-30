@@ -36,7 +36,14 @@ describe('EzTextInput', () => {
 
 describe('EzTextInput aria de erro (DS-08)', () => {
   it('com hasError marca aria-invalid e associa a mensagem como descrição acessível', () => {
-    render(<EzTextInput id="campo" label="Campo" hasError message="Valor inválido" />);
+    render(
+      <EzTextInput
+        id="campo"
+        label="Campo"
+        hasError
+        message="Valor inválido"
+      />,
+    );
     const control = screen.getByLabelText('Campo');
     expect(control).toHaveAttribute('aria-invalid', 'true');
     expect(control).toHaveAccessibleDescription('Valor inválido');
@@ -54,10 +61,18 @@ describe('EzTextInput aria de erro (DS-08)', () => {
     render(
       <>
         <p id="ajuda-externa">Ajuda externa</p>
-        <EzTextInput id="campo" label="Campo" hasError message="Valor inválido" aria-describedby="ajuda-externa" />
+        <EzTextInput
+          id="campo"
+          label="Campo"
+          hasError
+          message="Valor inválido"
+          aria-describedby="ajuda-externa"
+        />
       </>,
     );
-    expect(screen.getByLabelText('Campo')).toHaveAccessibleDescription('Ajuda externa Valor inválido');
+    expect(screen.getByLabelText('Campo')).toHaveAccessibleDescription(
+      'Ajuda externa Valor inválido',
+    );
   });
 });
 
@@ -70,7 +85,10 @@ describe('EzTextInput rótulo e obrigatório (DS-09)', () => {
   it('esconde o asterisco de obrigatório dos leitores de tela e marca aria-required', () => {
     render(<EzTextInput id="nome" label="Nome" required />);
     expect(screen.getByText('*')).toHaveAttribute('aria-hidden', 'true');
-    expect(screen.getByLabelText(/^Nome/)).toHaveAttribute('aria-required', 'true');
+    expect(screen.getByLabelText(/^Nome/)).toHaveAttribute(
+      'aria-required',
+      'true',
+    );
   });
 
   it('mantém o id informado pelo consumidor', () => {
@@ -89,7 +107,14 @@ describe('EzTextInput foco do campo (DS-10)', () => {
   });
 
   it('em erro mantém a cor de erro no contorno de foco', () => {
-    render(<EzTextInput id="campo" label="Campo" hasError message="Valor inválido" />);
+    render(
+      <EzTextInput
+        id="campo"
+        label="Campo"
+        hasError
+        message="Valor inválido"
+      />,
+    );
     const wrapper = screen.getByLabelText('Campo').parentElement;
     expect(wrapper).toHaveClass('border-red-600');
     expect(wrapper).toHaveClass('[--color-focus:var(--color-red-600)]');
@@ -100,7 +125,9 @@ describe('EzTextInput foco do campo (DS-10)', () => {
 describe('EzTextInput botão de mostrar senha (DS-11)', () => {
   it('é alcançável por Tab, sem tabindex negativo', () => {
     render(<EzTextInput type="password" label="Senha" />);
-    expect(screen.getByRole('button', { name: 'Mostrar senha' })).not.toHaveAttribute('tabindex', '-1');
+    expect(
+      screen.getByRole('button', { name: 'Mostrar senha' }),
+    ).not.toHaveAttribute('tabindex', '-1');
   });
 
   it('entra na ordem de Tab logo depois do campo', async () => {
@@ -118,6 +145,8 @@ describe('EzTextInput botão de mostrar senha (DS-11)', () => {
     const button = screen.getByRole('button', { name: 'Mostrar senha' });
     expect(button).toHaveClass('min-h-8', 'min-w-8');
     await user.click(button);
-    expect(screen.getByRole('button', { name: 'Ocultar senha' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Ocultar senha' }),
+    ).toBeInTheDocument();
   });
 });

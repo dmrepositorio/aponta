@@ -6,7 +6,10 @@ import { UserMenu } from './UserMenu';
 import { useAuthStore } from '../../stores/authStore';
 
 vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual<typeof import('react-router-dom')>('react-router-dom');
+  const actual =
+    await vi.importActual<typeof import('react-router-dom')>(
+      'react-router-dom',
+    );
   return { ...actual, useNavigate: vi.fn(() => vi.fn()) };
 });
 
@@ -42,7 +45,9 @@ describe('UserMenu', () => {
 
     await user.click(screen.getByText('alfredo@dmtecnologia.com.br'));
 
-    const myAccountItem = screen.getByRole('menuitem', { name: /minha conta/i });
+    const myAccountItem = screen.getByRole('menuitem', {
+      name: /minha conta/i,
+    });
     expect(myAccountItem).toBeInTheDocument();
     expect(screen.getByRole('menuitem', { name: /sair/i })).toBeInTheDocument();
 

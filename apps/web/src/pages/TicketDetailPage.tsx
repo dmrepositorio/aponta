@@ -1,6 +1,12 @@
 import { useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import {
+  Link,
+  useLocation,
+  useNavigate,
+  useParams,
+  useSearchParams,
+} from 'react-router-dom';
 import { isAxiosError } from 'axios';
 import { ArrowLeft, PlayCircle, Square } from 'lucide-react';
 import { CommentForm } from '../components/tickets/CommentForm';
@@ -19,7 +25,14 @@ import { Ticket } from '../hooks/useTickets';
 import { useAuthStore } from '../stores/authStore';
 import { useEffectivePermissions } from '../hooks/usePermissions';
 import { api } from '../lib/api';
-import { EzAlert, EzButton, EzDialog, EzSpinner, EzTabs, EzTabItem } from '../components/ds';
+import {
+  EzAlert,
+  EzButton,
+  EzDialog,
+  EzSpinner,
+  EzTabs,
+  EzTabItem,
+} from '../components/ds';
 
 function isTicketSectionEnabled(ticket: Ticket, key: string): boolean {
   const sections = ticket.serviceDesk?.ticketSections;
@@ -39,9 +52,18 @@ export function TicketDetailPage() {
   const goBack = () => (hasInternalHistory ? navigate(-1) : navigate('/'));
   useEscapeLayer(goBack, true, 'page');
   const [searchParams] = useSearchParams();
-  const createWarnings = (location.state as { createWarnings?: string[] } | null)?.createWarnings;
+  const createWarnings = (
+    location.state as { createWarnings?: string[] } | null
+  )?.createWarnings;
   const [warningsDismissed, setWarningsDismissed] = useState(false);
-  const { data: ticket, isLoading, isError, error, refetch, isFetching } = useTicket(id);
+  const {
+    data: ticket,
+    isLoading,
+    isError,
+    error,
+    refetch,
+    isFetching,
+  } = useTicket(id);
   const user = useAuthStore((state) => state.user);
 
   const initialTab = searchParams.get('tab') || 'geral';
@@ -50,7 +72,8 @@ export function TicketDetailPage() {
   const activityTimer = useActivityTimer(id || '');
   const [timerError, setTimerError] = useState('');
   // DMTE-560: excluir ticket só aparece para quem tem DELETE_TICKETS no grupo (sem bypass de ADMIN).
-  const canDeleteTickets = useEffectivePermissions().data?.canDeleteTickets === true;
+  const canDeleteTickets =
+    useEffectivePermissions().data?.canDeleteTickets === true;
   const queryClient = useQueryClient();
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -70,8 +93,11 @@ export function TicketDetailPage() {
       void queryClient.invalidateQueries({ queryKey: ['tickets'] });
       navigate('/tickets');
     } catch (error) {
-      const message = (error as { response?: { data?: { message?: string } } }).response?.data?.message;
-      setDeleteError(message ?? 'Não foi possível excluir o ticket. Tente de novo.');
+      const message = (error as { response?: { data?: { message?: string } } })
+        .response?.data?.message;
+      setDeleteError(
+        message ?? 'Não foi possível excluir o ticket. Tente de novo.',
+      );
       setDeleting(false);
     }
   };
@@ -111,7 +137,12 @@ export function TicketDetailPage() {
             : 'Falha ao carregar o chamado. Ele pode não existir ou você pode não ter acesso a ele.'}
         </EzAlert>
         <div className="flex flex-wrap items-center gap-3">
-          <EzButton type="button" label="Tentar novamente" loading={isFetching} onClick={() => void refetch()} />
+          <EzButton
+            type="button"
+            label="Tentar novamente"
+            loading={isFetching}
+            onClick={() => void refetch()}
+          />
           <Link
             to="/tickets"
             className="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-gray-900"
@@ -162,7 +193,11 @@ export function TicketDetailPage() {
     <div className="space-y-4">
       {timerError && <EzAlert variant="warning">{timerError}</EzAlert>}
       {createWarnings && createWarnings.length > 0 && !warningsDismissed && (
-        <EzAlert variant="warning" title="Chamado criado, mas com pendências" onClose={() => setWarningsDismissed(true)}>
+        <EzAlert
+          variant="warning"
+          title="Chamado criado, mas com pendências"
+          onClose={() => setWarningsDismissed(true)}
+        >
           <ul className="list-disc pl-5">
             {createWarnings.map((warning) => (
               <li key={warning}>{warning}</li>
@@ -445,8 +480,18 @@ export function TicketDetailPage() {
                   Integrações GitHub
                 </h3>
                 <div className="flex items-center gap-2">
-                  <EzButton type="button" variant="secondary" size="small" label="+ Criar issue" />
-                  <EzButton type="button" variant="secondary" size="small" label="+ Associar issue" />
+                  <EzButton
+                    type="button"
+                    variant="secondary"
+                    size="small"
+                    label="+ Criar issue"
+                  />
+                  <EzButton
+                    type="button"
+                    variant="secondary"
+                    size="small"
+                    label="+ Associar issue"
+                  />
                 </div>
               </div>
               <div className="p-8 text-center bg-gray-80/50 rounded-control border border-dashed border-gray-200 text-gray-500 text-[13px]">

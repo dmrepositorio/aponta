@@ -19,7 +19,12 @@ import {
   TicketStatus,
 } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { activeWorklogCount, TicketDeletionFacts, TicketDeletionReason, ticketDeletionReasons } from './ticket-deletion';
+import {
+  activeWorklogCount,
+  TicketDeletionFacts,
+  TicketDeletionReason,
+  ticketDeletionReasons,
+} from './ticket-deletion';
 import { ticketDescriptionFields } from './ticket-description-fields';
 import { CreateTicketDto } from './dto/create-ticket.dto';
 import { UpdateTicketDto } from './dto/update-ticket.dto';
@@ -202,7 +207,11 @@ function ticketListInclude(canViewContact: boolean) {
   return {
     ...TICKET_LIST_INCLUDE,
     requester: {
-      select: { ...TICKET_LIST_INCLUDE.requester.select, phone: true, extension: true },
+      select: {
+        ...TICKET_LIST_INCLUDE.requester.select,
+        phone: true,
+        extension: true,
+      },
     },
   } satisfies Prisma.TicketInclude;
 }
@@ -233,7 +242,14 @@ export class TicketsService {
         return true;
       },
     } as EventEmitter2;
-    return new TicketsService(database as PrismaService, events, this.maskAccess, this.transitionAccess, this.deskAccess, this.scope);
+    return new TicketsService(
+      database as PrismaService,
+      events,
+      this.maskAccess,
+      this.transitionAccess,
+      this.deskAccess,
+      this.scope,
+    );
   }
 
   /**
@@ -587,10 +603,16 @@ export class TicketsService {
       ];
     }
     if (query.number) {
-      where.protocol = { contains: escapeLikePattern(query.number), mode: 'insensitive' };
+      where.protocol = {
+        contains: escapeLikePattern(query.number),
+        mode: 'insensitive',
+      };
     }
     if (query.titleContains) {
-      where.title = { contains: escapeLikePattern(query.titleContains), mode: 'insensitive' };
+      where.title = {
+        contains: escapeLikePattern(query.titleContains),
+        mode: 'insensitive',
+      };
     }
     if (query.requesterQuery) {
       const requesterTerm = escapeLikePattern(query.requesterQuery);
@@ -663,11 +685,15 @@ export class TicketsService {
     const sortDir = query.sortDir ?? 'desc';
     const orderBy: Prisma.TicketOrderByWithRelationInput =
       query.sortBy &&
-      TICKET_SORT_FIELDS.includes(query.sortBy as (typeof TICKET_SORT_FIELDS)[number])
+      TICKET_SORT_FIELDS.includes(
+        query.sortBy as (typeof TICKET_SORT_FIELDS)[number],
+      )
         ? { [query.sortBy]: sortDir }
         : { createdAt: 'desc' };
 
-    const listInclude = ticketListInclude(await this.maskAccess.canViewRequesterContact(currentUser));
+    const listInclude = ticketListInclude(
+      await this.maskAccess.canViewRequesterContact(currentUser),
+    );
 
     if (wantsOverdue) {
       // SLA breach ("Vencidos") depends on `now` and accumulated pause
@@ -843,7 +869,9 @@ export class TicketsService {
     }
 
     // GH-494: antes de apagar agents/agentGroups da mesa, calcula as transições que o PATCH aceitaria.
-    const allowedStatuses = (await this.transitionAccess.canViewAllowedStatuses(currentUser))
+    const allowedStatuses = (await this.transitionAccess.canViewAllowedStatuses(
+      currentUser,
+    ))
       ? await this.allowedStatusesForReader(ticket, currentUser)
       : undefined;
 
@@ -894,7 +922,8 @@ export class TicketsService {
   ): Promise<TicketStatus[]> {
     const desk = (ticket.serviceDesk ?? null) as StatusDeskPolicy | null;
     const canReopen = await this.transitionAccess.canReopenClosed(currentUser);
-    const canReleasePending = await this.transitionAccess.canReleasePendingApproval(currentUser);
+    const canReleasePending =
+      await this.transitionAccess.canReleasePendingApproval(currentUser);
     let billed = false;
     if (desk && ticket.status === TicketStatus.CLOSED && canReopen) {
       const worklogs = await this.prisma.worklog.findMany({
@@ -1053,7 +1082,11 @@ export class TicketsService {
 
     const desk = await this.loadDeskPolicy(existing.serviceDeskId);
     if (desk) {
-      assertListedAgentMayMutate({ desk, user: currentUser, actor: await this.deskActor(currentUser) });
+      assertListedAgentMayMutate({
+        desk,
+        user: currentUser,
+        actor: await this.deskActor(currentUser),
+      });
     }
 
     const target = await this.prisma.ticketStage.findFirst({
@@ -1116,8 +1149,10 @@ export class TicketsService {
 
     const desk = await this.loadDeskPolicy(existing.serviceDeskId);
     const canReopen = await this.transitionAccess.canReopenClosed(currentUser);
-    const canReleasePending = await this.transitionAccess.canReleasePendingApproval(currentUser);
-    const isReopen = isReopenTransition(existing.status, newStatus) && canReopen;
+    const canReleasePending =
+      await this.transitionAccess.canReleasePendingApproval(currentUser);
+    const isReopen =
+      isReopenTransition(existing.status, newStatus) && canReopen;
 
     let reopenReply: string | null = null;
     let billed = false;
@@ -1223,7 +1258,10 @@ export class TicketsService {
    * DMTE-560: exclusão definitiva. A permissão DELETE_TICKETS é conferida no controller (sem bypass de ADMIN);
    * aqui valem a visibilidade do GET e as regras do ticket.
    */
-  async remove(id: string, currentUser: CurrentUserPayload): Promise<{ id: string }> {
+  async remove(
+    id: string,
+    currentUser: CurrentUserPayload,
+  ): Promise<{ id: string }> {
     await this.findOne(id, currentUser);
     const ticket = await this.prisma.ticket.findUnique({
       where: { id },
@@ -1239,7 +1277,8 @@ export class TicketsService {
     if (!ticket) throw new NotFoundException(`Ticket with ID ${id} not found`);
 
     const reasons = ticketDeletionReasons(ticket);
-    if (reasons.length > 0) throw await this.deletionConflict(id, ticket, reasons);
+    if (reasons.length > 0)
+      throw await this.deletionConflict(id, ticket, reasons);
 
     try {
       await this.prisma.$transaction(async (tx) => {
@@ -1250,14 +1289,23 @@ export class TicketsService {
       });
     } catch (error) {
       // Apontamento ou sub-ticket criado depois da checagem: a chave estrangeira recusa e a transação volta.
-      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2003') {
-        throw new ConflictException('Não é possível excluir o ticket: surgiu um apontamento ou sub-ticket durante a exclusão. Tente de novo.');
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2003'
+      ) {
+        throw new ConflictException(
+          'Não é possível excluir o ticket: surgiu um apontamento ou sub-ticket durante a exclusão. Tente de novo.',
+        );
       }
       throw error;
     }
     // Anexos e checklist saem por cascata no banco; o arquivo do anexo sai daqui.
     await Promise.all(
-      ticket.attachments.map((attachment) => unlink(join(process.cwd(), 'uploads', attachment.filename)).catch(() => undefined)),
+      ticket.attachments.map((attachment) =>
+        unlink(join(process.cwd(), 'uploads', attachment.filename)).catch(
+          () => undefined,
+        ),
+      ),
     );
     this.logger.log(`Ticket ${ticket.protocol} excluído por ${currentUser.id}`);
     return { id };
@@ -1277,26 +1325,55 @@ export class TicketsService {
       } else if (code === 'HAS_WORKLOGS') {
         const count = activeWorklogCount(ticket);
         const [worklogs, preAppointments] = await Promise.all([
-          this.prisma.worklog.findMany({ where: { ticketId, voidedAt: null }, select: { id: true, startTime: true }, orderBy: { startTime: 'asc' }, take: 5 }),
-          this.prisma.preAppointment.findMany({ where: { ticketId }, select: { id: true, beginning: true }, orderBy: { beginning: 'asc' }, take: 5 }),
+          this.prisma.worklog.findMany({
+            where: { ticketId, voidedAt: null },
+            select: { id: true, startTime: true },
+            orderBy: { startTime: 'asc' },
+            take: 5,
+          }),
+          this.prisma.preAppointment.findMany({
+            where: { ticketId },
+            select: { id: true, beginning: true },
+            orderBy: { beginning: 'asc' },
+            take: 5,
+          }),
         ]);
         const day = (date: Date) => date.toISOString().slice(0, 10);
         const items = [
-          ...worklogs.map((w) => ({ id: w.id, label: `Apontamento de ${day(w.startTime)}` })),
-          ...preAppointments.map((p) => ({ id: p.id, label: `Pré-apontamento de ${day(p.beginning)}` })),
+          ...worklogs.map((w) => ({
+            id: w.id,
+            label: `Apontamento de ${day(w.startTime)}`,
+          })),
+          ...preAppointments.map((p) => ({
+            id: p.id,
+            label: `Pré-apontamento de ${day(p.beginning)}`,
+          })),
         ].slice(0, 5);
-        texts.push(`tem ${count} ${count === 1 ? 'apontamento' : 'apontamentos'}; remova-os antes (o apontamento faturado só é anulado e continua impedindo a exclusão)`);
+        texts.push(
+          `tem ${count} ${count === 1 ? 'apontamento' : 'apontamentos'}; remova-os antes (o apontamento faturado só é anulado e continua impedindo a exclusão)`,
+        );
         details.push({ code, count, items });
       } else if (code === 'HAS_VOIDED_WORKLOGS') {
-        const count = ticket.worklogs.filter((worklog) => worklog.voidedAt).length;
-        texts.push(count === 1 ? 'tem 1 apontamento anulado, que fica registrado para auditoria e não sai' : `tem ${count} apontamentos anulados, que ficam registrados para auditoria e não saem`);
+        const count = ticket.worklogs.filter(
+          (worklog) => worklog.voidedAt,
+        ).length;
+        texts.push(
+          count === 1
+            ? 'tem 1 apontamento anulado, que fica registrado para auditoria e não sai'
+            : `tem ${count} apontamentos anulados, que ficam registrados para auditoria e não saem`,
+        );
         details.push({ code, count });
       } else {
-        texts.push(`tem ${ticket._count.subTickets} ${ticket._count.subTickets === 1 ? 'sub-ticket' : 'sub-tickets'}; exclua ou desvincule-os antes`);
+        texts.push(
+          `tem ${ticket._count.subTickets} ${ticket._count.subTickets === 1 ? 'sub-ticket' : 'sub-tickets'}; exclua ou desvincule-os antes`,
+        );
         details.push({ code, count: ticket._count.subTickets });
       }
     }
-    return new ConflictException({ message: `Não é possível excluir o ticket ${ticket.protocol}: ${texts.join('; ')}.`, reasons: details });
+    return new ConflictException({
+      message: `Não é possível excluir o ticket ${ticket.protocol}: ${texts.join('; ')}.`,
+      reasons: details,
+    });
   }
 
   async cancel(id: string, currentUser: CurrentUserPayload): Promise<Ticket> {
@@ -1315,7 +1392,11 @@ export class TicketsService {
       );
     }
     assertDeskAllowsCancel(desk);
-    assertListedAgentMayMutate({ desk, user: currentUser, actor: await this.deskActor(currentUser) });
+    assertListedAgentMayMutate({
+      desk,
+      user: currentUser,
+      actor: await this.deskActor(currentUser),
+    });
 
     const closedStatus = desk.defaultClosedStatus ?? TicketStatus.CLOSED;
     const ticket = await this.prisma.ticket.update({
@@ -1358,7 +1439,11 @@ export class TicketsService {
       );
     }
     assertDeskAllowsAddSlaHours(desk);
-    assertListedAgentMayMutate({ desk, user: currentUser, actor: await this.deskActor(currentUser) });
+    assertListedAgentMayMutate({
+      desk,
+      user: currentUser,
+      actor: await this.deskActor(currentUser),
+    });
 
     const [businessHours, holidays] = await Promise.all([
       this.prisma.businessHour.findMany({
@@ -1419,12 +1504,18 @@ export class TicketsService {
   ): Promise<void> {
     const desk = await this.loadDeskPolicy(serviceDeskId);
     if (!desk) return;
-    assertListedAgentMayMutate({ desk, user: currentUser, actor: await this.deskActor(currentUser) });
+    assertListedAgentMayMutate({
+      desk,
+      user: currentUser,
+      actor: await this.deskActor(currentUser),
+    });
   }
 
   /** Escopo de chamados: pelo ScopeAccess (flag ligada = permissoes) ou, sem ele, pelo perfil. */
   private ticketWhere(user: CurrentUserPayload) {
-    return this.scope ? this.scope.ticketWhere(user) : TenantHelper.getTicketWhere(user);
+    return this.scope
+      ? this.scope.ticketWhere(user)
+      : TenantHelper.getTicketWhere(user);
   }
 
   /** Ator da politica de mesas (DeskAccess); sem ele, `undefined` e a politica decide pelo perfil. */

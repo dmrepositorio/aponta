@@ -7,14 +7,28 @@ export interface BillingCycle {
 
 const zone = 'America/Sao_Paulo';
 const formatter = new Intl.DateTimeFormat('en-CA', {
-  timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit',
-  hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23',
+  timeZone: zone,
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+  hourCycle: 'h23',
 });
 
 function localParts(date: Date) {
-  const parts = Object.fromEntries(formatter.formatToParts(date).map(p => [p.type, p.value]));
-  return { year: Number(parts.year), month: Number(parts.month), day: Number(parts.day),
-    hour: Number(parts.hour), minute: Number(parts.minute), second: Number(parts.second) };
+  const parts = Object.fromEntries(
+    formatter.formatToParts(date).map((p) => [p.type, p.value]),
+  );
+  return {
+    year: Number(parts.year),
+    month: Number(parts.month),
+    day: Number(parts.day),
+    hour: Number(parts.hour),
+    minute: Number(parts.minute),
+    second: Number(parts.second),
+  };
 }
 
 function monthStart(year: number, month: number) {
@@ -22,7 +36,14 @@ function monthStart(year: number, month: number) {
   let instant = wanted;
   for (let i = 0; i < 3; i++) {
     const p = localParts(new Date(instant));
-    const represented = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second);
+    const represented = Date.UTC(
+      p.year,
+      p.month - 1,
+      p.day,
+      p.hour,
+      p.minute,
+      p.second,
+    );
     instant += wanted - represented;
   }
   return new Date(instant);
@@ -40,7 +61,12 @@ export function splitBillingCycles(start: Date, end: Date): BillingCycle[] {
     const cut = to < end ? to : end;
     const cumulative = Math.round((cut.getTime() - start.getTime()) / 60000);
     const minutes = Math.min(total - assigned, cumulative - assigned);
-    if (minutes > 0) result.push({ cycleStart: from.toISOString(), cycleEnd: to.toISOString(), minutes });
+    if (minutes > 0)
+      result.push({
+        cycleStart: from.toISOString(),
+        cycleEnd: to.toISOString(),
+        minutes,
+      });
     assigned += minutes;
     cursor = cut;
   }
@@ -48,16 +74,29 @@ export function splitBillingCycles(start: Date, end: Date): BillingCycle[] {
 }
 
 export function valueContractMinutes(
-  contract: { type: string; includedMinutes: number | null; hoursLimit: number | null; excessHourlyRateCents: number | null },
+  contract: {
+    type: string;
+    includedMinutes: number | null;
+    hoursLimit: number | null;
+    excessHourlyRateCents: number | null;
+  },
   minutes: number,
   consumed: number,
 ) {
-  if (contract.type === 'FIXED_COVERAGE') return { coveredMinutes: minutes, excessMinutes: 0, amountCents: 0 };
-  const allowance = contract.includedMinutes ?? (contract.hoursLimit === null ? null : contract.hoursLimit * 60);
-  if (allowance === null) return { coveredMinutes: 0, excessMinutes: 0, amountCents: null };
+  if (contract.type === 'FIXED_COVERAGE')
+    return { coveredMinutes: minutes, excessMinutes: 0, amountCents: 0 };
+  const allowance =
+    contract.includedMinutes ??
+    (contract.hoursLimit === null ? null : contract.hoursLimit * 60);
+  if (allowance === null)
+    return { coveredMinutes: 0, excessMinutes: 0, amountCents: null };
   const coveredMinutes = Math.min(minutes, Math.max(0, allowance - consumed));
   const excessMinutes = minutes - coveredMinutes;
-  const amountCents = excessMinutes === 0 ? 0 : contract.excessHourlyRateCents === null
-    ? null : Math.round(excessMinutes * contract.excessHourlyRateCents / 60);
+  const amountCents =
+    excessMinutes === 0
+      ? 0
+      : contract.excessHourlyRateCents === null
+        ? null
+        : Math.round((excessMinutes * contract.excessHourlyRateCents) / 60);
   return { coveredMinutes, excessMinutes, amountCents };
 }

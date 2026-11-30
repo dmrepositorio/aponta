@@ -26,7 +26,7 @@ describe('EzDateInput', () => {
     const onChangeMock = vi.fn();
     render(<EzDateInput data-testid="date-in" onChange={onChangeMock} />);
     const input = screen.getByTestId('date-in');
-    
+
     await userEvent.type(input, '2023-10-31');
     expect(onChangeMock).toHaveBeenCalled();
     expect((input as HTMLInputElement).value).toBe('2023-10-31');
@@ -39,10 +39,15 @@ describe('EzDateInput', () => {
 
   it('applies error state styling', () => {
     render(
-      <EzDateInput data-testid="date-in" hasError message="Invalid date" label="End Date" />
+      <EzDateInput
+        data-testid="date-in"
+        hasError
+        message="Invalid date"
+        label="End Date"
+      />,
     );
     expect(screen.getByText('Invalid date')).toBeInTheDocument();
-    
+
     const wrapper = screen.getByTestId('date-in').parentElement;
     expect(wrapper).toHaveClass('border-red-600');
   });
@@ -58,24 +63,31 @@ describe('EzDateInput', () => {
     const showPickerMock = vi.fn();
     // HTMLInputElement.prototype.showPicker is not implemented in jsdom by default
     HTMLInputElement.prototype.showPicker = showPickerMock;
-    
+
     render(<EzDateInput data-testid="date-in" />);
     const input = screen.getByTestId('date-in');
     const wrapper = input.parentElement;
-    
+
     if (wrapper) {
       await userEvent.click(wrapper);
     }
-    
+
     expect(showPickerMock).toHaveBeenCalledTimes(1);
-    
+
     // Clean up
     delete (HTMLInputElement.prototype as any).showPicker;
   });
 });
 describe('EzDateInput aria de erro (DS-08)', () => {
   it('com hasError marca aria-invalid e associa a mensagem como descrição acessível', () => {
-    render(<EzDateInput id="campo" label="Campo" hasError message="Valor inválido" />);
+    render(
+      <EzDateInput
+        id="campo"
+        label="Campo"
+        hasError
+        message="Valor inválido"
+      />,
+    );
     const control = screen.getByLabelText('Campo');
     expect(control).toHaveAttribute('aria-invalid', 'true');
     expect(control).toHaveAccessibleDescription('Valor inválido');
@@ -93,10 +105,18 @@ describe('EzDateInput aria de erro (DS-08)', () => {
     render(
       <>
         <p id="ajuda-externa">Ajuda externa</p>
-        <EzDateInput id="campo" label="Campo" hasError message="Valor inválido" aria-describedby="ajuda-externa" />
+        <EzDateInput
+          id="campo"
+          label="Campo"
+          hasError
+          message="Valor inválido"
+          aria-describedby="ajuda-externa"
+        />
       </>,
     );
-    expect(screen.getByLabelText('Campo')).toHaveAccessibleDescription('Ajuda externa Valor inválido');
+    expect(screen.getByLabelText('Campo')).toHaveAccessibleDescription(
+      'Ajuda externa Valor inválido',
+    );
   });
 });
 
@@ -109,7 +129,10 @@ describe('EzDateInput rótulo e obrigatório (DS-09)', () => {
   it('esconde o asterisco de obrigatório dos leitores de tela e marca aria-required', () => {
     render(<EzDateInput id="nome" label="Nome" required />);
     expect(screen.getByText('*')).toHaveAttribute('aria-hidden', 'true');
-    expect(screen.getByLabelText(/^Nome/)).toHaveAttribute('aria-required', 'true');
+    expect(screen.getByLabelText(/^Nome/)).toHaveAttribute(
+      'aria-required',
+      'true',
+    );
   });
 
   it('mantém o id informado pelo consumidor', () => {
@@ -128,7 +151,14 @@ describe('EzDateInput foco do campo (DS-10)', () => {
   });
 
   it('em erro mantém a cor de erro no contorno de foco', () => {
-    render(<EzDateInput id="campo" label="Campo" hasError message="Valor inválido" />);
+    render(
+      <EzDateInput
+        id="campo"
+        label="Campo"
+        hasError
+        message="Valor inválido"
+      />,
+    );
     const wrapper = screen.getByLabelText('Campo').parentElement;
     expect(wrapper).toHaveClass('border-red-600');
     expect(wrapper).toHaveClass('[--color-focus:var(--color-red-600)]');
@@ -149,7 +179,9 @@ describe('EzDateInput ref e ícone de calendário (DS-12)', () => {
     const refFn = vi.fn();
     render(<EzDateInput id="dt" label="Data" ref={refFn} />);
     expect(refFn).toHaveBeenCalledWith(screen.getByLabelText('Data'));
-    await userEvent.click(screen.getByRole('button', { name: 'Abrir calendário' }));
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Abrir calendário' }),
+    );
     expect(showPicker).toHaveBeenCalledTimes(1);
   });
 
@@ -157,7 +189,9 @@ describe('EzDateInput ref e ícone de calendário (DS-12)', () => {
     const showPicker = vi.fn();
     (HTMLInputElement.prototype as any).showPicker = showPicker;
     render(<EzDateInput id="dt" label="Data" ref={() => undefined} />);
-    await userEvent.click(screen.getByLabelText('Data').parentElement as HTMLElement);
+    await userEvent.click(
+      screen.getByLabelText('Data').parentElement as HTMLElement,
+    );
     expect(showPicker).toHaveBeenCalledTimes(1);
   });
 
@@ -167,7 +201,9 @@ describe('EzDateInput ref e ícone de calendário (DS-12)', () => {
     const refObj = createRef<HTMLInputElement>();
     render(<EzDateInput id="dt" label="Data" ref={refObj} />);
     expect(refObj.current).toBe(screen.getByLabelText('Data'));
-    await userEvent.click(screen.getByRole('button', { name: 'Abrir calendário' }));
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Abrir calendário' }),
+    );
     expect(showPicker).toHaveBeenCalledTimes(1);
   });
 

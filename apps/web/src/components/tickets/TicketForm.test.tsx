@@ -12,8 +12,12 @@ vi.mock('../../lib/api', () => ({
   },
 }));
 
-function renderForm(props: Partial<React.ComponentProps<typeof TicketForm>> = {}) {
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+function renderForm(
+  props: Partial<React.ComponentProps<typeof TicketForm>> = {},
+) {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
   const onSubmit = props.onSubmit ?? vi.fn();
   render(
     <QueryClientProvider client={queryClient}>
@@ -26,10 +30,14 @@ function renderForm(props: Partial<React.ComponentProps<typeof TicketForm>> = {}
 function mockApiGet(overrides: Record<string, unknown> = {}) {
   vi.mocked(api.get).mockImplementation((url: string) => {
     if (url === '/organizations') {
-      return Promise.resolve({ data: overrides.organizations ?? [{ id: 'org-1', name: 'Acme Corp' }] });
+      return Promise.resolve({
+        data: overrides.organizations ?? [{ id: 'org-1', name: 'Acme Corp' }],
+      });
     }
     if (url === '/service-desks') {
-      return Promise.resolve({ data: overrides.serviceDesks ?? [{ id: 'sd-1', name: 'Suporte N1' }] });
+      return Promise.resolve({
+        data: overrides.serviceDesks ?? [{ id: 'sd-1', name: 'Suporte N1' }],
+      });
     }
     if (url === '/users') {
       return Promise.resolve({
@@ -41,7 +49,9 @@ function mockApiGet(overrides: Record<string, unknown> = {}) {
     }
     if (url === '/tickets') {
       return Promise.resolve({
-        data: overrides.tickets ?? [{ id: 'tkt-parent-1', title: 'Issue original' }],
+        data: overrides.tickets ?? [
+          { id: 'tkt-parent-1', title: 'Issue original' },
+        ],
       });
     }
     return Promise.resolve({ data: [] });
@@ -50,7 +60,10 @@ function mockApiGet(overrides: Record<string, unknown> = {}) {
 
 async function fillRequiredFields(user: ReturnType<typeof userEvent.setup>) {
   await user.type(screen.getByLabelText(/título \(assunto\)/i), 'Algo quebrou');
-  await user.selectOptions(screen.getByLabelText(/^mesa/i, { selector: 'select' }), 'sd-1');
+  await user.selectOptions(
+    screen.getByLabelText(/^mesa/i, { selector: 'select' }),
+    'sd-1',
+  );
   const editable = screen
     .getByTestId('ticket-description')
     .querySelector('[contenteditable="true"]') as HTMLElement;
@@ -71,19 +84,27 @@ describe('TicketForm', () => {
 
     expect(screen.getByLabelText(/título \(assunto\)/i)).toBeInTheDocument();
     expect(screen.getByText(/descrição detalhada/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/^mesa/i, { selector: 'select' })).toBeInTheDocument();
-    expect(screen.getByLabelText(/prioridade/i, { selector: 'select' })).toBeInTheDocument();
+    expect(
+      screen.getByLabelText(/^mesa/i, { selector: 'select' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByLabelText(/prioridade/i, { selector: 'select' }),
+    ).toBeInTheDocument();
   });
 
   it('shows the submit error banner when submitError is set', () => {
     renderForm({ submitError: 'Algo deu errado no servidor.' });
-    expect(screen.getByText('Algo deu errado no servidor.')).toBeInTheDocument();
+    expect(
+      screen.getByText('Algo deu errado no servidor.'),
+    ).toBeInTheDocument();
   });
 
   it('AC-12: announces the submit error as an alert (DS EzAlert)', () => {
     renderForm({ submitError: 'Algo deu errado no servidor.' });
     expect(screen.queryByRole('alert')).toBeInTheDocument();
-    expect(screen.getByRole('alert')).toHaveTextContent('Algo deu errado no servidor.');
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Algo deu errado no servidor.',
+    );
   });
 
   it('AC-12: shows no alert when there is no submit error', () => {
@@ -94,16 +115,27 @@ describe('TicketForm', () => {
   it('disables submit buttons while isSubmitting is true', () => {
     renderForm({ isSubmitting: true });
     expect(screen.getByRole('button', { name: /enviando/i })).toBeDisabled();
-    expect(screen.getByRole('button', { name: /salvar e criar novo/i })).toBeDisabled();
+    expect(
+      screen.getByRole('button', { name: /salvar e criar novo/i }),
+    ).toBeDisabled();
   });
 
   it('disables the Cliente and Solicitante fields for CLIENT role users', async () => {
     useAuthStore.setState({
       token: 'tok',
-      user: { sub: 'u-1', email: 'client@example.com', role: 'CLIENT', organizationId: 'org-1' },
+      user: {
+        sub: 'u-1',
+        email: 'client@example.com',
+        role: 'CLIENT',
+        organizationId: 'org-1',
+      },
     });
     renderForm();
-    await waitFor(() => expect(api.get).toHaveBeenCalledWith('/organizations', { params: { active: true } }));
+    await waitFor(() =>
+      expect(api.get).toHaveBeenCalledWith('/organizations', {
+        params: { active: true },
+      }),
+    );
 
     expect(screen.getByLabelText('Cliente')).toBeDisabled();
     expect(screen.getByLabelText('Solicitante')).toBeDisabled();
@@ -112,10 +144,19 @@ describe('TicketForm', () => {
   it('keeps the Cliente and Solicitante fields enabled for ADMIN/AGENT role users', async () => {
     useAuthStore.setState({
       token: 'tok',
-      user: { sub: 'u-1', email: 'admin@example.com', role: 'ADMIN', organizationId: null },
+      user: {
+        sub: 'u-1',
+        email: 'admin@example.com',
+        role: 'ADMIN',
+        organizationId: null,
+      },
     });
     renderForm();
-    await waitFor(() => expect(api.get).toHaveBeenCalledWith('/organizations', { params: { active: true } }));
+    await waitFor(() =>
+      expect(api.get).toHaveBeenCalledWith('/organizations', {
+        params: { active: true },
+      }),
+    );
 
     expect(screen.getByLabelText('Cliente')).not.toBeDisabled();
     expect(screen.getByLabelText('Solicitante')).not.toBeDisabled();
@@ -135,9 +176,15 @@ describe('TicketForm', () => {
     await waitFor(() => expect(api.get).toHaveBeenCalledWith('/service-desks'));
 
     expect(screen.getByLabelText(/título \(assunto\)/i)).toBeDisabled();
-    expect(screen.getByLabelText(/^mesa/i, { selector: 'select' })).toBeDisabled();
-    expect(screen.getByLabelText(/prioridade/i, { selector: 'select' })).toBeDisabled();
-    expect(screen.getByLabelText(/título \(assunto\)/i)).toHaveValue('Troca de Teclado');
+    expect(
+      screen.getByLabelText(/^mesa/i, { selector: 'select' }),
+    ).toBeDisabled();
+    expect(
+      screen.getByLabelText(/prioridade/i, { selector: 'select' }),
+    ).toBeDisabled();
+    expect(screen.getByLabelText(/título \(assunto\)/i)).toHaveValue(
+      'Troca de Teclado',
+    );
   });
 
   it('toggles the schedule date field on and off via the "Agendar Ticket" button', async () => {
@@ -145,13 +192,19 @@ describe('TicketForm', () => {
     renderForm();
     await waitFor(() => expect(api.get).toHaveBeenCalledWith('/service-desks'));
 
-    expect(screen.queryByLabelText(/data para agendamento/i)).not.toBeInTheDocument();
+    expect(
+      screen.queryByLabelText(/data para agendamento/i),
+    ).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: /agendar ticket/i }));
     expect(screen.getByText('Data para Agendamento')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /cancelar agendamento/i })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /cancelar agendamento/i }),
+    ).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: /cancelar agendamento/i }));
+    await user.click(
+      screen.getByRole('button', { name: /cancelar agendamento/i }),
+    );
     expect(screen.queryByText('Data para Agendamento')).not.toBeInTheDocument();
   });
 
@@ -162,7 +215,9 @@ describe('TicketForm', () => {
 
     await user.click(screen.getByRole('button', { name: /abrir ticket/i }));
 
-    expect(await screen.findByText(/descrição é obrigatória/i)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/descrição é obrigatória/i),
+    ).toBeInTheDocument();
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
@@ -172,7 +227,9 @@ describe('TicketForm', () => {
     await waitFor(() => expect(api.get).toHaveBeenCalledWith('/service-desks'));
 
     await fillRequiredFields(user);
-    await user.click(screen.getByRole('button', { name: /salvar e criar novo/i }));
+    await user.click(
+      screen.getByRole('button', { name: /salvar e criar novo/i }),
+    );
 
     await waitFor(() => {
       expect(onSubmit).toHaveBeenCalledWith(
@@ -203,7 +260,9 @@ describe('TicketForm', () => {
     await waitFor(() => expect(api.get).toHaveBeenCalledWith('/service-desks'));
 
     const file = new File(['conteudo'], 'foto.png', { type: 'image/png' });
-    const fileInput = document.querySelector('input[type="file"]') as HTMLInputElement;
+    const fileInput = document.querySelector(
+      'input[type="file"]',
+    ) as HTMLInputElement;
     await user.upload(fileInput, file);
 
     expect(await screen.findByText('foto.png')).toBeInTheDocument();
@@ -219,11 +278,20 @@ describe('TicketForm', () => {
   it('filters available requesters down to the selected organization once Cliente is chosen', async () => {
     useAuthStore.setState({
       token: 'tok',
-      user: { sub: 'u-1', email: 'admin@example.com', role: 'ADMIN', organizationId: null },
+      user: {
+        sub: 'u-1',
+        email: 'admin@example.com',
+        role: 'ADMIN',
+        organizationId: null,
+      },
     });
     const user = userEvent.setup();
     renderForm();
-    await waitFor(() => expect(api.get).toHaveBeenCalledWith('/organizations', { params: { active: true } }));
+    await waitFor(() =>
+      expect(api.get).toHaveBeenCalledWith('/organizations', {
+        params: { active: true },
+      }),
+    );
     await waitFor(() => expect(api.get).toHaveBeenCalledWith('/users'));
 
     const orgSearch = screen.getByLabelText('Cliente') as HTMLInputElement;
@@ -250,11 +318,15 @@ describe('TicketForm', () => {
     await waitFor(() =>
       expect(api.get).toHaveBeenCalledWith(
         '/tickets',
-        expect.objectContaining({ params: expect.objectContaining({ limit: '20' }) }),
+        expect.objectContaining({
+          params: expect.objectContaining({ limit: '20' }),
+        }),
       ),
     );
 
-    const parentSearch = screen.getByPlaceholderText(/buscar ticket existente/i) as HTMLInputElement;
+    const parentSearch = screen.getByPlaceholderText(
+      /buscar ticket existente/i,
+    ) as HTMLInputElement;
     await user.type(parentSearch, 'Issue');
     await waitFor(() => {
       expect(screen.getByText(/issue original/i)).toBeInTheDocument();
@@ -272,18 +344,40 @@ describe('TicketForm', () => {
     });
     useAuthStore.setState({
       token: 'tok',
-      user: { sub: 'u-1', email: 'client@example.com', role: 'CLIENT', organizationId: 'org-1' },
+      user: {
+        sub: 'u-1',
+        email: 'client@example.com',
+        role: 'CLIENT',
+        organizationId: 'org-1',
+      },
     });
     renderForm();
     await waitFor(() => expect(api.get).toHaveBeenCalledWith('/service-desks'));
 
     const mesa = screen.getByLabelText(/^mesa/i, { selector: 'select' });
     await waitFor(() => {
-      expect(within(mesa).getByRole('option', { name: 'Mesa aberta', hidden: true })).toBeInTheDocument();
+      expect(
+        within(mesa).getByRole('option', { name: 'Mesa aberta', hidden: true }),
+      ).toBeInTheDocument();
     });
-    expect(within(mesa).queryByRole('option', { name: 'Mesa inativa', hidden: true })).not.toBeInTheDocument();
-    expect(within(mesa).queryByRole('option', { name: 'Mesa fechada', hidden: true })).not.toBeInTheDocument();
-    expect(within(mesa).queryByRole('option', { name: 'Mesa interna', hidden: true })).not.toBeInTheDocument();
+    expect(
+      within(mesa).queryByRole('option', {
+        name: 'Mesa inativa',
+        hidden: true,
+      }),
+    ).not.toBeInTheDocument();
+    expect(
+      within(mesa).queryByRole('option', {
+        name: 'Mesa fechada',
+        hidden: true,
+      }),
+    ).not.toBeInTheDocument();
+    expect(
+      within(mesa).queryByRole('option', {
+        name: 'Mesa interna',
+        hidden: true,
+      }),
+    ).not.toBeInTheDocument();
   });
 
   it('warns and blocks submit when the desk requires attachments', async () => {
@@ -301,7 +395,9 @@ describe('TicketForm', () => {
     await waitFor(() => expect(api.get).toHaveBeenCalledWith('/service-desks'));
 
     await fillRequiredFields(user);
-    expect(screen.getByText(/anexos \(obrigatório nesta mesa\)/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/anexos \(obrigatório nesta mesa\)/i),
+    ).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: /abrir ticket/i }));
     expect(onSubmit).not.toHaveBeenCalled();
@@ -309,14 +405,18 @@ describe('TicketForm', () => {
 
   it('DMTE-485 AC-12: mesa com catalogRequiredOnOpen não mostra aviso nem bloqueia o envio', async () => {
     mockApiGet({
-      serviceDesks: [{ id: 'sd-1', name: 'Suporte N1', catalogRequiredOnOpen: true }],
+      serviceDesks: [
+        { id: 'sd-1', name: 'Suporte N1', catalogRequiredOnOpen: true },
+      ],
     });
     const user = userEvent.setup();
     const { onSubmit } = renderForm();
     await waitFor(() => expect(api.get).toHaveBeenCalledWith('/service-desks'));
 
     await fillRequiredFields(user);
-    expect(screen.queryByText(/exige um item do catálogo/i)).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/exige um item do catálogo/i),
+    ).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: /abrir ticket/i }));
     await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
@@ -341,7 +441,9 @@ describe('TicketForm', () => {
 });
 
 describe('GH-444 (F3-12): TicketForm', () => {
-  const requireAttachmentsDesk = [{ id: 'sd-1', name: 'Suporte N1', requireAttachments: true }];
+  const requireAttachmentsDesk = [
+    { id: 'sd-1', name: 'Suporte N1', requireAttachments: true },
+  ];
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -354,15 +456,21 @@ describe('GH-444 (F3-12): TicketForm', () => {
       mockApiGet({ serviceDesks: requireAttachmentsDesk });
       const user = userEvent.setup();
       const { onSubmit } = renderForm();
-      await waitFor(() => expect(api.get).toHaveBeenCalledWith('/service-desks'));
+      await waitFor(() =>
+        expect(api.get).toHaveBeenCalledWith('/service-desks'),
+      );
       await fillRequiredFields(user);
 
       await user.click(screen.getByRole('button', { name: /abrir ticket/i }));
 
       await waitFor(() => {
-        expect(screen.queryByText(/anexe ao menos um arquivo/i)).toBeInTheDocument();
+        expect(
+          screen.queryByText(/anexe ao menos um arquivo/i),
+        ).toBeInTheDocument();
       });
-      expect(screen.getByRole('alert')).toHaveTextContent(/anexe ao menos um arquivo/i);
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        /anexe ao menos um arquivo/i,
+      );
       expect(onSubmit).not.toHaveBeenCalled();
     });
 
@@ -370,13 +478,17 @@ describe('GH-444 (F3-12): TicketForm', () => {
       mockApiGet({ serviceDesks: requireAttachmentsDesk });
       const user = userEvent.setup();
       renderForm();
-      await waitFor(() => expect(api.get).toHaveBeenCalledWith('/service-desks'));
+      await waitFor(() =>
+        expect(api.get).toHaveBeenCalledWith('/service-desks'),
+      );
       await fillRequiredFields(user);
 
       await user.click(screen.getByRole('button', { name: /abrir ticket/i }));
 
       await waitFor(() => {
-        const upload = screen.getByText(/anexos \(obrigatório nesta mesa\)/i).closest('[data-testid="ticket-attachments"]');
+        const upload = screen
+          .getByText(/anexos \(obrigatório nesta mesa\)/i)
+          .closest('[data-testid="ticket-attachments"]');
         expect(document.activeElement).toBe(upload);
       });
     });
@@ -385,13 +497,19 @@ describe('GH-444 (F3-12): TicketForm', () => {
       mockApiGet({ serviceDesks: requireAttachmentsDesk });
       const user = userEvent.setup();
       const { onSubmit } = renderForm();
-      await waitFor(() => expect(api.get).toHaveBeenCalledWith('/service-desks'));
+      await waitFor(() =>
+        expect(api.get).toHaveBeenCalledWith('/service-desks'),
+      );
       await fillRequiredFields(user);
 
-      await user.click(screen.getByRole('button', { name: /salvar e criar novo/i }));
+      await user.click(
+        screen.getByRole('button', { name: /salvar e criar novo/i }),
+      );
 
       await waitFor(() => {
-        expect(screen.queryByText(/anexe ao menos um arquivo/i)).toBeInTheDocument();
+        expect(
+          screen.queryByText(/anexe ao menos um arquivo/i),
+        ).toBeInTheDocument();
       });
       expect(onSubmit).not.toHaveBeenCalled();
     });
@@ -400,16 +518,27 @@ describe('GH-444 (F3-12): TicketForm', () => {
       mockApiGet({ serviceDesks: requireAttachmentsDesk });
       const user = userEvent.setup();
       const { onSubmit } = renderForm();
-      await waitFor(() => expect(api.get).toHaveBeenCalledWith('/service-desks'));
+      await waitFor(() =>
+        expect(api.get).toHaveBeenCalledWith('/service-desks'),
+      );
       await fillRequiredFields(user);
       await user.click(screen.getByRole('button', { name: /abrir ticket/i }));
       await waitFor(() => {
-        expect(screen.queryByText(/anexe ao menos um arquivo/i)).toBeInTheDocument();
+        expect(
+          screen.queryByText(/anexe ao menos um arquivo/i),
+        ).toBeInTheDocument();
       });
 
-      const input = document.querySelector('input[type="file"]') as HTMLInputElement;
-      await user.upload(input, new File(['x'], 'evidencia.png', { type: 'image/png' }));
-      expect(screen.queryByText(/anexe ao menos um arquivo/i)).not.toBeInTheDocument();
+      const input = document.querySelector(
+        'input[type="file"]',
+      ) as HTMLInputElement;
+      await user.upload(
+        input,
+        new File(['x'], 'evidencia.png', { type: 'image/png' }),
+      );
+      expect(
+        screen.queryByText(/anexe ao menos um arquivo/i),
+      ).not.toBeInTheDocument();
 
       await user.click(screen.getByRole('button', { name: /abrir ticket/i }));
       await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
@@ -418,7 +547,13 @@ describe('GH-444 (F3-12): TicketForm', () => {
 
   describe('NEW-06: Ticket Pai', () => {
     const page = {
-      data: [{ id: '3f2a9c1e-aaaa-bbbb-cccc-111122223333', protocol: 'AP-000042', title: 'Impressora parada' }],
+      data: [
+        {
+          id: '3f2a9c1e-aaaa-bbbb-cccc-111122223333',
+          protocol: 'AP-000042',
+          title: 'Impressora parada',
+        },
+      ],
       meta: { total: 1, page: 1, limit: 20, totalPages: 1 },
     };
 
@@ -430,7 +565,9 @@ describe('GH-444 (F3-12): TicketForm', () => {
       await user.click(screen.getByPlaceholderText(/buscar ticket existente/i));
 
       await waitFor(() => {
-        expect(screen.queryByText('#AP-000042 - Impressora parada')).toBeInTheDocument();
+        expect(
+          screen.queryByText('#AP-000042 - Impressora parada'),
+        ).toBeInTheDocument();
       });
       expect(screen.queryByText(/^3f2a9c1e - /)).not.toBeInTheDocument();
     });
@@ -440,12 +577,17 @@ describe('GH-444 (F3-12): TicketForm', () => {
       const user = userEvent.setup();
       renderForm();
 
-      await user.type(screen.getByPlaceholderText(/buscar ticket existente/i), 'AP-0000');
+      await user.type(
+        screen.getByPlaceholderText(/buscar ticket existente/i),
+        'AP-0000',
+      );
 
       await waitFor(() => {
         expect(api.get).toHaveBeenCalledWith(
           '/tickets',
-          expect.objectContaining({ params: expect.objectContaining({ search: 'AP-0000' }) }),
+          expect.objectContaining({
+            params: expect.objectContaining({ search: 'AP-0000' }),
+          }),
         );
       });
     });
@@ -456,17 +598,29 @@ describe('GH-444 (F3-12): TicketForm', () => {
       renderForm();
       await user.click(screen.getByPlaceholderText(/buscar ticket existente/i));
       await waitFor(() => {
-        expect(screen.queryByText('#AP-000042 - Impressora parada')).toBeInTheDocument();
+        expect(
+          screen.queryByText('#AP-000042 - Impressora parada'),
+        ).toBeInTheDocument();
       });
       await user.click(screen.getByText('#AP-000042 - Impressora parada'));
 
-      mockApiGet({ tickets: { data: [], meta: { total: 0, page: 1, limit: 20, totalPages: 0 } } });
+      mockApiGet({
+        tickets: {
+          data: [],
+          meta: { total: 0, page: 1, limit: 20, totalPages: 0 },
+        },
+      });
       await user.click(screen.getByPlaceholderText(/buscar ticket existente/i));
-      await user.type(screen.getByPlaceholderText(/buscar ticket existente/i), 'zzz');
+      await user.type(
+        screen.getByPlaceholderText(/buscar ticket existente/i),
+        'zzz',
+      );
       await user.click(document.body);
 
       await waitFor(() => {
-        expect(screen.getByPlaceholderText(/buscar ticket existente/i)).toHaveValue('#AP-000042 - Impressora parada');
+        expect(
+          screen.getByPlaceholderText(/buscar ticket existente/i),
+        ).toHaveValue('#AP-000042 - Impressora parada');
       });
     });
   });
@@ -476,7 +630,9 @@ describe('GH-444 (F3-12): TicketForm', () => {
       const onDirtyChange = vi.fn();
       const user = userEvent.setup();
       renderForm({ onDirtyChange } as never);
-      await waitFor(() => expect(api.get).toHaveBeenCalledWith('/service-desks'));
+      await waitFor(() =>
+        expect(api.get).toHaveBeenCalledWith('/service-desks'),
+      );
 
       await user.type(screen.getByLabelText(/título \(assunto\)/i), 'Algo');
 
@@ -496,7 +652,9 @@ describe('GH-444 (F3-12): TicketForm', () => {
           defaultPriority: 'HIGH',
         },
       } as never);
-      await waitFor(() => expect(api.get).toHaveBeenCalledWith('/service-desks'));
+      await waitFor(() =>
+        expect(api.get).toHaveBeenCalledWith('/service-desks'),
+      );
 
       expect(onDirtyChange).not.toHaveBeenCalledWith(true);
     });

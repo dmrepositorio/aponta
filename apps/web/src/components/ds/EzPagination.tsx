@@ -2,7 +2,10 @@ import { HTMLAttributes, Ref, forwardRef } from 'react';
 import { cn } from './utils';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 
-export interface EzPaginationProps extends Omit<HTMLAttributes<HTMLElement>, 'onChange'> {
+export interface EzPaginationProps extends Omit<
+  HTMLAttributes<HTMLElement>,
+  'onChange'
+> {
   currentPage: number;
   totalPages: number;
   onChange: (page: number) => void;
@@ -20,9 +23,14 @@ export interface EzPaginationProps extends Omit<HTMLAttributes<HTMLElement>, 'on
 }
 
 // Alvo de 44px só com ponteiro grosseiro: no desktop o controle segue com 32px.
-const TARGET = '[@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:min-w-11';
+const TARGET =
+  '[@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:min-w-11';
 
-const summaryText = (currentPage: number, totalItems: number, pageSize: number): string => {
+const summaryText = (
+  currentPage: number,
+  totalItems: number,
+  pageSize: number,
+): string => {
   if (totalItems <= 0) return 'Nenhum registro';
   const start = (currentPage - 1) * pageSize + 1;
   const end = Math.min(currentPage * pageSize, totalItems);
@@ -33,7 +41,18 @@ const summaryText = (currentPage: number, totalItems: number, pageSize: number):
  * Aponta DS Pagination
  */
 export const EzPagination = forwardRef<HTMLElement, EzPaginationProps>(
-  ({ currentPage, totalPages, onChange, totalItems, pageSize, className, ...props }, ref) => {
+  (
+    {
+      currentPage,
+      totalPages,
+      onChange,
+      totalItems,
+      pageSize,
+      className,
+      ...props
+    },
+    ref,
+  ) => {
     // Generate page numbers for a sliding window around the current page
     const getPageNumbers = () => {
       const delta = 1;
@@ -42,7 +61,11 @@ export const EzPagination = forwardRef<HTMLElement, EzPaginationProps>(
       let l: number | undefined;
 
       for (let i = 1; i <= totalPages; i++) {
-        if (i === 1 || i === totalPages || (i >= currentPage - delta && i <= currentPage + delta)) {
+        if (
+          i === 1 ||
+          i === totalPages ||
+          (i >= currentPage - delta && i <= currentPage + delta)
+        ) {
           range.push(i);
         }
       }
@@ -100,7 +123,7 @@ export const EzPagination = forwardRef<HTMLElement, EzPaginationProps>(
             aria-label="Página anterior"
             className={cn(
               'ez-focus flex items-center justify-center p-2 rounded-[8px] text-gray-500 hover:bg-gray-90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors',
-              TARGET
+              TARGET,
             )}
           >
             <ChevronLeft className="w-4 h-4" aria-hidden="true" />
@@ -109,7 +132,11 @@ export const EzPagination = forwardRef<HTMLElement, EzPaginationProps>(
           {getPageNumbers().map((page, index) => {
             if (typeof page === 'string') {
               return (
-                <span key={`dot-${index}`} aria-hidden="true" className="px-3 py-2 text-gray-500">
+                <span
+                  key={`dot-${index}`}
+                  aria-hidden="true"
+                  className="px-3 py-2 text-gray-500"
+                >
                   {page}
                 </span>
               );
@@ -128,7 +155,9 @@ export const EzPagination = forwardRef<HTMLElement, EzPaginationProps>(
                   'ez-focus min-w-[32px] h-[32px] px-2 rounded-[8px] text-[14px] font-medium transition-colors flex items-center justify-center',
                   '[@media(pointer:coarse)]:h-auto',
                   TARGET,
-                  isCurrent ? 'bg-brand-100 text-brand-700' : 'text-gray-700 hover:bg-gray-90'
+                  isCurrent
+                    ? 'bg-brand-100 text-brand-700'
+                    : 'text-gray-700 hover:bg-gray-90',
                 )}
               >
                 {page}
@@ -143,7 +172,7 @@ export const EzPagination = forwardRef<HTMLElement, EzPaginationProps>(
             aria-label="Próxima página"
             className={cn(
               'ez-focus flex items-center justify-center p-2 rounded-[8px] text-gray-500 hover:bg-gray-90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors',
-              TARGET
+              TARGET,
             )}
           >
             <ChevronRight className="w-4 h-4" aria-hidden="true" />
@@ -151,7 +180,7 @@ export const EzPagination = forwardRef<HTMLElement, EzPaginationProps>(
         </div>
       </nav>
     );
-  }
+  },
 );
 
 EzPagination.displayName = 'EzPagination';

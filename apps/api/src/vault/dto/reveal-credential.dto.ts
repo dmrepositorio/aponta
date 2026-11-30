@@ -5,7 +5,10 @@ export type RevealField = 'username' | 'password';
 export type RevealIntent = 'reveal' | 'copy';
 
 export class RevealCredentialDto {
-  @ApiProperty({ description: 'Campo a revelar/copiar', enum: ['username', 'password'] })
+  @ApiProperty({
+    description: 'Campo a revelar/copiar',
+    enum: ['username', 'password'],
+  })
   @IsIn(['username', 'password'])
   field!: RevealField;
 

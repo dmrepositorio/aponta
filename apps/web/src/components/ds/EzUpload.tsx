@@ -2,7 +2,10 @@ import { HTMLAttributes, forwardRef, useRef } from 'react';
 import { cn } from './utils';
 import { CloudUpload, FileText, X } from 'lucide-react';
 
-export interface EzUploadProps extends Omit<HTMLAttributes<HTMLDivElement>, 'onChange'> {
+export interface EzUploadProps extends Omit<
+  HTMLAttributes<HTMLDivElement>,
+  'onChange'
+> {
   /** Label for the dropzone */
   label?: string;
   /** Accept string, e.g. "image/*,.pdf" */
@@ -17,7 +20,19 @@ export interface EzUploadProps extends Omit<HTMLAttributes<HTMLDivElement>, 'onC
 }
 
 export const EzUpload = forwardRef<HTMLDivElement, EzUploadProps>(
-  ({ label = 'Arraste e solte arquivos aqui, ou clique para buscar', accept, multiple, hasError, message, onChange, className, ...props }, ref) => {
+  (
+    {
+      label = 'Arraste e solte arquivos aqui, ou clique para buscar',
+      accept,
+      multiple,
+      hasError,
+      message,
+      onChange,
+      className,
+      ...props
+    },
+    ref,
+  ) => {
     const inputRef = useRef<HTMLInputElement>(null);
 
     const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -27,12 +42,18 @@ export const EzUpload = forwardRef<HTMLDivElement, EzUploadProps>(
     };
 
     return (
-      <div ref={ref} className={cn('flex flex-col gap-1.5 w-full', className)} {...props}>
-        <div 
+      <div
+        ref={ref}
+        className={cn('flex flex-col gap-1.5 w-full', className)}
+        {...props}
+      >
+        <div
           onClick={() => inputRef.current?.click()}
           className={cn(
             'flex flex-col items-center justify-center w-full p-6 transition-colors border-2 border-dashed rounded-[12px] cursor-pointer group',
-            hasError ? 'border-red-400 bg-red-50 hover:bg-red-100' : 'border-gray-200 bg-gray-90 hover:bg-brand-50 hover:border-brand-300'
+            hasError
+              ? 'border-red-400 bg-red-50 hover:bg-red-100'
+              : 'border-gray-200 bg-gray-90 hover:bg-brand-50 hover:border-brand-300',
           )}
         >
           <input
@@ -43,20 +64,43 @@ export const EzUpload = forwardRef<HTMLDivElement, EzUploadProps>(
             multiple={multiple}
             onChange={handleFileChange}
           />
-          <CloudUpload className={cn('w-8 h-8 mb-2 transition-colors', hasError ? 'text-red-500' : 'text-gray-400 group-hover:text-brand-600')} />
-          <span className={cn('text-[14px] font-medium text-center', hasError ? 'text-red-700' : 'text-gray-600 group-hover:text-brand-700')}>
+          <CloudUpload
+            className={cn(
+              'w-8 h-8 mb-2 transition-colors',
+              hasError
+                ? 'text-red-500'
+                : 'text-gray-400 group-hover:text-brand-600',
+            )}
+          />
+          <span
+            className={cn(
+              'text-[14px] font-medium text-center',
+              hasError
+                ? 'text-red-700'
+                : 'text-gray-600 group-hover:text-brand-700',
+            )}
+          >
             {label}
           </span>
-          {accept && <span className="text-[12px] text-gray-400 mt-1">Formatos aceitos: {accept}</span>}
+          {accept && (
+            <span className="text-[12px] text-gray-400 mt-1">
+              Formatos aceitos: {accept}
+            </span>
+          )}
         </div>
         {message && (
-          <div className={cn('text-[12px] font-medium mt-0.5', hasError ? 'text-red-700' : 'text-gray-500')}>
+          <div
+            className={cn(
+              'text-[12px] font-medium mt-0.5',
+              hasError ? 'text-red-700' : 'text-gray-500',
+            )}
+          >
             {message}
           </div>
         )}
       </div>
     );
-  }
+  },
 );
 EzUpload.displayName = 'EzUpload';
 
@@ -74,7 +118,7 @@ export const EzFileItem = forwardRef<HTMLDivElement, EzFileItemProps>(
         ref={ref}
         className={cn(
           'flex items-center justify-between p-3 bg-white border border-gray-200 rounded-[8px] transition-colors hover:border-gray-300',
-          className
+          className,
         )}
         {...props}
       >
@@ -83,7 +127,10 @@ export const EzFileItem = forwardRef<HTMLDivElement, EzFileItemProps>(
             <FileText className="w-4 h-4" />
           </div>
           <div className="flex flex-col truncate">
-            <span className="text-[14px] font-medium text-gray-900 truncate" title={file.name}>
+            <span
+              className="text-[14px] font-medium text-gray-900 truncate"
+              title={file.name}
+            >
               {file.name}
             </span>
             <span className="text-[12px] text-gray-500">{sizeKB} KB</span>
@@ -101,6 +148,6 @@ export const EzFileItem = forwardRef<HTMLDivElement, EzFileItemProps>(
         )}
       </div>
     );
-  }
+  },
 );
 EzFileItem.displayName = 'EzFileItem';

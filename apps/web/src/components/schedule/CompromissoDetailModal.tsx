@@ -44,7 +44,9 @@ export function CompromissoDetailModal({
     });
   };
 
-  const weekdayName = startDate.toLocaleDateString('pt-BR', { weekday: 'long' });
+  const weekdayName = startDate.toLocaleDateString('pt-BR', {
+    weekday: 'long',
+  });
   const dateRangeStr = `${formatShortDate(startDate)} - ${formatShortDate(endDate)}`;
   const timeRangeStr = `${weekdayName}, ${formatTimeStr(startDate)} até ${formatTimeStr(endDate)}`;
 

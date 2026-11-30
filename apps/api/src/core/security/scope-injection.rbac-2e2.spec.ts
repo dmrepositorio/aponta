@@ -12,12 +12,16 @@ import { ScopeAccess } from './scope-access';
  * prova que cada service afetado recebeu a dependencia.
  */
 describe('injecao do ScopeAccess (chamados) no AppModule real', () => {
-  let moduleRef: Awaited<ReturnType<ReturnType<typeof Test.createTestingModule>['compile']>>;
+  let moduleRef: Awaited<
+    ReturnType<ReturnType<typeof Test.createTestingModule>['compile']>
+  >;
 
   const previous = process.env.JWT_SECRET;
   beforeAll(async () => {
     process.env.JWT_SECRET = 'valor-de-teste-sem-segredo-real';
-    moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
+    moduleRef = await Test.createTestingModule({
+      imports: [AppModule],
+    }).compile();
   });
   afterAll(async () => {
     await moduleRef?.close();
@@ -31,7 +35,10 @@ describe('injecao do ScopeAccess (chamados) no AppModule real', () => {
     ['WorklogsService', WorklogsService],
     ['CommercialReportsService', CommercialReportsService],
   ] as const)('%s recebe o ScopeAccess', (_name, token) => {
-    const service = moduleRef.get(token as any, { strict: false }) as Record<string, unknown>;
+    const service = moduleRef.get(token as any, { strict: false }) as Record<
+      string,
+      unknown
+    >;
     expect(service['scope']).toBeInstanceOf(ScopeAccess);
   });
 });

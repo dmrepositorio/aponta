@@ -7,8 +7,10 @@ export interface EzSortableListItem {
   label: string;
 }
 
-export interface EzSortableListProps
-  extends Omit<HTMLAttributes<HTMLDivElement>, 'onChange'> {
+export interface EzSortableListProps extends Omit<
+  HTMLAttributes<HTMLDivElement>,
+  'onChange'
+> {
   /**
    * The ordered list of items to render.
    */
@@ -28,20 +30,22 @@ export const EzSortableList = forwardRef<HTMLDivElement, EzSortableListProps>(
     const [dragIndex, setDragIndex] = useState<number | null>(null);
     const [overIndex, setOverIndex] = useState<number | null>(null);
 
-    const handleDragStart = (index: number) => (e: DragEvent<HTMLDivElement>) => {
-      setDragIndex(index);
-      e.dataTransfer.effectAllowed = 'move';
-      try {
-        e.dataTransfer.setData('text/plain', String(index));
-      } catch {
-        // some test environments don't fully implement DataTransfer
-      }
-    };
+    const handleDragStart =
+      (index: number) => (e: DragEvent<HTMLDivElement>) => {
+        setDragIndex(index);
+        e.dataTransfer.effectAllowed = 'move';
+        try {
+          e.dataTransfer.setData('text/plain', String(index));
+        } catch {
+          // some test environments don't fully implement DataTransfer
+        }
+      };
 
-    const handleDragOver = (index: number) => (e: DragEvent<HTMLDivElement>) => {
-      e.preventDefault();
-      setOverIndex(index);
-    };
+    const handleDragOver =
+      (index: number) => (e: DragEvent<HTMLDivElement>) => {
+        e.preventDefault();
+        setOverIndex(index);
+      };
 
     const handleDrop = (index: number) => (e: DragEvent<HTMLDivElement>) => {
       e.preventDefault();
@@ -64,7 +68,11 @@ export const EzSortableList = forwardRef<HTMLDivElement, EzSortableListProps>(
     };
 
     return (
-      <div ref={ref} className={cn('flex flex-col gap-1.5 w-full', className)} {...props}>
+      <div
+        ref={ref}
+        className={cn('flex flex-col gap-1.5 w-full', className)}
+        {...props}
+      >
         {items.map((item, index) => (
           <div
             key={item.id}
@@ -78,7 +86,9 @@ export const EzSortableList = forwardRef<HTMLDivElement, EzSortableListProps>(
               'flex items-center gap-2 px-3 py-2 rounded-[8px] border bg-white select-none transition-colors text-[14px] text-gray-900 cursor-grab',
               'border-gray-200',
               dragIndex === index && 'opacity-50 border-brand-300',
-              overIndex === index && dragIndex !== index && 'border-brand-500 bg-brand-50'
+              overIndex === index &&
+                dragIndex !== index &&
+                'border-brand-500 bg-brand-50',
             )}
           >
             <GripVertical className="w-4 h-4 text-gray-400 shrink-0" />
@@ -87,7 +97,7 @@ export const EzSortableList = forwardRef<HTMLDivElement, EzSortableListProps>(
         ))}
       </div>
     );
-  }
+  },
 );
 
 EzSortableList.displayName = 'EzSortableList';

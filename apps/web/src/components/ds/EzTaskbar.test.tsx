@@ -4,13 +4,24 @@ import { describe, expect, it, vi } from 'vitest';
 import { EzTaskbar } from './EzTaskbar';
 
 describe('EzTaskbar', () => {
-  const baseButtons = ['PREVIOUS', 'NEXT', 'DIVIDER', 'CLONE', 'REMOVE', 'INSERT'];
+  const baseButtons = [
+    'PREVIOUS',
+    'NEXT',
+    'DIVIDER',
+    'CLONE',
+    'REMOVE',
+    'INSERT',
+  ];
 
   it('renders a button for each entry in the buttons prop', () => {
     render(<EzTaskbar buttons={baseButtons} onAction={() => undefined} />);
-    expect(screen.getByRole('button', { name: 'Anterior' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Anterior' }),
+    ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Próximo' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Duplicar' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Duplicar' }),
+    ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Excluir' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Incluir' })).toBeInTheDocument();
   });
@@ -48,7 +59,7 @@ describe('EzTaskbar', () => {
         buttons={['PREVIOUS', 'MORE_OPTIONS']}
         onAction={() => undefined}
         actionsList={actionsList}
-      />
+      />,
     );
 
     expect(screen.queryByText('Opção 1')).not.toBeInTheDocument();
@@ -72,7 +83,7 @@ describe('EzTaskbar', () => {
         buttons={baseButtons}
         onAction={onAction}
         disabledButtons={['REMOVE']}
-      />
+      />,
     );
 
     const removeButton = screen.getByRole('button', { name: 'Excluir' });
@@ -84,16 +95,24 @@ describe('EzTaskbar', () => {
 
   it('applies primary styling to the button matching primaryButton', () => {
     render(
-      <EzTaskbar buttons={baseButtons} onAction={() => undefined} primaryButton="INSERT" />
+      <EzTaskbar
+        buttons={baseButtons}
+        onAction={() => undefined}
+        primaryButton="INSERT"
+      />,
     );
 
-    expect(screen.getByRole('button', { name: 'Incluir' })).toHaveClass('bg-brand-500');
-    expect(screen.getByRole('button', { name: 'Anterior' })).not.toHaveClass('bg-brand-500');
+    expect(screen.getByRole('button', { name: 'Incluir' })).toHaveClass(
+      'bg-brand-500',
+    );
+    expect(screen.getByRole('button', { name: 'Anterior' })).not.toHaveClass(
+      'bg-brand-500',
+    );
   });
 
   it('aligns the buttons to the right when alignRight is true', () => {
     const { container } = render(
-      <EzTaskbar buttons={baseButtons} onAction={() => undefined} alignRight />
+      <EzTaskbar buttons={baseButtons} onAction={() => undefined} alignRight />,
     );
     expect(container.firstChild).toHaveClass('justify-end');
   });

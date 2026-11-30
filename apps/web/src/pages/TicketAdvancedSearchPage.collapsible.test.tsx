@@ -14,14 +14,26 @@ vi.mock('../lib/api', () => ({
 describe('TicketAdvancedSearchPage: filtros adicionais recolhidos (AC-12, caracterização)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    useAuthStore.setState({ token: 'tok', user: { sub: 'u1', email: 'agent@x.com', role: 'AGENT', organizationId: null } });
+    useAuthStore.setState({
+      token: 'tok',
+      user: {
+        sub: 'u1',
+        email: 'agent@x.com',
+        role: 'AGENT',
+        organizationId: null,
+      },
+    });
     vi.mocked(api.get).mockResolvedValue({ data: [] });
   });
 
   it('a checkbox marked before collapsing is still checked after reopening (the state lives in the form)', async () => {
     const user = userEvent.setup();
     render(
-      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <QueryClientProvider
+        client={
+          new QueryClient({ defaultOptions: { queries: { retry: false } } })
+        }
+      >
         <MemoryRouter>
           <TicketAdvancedSearchPage />
         </MemoryRouter>
@@ -32,7 +44,9 @@ describe('TicketAdvancedSearchPage: filtros adicionais recolhidos (AC-12, caract
     await user.click(toggle);
     await user.click(screen.getByRole('checkbox', { name: 'Vencidos' }));
     await user.click(toggle);
-    expect(screen.queryByRole('checkbox', { name: 'Vencidos' })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('checkbox', { name: 'Vencidos' }),
+    ).not.toBeInTheDocument();
 
     await user.click(toggle);
     expect(screen.getByRole('checkbox', { name: 'Vencidos' })).toBeChecked();

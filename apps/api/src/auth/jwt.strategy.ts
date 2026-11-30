@@ -33,18 +33,22 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
   async validate(payload: JwtPayload) {
     const user = await this.usersService.findById(payload.sub);
 
-    if (!user || user.active === false || (payload.pv ?? 0) !== (user.passwordVersion ?? 0)) {
+    if (
+      !user ||
+      user.active === false ||
+      (payload.pv ?? 0) !== (user.passwordVersion ?? 0)
+    ) {
       throw new UnauthorizedException('User no longer exists');
     }
 
-    // By returning fresh values from the DB, we ensure that if a user's role 
-    // or organization is changed while they have an active token, the new 
+    // By returning fresh values from the DB, we ensure that if a user's role
+    // or organization is changed while they have an active token, the new
     // permissions are enforced IMMEDIATELY.
     return {
       id: user.id,
       email: user.email,
       role: user.role,
-      organizationId: user.organizationId
+      organizationId: user.organizationId,
     };
   }
 }

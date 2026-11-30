@@ -11,10 +11,7 @@ import { AuthGuard } from '@nestjs/passport';
  */
 @Injectable()
 export class OptionalJwtAuthGuard extends AuthGuard('jwt') {
-  override handleRequest<TUser = unknown>(
-    _err: unknown,
-    user: unknown,
-  ): TUser {
+  override handleRequest<TUser = unknown>(_err: unknown, user: unknown): TUser {
     // Deliberately swallow the error/missing-user case instead of
     // rethrowing — that's the entire point of "optional".
     return (user ?? undefined) as TUser;

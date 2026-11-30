@@ -89,7 +89,9 @@ export class UsersService {
     const normalized = normalizeEmail(email);
     return (
       (await this.prisma.user.findUnique({ where: { email: normalized } })) ??
-      this.prisma.user.findFirst({ where: { email: { equals: normalized, mode: 'insensitive' } } })
+      this.prisma.user.findFirst({
+        where: { email: { equals: normalized, mode: 'insensitive' } },
+      })
     );
   }
 
@@ -148,7 +150,10 @@ export class UsersService {
     });
   }
 
-  private defaultGroupId(db: Pick<PrismaService, 'permissionGroup'>, role: Role): Promise<string> {
+  private defaultGroupId(
+    db: Pick<PrismaService, 'permissionGroup'>,
+    role: Role,
+  ): Promise<string> {
     return findOrCreateDefaultGroup(db, role);
   }
 
@@ -177,9 +182,15 @@ export class UsersService {
             technicalGroupId: dto.technicalGroupId ?? null,
           },
         });
-        const groupIds = new Set([await this.defaultGroupId(tx, user.role), ...extraGroupIds]);
+        const groupIds = new Set([
+          await this.defaultGroupId(tx, user.role),
+          ...extraGroupIds,
+        ]);
         await tx.permissionGroupUser.createMany({
-          data: [...groupIds].map((permissionGroupId) => ({ permissionGroupId, userId: user.id })),
+          data: [...groupIds].map((permissionGroupId) => ({
+            permissionGroupId,
+            userId: user.id,
+          })),
         });
         return user.id;
       }),
@@ -193,9 +204,14 @@ export class UsersService {
       return await write();
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError) {
-        if (error.code === UNIQUE_CONSTRAINT_VIOLATION) throw new ConflictException(EMAIL_IN_USE);
-        if (error.code === FOREIGN_KEY_VIOLATION) throw new BadRequestException('Cliente ou grupo de atendentes inexistente');
-        if (error.code === RECORD_NOT_FOUND) throw new NotFoundException(USER_NOT_FOUND);
+        if (error.code === UNIQUE_CONSTRAINT_VIOLATION)
+          throw new ConflictException(EMAIL_IN_USE);
+        if (error.code === FOREIGN_KEY_VIOLATION)
+          throw new BadRequestException(
+            'Cliente ou grupo de atendentes inexistente',
+          );
+        if (error.code === RECORD_NOT_FOUND)
+          throw new NotFoundException(USER_NOT_FOUND);
       }
       throw error;
     }
@@ -204,12 +220,18 @@ export class UsersService {
   private async assertPermissionGroupsExist(ids: string[]): Promise<void> {
     const unique = [...new Set(ids)];
     if (!unique.length) return;
-    const found = await this.prisma.permissionGroup.count({ where: { id: { in: unique } } });
-    if (found !== unique.length) throw new BadRequestException('Grupo de permissões inexistente');
+    const found = await this.prisma.permissionGroup.count({
+      where: { id: { in: unique } },
+    });
+    if (found !== unique.length)
+      throw new BadRequestException('Grupo de permissões inexistente');
   }
 
   toSafeUser(user: User): SafeUser {
-    const rest = { ...user, pending: user.password == null } as Partial<User> & { pending: boolean };
+    const rest = {
+      ...user,
+      pending: user.password == null,
+    } as Partial<User> & { pending: boolean };
     delete rest.password;
     return rest as SafeUser;
   }
@@ -288,22 +310,26 @@ export class UsersService {
   // GET /users sem nenhum query param e esperam um array simples — só muda
   // para o envelope paginado `{ data, meta }` (mesmo formato já usado pelo
   // Vault) quando o chamador passa página/busca/filtro explicitamente.
-  async findAll(query: UserQueryDto): Promise<UserWithGroups[] | PaginatedUsers> {
+  async findAll(
+    query: UserQueryDto,
+  ): Promise<UserWithGroups[] | PaginatedUsers> {
     const hasPaginationParams = Boolean(
       query.page ||
-        query.pageSize ||
-        query.q ||
-        query.technicalGroupId ||
-        query.permissionGroupId ||
-        query.roles ||
-        query.status,
+      query.pageSize ||
+      query.q ||
+      query.technicalGroupId ||
+      query.permissionGroupId ||
+      query.roles ||
+      query.status,
     );
 
     const where: Prisma.UserWhereInput = {};
     if (query.q) {
       where.OR = [
         { name: { contains: escapeLikePattern(query.q), mode: 'insensitive' } },
-        { email: { contains: escapeLikePattern(query.q), mode: 'insensitive' } },
+        {
+          email: { contains: escapeLikePattern(query.q), mode: 'insensitive' },
+        },
       ];
     }
     if (query.technicalGroupId) {
@@ -318,9 +344,11 @@ export class UsersService {
       where.role = { in: query.roles };
     }
     // Convite pendente é derivado (senha nula, ainda ativo); sem coluna de status.
-    if (query.status === 'ACTIVE') Object.assign(where, { active: true, password: { not: null } });
+    if (query.status === 'ACTIVE')
+      Object.assign(where, { active: true, password: { not: null } });
     if (query.status === 'INACTIVE') where.active = false;
-    if (query.status === 'PENDING') Object.assign(where, { active: true, password: null });
+    if (query.status === 'PENDING')
+      Object.assign(where, { active: true, password: null });
 
     if (!hasPaginationParams) {
       const users = await this.prisma.user.findMany({
@@ -378,11 +406,17 @@ export class UsersService {
    * Edição pelo administrador (DMTE-550). Trocar o tipo não mexe nos grupos de permissões; só
    * `permissionGroupIds` os substitui. `canChangeRole` vem da permissão CHANGE_USER_ROLE.
    */
-  async update(id: string, dto: UpdateUserDto, canChangeRole: boolean): Promise<UserWithGroups> {
+  async update(
+    id: string,
+    dto: UpdateUserDto,
+    canChangeRole: boolean,
+  ): Promise<UserWithGroups> {
     const current = await this.findById(id);
     if (!current) throw new NotFoundException(USER_NOT_FOUND);
     if (dto.role !== undefined && dto.role !== current.role && !canChangeRole) {
-      throw new ForbiddenException('Sem permissão para alterar o tipo do usuário');
+      throw new ForbiddenException(
+        'Sem permissão para alterar o tipo do usuário',
+      );
     }
     if (dto.email !== undefined) {
       const other = await this.findByEmail(dto.email);
@@ -393,7 +427,9 @@ export class UsersService {
 
     const { permissionGroupIds, ...rest } = dto;
     // Só o que veio no corpo muda: campo ausente não pode virar `undefined` na gravação.
-    const fields = Object.fromEntries(Object.entries(rest).filter(([, value]) => value !== undefined));
+    const fields = Object.fromEntries(
+      Object.entries(rest).filter(([, value]) => value !== undefined),
+    );
     await this.writeUnique(() =>
       this.prisma.user.update({
         where: { id },
@@ -403,7 +439,9 @@ export class UsersService {
             ? {
                 permissionGroupLinks: {
                   deleteMany: {},
-                  create: [...new Set(permissionGroupIds)].map((permissionGroupId) => ({ permissionGroupId })),
+                  create: [...new Set(permissionGroupIds)].map(
+                    (permissionGroupId) => ({ permissionGroupId }),
+                  ),
                 },
               }
             : {}),
@@ -418,31 +456,56 @@ export class UsersService {
    * grupo Administrador (`permissionGroupIds` sem ele) e/ou, com a flag desligada, o perfil ADMIN; so barra se nao
    * sobrar administrador por nenhum dos dois criterios.
    */
-  private async assertKeepsAdmin(id: string, dto: UpdateUserDto): Promise<void> {
+  private async assertKeepsAdmin(
+    id: string,
+    dto: UpdateUserDto,
+  ): Promise<void> {
     if (!this.access) return;
-    const keepsRole = this.access.isPermissionOnly() || dto.role === undefined || dto.role === Role.ADMIN;
+    const keepsRole =
+      this.access.isPermissionOnly() ||
+      dto.role === undefined ||
+      dto.role === Role.ADMIN;
     let keepsGroup = dto.permissionGroupIds === undefined;
     if (!keepsGroup) {
-      const adminGroup = await this.prisma.permissionGroup.findUnique({ where: { defaultKey: DEFAULT_GROUP_KEY[Role.ADMIN] }, select: { id: true } });
-      keepsGroup = adminGroup !== null && dto.permissionGroupIds!.includes(adminGroup.id);
+      const adminGroup = await this.prisma.permissionGroup.findUnique({
+        where: { defaultKey: DEFAULT_GROUP_KEY[Role.ADMIN] },
+        select: { id: true },
+      });
+      keepsGroup =
+        adminGroup !== null && dto.permissionGroupIds!.includes(adminGroup.id);
     }
     if (keepsRole && keepsGroup) return;
-    await this.access.assertAdminRemains(this.prisma, [id], { group: !keepsGroup, role: !keepsRole });
+    await this.access.assertAdminRemains(this.prisma, [id], {
+      group: !keepsGroup,
+      role: !keepsRole,
+    });
   }
 
   /** Quem conta como administrador ativo: membro do grupo protegido (flag ligada) ou perfil ADMIN (hoje). */
   private adminWhere(): Prisma.UserWhereInput {
-    return this.access?.protectedAdminWhere() ?? { role: Role.ADMIN, active: true };
+    return (
+      this.access?.protectedAdminWhere() ?? { role: Role.ADMIN, active: true }
+    );
   }
 
   /** O lote inativa algum administrador ativo? Por grupo com a flag ligada; por perfil, sobre o que ja foi lido, sem ela. */
-  private async touchesAdmins(tx: Prisma.TransactionClient, found: User[], ids: string[]): Promise<boolean> {
+  private async touchesAdmins(
+    tx: Prisma.TransactionClient,
+    found: User[],
+    ids: string[],
+  ): Promise<boolean> {
     const byGroup = this.access?.protectedAdminWhere();
     if (!byGroup) return found.some((u) => u.role === Role.ADMIN && u.active);
-    return (await tx.user.count({ where: { ...byGroup, id: { in: ids } } })) > 0;
+    return (
+      (await tx.user.count({ where: { ...byGroup, id: { in: ids } } })) > 0
+    );
   }
 
-  async setActive(id: string, active: boolean, actorId: string): Promise<SafeUser> {
+  async setActive(
+    id: string,
+    active: boolean,
+    actorId: string,
+  ): Promise<SafeUser> {
     const [user] = await this.setActiveMany([id], active, actorId);
     return user;
   }
@@ -453,22 +516,38 @@ export class UsersService {
    * shortcut: sem isolamento serializável; duas inativações simultâneas de admins distintos podem
    * passar juntas. Subir o isolamento se o volume de administradores crescer.
    */
-  async setActiveMany(ids: string[], active: boolean, actorId: string): Promise<SafeUser[]> {
+  async setActiveMany(
+    ids: string[],
+    active: boolean,
+    actorId: string,
+  ): Promise<SafeUser[]> {
     const unique = [...new Set(ids)];
     return this.prisma.$transaction(async (tx) => {
       const found = await tx.user.findMany({ where: { id: { in: unique } } });
-      if (found.length !== unique.length) throw new NotFoundException(USER_NOT_FOUND);
+      if (found.length !== unique.length)
+        throw new NotFoundException(USER_NOT_FOUND);
       if (!active) {
         if (unique.includes(actorId)) {
           throw new ConflictException('Você não pode inativar a si mesmo.');
         }
         if (await this.touchesAdmins(tx, found, unique)) {
-          const remaining = await tx.user.count({ where: { ...this.adminWhere(), id: { notIn: unique } } });
-          if (remaining === 0) throw new ConflictException('Não é possível inativar o último administrador ativo.');
+          const remaining = await tx.user.count({
+            where: { ...this.adminWhere(), id: { notIn: unique } },
+          });
+          if (remaining === 0)
+            throw new ConflictException(
+              'Não é possível inativar o último administrador ativo.',
+            );
         }
       }
-      await tx.user.updateMany({ where: { id: { in: unique } }, data: { active } });
-      const updated = await tx.user.findMany({ where: { id: { in: unique } }, orderBy: { name: 'asc' } });
+      await tx.user.updateMany({
+        where: { id: { in: unique } },
+        data: { active },
+      });
+      const updated = await tx.user.findMany({
+        where: { id: { in: unique } },
+        orderBy: { name: 'asc' },
+      });
       return updated.map((user) => this.toSafeUser(user));
     });
   }
@@ -482,13 +561,17 @@ export class UsersService {
    */
   async findAgents(currentUser: CurrentUserPayload): Promise<SafeUser[]> {
     const roleFilter: Prisma.UserWhereInput = {
-      ...(this.access?.agentsWhere() ?? { role: { in: [Role.AGENT, Role.AGENT_MASTER, Role.ADMIN] } }),
+      ...(this.access?.agentsWhere() ?? {
+        role: { in: [Role.AGENT, Role.AGENT_MASTER, Role.ADMIN] },
+      }),
       // Inativo e convite pendente não são atribuíveis (DMTE-550); o nome em ticket antigo segue legível.
       active: true,
       password: { not: null },
     };
 
-    const seesAllAgents = this.access ? await this.access.canViewAgentDirectory(currentUser) : currentUser.role === Role.ADMIN;
+    const seesAllAgents = this.access
+      ? await this.access.canViewAgentDirectory(currentUser)
+      : currentUser.role === Role.ADMIN;
     if (seesAllAgents) {
       const users = await this.prisma.user.findMany({
         where: roleFilter,
@@ -498,7 +581,9 @@ export class UsersService {
     }
 
     const desks = await this.prisma.serviceDesk.findMany({
-      where: this.scope ? await this.scope.serviceDeskWhere(currentUser) : TenantHelper.getServiceDeskWhere(currentUser),
+      where: this.scope
+        ? await this.scope.serviceDeskWhere(currentUser)
+        : TenantHelper.getServiceDeskWhere(currentUser),
       select: {
         agents: { select: { id: true } },
         agentGroups: { select: { members: { select: { id: true } } } },

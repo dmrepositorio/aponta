@@ -1,4 +1,13 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  Patch,
+  Post,
+  UseGuards,
+} from '@nestjs/common';
 import { TechnicalGroupsService } from './technical-groups.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { PermissionsGuard } from '../auth/guards/permissions.guard';
@@ -15,7 +24,9 @@ import { UpdateTechnicalGroupDto } from './dto/update-technical-group.dto';
 @UseGuards(JwtAuthGuard, PermissionsGuard)
 @Controller('technical-groups')
 export class TechnicalGroupsController {
-  constructor(private readonly technicalGroupsService: TechnicalGroupsService) {}
+  constructor(
+    private readonly technicalGroupsService: TechnicalGroupsService,
+  ) {}
 
   @Get()
   @RequirePermission('MANAGE_USERS')

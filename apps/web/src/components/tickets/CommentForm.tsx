@@ -32,7 +32,9 @@ interface CommentFormProps {
 export function CommentForm({ ticketId }: CommentFormProps) {
   const role = useAuthStore((state) => state.user?.role);
   const userId = useAuthStore((state) => state.user?.sub);
-  const canMarkInternal = ['AGENT', 'AGENT_MASTER', 'ADMIN'].includes(role as string);
+  const canMarkInternal = ['AGENT', 'AGENT_MASTER', 'ADMIN'].includes(
+    role as string,
+  );
   const queryClient = useQueryClient();
 
   const {
@@ -44,7 +46,10 @@ export function CommentForm({ ticketId }: CommentFormProps) {
     formState: { errors },
   } = useForm<CommentFormValues>({
     resolver: zodResolver(commentSchema),
-    defaultValues: { content: readCommentDraft(userId, ticketId), isInternal: false },
+    defaultValues: {
+      content: readCommentDraft(userId, ticketId),
+      isInternal: false,
+    },
   });
 
   const isInternal = watch('isInternal');
@@ -88,7 +93,9 @@ export function CommentForm({ ticketId }: CommentFormProps) {
       data-internal={showInternal ? 'true' : undefined}
       className={cn(
         'space-y-3 rounded-lg border p-4',
-        showInternal ? 'border-yellow-300 bg-yellow-100' : 'border-gray-200 bg-white',
+        showInternal
+          ? 'border-yellow-300 bg-yellow-100'
+          : 'border-gray-200 bg-white',
       )}
     >
       <EzTextArea
@@ -107,7 +114,10 @@ export function CommentForm({ ticketId }: CommentFormProps) {
         {...register('content')}
       />
       {showInternal && (
-        <p id="comment-internal-hint" className="text-[12px] font-medium text-yellow-800">
+        <p
+          id="comment-internal-hint"
+          className="text-[12px] font-medium text-yellow-800"
+        >
           Nota interna: o cliente não vê este comentário.
         </p>
       )}

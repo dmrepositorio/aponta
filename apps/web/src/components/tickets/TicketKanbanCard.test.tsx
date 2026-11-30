@@ -54,7 +54,7 @@ describe('TicketKanbanCard (D7)', () => {
     expect(title).toHaveAttribute('title', baseTicket.title);
   });
 
-  it('shows the requester\'s organization (truncated) and the Status tag', () => {
+  it("shows the requester's organization (truncated) and the Status tag", () => {
     renderCard();
     expect(screen.getByText('Acme Corporation')).toBeInTheDocument();
     expect(screen.getByText('Aberto')).toBeInTheDocument();
@@ -68,8 +68,17 @@ describe('TicketKanbanCard (D7)', () => {
       const card = link.closest('li')!;
       expect(card).toHaveClass('bg-white');
       expect(card.className).not.toMatch(/bg-(red|yellow|green|petroleum)-\d+/);
-      const names = { CRITICAL: 'Crítica', HIGH: 'Alta', MEDIUM: 'Média', LOW: 'Baixa' };
-      expect(within(link).getByRole('img', { name: `Prioridade ${names[priority]}` })).toBeInTheDocument();
+      const names = {
+        CRITICAL: 'Crítica',
+        HIGH: 'Alta',
+        MEDIUM: 'Média',
+        LOW: 'Baixa',
+      };
+      expect(
+        within(link).getByRole('img', {
+          name: `Prioridade ${names[priority]}`,
+        }),
+      ).toBeInTheDocument();
     },
   );
 
@@ -81,16 +90,22 @@ describe('TicketKanbanCard (D7)', () => {
     );
     expect(screen.queryByText('Aberto')).not.toBeInTheDocument();
     expect(screen.getByText('Alta')).toBeInTheDocument();
-    expect(screen.queryByRole('img', { name: 'Prioridade Alta' })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('img', { name: 'Prioridade Alta' }),
+    ).not.toBeInTheDocument();
   });
 
-  it("shows a small avatar for the assigned agent, initials-based (no photo in the schema)", () => {
+  it('shows a small avatar for the assigned agent, initials-based (no photo in the schema)', () => {
     renderCard();
     expect(screen.getByText('JP')).toBeInTheDocument();
   });
 
   it('AC-06: shows compact SLA chips (icon + time) named by the full text, not the long pills', () => {
-    renderCard({ ...baseTicket, responseSlaStatus: 'AT_RISK', resolveSlaStatus: 'BREACHED' });
+    renderCard({
+      ...baseTicket,
+      responseSlaStatus: 'AT_RISK',
+      resolveSlaStatus: 'BREACHED',
+    });
     expect(screen.getByLabelText(/^Resposta: em risco/)).toBeInTheDocument();
     expect(screen.getByLabelText(/^Resolução: vencido há/)).toBeInTheDocument();
     expect(screen.queryByText(/em risco/i)).not.toBeInTheDocument();
@@ -114,8 +129,12 @@ describe('TicketKanbanCard (D7)', () => {
         resolveDeadline: at(5 * H),
         slaAccumulatedPauseTime: 90,
       });
-      expect(screen.queryByLabelText('Resposta: dentro do prazo, vence em 2h30')).toBeInTheDocument();
-      expect(screen.queryByLabelText('Resolução: dentro do prazo, vence em 6h30')).toBeInTheDocument();
+      expect(
+        screen.queryByLabelText('Resposta: dentro do prazo, vence em 2h30'),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByLabelText('Resolução: dentro do prazo, vence em 6h30'),
+      ).toBeInTheDocument();
     });
 
     it('congela o tempo enquanto o ticket está pausado (soma a pausa em curso)', () => {
@@ -128,14 +147,22 @@ describe('TicketKanbanCard (D7)', () => {
         resolveDeadline: at(5 * H),
         slaPausedAt: at(-2 * H),
       });
-      expect(screen.queryByLabelText('Resolução: dentro do prazo, vence em 7h00')).toBeInTheDocument();
+      expect(
+        screen.queryByLabelText('Resolução: dentro do prazo, vence em 7h00'),
+      ).toBeInTheDocument();
     });
   });
 
   it('AC-05: puts the SLA chips and the agent avatar in the same footer row', () => {
-    renderCard({ ...baseTicket, responseSlaStatus: 'ON_TRACK', resolveSlaStatus: 'ON_TRACK' });
+    renderCard({
+      ...baseTicket,
+      responseSlaStatus: 'ON_TRACK',
+      resolveSlaStatus: 'ON_TRACK',
+    });
     const footer = screen.getByTestId('kanban-card-footer');
-    expect(footer).toContainElement(screen.getByLabelText(/^Resposta: dentro do prazo/));
+    expect(footer).toContainElement(
+      screen.getByLabelText(/^Resposta: dentro do prazo/),
+    );
     expect(footer).toContainElement(screen.getByText('JP'));
   });
 
@@ -157,9 +184,15 @@ describe('TicketKanbanCard (D7)', () => {
 
     await user.click(screen.getByRole('button', { name: /mais ações/i }));
 
-    expect(screen.getByRole('menuitem', { name: 'Abrir ticket' })).toBeInTheDocument();
-    expect(screen.getByRole('menuitem', { name: 'Abrir em nova aba interna' })).toBeInTheDocument();
-    expect(screen.queryByRole('menuitem', { name: /apontamento/i })).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('menuitem', { name: 'Abrir ticket' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('menuitem', { name: 'Abrir em nova aba interna' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('menuitem', { name: /apontamento/i }),
+    ).not.toBeInTheDocument();
     expect(screen.queryByTestId('play-apontamento')).not.toBeInTheDocument();
   });
 
@@ -177,7 +210,11 @@ describe('TicketKanbanCard (D7)', () => {
     render(
       <MemoryRouter>
         <TicketKanbanCard
-          ticket={{ ...baseTicket, responseSlaStatus: 'AT_RISK', resolveSlaStatus: 'BREACHED' }}
+          ticket={{
+            ...baseTicket,
+            responseSlaStatus: 'AT_RISK',
+            resolveSlaStatus: 'BREACHED',
+          }}
           visibleFields={{ agent: false, client: false, sla: false }}
         />
       </MemoryRouter>,
@@ -198,7 +235,10 @@ describe('TicketKanbanCard (D7)', () => {
     };
     render(
       <MemoryRouter>
-        <TicketKanbanCard ticket={ticket} visibleFields={{ createdAt: true, updatedAt: true }} />
+        <TicketKanbanCard
+          ticket={ticket}
+          visibleFields={{ createdAt: true, updatedAt: true }}
+        />
       </MemoryRouter>,
     );
     expect(screen.getByText(/criado em 01\/01\/2026/i)).toBeInTheDocument();
@@ -213,16 +253,29 @@ describe('TicketKanbanCard (D7)', () => {
 });
 
 describe('TicketKanbanCard por agrupamento (DMTE-527 ticket 1)', () => {
-  const withSla = { ...baseTicket, responseSlaStatus: 'ON_TRACK', resolveSlaStatus: 'AT_RISK' } as Ticket;
+  const withSla = {
+    ...baseTicket,
+    responseSlaStatus: 'ON_TRACK',
+    resolveSlaStatus: 'AT_RISK',
+  } as Ticket;
   type GroupBy = NonNullable<Parameters<typeof TicketKanbanCard>[0]['groupBy']>;
-  const renderGrouped = (ticket: Ticket, groupBy?: GroupBy, tagField?: 'status' | 'priority') =>
+  const renderGrouped = (
+    ticket: Ticket,
+    groupBy?: GroupBy,
+    tagField?: 'status' | 'priority',
+  ) =>
     render(
       <MemoryRouter>
-        <TicketKanbanCard ticket={ticket} groupBy={groupBy} tagField={tagField} />
+        <TicketKanbanCard
+          ticket={ticket}
+          groupBy={groupBy}
+          tagField={tagField}
+        />
       </MemoryRouter>,
     );
   /** A linha da tag é a que traz o nome do cliente. */
-  const tagRow = () => screen.getByText('Acme Corporation').parentElement as HTMLElement;
+  const tagRow = () =>
+    screen.getByText('Acme Corporation').parentElement as HTMLElement;
   const slaChips = () => screen.getAllByLabelText(/^(Resposta|Resolução):/);
 
   it('AC-05: agrupado por Status, o cartão não renderiza a tag de status', () => {
@@ -237,7 +290,9 @@ describe('TicketKanbanCard por agrupamento (DMTE-527 ticket 1)', () => {
     const client = screen.getByText('Acme Corporation');
     for (const chip of slaChips()) {
       expect(row).toContainElement(chip);
-      expect(client.compareDocumentPosition(chip) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(
+        client.compareDocumentPosition(chip) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
     }
   });
 
@@ -245,7 +300,11 @@ describe('TicketKanbanCard por agrupamento (DMTE-527 ticket 1)', () => {
     renderGrouped(withSla, 'status');
     const footer = screen.getByTestId('kanban-card-footer');
     expect(footer).toContainElement(screen.getByText('JP'));
-    expect(footer.querySelector('[aria-label^="Resposta"], [aria-label^="Resolução"]')).toBeNull();
+    expect(
+      footer.querySelector(
+        '[aria-label^="Resposta"], [aria-label^="Resolução"]',
+      ),
+    ).toBeNull();
   });
 
   it('AC-05: agrupado por Status e sem SLA, a linha tem só o cliente', () => {
@@ -264,24 +323,34 @@ describe('TicketKanbanCard por agrupamento (DMTE-527 ticket 1)', () => {
     'AC-05: agrupado por %s, o cartão mantém a tag de status e o SLA no rodapé',
     (groupBy) => {
       const { container } = renderGrouped(withSla, groupBy);
-      expect(container.querySelector('[data-ticket-tag="status"]')).toHaveTextContent('Aberto');
+      expect(
+        container.querySelector('[data-ticket-tag="status"]'),
+      ).toHaveTextContent('Aberto');
       const footer = screen.getByTestId('kanban-card-footer');
       for (const chip of slaChips()) expect(footer).toContainElement(chip);
-      expect(tagRow()).toContainElement(container.querySelector('[data-ticket-tag="status"]') as HTMLElement);
+      expect(tagRow()).toContainElement(
+        container.querySelector('[data-ticket-tag="status"]') as HTMLElement,
+      );
     },
   );
 
   it('AC-05: sem agrupamento informado, o cartão mantém a tag de status (padrão de quem não passa groupBy)', () => {
     const { container } = renderGrouped(baseTicket);
-    expect(container.querySelector('[data-ticket-tag="status"]')).toHaveTextContent('Aberto');
+    expect(
+      container.querySelector('[data-ticket-tag="status"]'),
+    ).toHaveTextContent('Aberto');
   });
 
   it('AC-06: as tags de status e de prioridade do cartão não quebram em duas linhas (whitespace-nowrap)', () => {
     const { container, unmount } = renderGrouped(baseTicket, 'stage');
-    expect(container.querySelector('[data-ticket-tag="status"]')).toHaveClass('whitespace-nowrap');
+    expect(container.querySelector('[data-ticket-tag="status"]')).toHaveClass(
+      'whitespace-nowrap',
+    );
     unmount();
     const priority = renderGrouped(baseTicket, 'stage', 'priority');
-    expect(priority.container.querySelector('[data-ticket-tag="priority"]')).toHaveClass('whitespace-nowrap');
+    expect(
+      priority.container.querySelector('[data-ticket-tag="priority"]'),
+    ).toHaveClass('whitespace-nowrap');
   });
 
   it('AC-06: nenhum status é renomeado no cartão (Aguardando Aprovação por extenso)', () => {
@@ -296,13 +365,25 @@ describe('DMTE-528: alvo do menu e legenda do chip de SLA no cartão', () => {
     const button = screen.getByRole('button', { name: 'Mais ações' });
     expect(button).toHaveClass('h-8', 'w-8');
     await userEvent.click(button);
-    expect(screen.getByRole('menuitem', { name: 'Abrir ticket' })).toBeInTheDocument();
-    expect(screen.getByRole('menuitem', { name: 'Abrir em nova aba interna' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('menuitem', { name: 'Abrir ticket' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('menuitem', { name: 'Abrir em nova aba interna' }),
+    ).toBeInTheDocument();
   });
 
   it('AC-04: os chips do cartão trazem "Resp." e "Solução" antes do tempo, com o nome acessível completo', () => {
-    renderCard({ ...baseTicket, responseSlaStatus: 'ON_TRACK', resolveSlaStatus: 'AT_RISK' } as Ticket);
-    expect(screen.getByLabelText(/^Resposta: /)).toHaveTextContent(/^Resp\. \S+$/);
-    expect(screen.getByLabelText(/^Resolução: /)).toHaveTextContent(/^Solução \S+$/);
+    renderCard({
+      ...baseTicket,
+      responseSlaStatus: 'ON_TRACK',
+      resolveSlaStatus: 'AT_RISK',
+    } as Ticket);
+    expect(screen.getByLabelText(/^Resposta: /)).toHaveTextContent(
+      /^Resp\. \S+$/,
+    );
+    expect(screen.getByLabelText(/^Resolução: /)).toHaveTextContent(
+      /^Solução \S+$/,
+    );
   });
 });

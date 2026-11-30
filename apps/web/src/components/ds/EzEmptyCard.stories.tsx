@@ -28,7 +28,8 @@ export const ComDescricao: Story = {
   args: {
     icon: Ticket,
     title: 'Nenhum chamado aberto',
-    description: 'Não há chamados abertos para a Social Tecnologia no momento. Novos chamados aparecerão aqui.',
+    description:
+      'Não há chamados abertos para a Social Tecnologia no momento. Novos chamados aparecerão aqui.',
   },
 };
 
@@ -36,7 +37,8 @@ export const BuscaSemResultado: Story = {
   args: {
     icon: SearchX,
     title: 'Nenhum resultado para "servidor"',
-    description: 'Verifique os termos da busca ou ajuste os filtros aplicados à listagem.',
+    description:
+      'Verifique os termos da busca ou ajuste os filtros aplicados à listagem.',
   },
 };
 
@@ -44,7 +46,8 @@ export const Erro: Story = {
   args: {
     variant: 'error',
     title: 'Não foi possível carregar os chamados',
-    description: 'Ocorreu um erro ao buscar a listagem. Verifique a conexão e tente novamente.',
+    description:
+      'Ocorreu um erro ao buscar a listagem. Verifique a conexão e tente novamente.',
     onRetry: () => undefined,
   },
 };
@@ -53,7 +56,15 @@ export const ComAcao: Story = {
   args: {
     icon: FileX2,
     title: 'Nenhum anexo no chamado',
-    description: 'Este chamado ainda não possui arquivos anexados pela equipe de suporte.',
-    action: <EzButton variant="secondary" size="small" label="Anexar arquivo" onClick={() => undefined} />,
+    description:
+      'Este chamado ainda não possui arquivos anexados pela equipe de suporte.',
+    action: (
+      <EzButton
+        variant="secondary"
+        size="small"
+        label="Anexar arquivo"
+        onClick={() => undefined}
+      />
+    ),
   },
 };

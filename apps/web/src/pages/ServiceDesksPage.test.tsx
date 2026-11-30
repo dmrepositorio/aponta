@@ -105,8 +105,12 @@ describe('ServiceDesksPage', () => {
 
     expect(await screen.findByText('Suporte N1')).toBeInTheDocument();
     expect(screen.getByText('Infraestrutura')).toBeInTheDocument();
-    expect(screen.getByTestId('ez-entity-grid-pagination-count')).toHaveTextContent('1-2 de 2');
-    expect(screen.getByLabelText(/linhas por página/i, { selector: 'select' })).toBeInTheDocument();
+    expect(
+      screen.getByTestId('ez-entity-grid-pagination-count'),
+    ).toHaveTextContent('1-2 de 2');
+    expect(
+      screen.getByLabelText(/linhas por página/i, { selector: 'select' }),
+    ).toBeInTheDocument();
   });
 
   it('keeps the grid scrollable by touch in both axes on phones (DMTE-455)', async () => {
@@ -115,7 +119,11 @@ describe('ServiceDesksPage', () => {
 
     await screen.findByText('Suporte N1');
     const content = screen.getByTestId('service-desks-grid-content');
-    expect(content).toHaveClass('touch-pan-x', 'touch-pan-y', 'overscroll-x-contain');
+    expect(content).toHaveClass(
+      'touch-pan-x',
+      'touch-pan-y',
+      'overscroll-x-contain',
+    );
   });
 
   it('should show the Sankhya-standard entity toolbar with Incluir, Recarregar, and column config', async () => {
@@ -126,7 +134,9 @@ describe('ServiceDesksPage', () => {
     expect(screen.getByTestId('ez-entity-toolbar')).toBeInTheDocument();
     expect(screen.getByTestId('ez-toolbar-insert-button')).toBeInTheDocument();
     expect(screen.getByTestId('ez-toolbar-refresh-button')).toBeInTheDocument();
-    expect(screen.getByTestId('ez-toolbar-screen-config-button')).toBeInTheDocument();
+    expect(
+      screen.getByTestId('ez-toolbar-screen-config-button'),
+    ).toBeInTheDocument();
 
     // Delete and Duplicate are present but disabled until a row is selected.
     expect(screen.getByTestId('ez-toolbar-delete-button')).toBeDisabled();
@@ -210,15 +220,21 @@ describe('ServiceDesksPage', () => {
     loginAs('CLIENT');
     renderPage();
 
-    expect(
-      screen.getByText(/não tem permissão/i),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/não tem permissão/i)).toBeInTheDocument();
     // MSA-06: dentro do EzPageLayout/EzPageHeader, com EzEmptyCard 'Acesso restrito'.
-    expect(screen.getByRole('heading', { level: 1, name: 'Mesa' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Mesa' }),
+    ).toBeInTheDocument();
     expect(screen.getByText('Acesso restrito')).toBeInTheDocument();
     expect(screen.getByText(/procure um administrador/i)).toBeInTheDocument();
     // Só a preferência de tela do próprio usuário é lida (DMTE-527 T2); nenhum dado de Mesa.
-    expect(vi.mocked(api.get).mock.calls.every(([url]) => url === '/me/screen-preferences/service-desks')).toBe(true);
+    expect(
+      vi
+        .mocked(api.get)
+        .mock.calls.every(
+          ([url]) => url === '/me/screen-preferences/service-desks',
+        ),
+    ).toBe(true);
   });
 
   it('shows Portuguese labels for ticket sections instead of database keys', async () => {
@@ -227,9 +243,13 @@ describe('ServiceDesksPage', () => {
     renderPage();
     await screen.findByText('Suporte N1');
     await user.click(screen.getByText('Suporte N1'));
-    await user.click(await screen.findByRole('tab', { name: 'Seções do ticket' }));
+    await user.click(
+      await screen.findByRole('tab', { name: 'Seções do ticket' }),
+    );
 
-    expect(await screen.findByLabelText('Informações gerais')).toBeInTheDocument();
+    expect(
+      await screen.findByLabelText('Informações gerais'),
+    ).toBeInTheDocument();
     expect(screen.getByLabelText('Apontamentos')).toBeInTheDocument();
     expect(screen.queryByText('GENERAL_INFO')).not.toBeInTheDocument();
     expect(screen.queryByText('WORKLOGS')).not.toBeInTheDocument();
@@ -248,23 +268,35 @@ describe('ServiceDesksPage', () => {
     // editors (incl. SLA) live.
     await user.click(screen.getByText('Suporte N1'));
 
-    expect(await screen.findByRole('tab', { name: 'Informações básicas' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('tab', { name: 'Informações básicas' }),
+    ).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'Parâmetros' })).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'Estágio' })).toBeEnabled();
-    expect(screen.queryByRole('button', { name: /editar cliente e sla/i })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /editar cliente e sla/i }),
+    ).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('tab', { name: 'Clientes' }));
-    const editSlaButton = await screen.findByRole('button', { name: /editar cliente e sla/i });
+    const editSlaButton = await screen.findByRole('button', {
+      name: /editar cliente e sla/i,
+    });
     await user.click(editSlaButton);
 
-    const orgSelect = await screen.findByLabelText(/adicionar cliente/i, { selector: 'select' });
+    const orgSelect = await screen.findByLabelText(/adicionar cliente/i, {
+      selector: 'select',
+    });
     await user.selectOptions(orgSelect, 'org-1');
 
-    const criticalResponseInput = screen.getByLabelText(/1ª resposta \(pad\. 1h\)/i);
+    const criticalResponseInput = screen.getByLabelText(
+      /1ª resposta \(pad\. 1h\)/i,
+    );
     await user.clear(criticalResponseInput);
     await user.type(criticalResponseInput, '2');
 
-    await user.click(screen.getByRole('button', { name: /salvar cliente e sla/i }));
+    await user.click(
+      screen.getByRole('button', { name: /salvar cliente e sla/i }),
+    );
 
     await waitFor(() => {
       expect(api.patch).toHaveBeenCalledWith(
@@ -275,7 +307,9 @@ describe('ServiceDesksPage', () => {
         }),
       );
       // `organizationId` (vínculo único legado) não existe no DTO: a API recusa o campo (forbidNonWhitelisted).
-      expect(vi.mocked(api.patch).mock.calls[0][1]).not.toHaveProperty('organizationId');
+      expect(vi.mocked(api.patch).mock.calls[0][1]).not.toHaveProperty(
+        'organizationId',
+      );
     });
   });
 
@@ -287,11 +321,22 @@ describe('ServiceDesksPage', () => {
     vi.mocked(api.get).mockImplementation((url: string) => {
       if (url === '/service-desks') {
         return Promise.resolve({
-          data: [{ ...serviceDesks[0], organizations: [{ id: 'org-1', name: 'Acme Ltda' }, { id: 'org-2', name: 'Beta SA' }] }, serviceDesks[1]],
+          data: [
+            {
+              ...serviceDesks[0],
+              organizations: [
+                { id: 'org-1', name: 'Acme Ltda' },
+                { id: 'org-2', name: 'Beta SA' },
+              ],
+            },
+            serviceDesks[1],
+          ],
         });
       }
       if (url === '/organizations') {
-        return Promise.resolve({ data: [...organizations, { id: 'org-2', name: 'Beta SA' }] });
+        return Promise.resolve({
+          data: [...organizations, { id: 'org-2', name: 'Beta SA' }],
+        });
       }
       return base(url);
     });
@@ -302,17 +347,32 @@ describe('ServiceDesksPage', () => {
     await user.click(await screen.findByRole('tab', { name: 'Clientes' }));
 
     const panel = screen.getByRole('tabpanel');
-    expect(within(within(panel).getByRole('list', { name: 'Clientes vinculados' })).getAllByRole('listitem')).toHaveLength(2);
+    expect(
+      within(
+        within(panel).getByRole('list', { name: 'Clientes vinculados' }),
+      ).getAllByRole('listitem'),
+    ).toHaveLength(2);
     expect(within(panel).getByText('Acme Ltda')).toBeInTheDocument();
     expect(within(panel).getByText('Beta SA')).toBeInTheDocument();
-    expect(within(panel).queryByText(/mesa compartilhada/i)).not.toBeInTheDocument();
+    expect(
+      within(panel).queryByText(/mesa compartilhada/i),
+    ).not.toBeInTheDocument();
 
-    await user.click(within(panel).getByRole('button', { name: /editar cliente e sla/i }));
-    await user.click(within(panel).getByRole('button', { name: 'Desvincular Beta SA' }));
-    await user.click(within(panel).getByRole('button', { name: /salvar cliente e sla/i }));
+    await user.click(
+      within(panel).getByRole('button', { name: /editar cliente e sla/i }),
+    );
+    await user.click(
+      within(panel).getByRole('button', { name: 'Desvincular Beta SA' }),
+    );
+    await user.click(
+      within(panel).getByRole('button', { name: /salvar cliente e sla/i }),
+    );
 
     await waitFor(() => {
-      expect(api.patch).toHaveBeenCalledWith('/service-desks/sd-1', expect.objectContaining({ organizationIds: ['org-1'] }));
+      expect(api.patch).toHaveBeenCalledWith(
+        '/service-desks/sd-1',
+        expect.objectContaining({ organizationIds: ['org-1'] }),
+      );
     });
   });
 
@@ -325,19 +385,36 @@ describe('ServiceDesksPage', () => {
     await user.click(await screen.findByRole('tab', { name: 'Clientes' }));
 
     const panel = screen.getByRole('tabpanel');
-    expect(within(panel).getByText('Mesa compartilhada (sem cliente)')).toBeInTheDocument();
-    expect(within(panel).queryByRole('list', { name: 'Clientes vinculados' })).not.toBeInTheDocument();
+    expect(
+      within(panel).getByText('Mesa compartilhada (sem cliente)'),
+    ).toBeInTheDocument();
+    expect(
+      within(panel).queryByRole('list', { name: 'Clientes vinculados' }),
+    ).not.toBeInTheDocument();
 
-    await user.click(within(panel).getByRole('button', { name: /editar cliente e sla/i }));
-    expect(within(panel).getByText(/atende todos os clientes/i)).toBeInTheDocument();
-    await user.selectOptions(await within(panel).findByLabelText(/adicionar cliente/i, { selector: 'select' }), 'org-1');
+    await user.click(
+      within(panel).getByRole('button', { name: /editar cliente e sla/i }),
+    );
+    expect(
+      within(panel).getByText(/atende todos os clientes/i),
+    ).toBeInTheDocument();
+    await user.selectOptions(
+      await within(panel).findByLabelText(/adicionar cliente/i, {
+        selector: 'select',
+      }),
+      'org-1',
+    );
 
-    const list = within(panel).getByRole('list', { name: 'Clientes vinculados' });
+    const list = within(panel).getByRole('list', {
+      name: 'Clientes vinculados',
+    });
     expect(within(list).getByText('Acme Ltda')).toBeInTheDocument();
-    expect(within(panel).queryByText(/atende todos os clientes/i)).not.toBeInTheDocument();
+    expect(
+      within(panel).queryByText(/atende todos os clientes/i),
+    ).not.toBeInTheDocument();
   });
 
-  it("DMTE-485 AC-13: a opção de catálogo da mesa aparece como \"Mostrar o catálogo ao abrir (permite 'não catalogado')\"", async () => {
+  it('DMTE-485 AC-13: a opção de catálogo da mesa aparece como "Mostrar o catálogo ao abrir (permite \'não catalogado\')"', async () => {
     loginAs('ADMIN');
     const user = userEvent.setup();
     renderPage();
@@ -346,9 +423,13 @@ describe('ServiceDesksPage', () => {
     await user.click(await screen.findByRole('tab', { name: 'Parâmetros' }));
 
     expect(
-      await screen.findByLabelText("Mostrar o catálogo ao abrir (permite 'não catalogado')"),
+      await screen.findByLabelText(
+        "Mostrar o catálogo ao abrir (permite 'não catalogado')",
+      ),
     ).toBeInTheDocument();
-    expect(screen.queryByLabelText('Catálogo obrigatório ao abrir')).not.toBeInTheDocument();
+    expect(
+      screen.queryByLabelText('Catálogo obrigatório ao abrir'),
+    ).not.toBeInTheDocument();
   });
 
   it('shows the Sankhya-standard filter drawer with search, status and dynamic filter fields', async () => {
@@ -357,7 +438,9 @@ describe('ServiceDesksPage', () => {
     renderPage();
     await screen.findByText('Suporte N1');
 
-    expect(screen.getByTestId('ez-toolbar-filter-panel-button')).toBeInTheDocument();
+    expect(
+      screen.getByTestId('ez-toolbar-filter-panel-button'),
+    ).toBeInTheDocument();
     await user.click(screen.getByTestId('ez-toolbar-filter-panel-button'));
 
     const drawer = screen.getByTestId('ez-filter-drawer');
@@ -372,12 +455,24 @@ describe('ServiceDesksPage', () => {
 
   it('filters the grid by search text and status (Sankhya filter drawer)', async () => {
     const filterableDesks = [
-      { id: 'sd-1', name: 'Suporte N1', active: true, createdAt: '2026-09-29T10:00:00.000Z' },
-      { id: 'sd-2', name: 'Infraestrutura', active: false, createdAt: '2026-09-29T10:00:00.000Z' },
+      {
+        id: 'sd-1',
+        name: 'Suporte N1',
+        active: true,
+        createdAt: '2026-09-29T10:00:00.000Z',
+      },
+      {
+        id: 'sd-2',
+        name: 'Infraestrutura',
+        active: false,
+        createdAt: '2026-09-29T10:00:00.000Z',
+      },
     ];
     vi.mocked(api.get).mockImplementation((url: string) => {
-      if (url === '/service-desks') return Promise.resolve({ data: filterableDesks });
-      if (url === '/organizations') return Promise.resolve({ data: organizations });
+      if (url === '/service-desks')
+        return Promise.resolve({ data: filterableDesks });
+      if (url === '/organizations')
+        return Promise.resolve({ data: organizations });
       if (url === '/users/agents') return Promise.resolve({ data: [] });
       return Promise.reject(new Error(`Unexpected GET ${url}`));
     });
@@ -399,7 +494,10 @@ describe('ServiceDesksPage', () => {
     await user.clear(within(drawer).getByLabelText(/buscar mesa/i));
 
     // Status filter narrows to inactive desks only.
-    await user.selectOptions(within(drawer).getByLabelText(/^status$/i), 'INACTIVE');
+    await user.selectOptions(
+      within(drawer).getByLabelText(/^status$/i),
+      'INACTIVE',
+    );
     expect(screen.queryByText('Suporte N1')).not.toBeInTheDocument();
     expect(screen.getByText('Infraestrutura')).toBeInTheDocument();
 
@@ -420,11 +518,19 @@ describe('ServiceDesksPage', () => {
     await user.click(within(drawer).getByTestId('ez-dynamic-filter-add'));
 
     const rule = within(drawer).getByTestId('ez-dynamic-filter-rule');
-    const fieldOptions = within(within(rule).getByLabelText('Campo', { selector: 'select' }))
+    const fieldOptions = within(
+      within(rule).getByLabelText('Campo', { selector: 'select' }),
+    )
       .getAllByRole('option', { hidden: true })
       .map((o) => o.textContent);
     expect(fieldOptions).toEqual(
-      expect.arrayContaining(['Nome', 'Nome de exibição', 'Status', 'Recebendo', 'Agentes']),
+      expect.arrayContaining([
+        'Nome',
+        'Nome de exibição',
+        'Status',
+        'Recebendo',
+        'Agentes',
+      ]),
     );
 
     await user.type(within(rule).getByLabelText('Valor'), 'Infraestrutura');
@@ -446,19 +552,30 @@ describe('ServiceDesksPage', () => {
 
     await user.type(within(drawer).getByLabelText(/buscar mesa/i), 'Suporte');
     await user.click(within(drawer).getByTestId('ez-filter-drawer-save-btn'));
-    await user.type(within(drawer).getByTestId('ez-filter-drawer-name-input'), 'Só Suporte');
-    await user.click(within(drawer).getByTestId('ez-filter-drawer-confirm-save'));
+    await user.type(
+      within(drawer).getByTestId('ez-filter-drawer-name-input'),
+      'Só Suporte',
+    );
+    await user.click(
+      within(drawer).getByTestId('ez-filter-drawer-confirm-save'),
+    );
 
-    const savedList = await within(drawer).findByTestId('ez-filter-drawer-saved-list');
+    const savedList = await within(drawer).findByTestId(
+      'ez-filter-drawer-saved-list',
+    );
     expect(within(savedList).getByText('Só Suporte')).toBeInTheDocument();
 
     // Clear the live filter, then re-apply it from the saved entry.
     await user.clear(within(drawer).getByLabelText(/buscar mesa/i));
     await user.click(within(savedList).getByText('Só Suporte'));
-    expect(within(drawer).getByLabelText(/buscar mesa/i)).toHaveValue('Suporte');
+    expect(within(drawer).getByLabelText(/buscar mesa/i)).toHaveValue(
+      'Suporte',
+    );
 
     // Delete the saved filter.
-    await user.click(within(savedList).getByLabelText(/excluir filtro só suporte/i));
+    await user.click(
+      within(savedList).getByLabelText(/excluir filtro só suporte/i),
+    );
     expect(within(drawer).queryByText('Só Suporte')).not.toBeInTheDocument();
   });
 
@@ -482,7 +599,11 @@ describe('ServiceDesksPage', () => {
         active: false,
         acceptingNewTickets: false,
         organizations: [org('Delta Ltda')],
-        agents: [{ id: 'a1', name: 'Ana' }, { id: 'a2', name: 'Bia' }, { id: 'a3', name: 'Caio' }],
+        agents: [
+          { id: 'a1', name: 'Ana' },
+          { id: 'a2', name: 'Bia' },
+          { id: 'a3', name: 'Caio' },
+        ],
         createdAt: '2026-09-29T10:00:00.000Z',
       },
       {
@@ -497,26 +618,41 @@ describe('ServiceDesksPage', () => {
 
     beforeEach(() => {
       const base = vi.mocked(api.get).getMockImplementation();
-      vi.mocked(api.get).mockImplementation((url: string, ...rest: unknown[]) =>
-        url === '/service-desks'
-          ? Promise.resolve({ data: desks })
-          : (base as (u: string, ...r: unknown[]) => Promise<unknown>)(url, ...rest),
+      vi.mocked(api.get).mockImplementation(
+        (url: string, ...rest: unknown[]) =>
+          url === '/service-desks'
+            ? Promise.resolve({ data: desks })
+            : (base as (u: string, ...r: unknown[]) => Promise<unknown>)(
+                url,
+                ...rest,
+              ),
       );
     });
 
-    const rowOf = (name: string) => screen.getByText(name).closest('tr') as HTMLElement;
+    const rowOf = (name: string) =>
+      screen.getByText(name).closest('tr') as HTMLElement;
 
     it('shows Ativa and Recebendo as tags with text and icon, defaulting to true', async () => {
       loginAs('ADMIN');
       renderPage();
       await screen.findByText('Suporte N1');
 
-      expect(within(rowOf('Suporte N1')).getByText('Ativa')).toBeInTheDocument();
-      expect(within(rowOf('Suporte N1')).getByText('Recebendo')).toBeInTheDocument();
-      expect(within(rowOf('Financeiro')).getByText('Inativa')).toBeInTheDocument();
-      expect(within(rowOf('Financeiro')).getByText('Não recebe')).toBeInTheDocument();
+      expect(
+        within(rowOf('Suporte N1')).getByText('Ativa'),
+      ).toBeInTheDocument();
+      expect(
+        within(rowOf('Suporte N1')).getByText('Recebendo'),
+      ).toBeInTheDocument();
+      expect(
+        within(rowOf('Financeiro')).getByText('Inativa'),
+      ).toBeInTheDocument();
+      expect(
+        within(rowOf('Financeiro')).getByText('Não recebe'),
+      ).toBeInTheDocument();
       expect(within(rowOf('Comercial')).getByText('Ativa')).toBeInTheDocument();
-      expect(within(rowOf('Comercial')).getByText('Recebendo')).toBeInTheDocument();
+      expect(
+        within(rowOf('Comercial')).getByText('Recebendo'),
+      ).toBeInTheDocument();
     });
 
     it('mutes the inactive desk row in gray-500 and keeps the name a button', async () => {
@@ -529,23 +665,41 @@ describe('ServiceDesksPage', () => {
       expect(name).not.toHaveClass('text-brand-700');
       expect(screen.getByText('Fin')).toHaveClass('text-gray-500');
       expect(screen.getByText('Delta Ltda')).toHaveClass('text-gray-500');
-      expect(within(rowOf('Financeiro')).getByText('3')).toHaveClass('text-gray-500');
+      expect(within(rowOf('Financeiro')).getByText('3')).toHaveClass(
+        'text-gray-500',
+      );
 
-      expect(screen.getByRole('button', { name: 'Suporte N1' })).toHaveClass('text-brand-700');
+      expect(screen.getByRole('button', { name: 'Suporte N1' })).toHaveClass(
+        'text-brand-700',
+      );
       expect(screen.getByText('Suporte')).not.toHaveClass('text-gray-500');
     });
 
     it('mutes the +N chip on an inactive desk with 2 or more clients and keeps its tone on an active one', async () => {
-      const base = vi.mocked(api.get).getMockImplementation() as (u: string, ...r: unknown[]) => Promise<unknown>;
-      vi.mocked(api.get).mockImplementation((url: string, ...rest: unknown[]) =>
-        url === '/service-desks'
-          ? Promise.resolve({
-              data: [
-                { ...desks[0], organizations: [org('Acme Ltda'), org('Beta Ltda')] },
-                { ...desks[1], organizations: [org('Delta Ltda'), org('Eta Ltda'), org('Teta Ltda')] },
-              ],
-            })
-          : base(url, ...rest),
+      const base = vi.mocked(api.get).getMockImplementation() as (
+        u: string,
+        ...r: unknown[]
+      ) => Promise<unknown>;
+      vi.mocked(api.get).mockImplementation(
+        (url: string, ...rest: unknown[]) =>
+          url === '/service-desks'
+            ? Promise.resolve({
+                data: [
+                  {
+                    ...desks[0],
+                    organizations: [org('Acme Ltda'), org('Beta Ltda')],
+                  },
+                  {
+                    ...desks[1],
+                    organizations: [
+                      org('Delta Ltda'),
+                      org('Eta Ltda'),
+                      org('Teta Ltda'),
+                    ],
+                  },
+                ],
+              })
+            : base(url, ...rest),
       );
       loginAs('ADMIN');
       renderPage();
@@ -558,7 +712,10 @@ describe('ServiceDesksPage', () => {
       const inactiveChip = within(rowOf('Financeiro')).getByText('+2');
       expect(inactiveChip).toHaveClass('text-gray-500');
       expect(inactiveChip).not.toHaveClass('text-gray-700');
-      expect(inactiveChip).toHaveAttribute('title', 'Delta Ltda, Eta Ltda, Teta Ltda');
+      expect(inactiveChip).toHaveAttribute(
+        'title',
+        'Delta Ltda, Eta Ltda, Teta Ltda',
+      );
     });
 
     it('Clientes shows the first client and a +N chip with the full list in the title', async () => {
@@ -570,13 +727,21 @@ describe('ServiceDesksPage', () => {
       expect(within(row).getByText('Acme Ltda')).toBeInTheDocument();
       expect(within(row).queryByText('Beta Ltda')).not.toBeInTheDocument();
       expect(within(row).getByText('+2')).toBeInTheDocument();
-      const holder = within(row).getByText('Acme Ltda').parentElement as HTMLElement;
-      expect(holder).toHaveAttribute('title', 'Acme Ltda, Beta Ltda, Gamma Ltda');
+      const holder = within(row).getByText('Acme Ltda')
+        .parentElement as HTMLElement;
+      expect(holder).toHaveAttribute(
+        'title',
+        'Acme Ltda, Beta Ltda, Gamma Ltda',
+      );
       expect(holder).toHaveClass('whitespace-nowrap');
       expect(within(row).getByText('Acme Ltda')).toHaveClass('truncate');
 
-      expect(within(rowOf('Financeiro')).getByText('Delta Ltda')).toBeInTheDocument();
-      expect(within(rowOf('Financeiro')).queryByText(/^\+/)).not.toBeInTheDocument();
+      expect(
+        within(rowOf('Financeiro')).getByText('Delta Ltda'),
+      ).toBeInTheDocument();
+      expect(
+        within(rowOf('Financeiro')).queryByText(/^\+/),
+      ).not.toBeInTheDocument();
       // Sem cliente e sem nome de exibição: dois traços na linha.
       expect(within(rowOf('Comercial')).getAllByText('—')).toHaveLength(2);
     });
@@ -590,7 +755,15 @@ describe('ServiceDesksPage', () => {
         .getAllByRole('columnheader')
         .map((h) => h.textContent?.trim())
         .filter(Boolean);
-      expect(headers).toEqual(['#', 'Nome', 'Nome de exibição', 'Ativa', 'Recebendo', 'Clientes', 'Agentes']);
+      expect(headers).toEqual([
+        '#',
+        'Nome',
+        'Nome de exibição',
+        'Ativa',
+        'Recebendo',
+        'Clientes',
+        'Agentes',
+      ]);
     });
   });
 
@@ -601,13 +774,19 @@ describe('ServiceDesksPage', () => {
     await screen.findByText('Suporte N1');
     await user.click(screen.getByText('Suporte N1'));
 
-    const first = await screen.findByRole('tab', { name: 'Informações básicas' });
+    const first = await screen.findByRole('tab', {
+      name: 'Informações básicas',
+    });
     const tablist = first.parentElement as HTMLElement;
     expect(tablist).toHaveAttribute('role', 'tablist');
     expect(tablist.className).not.toContain('flex-wrap');
     expect(tablist.className).not.toContain('overflow-visible');
     expect(tablist).toHaveClass('overflow-x-auto');
-    expect(within(tablist).getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
+    expect(
+      within(tablist)
+        .getAllByRole('tab')
+        .map((tab) => tab.textContent),
+    ).toEqual([
       'Informações básicas',
       'Parâmetros',
       'Campos obrigatórios',
@@ -663,7 +842,9 @@ describe('ServiceDesksPage', () => {
     screen.getByRole('tab', { name: 'Parâmetros' }).focus();
     await user.keyboard('{ArrowRight}');
     expectPanelOf('Campos obrigatórios');
-    expect(screen.getByRole('tab', { name: 'Campos obrigatórios' })).toHaveFocus();
+    expect(
+      screen.getByRole('tab', { name: 'Campos obrigatórios' }),
+    ).toHaveFocus();
 
     await user.keyboard('{ArrowLeft}');
     expectPanelOf('Parâmetros');
@@ -711,13 +892,17 @@ describe('DMTE-533: um só modelo de salvamento, com retorno', () => {
   it('AC-07: Parâmetros groups the 9 flags in 3 themed fieldsets and keeps the payload keys', async () => {
     const user = await openDesk('Parâmetros');
     const groups = screen.getAllByRole('group');
-    expect(groups.map((group) => within(group).getByText(/^(Geral|SLA|Revisão e avaliação)$/).textContent)).toEqual([
-      'Geral',
-      'SLA',
-      'Revisão e avaliação',
-    ]);
+    expect(
+      groups.map(
+        (group) =>
+          within(group).getByText(/^(Geral|SLA|Revisão e avaliação)$/)
+            .textContent,
+      ),
+    ).toEqual(['Geral', 'SLA', 'Revisão e avaliação']);
     const labelsOf = (index: number) =>
-      within(groups[index]).getAllByRole('checkbox').map((box) => box.closest('label')?.textContent);
+      within(groups[index])
+        .getAllByRole('checkbox')
+        .map((box) => box.closest('label')?.textContent);
     expect(labelsOf(0)).toEqual([
       'Interação com outras mesas',
       'Permitir cancelar ticket',
@@ -733,7 +918,9 @@ describe('DMTE-533: um só modelo de salvamento, com retorno', () => {
 
     await user.click(screen.getByRole('button', { name: 'Salvar' }));
     await waitFor(() => expect(api.patch).toHaveBeenCalled());
-    expect(Object.keys(vi.mocked(api.patch).mock.calls[0][1] as object).sort()).toEqual(
+    expect(
+      Object.keys(vi.mocked(api.patch).mock.calls[0][1] as object).sort(),
+    ).toEqual(
       [
         'allowAddSlaHours',
         'allowCancelTicket',
@@ -757,16 +944,28 @@ describe('DMTE-533: um só modelo de salvamento, com retorno', () => {
 
     await user.click(screen.getByRole('tab', { name: 'Prioridades' }));
     const dialog = await screen.findByRole('dialog');
-    expect(within(dialog).getByText('Descartar alterações?')).toBeInTheDocument();
+    expect(
+      within(dialog).getByText('Descartar alterações?'),
+    ).toBeInTheDocument();
     await user.click(within(dialog).getByRole('button', { name: 'Cancelar' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: 'Parâmetros' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tab', { name: 'Parâmetros' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
     expect(screen.getByLabelText('Permitir cancelar ticket')).not.toBeChecked();
     expect(screen.getByText(PENDING)).toBeInTheDocument();
 
     await user.click(screen.getByRole('tab', { name: 'Prioridades' }));
-    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Confirmar' }));
-    expect(screen.getByRole('tab', { name: 'Prioridades' })).toHaveAttribute('aria-selected', 'true');
+    await user.click(
+      within(await screen.findByRole('dialog')).getByRole('button', {
+        name: 'Confirmar',
+      }),
+    );
+    expect(screen.getByRole('tab', { name: 'Prioridades' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
     expect(screen.queryByText(PENDING)).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('tab', { name: 'Parâmetros' }));
@@ -783,7 +982,10 @@ describe('DMTE-533: um só modelo de salvamento, com retorno', () => {
 
     await user.click(screen.getByRole('tab', { name: 'Reabertura' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: 'Reabertura' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tab', { name: 'Reabertura' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
   });
 
   it('AC-05: the back button and a new desk also ask before discarding', async () => {
@@ -791,17 +993,31 @@ describe('DMTE-533: um só modelo de salvamento, com retorno', () => {
     await user.click(screen.getByLabelText('Permitir cancelar ticket'));
 
     await user.click(screen.getByRole('button', { name: 'Voltar' }));
-    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Cancelar' }));
+    await user.click(
+      within(await screen.findByRole('dialog')).getByRole('button', {
+        name: 'Cancelar',
+      }),
+    );
     expect(screen.getByRole('tab', { name: 'Parâmetros' })).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Nova mesa' }));
-    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Cancelar' }));
+    await user.click(
+      within(await screen.findByRole('dialog')).getByRole('button', {
+        name: 'Cancelar',
+      }),
+    );
     expect(screen.getByRole('tab', { name: 'Parâmetros' })).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Voltar' }));
-    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Confirmar' }));
+    await user.click(
+      within(await screen.findByRole('dialog')).getByRole('button', {
+        name: 'Confirmar',
+      }),
+    );
     expect(await screen.findByText('Infraestrutura')).toBeInTheDocument();
-    expect(screen.queryByRole('tab', { name: 'Parâmetros' })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('tab', { name: 'Parâmetros' }),
+    ).not.toBeInTheDocument();
   });
 
   it('AC-01, AC-04: a successful save shows "Alterações salvas." as a status and clears the pending line', async () => {
@@ -809,7 +1025,9 @@ describe('DMTE-533: um só modelo de salvamento, com retorno', () => {
     await user.click(screen.getByLabelText('Permitir cancelar ticket'));
     await user.click(screen.getByRole('button', { name: 'Salvar' }));
 
-    expect(await screen.findByRole('status')).toHaveTextContent('Alterações salvas.');
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'Alterações salvas.',
+    );
     expect(api.patch).toHaveBeenCalledWith(
       '/service-desks/sd-1',
       expect.objectContaining({ allowCancelTicket: false }),
@@ -841,11 +1059,15 @@ describe('DMTE-533: um só modelo de salvamento, com retorno', () => {
 
     vi.mocked(api.patch).mockRejectedValueOnce(new Error('rede'));
     await user.click(screen.getByRole('button', { name: 'Salvar' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('Não foi possível salvar.');
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Não foi possível salvar.',
+    );
     expect(screen.getByLabelText('Alta')).not.toBeChecked();
 
     await user.click(screen.getByRole('button', { name: 'Salvar' }));
-    expect(await screen.findByRole('status')).toHaveTextContent('Alterações salvas.');
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'Alterações salvas.',
+    );
     expect(api.patch).toHaveBeenLastCalledWith('/service-desks/sd-1', {
       priorities: [
         { ticketPriority: 'HIGH', enabled: false },
@@ -859,7 +1081,9 @@ describe('DMTE-533: um só modelo de salvamento, com retorno', () => {
     await user.click(screen.getByLabelText('Apontamentos'));
     expect(api.patch).not.toHaveBeenCalled();
     await user.click(screen.getByRole('button', { name: 'Salvar' }));
-    expect(await screen.findByRole('status')).toHaveTextContent('Alterações salvas.');
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'Alterações salvas.',
+    );
     expect(api.patch).toHaveBeenCalledWith('/service-desks/sd-1', {
       ticketSections: [
         { key: 'GENERAL_INFO', enabled: true },
@@ -875,8 +1099,12 @@ describe('DMTE-533: um só modelo de salvamento, com retorno', () => {
     expect(name).toHaveValue('Suporte');
     expect(screen.getByText(PENDING)).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Salvar dados básicos' }));
-    expect(await screen.findByRole('status')).toHaveTextContent('Alterações salvas.');
+    await user.click(
+      screen.getByRole('button', { name: 'Salvar dados básicos' }),
+    );
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'Alterações salvas.',
+    );
     expect(api.patch).toHaveBeenCalledWith('/service-desks/sd-1', {
       displayName: 'Suporte',
       description: '',
@@ -886,39 +1114,64 @@ describe('DMTE-533: um só modelo de salvamento, com retorno', () => {
 
   it('AC-08: Status is controlled, keeps the payload and the button label, and reports a failure', async () => {
     const user = await openDesk('Status');
-    await user.selectOptions(screen.getByLabelText('Status ao fechar', { selector: 'select' }), 'RESOLVED');
+    await user.selectOptions(
+      screen.getByLabelText('Status ao fechar', { selector: 'select' }),
+      'RESOLVED',
+    );
     expect(screen.getByText(PENDING)).toBeInTheDocument();
 
     vi.mocked(api.patch).mockRejectedValue(new Error('rede'));
     await user.click(screen.getByRole('button', { name: 'Salvar status' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('Não foi possível salvar.');
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Não foi possível salvar.',
+    );
     expect(api.patch).toHaveBeenCalledWith('/service-desks/sd-1', {
       defaultOpenStatus: 'OPEN',
       defaultClosedStatus: 'RESOLVED',
     });
-    expect(screen.getByLabelText('Status ao fechar', { selector: 'select' })).toHaveValue('RESOLVED');
+    expect(
+      screen.getByLabelText('Status ao fechar', { selector: 'select' }),
+    ).toHaveValue('RESOLVED');
   });
 
   it('AC-01: Cliente e SLA, Membros and Estágios report the result', async () => {
     const user = await openDesk('Clientes');
-    await user.click(await screen.findByRole('button', { name: /editar cliente e sla/i }));
-    await user.click(screen.getByRole('button', { name: /salvar cliente e sla/i }));
-    expect(await screen.findByRole('status')).toHaveTextContent('Alterações salvas.');
+    await user.click(
+      await screen.findByRole('button', { name: /editar cliente e sla/i }),
+    );
+    await user.click(
+      screen.getByRole('button', { name: /salvar cliente e sla/i }),
+    );
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'Alterações salvas.',
+    );
 
     await user.click(screen.getByRole('tab', { name: 'Grupos de atendentes' }));
-    await user.click(await screen.findByRole('button', { name: 'Editar Membros' }));
+    await user.click(
+      await screen.findByRole('button', { name: 'Editar Membros' }),
+    );
     vi.mocked(api.patch).mockRejectedValueOnce(new Error('rede'));
     await user.click(screen.getByRole('button', { name: 'Salvar Membros' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('Não foi possível salvar.');
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Não foi possível salvar.',
+    );
     await user.click(screen.getByRole('button', { name: 'Salvar Membros' }));
-    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Alterações salvas.'));
+    await waitFor(() =>
+      expect(screen.getByRole('status')).toHaveTextContent(
+        'Alterações salvas.',
+      ),
+    );
 
     await user.click(screen.getByRole('tab', { name: 'Estágio' }));
     vi.mocked(api.post).mockResolvedValue({ data: {} });
     await user.type(await screen.findByLabelText('Novo estágio'), 'Em análise');
     expect(screen.getByText(PENDING)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: '+ Estágio' }));
-    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Alterações salvas.'));
+    await waitFor(() =>
+      expect(screen.getByRole('status')).toHaveTextContent(
+        'Alterações salvas.',
+      ),
+    );
     expect(screen.queryByText(PENDING)).not.toBeInTheDocument();
   });
 
@@ -959,23 +1212,37 @@ describe('DMTE-533: um só modelo de salvamento, com retorno', () => {
     await user.click(screen.getByTestId('ez-toolbar-clone-button'));
     expect(await screen.findByRole('dialog')).toBeInTheDocument();
     await user.keyboard('{Escape}');
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+    );
     expect(screen.getByRole('tab', { name: 'Parâmetros' })).toBeInTheDocument();
     expect(screen.getByLabelText('Permitir cancelar ticket')).not.toBeChecked();
 
     await user.click(screen.getByTestId('ez-toolbar-clone-button'));
-    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Confirmar' }));
-    expect(await screen.findByDisplayValue('Suporte N1 (Cópia)')).toBeInTheDocument();
+    await user.click(
+      within(await screen.findByRole('dialog')).getByRole('button', {
+        name: 'Confirmar',
+      }),
+    );
+    expect(
+      await screen.findByDisplayValue('Suporte N1 (Cópia)'),
+    ).toBeInTheDocument();
   });
 
   it('AC-02: a failed save in Cliente e SLA and in Estágios shows the alert and keeps the edit', async () => {
     const user = await openDesk('Clientes');
-    await user.click(await screen.findByRole('button', { name: /editar cliente e sla/i }));
+    await user.click(
+      await screen.findByRole('button', { name: /editar cliente e sla/i }),
+    );
     const input = screen.getByLabelText(/1ª resposta \(pad\. 1h\)/i);
     await user.type(input, '2');
     vi.mocked(api.patch).mockRejectedValueOnce(new Error('rede'));
-    await user.click(screen.getByRole('button', { name: /salvar cliente e sla/i }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('Não foi possível salvar.');
+    await user.click(
+      screen.getByRole('button', { name: /salvar cliente e sla/i }),
+    );
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Não foi possível salvar.',
+    );
     expect(screen.getByLabelText(/1ª resposta \(pad\. 1h\)/i)).toHaveValue(2);
     expect(screen.getByText(PENDING)).toBeInTheDocument();
 
@@ -986,14 +1253,21 @@ describe('DMTE-533: um só modelo de salvamento, com retorno', () => {
     vi.mocked(api.post).mockRejectedValueOnce(new Error('rede'));
     await user.type(await screen.findByLabelText('Novo estágio'), 'Em análise');
     await user.click(screen.getByRole('button', { name: '+ Estágio' }));
-    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Não foi possível salvar.'));
+    await waitFor(() =>
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        'Não foi possível salvar.',
+      ),
+    );
     expect(screen.getByLabelText('Novo estágio')).toHaveValue('Em análise');
   });
 });
 
 describe('F3-23: ServiceDesksPage (MSA-01 a MSA-09)', () => {
   const axiosLikeError = (status: number, message: string) =>
-    Object.assign(new Error(message), { isAxiosError: true, response: { status, data: { message } } });
+    Object.assign(new Error(message), {
+      isAxiosError: true,
+      response: { status, data: { message } },
+    });
 
   const manyDesks = Array.from({ length: 12 }, (_, i) => ({
     id: `sd-${i + 1}`,
@@ -1004,7 +1278,8 @@ describe('F3-23: ServiceDesksPage (MSA-01 a MSA-09)', () => {
   function mockDesks(desks: unknown[]) {
     vi.mocked(api.get).mockImplementation((url: string) => {
       if (url === '/service-desks') return Promise.resolve({ data: desks });
-      if (url === '/organizations') return Promise.resolve({ data: organizations });
+      if (url === '/organizations')
+        return Promise.resolve({ data: organizations });
       if (url === '/users/agents') return Promise.resolve({ data: [] });
       return Promise.reject(new Error(`Unexpected GET ${url}`));
     });
@@ -1025,7 +1300,13 @@ describe('F3-23: ServiceDesksPage (MSA-01 a MSA-09)', () => {
     expect(screen.getByText('Acesso restrito')).toBeInTheDocument();
     expect(screen.queryByTestId('ez-entity-toolbar')).not.toBeInTheDocument();
     await Promise.resolve();
-    expect(vi.mocked(api.get).mock.calls.every(([url]) => url === '/me/screen-preferences/service-desks')).toBe(true);
+    expect(
+      vi
+        .mocked(api.get)
+        .mock.calls.every(
+          ([url]) => url === '/me/screen-preferences/service-desks',
+        ),
+    ).toBe(true);
   });
 
   it('MSA-01: Excluir abre o dialog de perigo com a contagem e os nomes; Cancelar não exclui', async () => {
@@ -1040,12 +1321,16 @@ describe('F3-23: ServiceDesksPage (MSA-01 a MSA-09)', () => {
     await user.click(screen.getByTestId('ez-toolbar-delete-button'));
 
     expect(confirmSpy).not.toHaveBeenCalled();
-    const dialog = await screen.findByRole('dialog', { name: 'Excluir 2 mesas' });
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Excluir 2 mesas',
+    });
     expect(within(dialog).getByText('Suporte N1')).toBeInTheDocument();
     expect(within(dialog).getByText('Infraestrutura')).toBeInTheDocument();
 
     await user.click(within(dialog).getByRole('button', { name: 'Cancelar' }));
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+    );
     expect(api.delete).not.toHaveBeenCalled();
     confirmSpy.mockRestore();
   });
@@ -1063,13 +1348,19 @@ describe('F3-23: ServiceDesksPage (MSA-01 a MSA-09)', () => {
     await user.click(screen.getAllByRole('checkbox')[1]);
     await user.click(screen.getAllByRole('checkbox')[2]);
     await user.click(screen.getByTestId('ez-toolbar-delete-button'));
-    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Confirmar' }));
+    await user.click(
+      within(await screen.findByRole('dialog')).getByRole('button', {
+        name: 'Confirmar',
+      }),
+    );
 
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent('1 excluída, 1 falhou');
     expect(alert).toHaveTextContent('Infraestrutura: A mesa possui tickets');
     expect(api.delete).toHaveBeenCalledTimes(2);
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+    );
     // A seleção segue ativa (a mesa que falhou continua selecionada).
     expect(screen.getByTestId('ez-toolbar-delete-button')).toBeEnabled();
   });
@@ -1082,9 +1373,15 @@ describe('F3-23: ServiceDesksPage (MSA-01 a MSA-09)', () => {
     await screen.findByText('Suporte N1');
     await user.click(screen.getAllByRole('checkbox')[1]);
     await user.click(screen.getByTestId('ez-toolbar-delete-button'));
-    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Confirmar' }));
+    await user.click(
+      within(await screen.findByRole('dialog')).getByRole('button', {
+        name: 'Confirmar',
+      }),
+    );
 
-    await waitFor(() => expect(screen.getByTestId('ez-toolbar-delete-button')).toBeDisabled());
+    await waitFor(() =>
+      expect(screen.getByTestId('ez-toolbar-delete-button')).toBeDisabled(),
+    );
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
@@ -1092,19 +1389,26 @@ describe('F3-23: ServiceDesksPage (MSA-01 a MSA-09)', () => {
     loginAs('ADMIN');
     const user = userEvent.setup();
     vi.mocked(api.get).mockImplementation((url: string) => {
-      if (url === '/service-desks') return Promise.reject(axiosLikeError(500, 'boom'));
+      if (url === '/service-desks')
+        return Promise.reject(axiosLikeError(500, 'boom'));
       if (url === '/users/agents') return Promise.resolve({ data: [] });
       return Promise.reject(new Error(`Unexpected GET ${url}`));
     });
     renderPage();
 
-    expect(await screen.findByText('Não foi possível carregar as mesas.')).toBeInTheDocument();
-    expect(screen.queryByText('Nenhuma mesa cadastrada ainda.')).not.toBeInTheDocument();
+    expect(
+      await screen.findByText('Não foi possível carregar as mesas.'),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText('Nenhuma mesa cadastrada ainda.'),
+    ).not.toBeInTheDocument();
 
     mockDesks(serviceDesks);
     await user.click(screen.getByRole('button', { name: 'Tentar de novo' }));
     expect(await screen.findByText('Suporte N1')).toBeInTheDocument();
-    expect(screen.queryByText('Não foi possível carregar as mesas.')).not.toBeInTheDocument();
+    expect(
+      screen.queryByText('Não foi possível carregar as mesas.'),
+    ).not.toBeInTheDocument();
   });
 
   it('MSA-04: sem mesas o vazio oferece Nova mesa', async () => {
@@ -1113,9 +1417,18 @@ describe('F3-23: ServiceDesksPage (MSA-01 a MSA-09)', () => {
     mockDesks([]);
     renderPage();
 
-    expect(await screen.findByText('Nenhuma mesa cadastrada ainda.')).toBeInTheDocument();
-    await user.click(within(screen.getByTestId('service-desks-grid-content')).getByRole('button', { name: 'Nova mesa' }));
-    expect(await screen.findByRole('textbox', { name: /^nome$/i })).toBeInTheDocument();
+    expect(
+      await screen.findByText('Nenhuma mesa cadastrada ainda.'),
+    ).toBeInTheDocument();
+    await user.click(
+      within(screen.getByTestId('service-desks-grid-content')).getByRole(
+        'button',
+        { name: 'Nova mesa' },
+      ),
+    );
+    expect(
+      await screen.findByRole('textbox', { name: /^nome$/i }),
+    ).toBeInTheDocument();
   });
 
   it('MSA-04: filtro sem resultado diz Nenhuma mesa encontrada e Limpar filtros restaura a lista', async () => {
@@ -1125,15 +1438,29 @@ describe('F3-23: ServiceDesksPage (MSA-01 a MSA-09)', () => {
     await screen.findByText('Suporte N1');
 
     await user.click(screen.getByTestId('ez-toolbar-filter-panel-button'));
-    await user.type(within(screen.getByTestId('ez-filter-drawer')).getByLabelText(/buscar mesa/i), 'zzz');
+    await user.type(
+      within(screen.getByTestId('ez-filter-drawer')).getByLabelText(
+        /buscar mesa/i,
+      ),
+      'zzz',
+    );
 
     expect(screen.getByText('Nenhuma mesa encontrada')).toBeInTheDocument();
-    expect(screen.queryByText('Nenhuma mesa cadastrada ainda.')).not.toBeInTheDocument();
+    expect(
+      screen.queryByText('Nenhuma mesa cadastrada ainda.'),
+    ).not.toBeInTheDocument();
 
-    await user.click(within(screen.getByTestId('service-desks-grid-content')).getByRole('button', { name: 'Limpar filtros' }));
+    await user.click(
+      within(screen.getByTestId('service-desks-grid-content')).getByRole(
+        'button',
+        { name: 'Limpar filtros' },
+      ),
+    );
     expect(await screen.findByText('Suporte N1')).toBeInTheDocument();
     expect(screen.getByText('Infraestrutura')).toBeInTheDocument();
-    expect(screen.queryByText('Nenhuma mesa encontrada')).not.toBeInTheDocument();
+    expect(
+      screen.queryByText('Nenhuma mesa encontrada'),
+    ).not.toBeInTheDocument();
   });
 
   it('MSA-10: ao abrir o cadastro o foco vai para o campo Nome', async () => {
@@ -1157,7 +1484,9 @@ describe('F3-23: ServiceDesksPage (MSA-01 a MSA-09)', () => {
     await user.click(screen.getByTestId('ez-toolbar-filter-panel-button'));
     const drawer = within(screen.getByTestId('ez-filter-drawer'));
     await user.click(drawer.getAllByRole('combobox')[0]);
-    const labels = (await screen.findAllByRole('option')).map((o) => o.textContent);
+    const labels = (await screen.findAllByRole('option')).map(
+      (o) => o.textContent,
+    );
     expect(labels).toEqual(['Todos os status', 'Ativa', 'Inativa']);
   });
 
@@ -1166,7 +1495,9 @@ describe('F3-23: ServiceDesksPage (MSA-01 a MSA-09)', () => {
     renderPage();
     await screen.findByText('Suporte N1');
 
-    expect(screen.getByTestId('ez-toolbar-insert-button')).toHaveAccessibleName('Nova mesa');
+    expect(screen.getByTestId('ez-toolbar-insert-button')).toHaveAccessibleName(
+      'Nova mesa',
+    );
   });
 
   it('MSA-05: o contador da toolbar acompanha o total filtrado e a faixa da página', async () => {
@@ -1176,26 +1507,45 @@ describe('F3-23: ServiceDesksPage (MSA-01 a MSA-09)', () => {
     renderPage();
     await screen.findByText('Alfa 1');
 
-    expect(screen.getByTestId('ez-toolbar-record-count')).toHaveTextContent('1 - 10 de 12');
+    expect(screen.getByTestId('ez-toolbar-record-count')).toHaveTextContent(
+      '1 - 10 de 12',
+    );
 
     await user.click(screen.getByTestId('ez-toolbar-filter-panel-button'));
-    await user.type(within(screen.getByTestId('ez-filter-drawer')).getByLabelText(/buscar mesa/i), 'Alfa');
+    await user.type(
+      within(screen.getByTestId('ez-filter-drawer')).getByLabelText(
+        /buscar mesa/i,
+      ),
+      'Alfa',
+    );
 
-    expect(screen.getByTestId('ez-toolbar-record-count')).toHaveTextContent('1 - 3 de 3');
+    expect(screen.getByTestId('ez-toolbar-record-count')).toHaveTextContent(
+      '1 - 3 de 3',
+    );
   });
 
   it('MSA-08: erro 409 na criação mostra a mensagem do servidor e marca o campo Nome', async () => {
     loginAs('ADMIN');
     const user = userEvent.setup();
-    vi.mocked(api.post).mockRejectedValue(axiosLikeError(409, 'Já existe uma mesa com este nome'));
+    vi.mocked(api.post).mockRejectedValue(
+      axiosLikeError(409, 'Já existe uma mesa com este nome'),
+    );
     renderPage();
     await screen.findByText('Suporte N1');
     await user.click(screen.getByTestId('ez-toolbar-insert-button'));
-    await user.type(await screen.findByRole('textbox', { name: /^nome$/i }), 'Suporte N1');
+    await user.type(
+      await screen.findByRole('textbox', { name: /^nome$/i }),
+      'Suporte N1',
+    );
     await user.click(screen.getByRole('button', { name: /criar/i }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Já existe uma mesa com este nome');
-    expect(screen.getByRole('textbox', { name: /^nome$/i })).toHaveAttribute('aria-invalid', 'true');
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Já existe uma mesa com este nome',
+    );
+    expect(screen.getByRole('textbox', { name: /^nome$/i })).toHaveAttribute(
+      'aria-invalid',
+      'true',
+    );
   });
 
   it('MSA-08: sem mensagem da API a criação cai no texto genérico e o Nome não é marcado', async () => {
@@ -1205,17 +1555,28 @@ describe('F3-23: ServiceDesksPage (MSA-01 a MSA-09)', () => {
     renderPage();
     await screen.findByText('Suporte N1');
     await user.click(screen.getByTestId('ez-toolbar-insert-button'));
-    await user.type(await screen.findByRole('textbox', { name: /^nome$/i }), 'Financeiro');
+    await user.type(
+      await screen.findByRole('textbox', { name: /^nome$/i }),
+      'Financeiro',
+    );
     await user.click(screen.getByRole('button', { name: /criar/i }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Falha ao criar a mesa. Tente novamente.');
-    expect(screen.getByRole('textbox', { name: /^nome$/i })).not.toHaveAttribute('aria-invalid', 'true');
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Falha ao criar a mesa. Tente novamente.',
+    );
+    expect(
+      screen.getByRole('textbox', { name: /^nome$/i }),
+    ).not.toHaveAttribute('aria-invalid', 'true');
   });
 
   it('MSA-09: depois de criar a mesa, abre o detalhe dela com as abas de configuração', async () => {
     loginAs('ADMIN');
     const user = userEvent.setup();
-    const created = { id: 'sd-3', name: 'Financeiro', createdAt: '2026-09-30T10:00:00.000Z' };
+    const created = {
+      id: 'sd-3',
+      name: 'Financeiro',
+      createdAt: '2026-09-30T10:00:00.000Z',
+    };
     vi.mocked(api.post).mockImplementation(() => {
       // Como na API real: depois do POST, a listagem já traz a mesa nova.
       mockDesks([...serviceDesks, created]);
@@ -1224,12 +1585,19 @@ describe('F3-23: ServiceDesksPage (MSA-01 a MSA-09)', () => {
     renderPage();
     await screen.findByText('Suporte N1');
     await user.click(screen.getByTestId('ez-toolbar-insert-button'));
-    await user.type(await screen.findByRole('textbox', { name: /^nome$/i }), 'Financeiro');
+    await user.type(
+      await screen.findByRole('textbox', { name: /^nome$/i }),
+      'Financeiro',
+    );
     await user.click(screen.getByRole('button', { name: /criar/i }));
 
-    expect(await screen.findByRole('tab', { name: 'Informações básicas' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('tab', { name: 'Informações básicas' }),
+    ).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'Parâmetros' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 1, name: 'Financeiro' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Financeiro' }),
+    ).toBeInTheDocument();
   });
 
   it('MSA-09: o tooltip do Duplicar informa que só o nome é copiado', async () => {
@@ -1239,6 +1607,9 @@ describe('F3-23: ServiceDesksPage (MSA-01 a MSA-09)', () => {
     await screen.findByText('Suporte N1');
     await user.click(screen.getAllByRole('checkbox')[1]);
 
-    expect(screen.getByTestId('ez-toolbar-clone-button')).toHaveAttribute('title', expect.stringMatching(/só o nome/i));
+    expect(screen.getByTestId('ez-toolbar-clone-button')).toHaveAttribute(
+      'title',
+      expect.stringMatching(/só o nome/i),
+    );
   });
 });

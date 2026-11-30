@@ -38,7 +38,10 @@ export interface EzNumberInputProps {
  * Numeric input with +/- increment/decrement buttons.
  */
 export const EzNumberInput = forwardRef<HTMLInputElement, EzNumberInputProps>(
-  ({ value, onChange, min, max, step = 1, label, disabled, id, className }, ref) => {
+  (
+    { value, onChange, min, max, step = 1, label, disabled, id, className },
+    ref,
+  ) => {
     const clamp = (next: number) => {
       let result = next;
       if (min !== undefined) result = Math.max(min, result);
@@ -46,8 +49,10 @@ export const EzNumberInput = forwardRef<HTMLInputElement, EzNumberInputProps>(
       return result;
     };
 
-    const canDecrement = !disabled && (min === undefined || value - step >= min);
-    const canIncrement = !disabled && (max === undefined || value + step <= max);
+    const canDecrement =
+      !disabled && (min === undefined || value - step >= min);
+    const canIncrement =
+      !disabled && (max === undefined || value + step <= max);
 
     const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
       const raw = e.target.value;
@@ -66,7 +71,10 @@ export const EzNumberInput = forwardRef<HTMLInputElement, EzNumberInputProps>(
         {label && (
           <label
             htmlFor={id}
-            className={cn('text-[14px] font-medium leading-none mb-0.5 select-none', disabled ? 'text-gray-400' : 'text-gray-900')}
+            className={cn(
+              'text-[14px] font-medium leading-none mb-0.5 select-none',
+              disabled ? 'text-gray-400' : 'text-gray-900',
+            )}
           >
             {label}
           </label>
@@ -75,7 +83,9 @@ export const EzNumberInput = forwardRef<HTMLInputElement, EzNumberInputProps>(
           className={cn(
             'flex items-center w-fit h-[42px] border rounded-[12px] bg-white overflow-hidden',
             'focus-within:border-brand-600 focus-within:ring-1 focus-within:ring-brand-600',
-            disabled ? 'bg-gray-80 border-gray-100 cursor-not-allowed' : 'border-gray-200 hover:border-gray-300'
+            disabled
+              ? 'bg-gray-80 border-gray-100 cursor-not-allowed'
+              : 'border-gray-200 hover:border-gray-300',
           )}
         >
           <button
@@ -114,7 +124,7 @@ export const EzNumberInput = forwardRef<HTMLInputElement, EzNumberInputProps>(
         </div>
       </div>
     );
-  }
+  },
 );
 
 EzNumberInput.displayName = 'EzNumberInput';

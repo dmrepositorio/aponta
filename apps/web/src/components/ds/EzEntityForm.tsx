@@ -26,16 +26,27 @@ export type EzEntityFormField = {
   /** Label displayed above (or next to) the field's editor. */
   label: string;
   /** Which DS input is rendered for this field. */
-  type: 'text' | 'number' | 'date' | 'datetime' | 'select' | 'textarea' | 'checkbox' | 'radio';
+  type:
+    | 'text'
+    | 'number'
+    | 'date'
+    | 'datetime'
+    | 'select'
+    | 'textarea'
+    | 'checkbox'
+    | 'radio';
   /** When true, shows a required visual indicator ("*") next to the label. */
   required?: boolean;
   /** Options rendered for `select` and `radio` field types. */
   options?: EzEntityFormFieldOption[];
   /** Grid column span used when `layout="SIDE_BY_SIDE"`. @default 1 */
   colSpan?: 1 | 2;
-}; 
+};
 
-export type EzEntityFormProps = Omit<HTMLAttributes<HTMLDivElement>, 'onChange'> & {
+export type EzEntityFormProps = Omit<
+  HTMLAttributes<HTMLDivElement>,
+  'onChange'
+> & {
   /** Generic schema describing which fields to render and how. */
   fields: EzEntityFormField[];
   /** Current value for every field, keyed by field name. */
@@ -62,7 +73,18 @@ export type EzEntityFormProps = Omit<HTMLAttributes<HTMLDivElement>, 'onChange'>
  * schema is supplied entirely via props.
  */
 export const EzEntityForm = forwardRef<HTMLDivElement, EzEntityFormProps>(
-  ({ fields, values, onChange, errors, layout = 'CASCADE', className, ...props }, ref) => {
+  (
+    {
+      fields,
+      values,
+      onChange,
+      errors,
+      layout = 'CASCADE',
+      className,
+      ...props
+    },
+    ref,
+  ) => {
     const isSideBySide = layout === 'SIDE_BY_SIDE';
 
     return (
@@ -71,25 +93,30 @@ export const EzEntityForm = forwardRef<HTMLDivElement, EzEntityFormProps>(
         className={cn(
           'grid gap-4',
           isSideBySide ? 'grid-cols-2' : 'grid-cols-1',
-          className
+          className,
         )}
         {...props}
       >
         {fields.map((field) => {
-          const colSpanClass = isSideBySide && field.colSpan === 2 ? 'col-span-2' : 'col-span-1';
+          const colSpanClass =
+            isSideBySide && field.colSpan === 2 ? 'col-span-2' : 'col-span-1';
           const value = values[field.name];
           const errorMessage = errors?.[field.name];
           const inputId = `ez-entity-form-${field.name}`;
 
           return (
-            <div key={field.name} data-field-name={field.name} className={colSpanClass}>
+            <div
+              key={field.name}
+              data-field-name={field.name}
+              className={colSpanClass}
+            >
               {renderField(field, value, errorMessage, inputId, onChange)}
             </div>
           );
         })}
       </div>
     );
-  }
+  },
 );
 
 function renderField(
@@ -97,7 +124,7 @@ function renderField(
   value: unknown,
   errorMessage: string | undefined,
   inputId: string,
-  onChange: (name: string, value: unknown) => void
+  onChange: (name: string, value: unknown) => void,
 ) {
   switch (field.type) {
     case 'text':
@@ -109,7 +136,9 @@ function renderField(
           hasError={!!errorMessage}
           message={errorMessage}
           value={(value as string) ?? ''}
-          onChange={(e: ChangeEvent<HTMLInputElement>) => onChange(field.name, e.target.value)}
+          onChange={(e: ChangeEvent<HTMLInputElement>) =>
+            onChange(field.name, e.target.value)
+          }
         />
       );
 
@@ -135,7 +164,9 @@ function renderField(
           hasError={!!errorMessage}
           message={errorMessage}
           value={(value as string) ?? ''}
-          onChange={(e: ChangeEvent<HTMLInputElement>) => onChange(field.name, e.target.value)}
+          onChange={(e: ChangeEvent<HTMLInputElement>) =>
+            onChange(field.name, e.target.value)
+          }
         />
       );
 
@@ -147,7 +178,9 @@ function renderField(
             id={inputId}
             hasError={!!errorMessage}
             value={(value as string) ?? ''}
-            onChange={(e: ChangeEvent<HTMLInputElement>) => onChange(field.name, e.target.value)}
+            onChange={(e: ChangeEvent<HTMLInputElement>) =>
+              onChange(field.name, e.target.value)
+            }
           />
           {errorMessage && <FieldError message={errorMessage} />}
         </div>
@@ -162,7 +195,9 @@ function renderField(
           hasError={!!errorMessage}
           message={errorMessage}
           value={(value as string) ?? ''}
-          onChange={(e: ChangeEvent<HTMLSelectElement>) => onChange(field.name, e.target.value)}
+          onChange={(e: ChangeEvent<HTMLSelectElement>) =>
+            onChange(field.name, e.target.value)
+          }
         >
           <option value="" disabled hidden>
             Selecione...
@@ -184,7 +219,9 @@ function renderField(
           hasError={!!errorMessage}
           message={errorMessage}
           value={(value as string) ?? ''}
-          onChange={(e: ChangeEvent<HTMLTextAreaElement>) => onChange(field.name, e.target.value)}
+          onChange={(e: ChangeEvent<HTMLTextAreaElement>) =>
+            onChange(field.name, e.target.value)
+          }
         />
       );
 
@@ -196,7 +233,9 @@ function renderField(
             label={labelWithRequired(field)}
             hasError={!!errorMessage}
             checked={!!value}
-            onChange={(e: ChangeEvent<HTMLInputElement>) => onChange(field.name, e.target.checked)}
+            onChange={(e: ChangeEvent<HTMLInputElement>) =>
+              onChange(field.name, e.target.checked)
+            }
           />
           {errorMessage && <FieldError message={errorMessage} />}
         </div>
@@ -239,7 +278,13 @@ function labelWithRequired(field: EzEntityFormField) {
   );
 }
 
-function FieldLabel({ field, htmlFor }: { field: EzEntityFormField; htmlFor: string }) {
+function FieldLabel({
+  field,
+  htmlFor,
+}: {
+  field: EzEntityFormField;
+  htmlFor: string;
+}) {
   return (
     <label
       htmlFor={htmlFor}
@@ -252,7 +297,11 @@ function FieldLabel({ field, htmlFor }: { field: EzEntityFormField; htmlFor: str
 }
 
 function FieldError({ message }: { message: string }) {
-  return <span className="text-[12px] font-medium leading-none text-red-700">{message}</span>;
+  return (
+    <span className="text-[12px] font-medium leading-none text-red-700">
+      {message}
+    </span>
+  );
 }
 
 EzEntityForm.displayName = 'EzEntityForm';

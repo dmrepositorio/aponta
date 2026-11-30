@@ -64,8 +64,12 @@ describe('TicketParentChild', () => {
     loginAs('ADMIN');
     renderComponent(baseTicket);
 
-    expect(screen.getByText(/este chamado não está vinculado/i)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /vincular a um chamado pai/i })).toBeInTheDocument();
+    expect(
+      screen.getByText(/este chamado não está vinculado/i),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /vincular a um chamado pai/i }),
+    ).toBeInTheDocument();
   });
 
   it('shows the parent ticket card and allows unlinking when ticket is a child', async () => {
@@ -75,7 +79,12 @@ describe('TicketParentChild', () => {
     renderComponent({
       ...baseTicket,
       parentTicketId: 'p1',
-      parentTicket: { id: 'p1', protocol: 'AP-2026-0000', title: 'Parent issue', status: 'OPEN' },
+      parentTicket: {
+        id: 'p1',
+        protocol: 'AP-2026-0000',
+        title: 'Parent issue',
+        status: 'OPEN',
+      },
     } as Ticket);
 
     expect(screen.getByText('AP-2026-0000')).toBeInTheDocument();
@@ -84,7 +93,9 @@ describe('TicketParentChild', () => {
     await user.click(screen.getByRole('button', { name: /desvincular/i }));
 
     await waitFor(() => {
-      expect(api.patch).toHaveBeenCalledWith('/tickets/t1/parent', { parentProtocol: null });
+      expect(api.patch).toHaveBeenCalledWith('/tickets/t1/parent', {
+        parentProtocol: null,
+      });
     });
   });
 
@@ -94,7 +105,9 @@ describe('TicketParentChild', () => {
     const user = userEvent.setup();
     renderComponent(baseTicket);
 
-    await user.click(screen.getByRole('button', { name: /vincular a um chamado pai/i }));
+    await user.click(
+      screen.getByRole('button', { name: /vincular a um chamado pai/i }),
+    );
 
     const input = screen.getByPlaceholderText(/digite o protocolo/i);
     await user.type(input, 'AP-2026-9999');
@@ -112,12 +125,24 @@ describe('TicketParentChild', () => {
     renderComponent({
       ...baseTicket,
       subTickets: [
-        { id: 's1', protocol: 'AP-2026-0010', title: 'Sub one', status: 'OPEN' },
-        { id: 's2', protocol: 'AP-2026-0011', title: 'Sub two', status: 'RESOLVED' },
+        {
+          id: 's1',
+          protocol: 'AP-2026-0010',
+          title: 'Sub one',
+          status: 'OPEN',
+        },
+        {
+          id: 's2',
+          protocol: 'AP-2026-0011',
+          title: 'Sub two',
+          status: 'RESOLVED',
+        },
       ],
     } as Ticket);
 
-    expect(screen.getByText(/este é o chamado pai de 2 solicitações/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/este é o chamado pai de 2 solicitações/i),
+    ).toBeInTheDocument();
     expect(screen.getByText('Sub one')).toBeInTheDocument();
     expect(screen.getByText('Sub two')).toBeInTheDocument();
   });

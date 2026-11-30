@@ -41,7 +41,14 @@ describe('EzClassicInput', () => {
 
 describe('EzClassicInput aria de erro (DS-08)', () => {
   it('com hasError marca aria-invalid e associa a mensagem como descrição acessível', () => {
-    render(<EzClassicInput id="campo" label="Campo" hasError message="Valor inválido" />);
+    render(
+      <EzClassicInput
+        id="campo"
+        label="Campo"
+        hasError
+        message="Valor inválido"
+      />,
+    );
     const control = screen.getByLabelText('Campo');
     expect(control).toHaveAttribute('aria-invalid', 'true');
     expect(control).toHaveAccessibleDescription('Valor inválido');
@@ -59,10 +66,18 @@ describe('EzClassicInput aria de erro (DS-08)', () => {
     render(
       <>
         <p id="ajuda-externa">Ajuda externa</p>
-        <EzClassicInput id="campo" label="Campo" hasError message="Valor inválido" aria-describedby="ajuda-externa" />
+        <EzClassicInput
+          id="campo"
+          label="Campo"
+          hasError
+          message="Valor inválido"
+          aria-describedby="ajuda-externa"
+        />
       </>,
     );
-    expect(screen.getByLabelText('Campo')).toHaveAccessibleDescription('Ajuda externa Valor inválido');
+    expect(screen.getByLabelText('Campo')).toHaveAccessibleDescription(
+      'Ajuda externa Valor inválido',
+    );
   });
 });
 
@@ -76,7 +91,14 @@ describe('EzClassicInput foco do campo (DS-10)', () => {
   });
 
   it('em erro mantém a cor de erro no contorno de foco', () => {
-    render(<EzClassicInput id="campo" label="Campo" hasError message="Valor inválido" />);
+    render(
+      <EzClassicInput
+        id="campo"
+        label="Campo"
+        hasError
+        message="Valor inválido"
+      />,
+    );
     const wrapper = screen.getByLabelText('Campo').parentElement;
     expect(wrapper).toHaveClass('border-red-600');
     expect(wrapper).toHaveClass('[--color-focus:var(--color-red-600)]');

@@ -53,7 +53,8 @@ export const Senha: Story = {
   parameters: {
     docs: {
       description: {
-        story: 'O botão de mostrar/ocultar senha entra na ordem de Tab (logo após o campo) e tem alvo mínimo de 32px.',
+        story:
+          'O botão de mostrar/ocultar senha entra na ordem de Tab (logo após o campo) e tem alvo mínimo de 32px.',
       },
     },
   },
@@ -83,12 +84,16 @@ export const Desabilitado: Story = {
 export const Interativo: Story = {
   render: () => {
     function Demo() {
-      const [value, setValue] = useState('Cliente reportou lentidão no sistema');
+      const [value, setValue] = useState(
+        'Cliente reportou lentidão no sistema',
+      );
       return (
         <EzTextInput
           label="Assunto do chamado"
           value={value}
-          onChange={(e: React.ChangeEvent<HTMLInputElement>) => setValue(e.target.value)}
+          onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+            setValue(e.target.value)
+          }
           message="Visível na listagem de chamados do atendente."
         />
       );

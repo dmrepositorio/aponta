@@ -14,7 +14,11 @@ import { buildJobHandlers } from './job-handlers';
   providers: [
     JobsService,
     JobsRunner,
-    { provide: JOB_HANDLERS, useFactory: buildJobHandlers, inject: [WorklogAutoCloseService] },
+    {
+      provide: JOB_HANDLERS,
+      useFactory: buildJobHandlers,
+      inject: [WorklogAutoCloseService],
+    },
   ],
   exports: [JobsService],
 })

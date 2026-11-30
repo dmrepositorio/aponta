@@ -54,51 +54,51 @@ describe('VaultController', () => {
    */
   describe('@RequirePermission metadata', () => {
     it('requires VIEW_PASSWORD_VAULT on findFolders', () => {
-      expect(Reflect.getMetadata(PERMISSIONS_KEY, controller.findFolders)).toEqual([
-        'VIEW_PASSWORD_VAULT',
-      ]);
+      expect(
+        Reflect.getMetadata(PERMISSIONS_KEY, controller.findFolders),
+      ).toEqual(['VIEW_PASSWORD_VAULT']);
     });
 
     it('requires MANAGE_PASSWORD_VAULT on createFolder', () => {
-      expect(Reflect.getMetadata(PERMISSIONS_KEY, controller.createFolder)).toEqual([
-        'MANAGE_PASSWORD_VAULT',
-      ]);
+      expect(
+        Reflect.getMetadata(PERMISSIONS_KEY, controller.createFolder),
+      ).toEqual(['MANAGE_PASSWORD_VAULT']);
     });
 
     it('requires MANAGE_PASSWORD_VAULT on updateFolder', () => {
-      expect(Reflect.getMetadata(PERMISSIONS_KEY, controller.updateFolder)).toEqual([
-        'MANAGE_PASSWORD_VAULT',
-      ]);
+      expect(
+        Reflect.getMetadata(PERMISSIONS_KEY, controller.updateFolder),
+      ).toEqual(['MANAGE_PASSWORD_VAULT']);
     });
 
     it('requires MANAGE_PASSWORD_VAULT on removeFolder', () => {
-      expect(Reflect.getMetadata(PERMISSIONS_KEY, controller.removeFolder)).toEqual([
-        'MANAGE_PASSWORD_VAULT',
-      ]);
+      expect(
+        Reflect.getMetadata(PERMISSIONS_KEY, controller.removeFolder),
+      ).toEqual(['MANAGE_PASSWORD_VAULT']);
     });
 
     it('requires VIEW_PASSWORD_VAULT on findCredentials', () => {
-      expect(Reflect.getMetadata(PERMISSIONS_KEY, controller.findCredentials)).toEqual([
-        'VIEW_PASSWORD_VAULT',
-      ]);
+      expect(
+        Reflect.getMetadata(PERMISSIONS_KEY, controller.findCredentials),
+      ).toEqual(['VIEW_PASSWORD_VAULT']);
     });
 
     it('requires MANAGE_PASSWORD_VAULT on createCredential', () => {
-      expect(Reflect.getMetadata(PERMISSIONS_KEY, controller.createCredential)).toEqual([
-        'MANAGE_PASSWORD_VAULT',
-      ]);
+      expect(
+        Reflect.getMetadata(PERMISSIONS_KEY, controller.createCredential),
+      ).toEqual(['MANAGE_PASSWORD_VAULT']);
     });
 
     it('requires MANAGE_PASSWORD_VAULT on updateCredential', () => {
-      expect(Reflect.getMetadata(PERMISSIONS_KEY, controller.updateCredential)).toEqual([
-        'MANAGE_PASSWORD_VAULT',
-      ]);
+      expect(
+        Reflect.getMetadata(PERMISSIONS_KEY, controller.updateCredential),
+      ).toEqual(['MANAGE_PASSWORD_VAULT']);
     });
 
     it('requires MANAGE_PASSWORD_VAULT on removeCredential', () => {
-      expect(Reflect.getMetadata(PERMISSIONS_KEY, controller.removeCredential)).toEqual([
-        'MANAGE_PASSWORD_VAULT',
-      ]);
+      expect(
+        Reflect.getMetadata(PERMISSIONS_KEY, controller.removeCredential),
+      ).toEqual(['MANAGE_PASSWORD_VAULT']);
     });
 
     it('requires VIEW_PASSWORD_VAULT on reveal', () => {
@@ -108,9 +108,9 @@ describe('VaultController', () => {
     });
 
     it('requires VIEW_PASSWORD_VAULT_AUDIT on findAudit', () => {
-      expect(Reflect.getMetadata(PERMISSIONS_KEY, controller.findAudit)).toEqual([
-        'VIEW_PASSWORD_VAULT_AUDIT',
-      ]);
+      expect(
+        Reflect.getMetadata(PERMISSIONS_KEY, controller.findAudit),
+      ).toEqual(['VIEW_PASSWORD_VAULT_AUDIT']);
     });
   });
 

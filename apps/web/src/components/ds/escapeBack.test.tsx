@@ -34,8 +34,10 @@ describe('AC-3: Esc aciona "Voltar" das telas', () => {
     render(
       <>
         <EzPageHeader title="T" showBackButton onBack={onBack} />
-        <EzModal isOpen onClose={onClose}>m</EzModal>
-      </>
+        <EzModal isOpen onClose={onClose}>
+          m
+        </EzModal>
+      </>,
     );
     esc();
     expect(onClose).toHaveBeenCalledTimes(1);

@@ -72,7 +72,8 @@ export const Completo: Story = {
       { label: 'Suporte', color: 'petroleum' },
     ],
     smallTitleText: 'Falha no servidor de produção',
-    descriptionText: 'Cliente reportou indisponibilidade total do sistema desde 09h00. Equipe de infra já notificada.',
+    descriptionText:
+      'Cliente reportou indisponibilidade total do sistema desde 09h00. Equipe de infra já notificada.',
     buttonProps: { label: 'Assumir chamado', onClick: () => undefined },
   },
 };

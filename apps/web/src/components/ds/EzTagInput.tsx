@@ -1,9 +1,18 @@
-import { InputHTMLAttributes, KeyboardEvent, forwardRef, useId, useMemo, useState } from 'react';
+import {
+  InputHTMLAttributes,
+  KeyboardEvent,
+  forwardRef,
+  useId,
+  useMemo,
+  useState,
+} from 'react';
 import { cn } from './utils';
 import { X } from 'lucide-react';
 
-export interface EzTagInputProps
-  extends Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange' | 'size'> {
+export interface EzTagInputProps extends Omit<
+  InputHTMLAttributes<HTMLInputElement>,
+  'value' | 'onChange' | 'size'
+> {
   /**
    * The current list of tags.
    */
@@ -55,7 +64,7 @@ export const EzTagInput = forwardRef<HTMLInputElement, EzTagInputProps>(
       onBlur,
       ...props
     },
-    ref
+    ref,
   ) => {
     const [draft, setDraft] = useState('');
     const [activeIndex, setActiveIndex] = useState(-1);
@@ -127,7 +136,7 @@ export const EzTagInput = forwardRef<HTMLInputElement, EzTagInputProps>(
             htmlFor={id}
             className={cn(
               'text-[14px] font-medium leading-none mb-0.5 select-none',
-              disabled ? 'text-gray-400' : 'text-gray-900'
+              disabled ? 'text-gray-400' : 'text-gray-900',
             )}
           >
             {label}
@@ -139,7 +148,7 @@ export const EzTagInput = forwardRef<HTMLInputElement, EzTagInputProps>(
             'flex flex-wrap items-center gap-1.5 w-full min-h-[42px] px-2 py-1.5 border rounded-[12px] bg-white transition-colors',
             'focus-within:border-brand-600 focus-within:ring-1 focus-within:ring-brand-600',
             'border-gray-200 hover:border-gray-300',
-            disabled && 'bg-gray-80 border-gray-100 cursor-not-allowed'
+            disabled && 'bg-gray-80 border-gray-100 cursor-not-allowed',
           )}
         >
           {tags.map((tag) => (
@@ -185,7 +194,10 @@ export const EzTagInput = forwardRef<HTMLInputElement, EzTagInputProps>(
                   'aria-autocomplete': 'list' as const,
                   'aria-expanded': open,
                   'aria-controls': open ? listId : undefined,
-                  'aria-activedescendant': open && activeIndex >= 0 ? optionId(activeIndex) : undefined,
+                  'aria-activedescendant':
+                    open && activeIndex >= 0
+                      ? optionId(activeIndex)
+                      : undefined,
                 }
               : {})}
             {...props}
@@ -211,7 +223,7 @@ export const EzTagInput = forwardRef<HTMLInputElement, EzTagInputProps>(
                 }}
                 className={cn(
                   'cursor-pointer px-3 py-1.5 text-[14px] text-gray-900',
-                  index === activeIndex ? 'bg-brand-50' : 'hover:bg-gray-90'
+                  index === activeIndex ? 'bg-brand-50' : 'hover:bg-gray-90',
                 )}
               >
                 {suggestion}
@@ -221,7 +233,7 @@ export const EzTagInput = forwardRef<HTMLInputElement, EzTagInputProps>(
         )}
       </div>
     );
-  }
+  },
 );
 
 EzTagInput.displayName = 'EzTagInput';

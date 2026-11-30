@@ -66,7 +66,10 @@ async function main() {
 
   try {
     const hashedPassword = await bcrypt.hash(SEED_AGENT.password, SALT_ROUNDS);
-    const hashedAdminPassword = await bcrypt.hash(SEED_ADMIN.password, SALT_ROUNDS);
+    const hashedAdminPassword = await bcrypt.hash(
+      SEED_ADMIN.password,
+      SALT_ROUNDS,
+    );
 
     const user = await prisma.user.upsert({
       where: { email: SEED_AGENT.email },
@@ -113,9 +116,7 @@ async function main() {
       });
       console.log(`Created service desk: ${secondaryServiceDesk.name}`);
     } else {
-      console.log(
-        `Service desk already exists: ${secondaryServiceDesk.name}`,
-      );
+      console.log(`Service desk already exists: ${secondaryServiceDesk.name}`);
     }
 
     // Issue #22 (RBAC/Organizations) scoped AGENT/AGENT_MASTER visibility in
@@ -145,7 +146,9 @@ async function main() {
     // #533: o grupo padrão é achado pela chave estável (`defaultKey`), não pelo nome.
     const roleToGroup = new Map<Role, { id: string }>();
     for (const role of Object.values(Role)) {
-      roleToGroup.set(role, { id: await findOrCreateDefaultGroup(prisma, role) });
+      roleToGroup.set(role, {
+        id: await findOrCreateDefaultGroup(prisma, role),
+      });
     }
 
     for (const seededUser of [user, admin]) {
@@ -153,7 +156,10 @@ async function main() {
       if (!group) continue;
       await prisma.permissionGroupUser.upsert({
         where: {
-          permissionGroupId_userId: { permissionGroupId: group.id, userId: seededUser.id },
+          permissionGroupId_userId: {
+            permissionGroupId: group.id,
+            userId: seededUser.id,
+          },
         },
         update: {},
         create: { permissionGroupId: group.id, userId: seededUser.id },
@@ -170,7 +176,9 @@ async function main() {
         data: {
           protocol: 'AP-2026-0001',
           title: 'Chamado de Exemplo para Apontamento de Horas',
-          ...ticketDescriptionFields('Ticket inicial de teste criado pelo seed.'),
+          ...ticketDescriptionFields(
+            'Ticket inicial de teste criado pelo seed.',
+          ),
           serviceDeskId: serviceDesk.id,
           requesterId: user.id,
           agentId: user.id,
@@ -207,7 +215,9 @@ async function main() {
           },
         ],
       });
-      console.log(`Seeded sample worklogs for ticket: ${sampleTicket.protocol}`);
+      console.log(
+        `Seeded sample worklogs for ticket: ${sampleTicket.protocol}`,
+      );
     }
   } finally {
     await prisma.$disconnect();

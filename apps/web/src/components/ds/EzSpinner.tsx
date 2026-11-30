@@ -24,13 +24,27 @@ export interface EzSpinnerProps extends HTMLAttributes<HTMLDivElement> {
  * Indicates a loading state or ongoing process.
  */
 export const EzSpinner = forwardRef<HTMLDivElement, EzSpinnerProps>(
-  ({ size = 24, colorClass, label, className, role, 'aria-label': ariaLabel, ...props }, ref) => {
+  (
+    {
+      size = 24,
+      colorClass,
+      label,
+      className,
+      role,
+      'aria-label': ariaLabel,
+      ...props
+    },
+    ref,
+  ) => {
     return (
       <div
         ref={ref}
         role={role ?? 'status'}
         aria-label={ariaLabel ?? label ?? 'Carregando'}
-        className={cn('inline-flex flex-col items-center justify-center gap-2', className)}
+        className={cn(
+          'inline-flex flex-col items-center justify-center gap-2',
+          className,
+        )}
         {...props}
       >
         <Loader2
@@ -39,13 +53,18 @@ export const EzSpinner = forwardRef<HTMLDivElement, EzSpinnerProps>(
           className={cn('animate-spin', colorClass || 'text-brand-600')}
         />
         {label && (
-          <span className={cn('text-sm font-medium', colorClass || 'text-brand-700')}>
+          <span
+            className={cn(
+              'text-sm font-medium',
+              colorClass || 'text-brand-700',
+            )}
+          >
             {label}
           </span>
         )}
       </div>
     );
-  }
+  },
 );
 
 EzSpinner.displayName = 'EzSpinner';

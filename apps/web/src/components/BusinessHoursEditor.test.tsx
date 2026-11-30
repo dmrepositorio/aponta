@@ -56,8 +56,12 @@ describe('BusinessHoursEditor', () => {
 
     const row0 = await screen.findByTestId('business-hour-row-0');
     const row1 = screen.getByTestId('business-hour-row-1');
-    expect(within(row0).getByLabelText(/dia da semana/i, { selector: 'select' })).toHaveValue('1');
-    expect(within(row1).getByLabelText(/dia da semana/i, { selector: 'select' })).toHaveValue('2');
+    expect(
+      within(row0).getByLabelText(/dia da semana/i, { selector: 'select' }),
+    ).toHaveValue('1');
+    expect(
+      within(row1).getByLabelText(/dia da semana/i, { selector: 'select' }),
+    ).toHaveValue('2');
     expect(within(row0).getByLabelText(/início/i)).toHaveValue('08:00');
     expect(within(row0).getByLabelText(/fim/i)).toHaveValue('18:00');
     expect(screen.getByDisplayValue('Natal')).toBeInTheDocument();
@@ -81,7 +85,9 @@ describe('BusinessHoursEditor', () => {
 
     await screen.findByText(/sem expediente configurado/i);
 
-    await user.click(screen.getByRole('button', { name: /adicionar horário/i }));
+    await user.click(
+      screen.getByRole('button', { name: /adicionar horário/i }),
+    );
 
     const row = screen.getByTestId('business-hour-row-0');
     await user.selectOptions(
@@ -93,13 +99,18 @@ describe('BusinessHoursEditor', () => {
     await user.clear(within(row).getByLabelText(/fim/i));
     await user.type(within(row).getByLabelText(/fim/i), '18:00');
 
-    await user.click(screen.getByRole('button', { name: /salvar expediente/i }));
+    await user.click(
+      screen.getByRole('button', { name: /salvar expediente/i }),
+    );
 
     await waitFor(() => {
-      expect(api.put).toHaveBeenCalledWith('/service-desks/sd-1/business-hours', {
-        businessHours: [{ weekday: 1, startTime: '08:00', endTime: '18:00' }],
-        holidays: [],
-      });
+      expect(api.put).toHaveBeenCalledWith(
+        '/service-desks/sd-1/business-hours',
+        {
+          businessHours: [{ weekday: 1, startTime: '08:00', endTime: '18:00' }],
+          holidays: [],
+        },
+      );
     });
   });
 
@@ -108,7 +119,10 @@ describe('BusinessHoursEditor', () => {
       data: { businessHours: [], holidays: [] },
     });
     vi.mocked(api.put).mockResolvedValue({
-      data: { businessHours: [], holidays: [{ id: 'hol-1', date: '2026-12-25', name: 'Natal' }] },
+      data: {
+        businessHours: [],
+        holidays: [{ id: 'hol-1', date: '2026-12-25', name: 'Natal' }],
+      },
     });
 
     const user = userEvent.setup();
@@ -116,19 +130,26 @@ describe('BusinessHoursEditor', () => {
 
     await screen.findByText(/sem expediente configurado/i);
 
-    await user.click(screen.getByRole('button', { name: /adicionar feriado/i }));
+    await user.click(
+      screen.getByRole('button', { name: /adicionar feriado/i }),
+    );
 
     const row = screen.getByTestId('holiday-row-0');
     await user.type(within(row).getByLabelText(/data/i), '2026-12-25');
     await user.type(within(row).getByLabelText(/nome do feriado/i), 'Natal');
 
-    await user.click(screen.getByRole('button', { name: /salvar expediente/i }));
+    await user.click(
+      screen.getByRole('button', { name: /salvar expediente/i }),
+    );
 
     await waitFor(() => {
-      expect(api.put).toHaveBeenCalledWith('/service-desks/sd-1/business-hours', {
-        businessHours: [],
-        holidays: [{ date: '2026-12-25', name: 'Natal' }],
-      });
+      expect(api.put).toHaveBeenCalledWith(
+        '/service-desks/sd-1/business-hours',
+        {
+          businessHours: [],
+          holidays: [{ date: '2026-12-25', name: 'Natal' }],
+        },
+      );
     });
   });
 
@@ -167,20 +188,15 @@ describe('BusinessHoursEditor', () => {
       screen.getByLabelText(/horário seg-sex \(início\)/i),
       '08:00',
     );
-    await user.type(
-      screen.getByLabelText(/horário seg-sex \(fim\)/i),
-      '18:00',
-    );
-    await user.click(
-      screen.getByRole('button', { name: /aplicar seg-sex/i }),
-    );
+    await user.type(screen.getByLabelText(/horário seg-sex \(fim\)/i), '18:00');
+    await user.click(screen.getByRole('button', { name: /aplicar seg-sex/i }));
 
     const weekdays = [1, 2, 3, 4, 5];
     for (const [i, weekday] of weekdays.entries()) {
       const row = screen.getByTestId(`business-hour-row-${i}`);
-      expect(within(row).getByLabelText(/dia da semana/i, { selector: 'select' })).toHaveValue(
-        String(weekday),
-      );
+      expect(
+        within(row).getByLabelText(/dia da semana/i, { selector: 'select' }),
+      ).toHaveValue(String(weekday));
       expect(within(row).getByLabelText(/início/i)).toHaveValue('08:00');
       expect(within(row).getByLabelText(/fim/i)).toHaveValue('18:00');
     }
@@ -197,9 +213,7 @@ describe('BusinessHoursEditor', () => {
 
     await screen.findByText(/sem expediente configurado/i);
 
-    await user.click(
-      screen.getByRole('button', { name: /aplicar seg-sex/i }),
-    );
+    await user.click(screen.getByRole('button', { name: /aplicar seg-sex/i }));
 
     expect(screen.queryByTestId('business-hour-row-0')).not.toBeInTheDocument();
   });
@@ -223,7 +237,10 @@ describe('BusinessHoursEditor', () => {
     await screen.findByText(/sem expediente configurado/i);
 
     await user.clear(screen.getByLabelText(/ano para importar feriados/i));
-    await user.type(screen.getByLabelText(/ano para importar feriados/i), '2026');
+    await user.type(
+      screen.getByLabelText(/ano para importar feriados/i),
+      '2026',
+    );
     await user.click(
       screen.getByRole('button', { name: /importar feriados nacionais/i }),
     );
@@ -263,12 +280,23 @@ describe('BusinessHoursEditor', () => {
   });
 
   it('DMTE-533 AC-01, AC-02: reports the save result as a notice, with no inline alert of its own', async () => {
-    vi.mocked(api.get).mockResolvedValue({ data: { businessHours: [], holidays: [] } });
-    vi.mocked(api.put).mockRejectedValueOnce(new Error('rede')).mockResolvedValueOnce({
-      data: { businessHours: [{ id: 'bh-1', weekday: 1, startTime: '08:00', endTime: '18:00' }], holidays: [] },
+    vi.mocked(api.get).mockResolvedValue({
+      data: { businessHours: [], holidays: [] },
     });
+    vi.mocked(api.put)
+      .mockRejectedValueOnce(new Error('rede'))
+      .mockResolvedValueOnce({
+        data: {
+          businessHours: [
+            { id: 'bh-1', weekday: 1, startTime: '08:00', endTime: '18:00' },
+          ],
+          holidays: [],
+        },
+      });
     const user = userEvent.setup();
-    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
     render(
       <QueryClientProvider client={queryClient}>
         <MesaSaveProvider>
@@ -277,27 +305,44 @@ describe('BusinessHoursEditor', () => {
       </QueryClientProvider>,
     );
     await screen.findByText(/sem expediente configurado/i);
-    await user.click(screen.getByRole('button', { name: /adicionar horário/i }));
-    await user.click(screen.getByRole('button', { name: /salvar expediente/i }));
+    await user.click(
+      screen.getByRole('button', { name: /adicionar horário/i }),
+    );
+    await user.click(
+      screen.getByRole('button', { name: /salvar expediente/i }),
+    );
 
     const alerts = await screen.findAllByRole('alert');
     expect(alerts).toHaveLength(1);
     expect(alerts[0]).toHaveTextContent('Não foi possível salvar.');
-    expect(screen.queryByText(/falha ao salvar o expediente/i)).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/falha ao salvar o expediente/i),
+    ).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: /salvar expediente/i }));
-    expect(await screen.findByRole('status')).toHaveTextContent('Alterações salvas.');
+    await user.click(
+      screen.getByRole('button', { name: /salvar expediente/i }),
+    );
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'Alterações salvas.',
+    );
   });
 
   it('DMTE-533 AC-04: adding and then removing a window leaves nothing pending', async () => {
     vi.mocked(api.get).mockResolvedValue({
-      data: { businessHours: [{ id: 'bh-1', weekday: 1, startTime: '08:00', endTime: '18:00' }], holidays: [] },
+      data: {
+        businessHours: [
+          { id: 'bh-1', weekday: 1, startTime: '08:00', endTime: '18:00' },
+        ],
+        holidays: [],
+      },
     });
     function Probe() {
       return <p>{useMesaPending() ? 'pendente' : 'limpo'}</p>;
     }
     const user = userEvent.setup();
-    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
     render(
       <QueryClientProvider client={queryClient}>
         <MesaSaveProvider>
@@ -309,9 +354,15 @@ describe('BusinessHoursEditor', () => {
     await screen.findByTestId('business-hour-row-0');
     expect(screen.getByText('limpo')).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: /adicionar horário/i }));
+    await user.click(
+      screen.getByRole('button', { name: /adicionar horário/i }),
+    );
     expect(screen.getByText('pendente')).toBeInTheDocument();
-    await user.click(within(screen.getByTestId('business-hour-row-1')).getByRole('button', { name: /remover/i }));
+    await user.click(
+      within(screen.getByTestId('business-hour-row-1')).getByRole('button', {
+        name: /remover/i,
+      }),
+    );
     expect(screen.getByText('limpo')).toBeInTheDocument();
   });
 });
