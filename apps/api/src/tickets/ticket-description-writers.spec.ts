@@ -146,15 +146,18 @@ describe('varredura de escritores de Ticket.description (AC-07)', () => {
   });
 
   it('o serviço e o seed usam o helper', () => {
-    const service = readFileSync(
-      join(REPO_ROOT, 'apps/api/src/tickets/tickets.service.ts'),
-      'utf8',
-    );
+    // #605: o TicketsService virou fachada; quem grava a descrição é a criação e a edição.
+    const serviceWriters = [
+      'apps/api/src/tickets/ticket-creation.ts',
+      'apps/api/src/tickets/ticket-field-updates.ts',
+    ].map((path) => readFileSync(join(REPO_ROOT, path), 'utf8'));
     const seed = readFileSync(
       join(REPO_ROOT, 'apps/api/prisma/seed.ts'),
       'utf8',
     );
-    expect(service).toContain('ticketDescriptionFields(');
+    for (const writer of serviceWriters) {
+      expect(writer).toContain('ticketDescriptionFields(');
+    }
     expect(seed).toContain('ticketDescriptionFields(');
   });
 });

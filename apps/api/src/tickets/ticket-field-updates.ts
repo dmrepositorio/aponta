@@ -1,0 +1,261 @@
+import {
+  BadRequestException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
+import { Prisma, Ticket, TicketPriority } from '@prisma/client';
+import { CurrentUserPayload } from './decorators/current-user.decorator';
+import { UpdateTicketDto } from './dto/update-ticket.dto';
+import { ticketDescriptionFields } from './ticket-description-fields';
+import {
+  assertListedTicketMutation,
+  FOREIGN_KEY_VIOLATION,
+  TicketOperationContext,
+} from './ticket-operation-context';
+import { buildSlaOverrides, calculateSla } from './ticket-sla';
+
+/**
+ * Updates ticket fields. If `priority` changes, SLA deadlines are
+ * recalculated from the ticket's ORIGINAL `createdAt` (not from the
+ * moment of the update) — see report for rationale.
+ */
+export async function updateTicket(
+  ctx: TicketOperationContext,
+  id: string,
+  dto: UpdateTicketDto,
+  currentUser: CurrentUserPayload,
+): Promise<Ticket> {
+  const existing = await ctx.prisma.ticket.findUnique({ where: { id } });
+  if (!existing) {
+    throw new NotFoundException(`Ticket with ID ${id} not found`);
+  }
+  await assertListedTicketMutation(ctx, existing.serviceDeskId, currentUser);
+
+  const data: Prisma.TicketUpdateInput = {};
+  if (dto.title !== undefined) {
+    data.title = dto.title;
+  }
+  if (dto.description !== undefined) {
+    Object.assign(data, ticketDescriptionFields(dto.description));
+  }
+  const priorityChanged =
+    dto.priority !== undefined && dto.priority !== existing.priority;
+  if (priorityChanged) {
+    data.priority = dto.priority;
+    const [serviceDesk, businessHours, holidays] = await Promise.all([
+      ctx.prisma.serviceDesk.findUnique({
+        where: { id: existing.serviceDeskId },
+        select: {
+          slaCriticalResponseHours: true,
+          slaCriticalResolveHours: true,
+          slaHighResponseHours: true,
+          slaHighResolveHours: true,
+          slaMediumResponseHours: true,
+          slaMediumResolveHours: true,
+          slaLowResponseHours: true,
+          slaLowResolveHours: true,
+        },
+      }),
+      ctx.prisma.businessHour.findMany({
+        where: { serviceDeskId: existing.serviceDeskId },
+      }),
+      ctx.prisma.holiday.findMany({
+        where: { serviceDeskId: existing.serviceDeskId },
+      }),
+    ]);
+    const { responseDeadline, resolveDeadline } = calculateSla(
+      existing.createdAt,
+      dto.priority as TicketPriority,
+      businessHours,
+      holidays,
+      serviceDesk ? buildSlaOverrides(serviceDesk) : undefined,
+    );
+    data.responseDeadline = responseDeadline;
+    data.resolveDeadline = resolveDeadline;
+  }
+
+  const ticket = await ctx.prisma.ticket.update({ where: { id }, data });
+
+  if (priorityChanged) {
+    await ctx.prisma.ticketAudit.create({
+      data: {
+        action: 'PRIORITY_CHANGED',
+        prevVal: existing.priority,
+        newVal: dto.priority as string,
+        ticketId: id,
+        userId: currentUser.id,
+      },
+    });
+  }
+
+  return ticket;
+}
+
+export async function assignTicket(
+  ctx: TicketOperationContext,
+  id: string,
+  agentId: string,
+  currentUser: CurrentUserPayload,
+): Promise<Ticket> {
+  const existing = await ctx.prisma.ticket.findUnique({ where: { id } });
+  if (!existing) {
+    throw new NotFoundException(`Ticket with ID ${id} not found`);
+  }
+  await assertListedTicketMutation(ctx, existing.serviceDeskId, currentUser);
+
+  try {
+    const ticket = await ctx.prisma.ticket.update({
+      where: { id },
+      data: { agentId },
+      include: { agent: { select: { email: true } } },
+    });
+    await ctx.prisma.ticketAudit.create({
+      data: {
+        action: 'ASSIGNED',
+        prevVal:
+          (existing as Ticket & { agentId?: string | null }).agentId ?? null,
+        newVal: agentId,
+        ticketId: id,
+        userId: currentUser.id,
+      },
+    });
+    ctx.eventEmitter.emit('ticket.assigned', {
+      ticket,
+      agentEmail: ticket.agent?.email,
+    });
+    return ticket;
+  } catch (error) {
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === FOREIGN_KEY_VIOLATION
+    ) {
+      throw new BadRequestException(
+        `Invalid agentId: user ${agentId} does not exist`,
+      );
+    }
+    throw error;
+  }
+}
+
+/**
+ * Moves a ticket to a different service desk (department). A no-op
+ * (no DB write, no audit row) when the target desk is the same as the
+ * current one, to avoid noisy audit entries on no-change submits.
+ */
+export async function changeTicketServiceDesk(
+  ctx: TicketOperationContext,
+  id: string,
+  serviceDeskId: string,
+  currentUser: CurrentUserPayload,
+): Promise<Ticket> {
+  const existing = await ctx.prisma.ticket.findUnique({ where: { id } });
+  if (!existing) {
+    throw new NotFoundException(`Ticket with ID ${id} not found`);
+  }
+
+  if (existing.serviceDeskId === serviceDeskId) {
+    return existing;
+  }
+
+  const targetDesk = await ctx.prisma.serviceDesk.findUnique({
+    where: { id: serviceDeskId },
+  });
+  if (!targetDesk) {
+    throw new BadRequestException(
+      `Invalid serviceDeskId: service desk ${serviceDeskId} does not exist`,
+    );
+  }
+
+  const initialStage = await ctx.prisma.ticketStage.findFirst({
+    where: { serviceDeskId, isInitial: true },
+    select: { id: true },
+  });
+
+  const ticket = await ctx.prisma.ticket.update({
+    where: { id },
+    data: { serviceDeskId, stageId: initialStage?.id ?? null },
+  });
+
+  await ctx.prisma.ticketAudit.create({
+    data: {
+      action: 'SERVICE_DESK_CHANGED',
+      prevVal: existing.serviceDeskId,
+      newVal: serviceDeskId,
+      ticketId: id,
+      userId: currentUser.id,
+    },
+  });
+
+  return ticket;
+}
+
+/**
+ * Returns the full audit trail for a ticket, oldest first, with the
+ * acting user's name attached for display.
+ */
+export async function findTicketAudits(
+  ctx: TicketOperationContext,
+  id: string,
+) {
+  const existing = await ctx.prisma.ticket.findUnique({ where: { id } });
+  if (!existing) {
+    throw new NotFoundException(`Ticket with ID ${id} not found`);
+  }
+
+  return ctx.prisma.ticketAudit.findMany({
+    where: { ticketId: id },
+    orderBy: { createdAt: 'asc' },
+    include: { user: { select: { name: true } } },
+  });
+}
+
+export async function updateTicketParent(
+  ctx: TicketOperationContext,
+  id: string,
+  parentProtocol: string | null | undefined,
+  currentUser: CurrentUserPayload,
+) {
+  await ctx.findOne(id, currentUser); // checks permissions
+
+  if (!parentProtocol) {
+    // Disconnect
+    return ctx.prisma.ticket.update({
+      where: { id },
+      data: { parentTicketId: null },
+    });
+  }
+
+  const parent = await ctx.prisma.ticket.findUnique({
+    where: { protocol: parentProtocol.toUpperCase() },
+  });
+
+  if (!parent) {
+    throw new NotFoundException(`Parent ticket '${parentProtocol}' not found`);
+  }
+
+  if (parent.id === id) {
+    throw new ForbiddenException('A ticket cannot be its own parent');
+  }
+
+  // Cyclic check: Is the parent actually a child (or sub-child) of this ticket?
+  // A simple 1-level check is usually enough for basic helpdesk, but let's check recursively if needed
+  // Assuming max depth is low, we can fetch parents upwards.
+  let currentParentId = parent.parentTicketId;
+  while (currentParentId) {
+    if (currentParentId === id) {
+      throw new ForbiddenException(
+        'Cyclic relationship detected. This parent is already your child/descendant.',
+      );
+    }
+    const ancestor = await ctx.prisma.ticket.findUnique({
+      where: { id: currentParentId },
+      select: { parentTicketId: true },
+    });
+    currentParentId = ancestor?.parentTicketId || null;
+  }
+
+  return ctx.prisma.ticket.update({
+    where: { id },
+    data: { parentTicketId: parent.id },
+  });
+}
