@@ -25,7 +25,6 @@ export const arquivosLegados = [
   'apps/web/src/pages/DocsPage.tsx',
   'apps/web/src/components/users/UserForm.tsx',
   'apps/web/src/pages/TechnicalGroupsPage.tsx',
-  'apps/web/src/pages/MyAccountPage.tsx',
   'apps/api/src/users/users.service.ts',
   'apps/web/src/components/ds/EzEntityToolbar.tsx',
   'apps/api/src/contracts/contracts.service.ts',
