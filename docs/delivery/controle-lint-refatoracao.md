@@ -66,7 +66,7 @@ A máquina local é mais lenta que o CI nos testes (425 s contra ~216 s). Servem
 | `apps/web/src/pages/MyAccountPage.tsx` | 527 | `MyAccountPage.test.tsx` (628 linhas) | 32 |
 | `apps/api/src/users/users.service.ts` | 521 | `users.service.spec.ts` (570 linhas) | 24 |
 | `apps/web/src/components/ds/EzEntityToolbar.tsx` | 513 | `EzEntityToolbar.test.tsx` (226 linhas) | 11 |
-| `apps/api/src/tickets/tickets.service.ts` | 1551 | `tickets.service.spec.ts` (2791 linhas) | 130 (a exploração anterior contou 119; confirmar) |
+| `apps/api/src/tickets/tickets.service.ts` | 1554 | `tickets.service.spec.ts` (2791 linhas) | 130 (a exploração anterior contou 119; confirmar) |
 
 Cobertura por arquivo antes da refatoração: ainda não medida; é a primeira tarefa da fase 3 de cada arquivo.
 
@@ -74,11 +74,73 @@ Cobertura por arquivo antes da refatoração: ainda não medida; é a primeira t
 
 | Fase | Issue | Status | Planejado | Medido | O que deu certo | O que deu errado (causa) |
 |---|---|---|---|---|---|---|
-| 0 Baseline e controle | #599 | em andamento | arquivo de controle, `medir_qualidade.py`, baseline | baseline acima | script com 7 testes (falharam por asserção antes), números batem com a exploração (501, 24, 13) | ver incidentes 1 e 2 (ambiente) |
-| 1 ESLint local | #600 | pendente | | | | |
+| 0 Baseline e controle | #599 | PR #609 integrado na `main` em `dc304bcd` (2026-11-30); CD verde; #599 fechada | arquivo de controle, `medir_qualidade.py`, baseline | baseline acima | script com 7 testes (falharam por asserção antes), números batem com a exploração (501, 24, 13) | ver incidentes 1 e 2 (ambiente) |
+| 1 ESLint local | #600 | PR #612 aberto; rebaseado sobre a `main` formatada (legado 28); CI verde em 203c8958; QA aprovou, na fila de decisão | `eslint.config.mjs` único, lista de legado, `nx lint` por projeto, sem CI | ver seção 3.1 | 10 testes das regras (5 falharam por asserção antes da config); `nx lint` inferido nos 4 projetos, 0 erros, 17 a 22 s a frio | o `nx show project` travou com o daemon do Nx (ver incidente 4); `id-denylist` como erro dava 707 ocorrências, rebaixado para aviso; a medição do Prettier derrubou a premissa da D3 (incidente 5) |
+| 1b Prettier em massa | #607 | PR #608 integrado na `main` em `5a9de9da` (2026-11-30); CD verde; #607 fechada | formatar `apps/**/*.ts(x)` num PR só de formatação | ver seção 3.2 | `prettier --check` passa nos 863 arquivos; typecheck e build passam; api 4888 testes passando | o Prettier não converge em uma passada (17 arquivos): precisa de 2 `--write`; 4 arquivos passam de 500 linhas (incidente 6) |
 | 2 Hook do Claude | #601 | pendente | | | | |
 | 3 Piloto (3a a 3d) | #602 a #605 | pendente | | | | |
 | 4 Gate no CI | #606 | pendente | | | | |
+
+### 3.1 Fase 1: medições do ESLint (2026-11-29)
+
+Config: só as 4 regras do CLAUDE.md, sem regras que precisam de tipos. Escopo: `apps/**/*.ts(x)` sem spec, test, stories, `.d.ts` e `__mocks__`.
+
+| Regra | Nível | Limite | Avisos hoje | Arquivos |
+|---|---|---|---|---|
+| `id-denylist` (`data`, `handler`, `manager`, `utils`, `helper`) | aviso | n/a | 707 (699 são `data`, 6 `handler`, 2 `manager`) | 104 |
+| `complexity` | aviso | 20 | 66 | 51 |
+| `max-lines-per-function` | aviso | 150 (sem brancos/comentários) | 62 | 55 |
+| `max-lines` | erro; aviso nos 24 do legado | 500 (sem brancos/comentários) | 21 | 21 |
+| Total | | | 856 (0 erros) | |
+
+Esse total de 856 avisos é o valor inicial da catraca da fase 4 (por projeto: api 272, web 560, web-e2e 19, mcp 5). O mecanismo da catraca é da fase 4; aqui só se registra o número.
+
+Calibragem dos limites (avisos por limite): `max-lines-per-function` 80/100/150/200/300 dá 136/105/62/32/22; `complexity` 10/15/20/25/30 dá 171/93/66/51/42. Escolhidos 150 e 20: função com mais de 150 linhas de código ou complexidade acima de 20 é grande sem discussão. Apertar depois, conforme a catraca cair.
+
+Dos 24 arquivos acima de 500 linhas brutas, 21 passam do limite pela contagem do lint (sem brancos e comentários) e 3 ficam abaixo dele; os 24 continuam na lista de legado.
+
+Depois do rebase sobre a `main` formatada (#608, `5a9de9da`), o ESLint apontou 4 arquivos novos acima do limite: `contracts.service.ts`, `permission-catalog.ts`, `ReportsPage.tsx` e `TicketDetailPage.tsx`. A formatação quebrou linhas e empurrou esses arquivos para cima de 500 linhas de código. Entraram na lista de legado (24 -> 28), como única exceção, registrada no cabeçalho de `eslint.legacy-grandes.mjs`. Verificado em 2026-11-30: `node --test scripts/test_eslint_regras.mjs` 10/10 e `eslint apps --quiet` sem erro.
+
+Tempos:
+
+| Medida | Valor | Limite |
+|---|---|---|
+| `nx run-many -t lint` a frio (`--skip-nx-cache`), 4 projetos | 17 s e 22 s | passo ≤ 30 s |
+| `nx run-many -t lint` com cache do Nx | 7 s (quase tudo é partida do Nx) | |
+| `eslint` em 1 arquivo (`tickets.service.ts` 1554 linhas / `MyAccountPage.tsx` 527) | 1,6 a 1,8 s / 1,4 a 1,7 s | |
+| `prettier --check` em 1 arquivo | 0,6 a 0,9 s / 0,4 a 0,5 s | |
+
+Atenção para a fase 2: eslint + prettier em sequência por edição somam 2,0 a 2,7 s, perto do limite de 3 s do hook. O hook deve rodar os dois em paralelo (cerca de 1,8 s) e medir o p95 real.
+
+### 3.2 Fase 1b: efeito da formatação (2026-11-29, base a2a0bb45)
+
+Comando: `prettier --write "apps/**/*.{ts,tsx}"` duas vezes, e `--check` no fim (passa). O PR contém só isso.
+
+| Medida | Antes | Depois |
+|---|---|---|
+| Arquivos divergentes do Prettier (`apps/**/*.ts(x)`) | 863 | 0 |
+| Arquivos alterados pelo commit | | 863 |
+| Linhas inseridas / removidas | | 64.655 / 20.679 (saldo +43.976) |
+| Arquivos de produção acima de 500 linhas brutas | 24 | 29 |
+| Arquivos acima de 500 linhas de código (contagem do lint) | 21 (todos no legado) | 27, dos quais 4 NÃO estão no legado e viram erro de `max-lines` |
+| Avisos `max-lines-per-function` (150) | 62 | 83 |
+| Avisos `complexity` (20) e `id-denylist` | 66 e 707 | 66 e 707 (iguais) |
+| Typecheck, build | passam | passam |
+| Testes api | 4638 (em 404b19a2, sem as últimas 5 mudanças da `main`) | 4888 passando, 0 falhas (em a2a0bb45 + formatação; sem medição de a2a0bb45 puro) |
+| Testes web | 2988 passam e 1 falha | 2988 passam e 1 falha (a mesma, `SetPasswordPage AC-19`) |
+
+Os 4 arquivos que passam de 500 linhas de código por causa da formatação: `apps/api/src/contracts/contracts.service.ts` (541), `apps/api/src/permission-groups/permission-catalog.ts` (702), `apps/web/src/pages/ReportsPage.tsx` (512) e `apps/web/src/pages/TicketDetailPage.tsx` (507). Por critério da SPEC e da issue #607, eles entram na lista de legado com esta justificativa (exceção causada pela formatação, não por código novo), e a lista passa de 24 para 28. Isso deve ser feito rebaseando a branch da fase 1 sobre a `main` com a formatação e regenerando `eslint.legacy-grandes.mjs`.
+
+Ordem de merge: #607 primeiro; depois #599 e #600, rebaseados sobre ela (as duas não tocam `apps/**`, então não há conflito esperado).
+
+### 3.3 CI dos PRs da série
+
+| PR | SHA | Duração do workflow | Job `Typecheck, unit tests, build` | Job E2E | Resultado |
+|---|---|---|---|---|---|
+| #608 (formatação, 863 arquivos) | 393f499b | 204 s | 202 s | 202 s | sucesso |
+| #609 (fase 0, só docs e script) | 11c0e159 | 348 s | 346 s | 153 s | sucesso |
+
+O #609 não toca em CI nem em `apps/`; os 348 s são variação do CI (máximo do baseline 343 s), não efeito da mudança. O #608 ficou abaixo da mediana do baseline (264 s).
 
 ## 4. Registro por refatoração
 
@@ -87,7 +149,7 @@ Cobertura por arquivo antes da refatoração: ainda não medida; é a primeira t
 | MyAccountPage.tsx | 527 | | | | | | | | | |
 | users.service.ts | 521 | | | | | | | | | |
 | EzEntityToolbar.tsx | 513 | | | | | | | | | |
-| tickets.service.ts | 1551 | | | | | | | | | |
+| tickets.service.ts | 1554 | | | | | | | | | |
 
 Os outros 20 arquivos do apêndice entram aqui depois do checkpoint da fase 3, um por entrega.
 
@@ -97,10 +159,10 @@ Regra: cada verificação tem uma configuração única; onde roda é só o luga
 
 | Regra | Configuração única | Hook do Claude | CI | Hoje |
 |---|---|---|---|---|
-| Arquivo com menos de 500 linhas | `eslint.config.mjs` (`max-lines`) | sim (fase 2) | sim (fase 4, catraca) | nenhuma |
-| Nomes genéricos proibidos | `eslint.config.mjs` (`id-denylist`) | sim (fase 2) | sim (fase 4) | nenhuma |
-| Função pequena e complexidade | `eslint.config.mjs` (`max-lines-per-function`, `complexity`) | aviso | catraca | nenhuma |
-| Formatação | `.prettierrc` | `prettier --check` no arquivo editado | `prettier --check` só nos arquivos alterados | nenhuma |
+| Arquivo com menos de 500 linhas | `eslint.config.mjs` (`max-lines`) | sim (fase 2) | sim (fase 4, catraca) | `nx lint` local (fase 1) |
+| Nomes genéricos proibidos | `eslint.config.mjs` (`id-denylist`) | sim (fase 2) | sim (fase 4) | `nx lint` local (fase 1) |
+| Função pequena e complexidade | `eslint.config.mjs` (`max-lines-per-function`, `complexity`) | aviso | catraca | `nx lint` local (fase 1) |
+| Formatação | `.prettierrc` | `prettier --check --end-of-line auto` no arquivo editado (fase 2, depois da 1b) | `prettier --check` só nos arquivos alterados (fase 4, depois da 1b) | #607 (fase 1b) formata o repositório |
 | Comentário de porquê preservado | revisão humana e do QA (não automatizável) | não | não | `CLAUDE.md` |
 | Teste com um comando | `CLAUDE.md` e `nx test` | não | já roda | CI |
 
@@ -109,13 +171,25 @@ Regra: cada verificação tem uma configuração única; onde roda é só o luga
 ### Decisões
 - 2026-11-29, D1: o hook fica em `.claude/settings.json`, versionado com `git add -f`, porque `.claude/` está em `.git/info/exclude` (regra local) e nada dentro dele é rastreado.
 - 2026-11-29, D2: Husky e lint-staged ficam fora; reavaliar na fase 5 só com dados de commits que furaram o CI.
-- 2026-11-29, D3: nada de `prettier --write` global; o Prettier é verificado só nos arquivos alterados, para não gerar diff em massa nem conflito com PRs abertos.
+- 2026-11-29, D3 (decidida pelo dono em 2026-11-29: opção C): o repositório é formatado com o Prettier em um PR isolado, só de formatação (#607, fase 1b). Depois dele, o `prettier --check` vale nos arquivos alterados de cada PR. AC-05 da SPEC foi revisado para isso. Histórico: a versão original vetava formatação em massa; o incidente 5 mostrou que verificar só arquivos alterados reprovaria quase todo PR.
 - 2026-11-29, D4: o gate de CI entra como passo dentro do job existente, nunca como job novo, para não mudar o nome do check exigido pelo ruleset.
+
+- 2026-11-29, D5: `id-denylist` entra como aviso, não erro: `data` aparece 699 vezes (ex.: `const { data } = useQuery`), então erro quebraria tudo; o número de avisos é a catraca. Escopo do lint = produção (mesmo recorte do baseline).
+- 2026-11-29, D6: `max-lines-per-function` 150 e `complexity` 20, ambos como aviso (ver 3.1).
+- 2026-11-29, D7: o `lint` por projeto vem do plugin `@nx/eslint/plugin` (inferido, com cache do Nx), sem editar `project.json`.
+- 2026-11-29, D8: os PRs desta série usam título `#N: ...` em vez de `DMTE-N`, por decisão do dono. Pendente, fora desta série: atualizar WORKFLOW.md, o template de PR e RELEASE.md para refletir a exceção (ou voltar à regra), em PR próprio; os 12 PRs anteriores (#579 a #597) já divergiam do contrato.
 
 ### Incidentes
 1. 2026-11-29, ambiente: o `typecheck` local do web falhava com `Cannot find type definition file for 'CuBOWa5b'`. Causa: dois diretórios temporários (`node_modules/@types/Cu9erKOg` e `CuBOWa5b`, cópias de `@types/nodemailer` e `@types/bcryptjs`) deixados por uma instalação interrompida em 2026-11-28 19:49; os pacotes reais continuavam instalados. Ação: removidos só esses dois diretórios. Duas medições anteriores (119 s e 36 s) saíram com código 130 e foram descartadas; a medição de 44 s é a válida. Categoria: ambiente. Não afeta o CI, que instala do zero.
 2. 2026-11-29, ambiente ou instável (causa ainda não confirmada): `SetPasswordPage.test.tsx > AC-19` estourou o limite de 15 s localmente, sem nenhuma mudança de código. Anotado para acompanhar: se repetir em outras execuções, vira item de investigação separado e não da série de lint.
 3. 2026-11-29, dado: um run de CI mostrava o passo "Run RBAC matrix E2E with rbac-permission-only on" que não estava no `ci.yml` do checkout. Causa: o checkout estava 5 commits atrás da `main`; o passo veio do commit `491ab133` (#589). Resolvido ao avançar a branch para a `main`.
+4. 2026-11-29, ambiente: depois de adicionar o plugin `@nx/eslint/plugin` ao `nx.json` e rodar `nx reset`, `nx show project` ficou travado por vários minutos. Causa provável: o daemon do Nx recalculando o grafo (não confirmada). Com `NX_DAEMON=false` o mesmo comando responde em 7 a 8 s e o `lint` foi inferido nos 4 projetos. Pendência: confirmar no CI, onde o daemon já fica desligado, que a partida do Nx não muda de duração.
+5. 2026-11-29, DESENHO (pego pela medição): o plano supunha `prettier --check` nos arquivos alterados. Medido: `prettier --list-different` em `apps/**/*.ts(x)` acusa 863 arquivos, 384 deles de produção (27 s para o repositório inteiro). Ou seja, o código existente não segue o Prettier e a verificação reprovaria quase todo PR que tocasse um arquivo antigo, que é exatamente o que se quer evitar (quebra de CI e diff de formatação em PR). Além disso, no Windows os arquivos ficam com fim de linha CRLF no disco e o Prettier reprova todos, a menos de `--end-of-line auto`; qualquer chamada local deve usar essa opção. Ação: D3 revisada acima e decisão pedida ao dono. Nenhum gate de Prettier foi criado. Resolvido pela decisão D3 (opção C, #607).
+6. 2026-11-29, calibragem (efeito previsto): a formatação inflou 4 arquivos para acima de 500 linhas de código (seção 3.2) e subiu os avisos de função longa de 62 para 83, porque o Prettier quebra linhas mais largas que 80 colunas. Tratamento: 4 arquivos na lista de legado; a catraca da fase 4 deve usar os números pós-formatação (856 antes; 879 avisos mais 4 erros depois da formatação, 707 + 66 + 83 + 23; com os 4 arquivos no legado, 883 avisos e 0 erros), não os da fase 1.
+7. 2026-11-29, ambiente (atualiza o incidente 2): `SetPasswordPage.test.tsx > AC-19` falhou de novo, com o mesmo estouro de 15 s, antes e depois da formatação. É reproduzível nesta máquina, não aleatório; o CI passa (28 de 30). Fica fora desta série: abrir issue própria se o dono quiser investigar.
+8. 2026-11-29, processo (achado do QA no #609): o `WORKFLOW.md` exige que o título do PR comece com `DMTE-N` para entrar na fila, mas os merges recentes da `main` usam `#N: ...` e esta série ainda não tem um pai Multica com número `DMTE-N`. Os PRs #608 e #609 usam `#N: ...`. Decisão pendente do dono: criar o pai Multica da série e renomear os títulos, ou aceitar `#N:` como nos merges recentes. O enfileiramento (`dm_entrega`) deve checar esse gate. Resolvido em 2026-11-29 por decisão do dono: aceitar `#N: ...` como exceção registrada, sem pai Multica e sem renomear (D8). O `dm_entrega` reprovou o gate pelo contrato escrito (WORKFLOW.md linha 23, `.github/pull_request_template.md`, RELEASE.md linha 56) e só enfileirou depois dessa decisão. Efeito: o job `notify` do CD não acha o card do Multica; o `close-issues` fecha pela linha `Entrega:`, então o fechamento não é afetado.
+9. 2026-11-29, dado (achado do QA no #609): a tabela do piloto trazia 1551 linhas para `tickets.service.ts`, número copiado de uma exploração feita 5 commits antes da `main` atual; o certo é 1554 (o apêndice, gerado pelo script, já estava certo). Corrigido aqui. Lição: valor copiado de exploração antiga vira stale; só valem números gerados por `medir_qualidade.py` ou por comando com data.
+10. 2026-11-29, ambiente (achado do QA no #609): `pnpm exec nx test api --testPathPatterns=...` travou 5 minutos no ambiente do QA. No ambiente do autor o mesmo comando termina em 25 s (`NX_DAEMON` desligado/ausente). Causa provável: daemon do Nx (mesmo padrão do incidente 4). Se voltar a acontecer, registrar e usar `NX_DAEMON=false`.
 
 ## Apêndice: arquivos de produção acima de 500 linhas (2026-11-29)
 
