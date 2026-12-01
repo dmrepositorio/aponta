@@ -79,7 +79,7 @@ Cobertura por arquivo antes da refatoração: ainda não medida; é a primeira t
 | 1b Prettier em massa | #607 | PR #608 integrado na `main` em `5a9de9da` (2026-11-30); CD verde; #607 fechada | formatar `apps/**/*.ts(x)` num PR só de formatação | ver seção 3.2 | `prettier --check` passa nos 863 arquivos; typecheck e build passam; api 4888 testes passando | o Prettier não converge em uma passada (17 arquivos): precisa de 2 `--write`; 4 arquivos passam de 500 linhas (incidente 6) |
 | 2 Hook do Claude | #601 | PR #615 integrado na `main` em `fa563901` (2026-11-30); CD verde; #601 fechada. A semana de uso real fica como registro posterior (seção 3.4) | `.claude/settings.json` versionado, script Node, log de tempo, chave `APONTA_HOOKS=off`, p95 ≤ 3 s | p95 1845 ms em 42 execuções (seção 3.4) | 13 testes: 8 de 12 falharam por asserção contra o stub neutro (os 4 que passam são os de "não fazer nada") e o do limite de 10 linhas foi escrito antes da implementação; mutação derrubou 2 testes; ESLint e Prettier em paralelo | achado de desenho: um arquivo legado grande despejava centenas de avisos no contexto do agente; limitado a 10 linhas (D9) |
 | 3 Piloto (3a a 3d) | #602 a #605 | 3a (`MyAccountPage`, #602) integrada pelo PR #616 em `ba3709b1` (2026-11-30); CD verde; #602 fechada; 3b (`users.service`, #603) integrada pelo PR #617 em `420259cc`; 3c (`EzEntityToolbar`, #604) integrada pelo PR #618 em `e2138835`; 3d (`tickets.service`, #605) integrada pelo PR #619 em `da822ecc`; CD verde; #602 a #605 fechadas. Checkpoint em #620 (seção 4.1) | 4 refatorações, uma entrega cada, testes inalterados | ver seção 4 | 4 arquivos abaixo de 500 linhas brutas; QA aprovou de primeira nas 4; de 15 min a 1 h 31 do PR aberto ao merge; nenhum comportamento mudou em produção | o corte "só o que não tem estado" não serve para service feito de métodos longos (3d); 2 testes dependiam da forma do código (caminho do arquivo e método privado) e um deles exigiu desvio declarado do AC-06; a tabela do piloto tinha números anteriores à formatação |
-| 4 Gate no CI | #606 | pendente | | | | |
+| 4 Gate no CI | #606 | em PR (seção 3.5) | um passo no job `Typecheck, unit tests, build`: ESLint com catraca por regra e `prettier --check` nos alterados | ver seção 3.5 | | |
 
 ### 3.1 Fase 1: medições do ESLint (2026-11-29)
 
@@ -167,6 +167,31 @@ Medição (processo completo com JSON no stdin, `node scripts/hooks/pos-edicao.m
 Prova de comportamento: `node --test scripts/test_hook_pos_edicao.mjs` 13/13. Mutação (`severity === 2` trocado por `3`) derrubou 2 testes. O teste do limite de 10 linhas foi escrito antes da implementação e falhou por asserção.
 
 Pendente: a semana de uso real (p50/p95 do `.claude/hook-timing.jsonl`, falsos positivos, edições fora de escopo atribuídas ao hook). O critério de parada vale: p95 acima de 3 s numa semana rebaixa ou ajusta o hook. Não confirmado na documentação do Claude Code: o nome `MultiEdit` na lista de ferramentas, o schema de `tool_input` do `Edit` (validado aqui só com `file_path`) e se o bloco `env` do `settings.json` chega ao processo do hook; `APONTA_HOOKS=off` vale quando exportado no ambiente que lança o `claude`.
+
+### 3.5 Fase 4: gate no CI (#606, 2026-11-30)
+
+Passo `Lint com catraca e Prettier nos arquivos alterados (#606)` dentro do job `Typecheck, unit tests, build`, antes do typecheck. Não há job novo nem check novo, `continue-on-error` ou `if:` (D4). O passo roda três coisas:
+
+1. `node --test scripts/test_gate_qualidade.mjs`, os testes do próprio gate.
+2. `node scripts/gate/catraca-lint.mjs`: uma passada do ESLint sobre `apps/**/*.ts(x)` com o `eslint.config.mjs` (fonte única, AC-08). Reprova se houver qualquer erro ou se o número de avisos de alguma regra passar do que está em `scripts/gate/catraca-lint.json`. Também reprova quando uma regra fica **abaixo** da catraca, até o PR baixá-la com `node scripts/gate/catraca-lint.mjs --atualizar`. Sem isso, a folga ficaria para o próximo PR gastar. O `--atualizar` nunca sobe um número: subir a catraca é edição à mão do JSON, revisada no PR. A conta é por regra, então cair numa regra não paga a subida em outra.
+3. `node scripts/gate/prettier-alterados.mjs`: `prettier --check` só nos `.ts`/`.tsx` de `apps/` que o PR alterou (`git diff --diff-filter=ACMR <base>...HEAD`). A base é a do PR, o `base_sha` da fila de merge ou o `before` do push. Sem `--end-of-line auto`, ao contrário do hook: no CI o checkout é LF, então a conferência fica estrita. No Windows, rode o Prettier pelo hook ou com essa opção.
+
+Por que um ESLint só, e não `nx lint` por projeto: a configuração é a mesma, e uma passada custa uns 5 s, contra 17 a 22 s dos 4 projetos pelo Nx a frio (3.1).
+
+A catraca nasce verde, com os números do ESLint em 2026-11-30, `main` em `23c58494`, 521 arquivos, 0 erros, 877 avisos (`id-denylist` 704, `max-lines-per-function` 83, `complexity` 66, `max-lines` 24). Os 24 de `max-lines` são os 24 arquivos da lista de legado (`eslint.legacy-grandes.mjs`). Para sair da lista, um arquivo refatorado precisa baixar também a catraca.
+
+| Medida | Valor | Limite |
+|---|---|---|
+| ESLint em `apps/` na máquina local (Windows), 3 execuções | 4,86 / 4,91 / 4,89 s | |
+| `catraca-lint.mjs` completo, local | 6,0 s | |
+| passo no CI | a medir no PR (`gh run view`) | ≤ 30 s |
+| job obrigatório, baseline | mediana de 254 s em 7 pushes da `main` (217 a 334 s, de `c2096933` a `23c58494`) | mediana ≤ 284 s |
+
+Prova de comportamento:
+- `node --test scripts/test_gate_qualidade.mjs`: 13/13.
+- Os testes foram escritos antes, contra stubs neutros. 9 de 11 falharam por asserção na primeira rodada; os 2 que passavam são os de resultado neutro ("igual à catraca aprova" e "`.d.ts` fica de fora"). Os 2 do `--atualizar`, acrescentados depois, também falharam antes da implementação.
+- Mutação, com script no scratchpad: 9 mutantes, todos mortos (severidade, limite de subida, aviso de queda, regra nova, `Math.min`, regra zerada, limiar de erro e as duas regex do escopo do Prettier).
+- De ponta a ponta, com um arquivo de prova apagado depois: `export const data   = 1` em `apps/api/src/` levou a catraca a reprovar com "`id-denylist`: 705 avisos, catraca 704" e o Prettier a reprovar o arquivo. Os dois saíram com código 1.
 
 ## 4. Registro por refatoração
 
@@ -256,10 +281,10 @@ Regra: cada verificação tem uma configuração única; onde roda é só o luga
 
 | Regra | Configuração única | Hook do Claude | CI | Hoje |
 |---|---|---|---|---|
-| Arquivo com menos de 500 linhas | `eslint.config.mjs` (`max-lines`) | sim (fase 2) | sim (fase 4, catraca) | `nx lint` local (fase 1) |
-| Nomes genéricos proibidos | `eslint.config.mjs` (`id-denylist`) | sim (fase 2) | sim (fase 4) | `nx lint` local (fase 1) |
-| Função pequena e complexidade | `eslint.config.mjs` (`max-lines-per-function`, `complexity`) | aviso | catraca | `nx lint` local (fase 1) |
-| Formatação | `.prettierrc` | `prettier --check --end-of-line auto` no arquivo editado (fase 2, depois da 1b) | `prettier --check` só nos arquivos alterados (fase 4, depois da 1b) | #607 (fase 1b) formata o repositório |
+| Arquivo com menos de 500 linhas | `eslint.config.mjs` (`max-lines`) | sim (fase 2) | sim: erro fora do legado, catraca no legado (`scripts/gate/catraca-lint.mjs`) | `nx lint` local (fase 1) |
+| Nomes genéricos proibidos | `eslint.config.mjs` (`id-denylist`) | sim (fase 2) | catraca (`scripts/gate/catraca-lint.json`) | `nx lint` local (fase 1) |
+| Função pequena e complexidade | `eslint.config.mjs` (`max-lines-per-function`, `complexity`) | aviso | catraca (`scripts/gate/catraca-lint.json`) | `nx lint` local (fase 1) |
+| Formatação | `.prettierrc` | `prettier --check --end-of-line auto` no arquivo editado (fase 2, depois da 1b) | `scripts/gate/prettier-alterados.mjs`: `prettier --check` só nos arquivos alterados | #607 (fase 1b) formata o repositório |
 | Comentário de porquê preservado | revisão humana e do QA (não automatizável) | não | não | `CLAUDE.md` |
 | Teste com um comando | `CLAUDE.md` e `nx test` | não | já roda | CI |
 
