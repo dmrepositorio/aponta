@@ -5,8 +5,9 @@ import type { TicketFormValues } from './TicketForm';
 import { EzSearch, EzMultiSelect } from '../ds';
 
 // Faixa de vínculos do chamado (Ticket Pai, Seguidores), separada do TicketForm para o arquivo
-// caber numa leitura (#637). A busca remota do Ticket Pai (texto, debounce e pai escolhido) fica
+// caber numa leitura (issue 637). A busca remota do Ticket Pai (texto, debounce e pai escolhido) fica
 // no TicketForm: aqui só chegam as opções e os setters.
+// A issue vai sem cerquilha porque scripts/check_tickets_palette.py lê cerquilha + 3 dígitos como cor.
 interface TicketFormRelationFieldsProps {
   control: Control<TicketFormValues>;
   ticketOptions: { label: string; value: string }[];

@@ -6,8 +6,9 @@ import type { TicketFormValues } from './TicketForm';
 import { EzTextInput, EzRichText, EzUpload, EzFileItem } from '../ds';
 
 // Faixa do conteúdo do chamado (Título, Descrição, Anexos), separada do TicketForm para o arquivo
-// caber numa leitura (#637). O erro de anexo obrigatório e a ref do upload ficam no TicketForm,
+// caber numa leitura (issue 637). O erro de anexo obrigatório e a ref do upload ficam no TicketForm,
 // porque é o envio do formulário que liga o erro e põe o foco no upload.
+// A issue vai sem cerquilha porque scripts/check_tickets_palette.py lê cerquilha + 3 dígitos como cor.
 interface TicketFormContentFieldsProps {
   control: Control<TicketFormValues>;
   register: UseFormRegister<TicketFormValues>;

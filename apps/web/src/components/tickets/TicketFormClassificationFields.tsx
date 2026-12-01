@@ -7,8 +7,9 @@ import type { TicketFormValues } from './TicketForm';
 import { EzSearch, EzComboBox } from '../ds';
 
 // Primeira faixa do formulário de chamado (Cliente, Mesa, Solicitante, Prioridade), separada do
-// TicketForm para o arquivo caber numa leitura (#637). Só desenha: as opções já chegam filtradas
+// TicketForm para o arquivo caber numa leitura (issue 637). Só desenha: as opções já chegam filtradas
 // pelo TicketForm, que guarda o estado do formulário e decide quais mesas e prioridades valem.
+// A issue vai sem cerquilha porque scripts/check_tickets_palette.py lê cerquilha + 3 dígitos como cor.
 interface TicketFormClassificationFieldsProps {
   control: Control<TicketFormValues>;
   errors: FieldErrors<TicketFormValues>;
