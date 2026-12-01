@@ -1,6 +1,6 @@
 # Controle: lint, hook e gate de CI medidos, com refatoração dos arquivos grandes
 
-SPEC: #598. Sub-issues: #599 (fase 0), #600 (1), #601 (2), #602 a #605 (3a a 3d), #606 (4).
+SPEC: #598. Sub-issues: #599 (fase 0), #600 (1), #601 (2), #602 a #605 (3a a 3d), #620 (checkpoint da fase 3), #606 (4).
 Este arquivo é a fonte de verdade do que foi medido, do que deu certo e do que deu errado. Todo PR da série o atualiza no mesmo commit das mudanças. Valor sem comando e data não vale.
 
 ## 1. Orçamento e critérios de parada
@@ -78,7 +78,7 @@ Cobertura por arquivo antes da refatoração: ainda não medida; é a primeira t
 | 1 ESLint local | #600 | PR #612 aberto; rebaseado sobre a `main` formatada (legado 28); CI verde em 203c8958; QA aprovou, na fila de decisão | `eslint.config.mjs` único, lista de legado, `nx lint` por projeto, sem CI | ver seção 3.1 | 10 testes das regras (5 falharam por asserção antes da config); `nx lint` inferido nos 4 projetos, 0 erros, 17 a 22 s a frio | o `nx show project` travou com o daemon do Nx (ver incidente 4); `id-denylist` como erro dava 707 ocorrências, rebaixado para aviso; a medição do Prettier derrubou a premissa da D3 (incidente 5) |
 | 1b Prettier em massa | #607 | PR #608 integrado na `main` em `5a9de9da` (2026-11-30); CD verde; #607 fechada | formatar `apps/**/*.ts(x)` num PR só de formatação | ver seção 3.2 | `prettier --check` passa nos 863 arquivos; typecheck e build passam; api 4888 testes passando | o Prettier não converge em uma passada (17 arquivos): precisa de 2 `--write`; 4 arquivos passam de 500 linhas (incidente 6) |
 | 2 Hook do Claude | #601 | PR #615 integrado na `main` em `fa563901` (2026-11-30); CD verde; #601 fechada. A semana de uso real fica como registro posterior (seção 3.4) | `.claude/settings.json` versionado, script Node, log de tempo, chave `APONTA_HOOKS=off`, p95 ≤ 3 s | p95 1845 ms em 42 execuções (seção 3.4) | 13 testes: 8 de 12 falharam por asserção contra o stub neutro (os 4 que passam são os de "não fazer nada") e o do limite de 10 linhas foi escrito antes da implementação; mutação derrubou 2 testes; ESLint e Prettier em paralelo | achado de desenho: um arquivo legado grande despejava centenas de avisos no contexto do agente; limitado a 10 linhas (D9) |
-| 3 Piloto (3a a 3d) | #602 a #605 | 3a (`MyAccountPage`, #602) integrada pelo PR #616 em `ba3709b1` (2026-11-30); CD verde; #602 fechada; 3b (`users.service`, #603) integrada pelo PR #617 em `420259cc`; 3c (`EzEntityToolbar`, #604) integrada pelo PR #618 em `e2138835`; 3d (`tickets.service`, #605) em PR | 4 refatorações, uma entrega cada, testes inalterados | ver seção 4 | | |
+| 3 Piloto (3a a 3d) | #602 a #605 | 3a (`MyAccountPage`, #602) integrada pelo PR #616 em `ba3709b1` (2026-11-30); CD verde; #602 fechada; 3b (`users.service`, #603) integrada pelo PR #617 em `420259cc`; 3c (`EzEntityToolbar`, #604) integrada pelo PR #618 em `e2138835`; 3d (`tickets.service`, #605) integrada pelo PR #619 em `da822ecc`; CD verde; #602 a #605 fechadas. Checkpoint em #620 (seção 4.1) | 4 refatorações, uma entrega cada, testes inalterados | ver seção 4 | 4 arquivos abaixo de 500 linhas brutas; QA aprovou de primeira nas 4; de 15 min a 1 h 31 do PR aberto ao merge; nenhum comportamento mudou em produção | o corte "só o que não tem estado" não serve para service feito de métodos longos (3d); 2 testes dependiam da forma do código (caminho do arquivo e método privado) e um deles exigiu desvio declarado do AC-06; a tabela do piloto tinha números anteriores à formatação |
 | 4 Gate no CI | #606 | pendente | | | | |
 
 ### 3.1 Fase 1: medições do ESLint (2026-11-29)
@@ -174,8 +174,8 @@ Pendente: a semana de uso real (p50/p95 do `.claude/hook-timing.jsonl`, falsos p
 |---|---|---|---|---|---|---|---|---|---|---|
 | MyAccountPage.tsx | 569 (527 antes da formatação do #608) | página 67; `ProfileTab` 153, `SecurityTab` 155, `ApiTokensTab` 231 (em `components/my-account/`) | 39 / 39 (32 + 2 + 5, testes inalterados) | instruções 96,5 / 96,52; ramos 91,11 / 91,11; funções 100 / 100; linhas 98,42 / 98,44 | +575 / −529 (6 arquivos) | 1 (QA aprovou de primeira) | 1 h 31 (aberto 14:43, integrado 16:14 UTC; inclui a espera pelo QA) | 260 s no job obrigatório (E2E 219 s) | 883 / 878 no repositório (`id-denylist` 707 → 704, `max-lines-per-function` 83 → 82, `max-lines` 27 → 26); 0 erros | ver nota abaixo |
 | users.service.ts | 606 (521 antes da formatação do #608) | serviço 490; `users.types` 39, `users.list-query` 69, `users.mappers` 33, `users.write-errors` 31 (em `apps/api/src/users/`) | 523 / 523 (30 suítes de `users`, `auth` e afins, testes inalterados) | serviço sozinho 97,42 / 91,27 / 100 / 97,19 → 99,35 / 95,37 / 100 / 99,29; as linhas sem cobertura são as mesmas de antes, só mudaram de arquivo (ramos de chave estrangeira e registro inexistente em `writeUnique`) | +209 / −149 (7 arquivos) | 1 (QA aprovou de primeira; o PR não tem review formal no GitHub, a aprovação ficou no card) | 19 min (aberto 17:33, integrado 17:52 UTC; inclui a espera pelo QA) | 218 s no job obrigatório "Typecheck, unit tests, build" (E2E 239 s) | 878 / 877 no repositório (`max-lines` 26 → 25); 0 erros | ver nota abaixo |
-| EzEntityToolbar.tsx | 549 (513 antes da formatação do #608) | componente 423; `EzEntityToolbarModeDropdown` 104, `EzEntityToolbarActionsDropdown` 46, `EzEntityToolbarRecordNavigation` 53 (em `components/ds/`) | 303 / 303 (6 arquivos de teste que exercitam a barra: 11 do componente e 292 das páginas, testes inalterados); suíte web inteira 2989 / 2989 | só os 4 arquivos do componente, sem `.stories`: instruções 82,35 / 84,62; ramos 94,05 / 94,05; funções 80,00 / 85,00. As linhas sem cobertura são as mesmas, só mudaram de arquivo (ramos Formulário e Configurar Grade/Formulário do menu de modo) | a preencher | a preencher | a preencher | a preencher | 877 / 877 no repositório; no arquivo 2 / 2 (`max-lines-per-function` 435 → 313 linhas, `complexity` 41 → 32); 0 erros | ver nota abaixo |
-| tickets.service.ts | 1645 (1554 antes da formatação do #608) | fachada 186; `ticket-operation-context` 77, `ticket-sla` 236, `ticket-protocol` 62, `ticket-creation` 212, `ticket-list-query` 263, `ticket-detail` 205, `ticket-status-change` 261, `ticket-field-updates` 261, `ticket-removal` 136 (em `apps/api/src/tickets/`) | pasta `tickets/` 912 / 912 (34 suítes); api inteira 4888 / 4888 (223 suítes). Um teste mudou de caminho, não de número: ver nota. Depois, a pedido do dono, +89 casos em 9 specs novos: api 4977 / 4977 (232 suítes) | os 10 arquivos somados, instruções / ramos / funções / linhas: 90,45 / 80,88 / 90,48 / 90,78 → 91,73 / 80,88 / 91,23 / 92,02 (ramos 258/319 nos dois); global da api 93,58 / 81,88 / 92,77 / 94,03 → 93,64 / 81,88 / 92,77 / 94,10; com os testes novos, arquivos 99,60 / 97,49 / 96,49 / 99,59 e global 94,27 / 82,95 / 93,02 / 94,75 | a preencher | a preencher | a preencher | a preencher | 877 / 877 no repositório; nos arquivos 34 / 34 (`max-lines` sai; `findTicketDetail` passa a 151 linhas, 1 acima do limite, porque o Prettier quebrou a assinatura com `ctx`); 0 erros | ver nota abaixo |
+| EzEntityToolbar.tsx | 549 (513 antes da formatação do #608) | componente 423; `EzEntityToolbarModeDropdown` 104, `EzEntityToolbarActionsDropdown` 46, `EzEntityToolbarRecordNavigation` 53 (em `components/ds/`) | 303 / 303 (6 arquivos de teste que exercitam a barra: 11 do componente e 292 das páginas, testes inalterados); suíte web inteira 2989 / 2989 | só os 4 arquivos do componente, sem `.stories`: instruções 82,35 / 84,62; ramos 94,05 / 94,05; funções 80,00 / 85,00. As linhas sem cobertura são as mesmas, só mudaram de arquivo (ramos Formulário e Configurar Grade/Formulário do menu de modo) | +232 / −150 (6 arquivos) | 1 (QA aprovou de primeira) | 15 min (aberto 18:17, integrado 18:32 UTC; inclui a espera pelo QA) | 250 s no job obrigatório (E2E 206 s) | 877 / 877 no repositório; no arquivo 2 / 2 (`max-lines-per-function` 435 → 313 linhas, `complexity` 41 → 32); 0 erros | ver nota abaixo |
+| tickets.service.ts | 1645 (1554 antes da formatação do #608) | fachada 186; `ticket-operation-context` 77, `ticket-sla` 236, `ticket-protocol` 62, `ticket-creation` 212, `ticket-list-query` 263, `ticket-detail` 205, `ticket-status-change` 261, `ticket-field-updates` 261, `ticket-removal` 136 (em `apps/api/src/tickets/`) | pasta `tickets/` 912 / 912 (34 suítes); api inteira 4888 / 4888 (223 suítes). Um teste mudou de caminho, não de número: ver nota. Depois, a pedido do dono, +89 casos em 9 specs novos: api 4977 / 4977 (232 suítes) | os 10 arquivos somados, instruções / ramos / funções / linhas: 90,45 / 80,88 / 90,48 / 90,78 → 91,73 / 80,88 / 91,23 / 92,02 (ramos 258/319 nos dois); global da api 93,58 / 81,88 / 92,77 / 94,03 → 93,64 / 81,88 / 92,77 / 94,10; com os testes novos, arquivos 99,60 / 97,49 / 96,49 / 99,59 e global 94,27 / 82,95 / 93,02 / 94,75 | +3325 / −1544 (23 arquivos): código +1800 / −1539, testes novos e helper +1525 / −5 | 1 (QA aprovou de primeira, no SHA já com os testes novos) | 50 min (aberto 19:41, integrado 20:31 UTC; inclui a espera pelo QA) | 335 s no job obrigatório, numa execução só (E2E 190 s); ver 4.1 | 877 / 877 no repositório; nos arquivos 34 / 34 (`max-lines` sai; `findTicketDetail` passa a 151 linhas, 1 acima do limite, porque o Prettier quebrou a assinatura com `ctx`); 0 erros | ver nota abaixo |
 
 Nota da #602 (`MyAccountPage`, 2026-11-30): a divisão foi por aba (cada aba tem formulário, estado e regras próprias), com a página como casca e a mesma exportação `MyAccountPage`, então nenhum teste precisou mudar. Os comentários de porquê foram movidos com o código a que se referem. Renomes por nome específico (CLAUDE.md, regra 2): `handleCreate` → `submitNewToken`, `handleCopy` → `copyTokenToClipboard`, `handleClose` → `dismissCreatedToken`, e `data` → `changePasswordResponse` na troca de senha. O painel "token recém-criado" virou o componente `CreatedTokenNotice`, no mesmo arquivo, porque `ApiTokensTab` tinha 179 linhas e o hook da fase 2 avisou (limite de 150 por função). Medido com `vitest run` nos 3 arquivos de teste que exercitam a página, antes e depois; `nx typecheck web` passa; `eslint` nos 4 arquivos sem aviso.
 
@@ -199,7 +199,56 @@ O que deu errado: (a) o typecheck apontou `prisma` declarado e não lido (TS6138
 
 Testes novos da #605 (2026-11-30, pedido do dono depois do corte): um spec por arquivo novo (`ticket-protocol`, `ticket-sla`, `ticket-creation`, `ticket-list-query`, `ticket-detail`, `ticket-status-change`, `ticket-field-updates`, `ticket-removal`, `ticket-operation-context`), 89 casos que chamam as funções direto com um contexto de mentira (`apps/api/src/testing/fake-ticket-operation-context.ts`; fica em `src/testing/` porque o build da api exclui essa pasta e não carrega os tipos do Jest). Miraram as linhas que a medição deixou sem cobertura, entre elas `updateParent`, que não tinha teste nenhum (ciclo, pai inexistente, pai de si mesmo, protocolo em minúsculas). É uma exceção ao "mesmo número de casos" do AC-06, pedida pelo dono; nenhum teste existente mudou por causa dela. Por serem testes de caracterização, passam de primeira; a prova de que pegam defeito é a mutação: 28 mutantes em produção, 24 mortos na primeira rodada. Dois sobreviventes eram lacunas dos testes (sobrescrita só de `resolveHours`; base existente do prazo de resposta em `addSlaHours`), com casos acrescentados, e os dois morreram na segunda rodada. Um mutante não foi aplicado por erro de indentação no script e morreu na segunda rodada. Sobrevive 1, equivalente: `reply?.trim()` → `reply` em `changeTicketStatus`, porque uma resposta só de espaços vira `''` e o comentário não é criado do mesmo jeito. Restam sem cobertura 2 ramos em `ticket-detail` e `ticket-removal` e, na fachada, o emissor adiado do `withTransaction` e o `allowedStatusesForReader` (fora do escopo pedido, que era os arquivos novos).
 
-Os outros 20 arquivos do apêndice entram aqui depois do checkpoint da fase 3, um por entrega.
+### 4.1 Checkpoint da fase 3 (#620, 2026-11-30)
+
+A #605 mandava parar e corrigir o plano se o PR ficasse grande demais ou o fluxo travasse. Resposta medida:
+
+- **O fluxo não travou.** As 4 entregas saíram no mesmo dia, cada uma aprovada pelo QA de primeira, de 15 min a 1 h 31 entre o PR aberto e o merge. O CD ficou verde nas 4. Só falhou uma vez o job de fechar issues, por uma falha passageira da API do GitHub (nota da #602).
+- **O PR da 3d foi grande, mas pelos testes pedidos.** São +3325 / −1544 linhas. Sem os testes novos e o helper, o código fica em +1800 / −1539, quase só movido. O QA revisou tudo numa rodada. Para arquivos acima de 1000 linhas, a regra passa a ser: se o corte passar de cerca de 2000 linhas alteradas no código, divide-se em dois PRs. Primeiro o contexto e metade das operações, depois o resto, com a fachada estável entre um e outro.
+- **CI: nada indica que o piloto deixou o job mais lento.** As 3 execuções da 3d levaram 335, 349 e 340 s no job obrigatório (branch, branch e fila). Mas as 31 execuções verdes de 2026-11-30 vão de 202 a 412 s, com mediana de 264 s. A faixa da 3d se repete em runs anteriores a ela: 331 s (`main` em `5a9de9da`, run 46341832252), 334 s (`main` em `fa563901`, run 46435874973) e 412 s (PR #615, run 46433448916). O próprio PR deste checkpoint, só de texto, levou 321 s. A dispersão é do runner. Por isso a fase 4 mede a mediana de 5 execuções da `main` ou mais antes de pôr o gate, já que o orçamento é baseline +30 s. Na primeira versão deste registro estava "antes, de 211 a 275 s", o que sugeria uma piora que os dados não sustentam. O QA do #621 pegou o erro.
+
+O que muda no plano:
+
+1. **As lições gerais vão para a regra 1 do `CLAUDE.md`:** escolher o corte pelo formato do arquivo, procurar antes os testes que dependem da forma do código, provar por mutação o teste de caracterização e medir com comando. Assim valem para qualquer agente, não só para quem leu este registro.
+2. **A lista restante tem 25 arquivos, não 20.** Hoje `medir_qualidade.py` conta 25 arquivos acima de 500 linhas brutas. A lista de legado do ESLint (`eslint.legacy-grandes.mjs`) tem 24: `TicketForm.tsx` tem 545 linhas brutas, mas fica abaixo de 500 para o `max-lines`, que ignora brancos e comentários. A diferença tem duas causas: a formatação do #608 (`OrganizationsPage` foi de 2247 para 2916 linhas) e 5 arquivos que cruzaram a linha depois do apêndice de 2026-11-29. A régua da regra 1 é a de linhas brutas. Por ela, `TicketForm.tsx` também entra na fila, e a catraca da fase 4 (ESLint) não o enxerga. O apêndice abaixo fica como histórico, e a lista válida é esta.
+3. **Ordem (aceita pelo dono em 2026-11-30, D10):**
+   - Primeiro os 4 da api: `worklogs.service.ts`, `reports.service.ts`, `permission-catalog.ts` e `contracts.service.ts`. O molde da 3d (fachada + contexto) já está provado, o Jest roda rápido e a mutação é barata.
+   - Depois os componentes e páginas do web, do menor para o maior, para calibrar o corte por aba ou parte antes de `EzEntityGrid` e `OrganizationsPage`. Esses dois, acima de 2500 linhas, devem sair em mais de uma entrega.
+4. **Cada arquivo ganha a sua issue só quando entra na fila**, não as 25 de uma vez, para o backlog não ficar cheio de cartões parados. Toda issue segue o roteiro das 3a a 3d:
+   - medir a cobertura antes;
+   - procurar os testes que dependem da forma do código;
+   - fazer o corte;
+   - passar por `nx typecheck`, testes e build;
+   - provar por mutação qualquer teste novo;
+   - preencher a linha nesta seção.
+
+Arquivos de produção acima de 500 linhas brutas, `python scripts/medir_qualidade.py .` em 2026-11-30, depois do merge da 3d (`da822ecc`). Todos estão na lista de legado do ESLint, menos o marcado.
+
+- 2916: `apps/web/src/pages/OrganizationsPage.tsx`
+- 2547: `apps/web/src/components/ds/EzEntityGrid.tsx`
+- 1816: `apps/web/src/components/tickets/TicketWorklogs.tsx`
+- 1413: `apps/api/src/worklogs/worklogs.service.ts`
+- 1395: `apps/web/src/pages/SchedulePage.tsx`
+- 1291: `apps/web/src/pages/DashboardPage.tsx`
+- 1205: `apps/web/src/components/tickets/TicketKanban.tsx`
+- 1188: `apps/web/src/pages/ServiceDesksPage.tsx`
+- 1114: `apps/web/src/pages/VaultPage.tsx`
+- 1075: `apps/web/src/pages/KnowledgePage.tsx`
+- 865: `apps/api/src/reports/reports.service.ts`
+- 859: `apps/web/src/components/contracts/ContractViews.tsx`
+- 775: `apps/web/src/pages/UsersPage.tsx`
+- 761: `apps/web/src/pages/PermissionGroupsPage.tsx`
+- 753: `apps/api/src/permission-groups/permission-catalog.ts`
+- 752: `apps/web/src/components/tickets/TicketList.tsx`
+- 750: `apps/web/src/pages/DocsPage.tsx`
+- 729: `apps/web/src/pages/ContractsPage.tsx`
+- 712: `apps/web/src/pages/TechnicalGroupsPage.tsx`
+- 703: `apps/web/src/components/ds/EzRichText.tsx`
+- 697: `apps/web/src/components/users/UserForm.tsx`
+- 559: `apps/api/src/contracts/contracts.service.ts`
+- 545: `apps/web/src/components/tickets/TicketForm.tsx` (fora da lista de legado: abaixo de 500 para o `max-lines`)
+- 544: `apps/web/src/pages/TicketDetailPage.tsx`
+- 539: `apps/web/src/pages/ReportsPage.tsx`
 
 ## 5. Matriz de verificações (anti-duplicação)
 
@@ -227,6 +276,7 @@ Regra: cada verificação tem uma configuração única; onde roda é só o luga
 - 2026-11-29, D7: o `lint` por projeto vem do plugin `@nx/eslint/plugin` (inferido, com cache do Nx), sem editar `project.json`.
 - 2026-11-29, D8: os PRs desta série usam título `#N: ...` em vez de `DMTE-N`, por decisão do dono. Pendente, fora desta série: atualizar WORKFLOW.md, o template de PR e RELEASE.md para refletir a exceção (ou voltar à regra), em PR próprio; os 12 PRs anteriores (#579 a #597) já divergiam do contrato.
 - 2026-11-30, D9: o hook só bloqueia em `error` do ESLint; aviso (legado, nomes genéricos) e Prettier informam, para o agente não "consertar" o que a entrega não toca. A mensagem é limitada a 10 linhas com erros primeiro: a execução real no `MyAccountPage.tsx` (legado) despejava dezenas de avisos no contexto. A lógica fica em `scripts/hooks/`, não em `.claude/`, para só o `settings.json` precisar de `git add -f`.
+- 2026-11-30, D10 (decidida pelo dono no checkpoint #620): os arquivos grandes restantes seguem a ordem da seção 4.1. Primeiro os 4 services da api (`worklogs.service`, `reports.service`, `permission-catalog`, `contracts.service`), depois o web, do menor para o maior. `EzEntityGrid` e `OrganizationsPage` saem em mais de uma entrega. Cada arquivo ganha a sua issue só quando entra na fila.
 
 ### Incidentes
 1. 2026-11-29, ambiente: o `typecheck` local do web falhava com `Cannot find type definition file for 'CuBOWa5b'`. Causa: dois diretórios temporários (`node_modules/@types/Cu9erKOg` e `CuBOWa5b`, cópias de `@types/nodemailer` e `@types/bcryptjs`) deixados por uma instalação interrompida em 2026-11-28 19:49; os pacotes reais continuavam instalados. Ação: removidos só esses dois diretórios. Duas medições anteriores (119 s e 36 s) saíram com código 130 e foram descartadas; a medição de 44 s é a válida. Categoria: ambiente. Não afeta o CI, que instala do zero.
@@ -242,7 +292,7 @@ Regra: cada verificação tem uma configuração única; onde roda é só o luga
 
 ## Apêndice: arquivos de produção acima de 500 linhas (2026-11-29)
 
-Gerado por `python scripts/medir_qualidade.py .` (linhas brutas). É a lista de legado da fase 1; só encolhe.
+Gerado por `python scripts/medir_qualidade.py .` (linhas brutas). É a lista de legado da fase 1. Histórico: os números são de antes da formatação do #608. A lista válida é a da seção 4.1.
 
 - 2324 linhas: `apps/web/src/components/ds/EzEntityGrid.tsx`
 - 2247 linhas: `apps/web/src/pages/OrganizationsPage.tsx`
