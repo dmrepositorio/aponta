@@ -82,23 +82,45 @@ test('regra nova, fora da catraca, conta a partir de zero', () => {
   assert.match(r.linhas.join('\n'), /max-lines.*1.*0/);
 });
 
-test('aviso abaixo da catraca reprova até a catraca baixar, e ensina o comando', () => {
-  // Sem isso a folga fica para o próximo PR gastar, e a catraca nunca aperta.
+// Queda aprova (AC-04: o gate falha só por erro ou por aumento). Reprovar na queda travaria a fila
+// quando dois PRs baixam a catraca para o mesmo número e o grupo de merge fica abaixo dela
+// (achado do QA no #622). A queda só lembra de baixar a catraca.
+test('aviso abaixo da catraca aprova e lembra o comando para baixá-la', () => {
   const r = compararComCatraca(
     { erros: 0, avisosPorRegra: { 'id-denylist': 703, complexity: 66 } },
     catraca,
   );
-  assert.equal(r.aprovado, false);
-  assert.match(r.linhas.join('\n'), /--atualizar/);
+  assert.equal(r.aprovado, true);
+  assert.deepEqual(r.linhas, []);
+  assert.match(r.lembretes.join('\n'), /id-denylist.*703.*704/);
+  assert.match(r.lembretes.join('\n'), /--atualizar/);
 });
 
-test('regra que zerou também exige baixar a catraca', () => {
+test('regra que zerou aprova e entra no lembrete', () => {
   const r = compararComCatraca(
     { erros: 0, avisosPorRegra: { 'id-denylist': 704 } },
     catraca,
   );
+  assert.equal(r.aprovado, true);
+  assert.match(r.lembretes.join('\n'), /complexity: 0 avisos, catraca 66/);
+});
+
+test('subida reprova mesmo com queda em outra regra, e o lembrete continua', () => {
+  const r = compararComCatraca(
+    { erros: 0, avisosPorRegra: { 'id-denylist': 700, complexity: 67 } },
+    catraca,
+  );
   assert.equal(r.aprovado, false);
-  assert.match(r.linhas.join('\n'), /complexity/);
+  assert.doesNotMatch(r.linhas.join('\n'), /id-denylist/);
+  assert.match(r.lembretes.join('\n'), /id-denylist/);
+});
+
+test('sem queda, nenhum lembrete', () => {
+  const r = compararComCatraca(
+    { erros: 0, avisosPorRegra: { 'id-denylist': 704, complexity: 66 } },
+    catraca,
+  );
+  assert.deepEqual(r.lembretes, []);
 });
 
 test('--atualizar baixa as regras que caíram e tira as que zeraram', () => {

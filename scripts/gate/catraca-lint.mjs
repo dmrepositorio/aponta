@@ -70,14 +70,18 @@ export function compararComCatraca(contagem, catraca) {
       ...subiram.map((l) => `  ${l}`),
     );
   }
-  // Folga não baixada fica para o próximo PR gastar, e a catraca nunca aperta.
-  if (cairam.length > 0) {
-    linhas.push(
-      'Avisos abaixo da catraca: baixe-a no mesmo PR com "node scripts/gate/catraca-lint.mjs --atualizar".',
-      ...cairam.map((l) => `  ${l}`),
-    );
-  }
-  return { aprovado: linhas.length === 0, linhas };
+  // Queda só lembra, não reprova. O AC-04 manda falhar só por erro ou aumento. Reprovar na queda
+  // travaria a fila de merge quando dois PRs baixam a catraca para o mesmo número: o JSON não
+  // conflita e o grupo fica abaixo dele sem que nenhum PR tenha errado (achado do QA no #622).
+  // O custo aceito: a folga não baixada pode ser gasta por outro PR até alguém rodar --atualizar.
+  const lembretes =
+    cairam.length > 0
+      ? [
+          'Avisos abaixo da catraca: baixe-a com "node scripts/gate/catraca-lint.mjs --atualizar" e commite o JSON.',
+          ...cairam.map((l) => `  ${l}`),
+        ]
+      : [];
+  return { aprovado: linhas.length === 0, linhas, lembretes };
 }
 
 export function catracaAtualizada(contagem, catraca) {
@@ -123,8 +127,9 @@ async function principal(argumentos) {
     return;
   }
 
-  const { aprovado, linhas } = compararComCatraca(contagem, catraca);
+  const { aprovado, linhas, lembretes } = compararComCatraca(contagem, catraca);
   const resumo = `${contagem.erros} erros, avisos ${JSON.stringify(contagem.avisosPorRegra)}, ${segundos} s`;
+  if (lembretes.length > 0) console.log(lembretes.join('\n'));
   if (aprovado) {
     console.log(`catraca-lint: ok (${resumo})`);
     return;
