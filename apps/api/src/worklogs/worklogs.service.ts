@@ -15,49 +15,50 @@ import { CommentsService } from '../comments/comments.service';
 import { CurrentUserPayload } from '../tickets/decorators/current-user.decorator';
 import { assertListedAgentMayMutate } from '../service-desks/desk-policy';
 import { DeskAccess } from '../service-desks/desk-access';
-import { TenantHelper } from '../core/security/tenant.helper';
 import { TicketsService } from '../tickets/tickets.service';
 import { PermissionsService } from '../permissions/permissions.service';
-import { mayWorklog, WorklogCapability } from './worklog-access';
-import {
-  allocateCommercialSegments,
-  isCompleteCommercialTerm,
-} from './commercial-valuation';
-import { evaluateWorklogWindow, WINDOW_LEAD_MS } from './agenda-window';
-import { brasiliaHhMm, ClockPre, workedMs } from './pre-appointment-clock';
+import { allocateCommercialSegments } from './commercial-valuation';
 import { FeatureFlagsService } from '../feature-flags/feature-flags.service';
 import { ScopeAccess } from '../core/security/scope-access';
 import { WorklogApprovalsService } from './worklog-approvals.service';
+import { explainEntryBreak, explainSystemClosed } from './worklog-approval';
+import { WorklogCapability } from './worklog-access';
 import {
-  explainEntryBreak,
-  explainSystemClosed,
-  EntryBreak,
-} from './worklog-approval';
+  AUTHOR_SELECT,
+  worklogCan,
+  WorklogOperationContext,
+  worklogTicketWhere,
+} from './worklog-operation-context';
+import {
+  commercialContext,
+  contractCovers,
+} from './worklog-commercial-context';
+import {
+  inspectWindow,
+  limitBreak,
+  limitExceeded,
+  lockAppointment,
+  windowBreak,
+  windowRefusal,
+} from './worklog-agenda-limit';
+import {
+  createPreAppointment,
+  deletePreAppointment,
+  findPreAppointments,
+  pausePreAppointment,
+  resumePreAppointment,
+  stopPreAppointment,
+} from './worklog-pre-appointments';
 
-const AUTHOR_SELECT = {
-  select: { id: true, name: true, email: true },
-} as const;
-
-/** Os campos do relógio vêm do banco; o `??` cobre cronômetros anteriores ao T4 lidos antes da migração. */
-function clockOf(pre: {
-  beginning: Date;
-  pausedAt?: Date | null;
-  pausedMs?: number;
-  limitMinutes?: number | null;
-  windowEndsAt?: Date | null;
-}): ClockPre {
-  return {
-    beginning: pre.beginning,
-    pausedAt: pre.pausedAt ?? null,
-    pausedMs: pre.pausedMs ?? 0,
-    limitMinutes: pre.limitMinutes ?? null,
-    windowEndsAt: pre.windowEndsAt ?? null,
-  };
-}
-
+/**
+ * Fachada dos apontamentos. As regras vão saindo para arquivos `worklog-*.ts` (#623: contexto,
+ * comercial, janela e limite da agenda, pré-apontamentos; o lançamento e o resto ficam para a
+ * #623 parte 2). Aqui ficam a injeção e a assinatura pública que controllers e specs usam.
+ */
 @Injectable()
 export class WorklogsService {
   private readonly logger = new Logger(WorklogsService.name);
+  private readonly operations: WorklogOperationContext;
   constructor(
     private readonly prisma: PrismaService,
     private readonly commentsService: CommentsService,
@@ -66,23 +67,30 @@ export class WorklogsService {
     private readonly flags: FeatureFlagsService,
     private readonly approvals: WorklogApprovalsService,
     @Optional() private readonly deskAccess?: DeskAccess,
+    // Fica como propriedade porque scope-injection.rbac-2e2.spec.ts confere `service['scope']`.
     @Optional() private readonly scope?: ScopeAccess,
-  ) {}
+  ) {
+    this.operations = {
+      prisma,
+      commentsService,
+      ticketsService,
+      permissions,
+      flags,
+      approvals,
+      deskAccess,
+      scope: this.scope,
+      logger: this.logger,
+    };
+  }
 
   /** #542: decisão por perfil (flag desligada) ou por permissão (ligada); ver worklog-access.ts. */
   private can(capability: WorklogCapability, user: { id: string; role: Role }) {
-    return mayWorklog(capability, user, {
-      permissionOnly: this.flags.isRbacPermissionOnly(),
-      hasPermission: (userId, key) =>
-        this.permissions.hasPermission(userId, key),
-    });
+    return worklogCan(this.operations, capability, user);
   }
 
   /** Escopo de chamados: pelo ScopeAccess (flag ligada = permissoes) ou, sem ele, pelo perfil. */
   private ticketWhere(user: CurrentUserPayload) {
-    return this.scope
-      ? this.scope.ticketWhere(user)
-      : TenantHelper.getTicketWhere(user);
+    return worklogTicketWhere(this.operations, user);
   }
 
   async eligibleContracts(
@@ -106,7 +114,8 @@ export class WorklogsService {
     const canViewValues = await this.permissions.canViewTicketValues(user.id);
     const showRate = (await this.can('CONTRACT_RATE', user)) && canViewValues;
     return this.prisma.$transaction(async (database) => {
-      const { contracts } = await this.commercialContext(
+      const { contracts } = await commercialContext(
+        this.operations,
         database,
         ticketId,
         user,
@@ -285,22 +294,22 @@ export class WorklogsService {
     const worklog = await this.prisma.$transaction(
       async (database) => {
         if (!canEditStart && !dto.preAppointmentId) {
-          const found = await this.inspectWindow(
+          const found = await inspectWindow(
             database,
             authorId,
             ticketId,
             start,
           );
           if (found.decision.ok) {
-            await this.lockAppointment(database, found.decision.appointmentId);
-            const over = await this.limitBreak(
+            await lockAppointment(database, found.decision.appointmentId);
+            const over = await limitBreak(
               database,
               found.decision.appointmentId,
               found.decision.limitMinutes,
               minutes,
             );
             if (over) {
-              if (!approvalsOn) throw this.limitExceeded();
+              if (!approvalsOn) throw limitExceeded();
               approval = {
                 type: 'LANCAMENTO',
                 reason: explainEntryBreak(over),
@@ -311,17 +320,11 @@ export class WorklogsService {
             approval = {
               type: 'LANCAMENTO',
               reason: explainEntryBreak(
-                await this.windowBreak(
-                  database,
-                  authorId,
-                  ticketId,
-                  start,
-                  found,
-                ),
+                await windowBreak(database, authorId, ticketId, start, found),
               ),
             };
           } else {
-            throw this.windowRefusal(found.decision.reason);
+            throw windowRefusal(found.decision.reason);
           }
         }
         const valuation = await this.computeValuation(
@@ -380,7 +383,7 @@ export class WorklogsService {
           if (pre.appointmentId) {
             if (!canEditStart) {
               // Com a linha da agenda travada, duas conversões não passam juntas pelo mesmo limite.
-              await this.lockAppointment(database, pre.appointmentId);
+              await lockAppointment(database, pre.appointmentId);
               if (approvalsOn && pre.lockedReason) {
                 // O sistema encerrou o cronômetro: o início e o fim ficam como estão e a conversão depende de liberação.
                 approval = {
@@ -390,14 +393,14 @@ export class WorklogsService {
                   }),
                 };
               } else {
-                const over = await this.limitBreak(
+                const over = await limitBreak(
                   database,
                   pre.appointmentId,
                   pre.limitMinutes ?? null,
                   minutes,
                 );
                 if (over) {
-                  if (!approvalsOn) throw this.limitExceeded();
+                  if (!approvalsOn) throw limitExceeded();
                   approval = {
                     type: 'LANCAMENTO',
                     reason: explainEntryBreak(over),
@@ -503,7 +506,8 @@ export class WorklogsService {
     user: CurrentUserPayload,
     authorId: string,
   ) {
-    const { ticket, organizationId, contracts } = await this.commercialContext(
+    const { ticket, organizationId, contracts } = await commercialContext(
+      this.operations,
       database,
       ticketId,
       user,
@@ -532,13 +536,7 @@ export class WorklogsService {
       },
     });
     if (
-      !this.contractCovers(
-        current,
-        organizationId,
-        ticket.serviceDeskId,
-        start,
-        end,
-      )
+      !contractCovers(current, organizationId, ticket.serviceDeskId, start, end)
     )
       throw new BadRequestException('Contrato não está mais elegível');
     // The same User lock is held by append-only cost changes.
@@ -613,147 +611,6 @@ export class WorklogsService {
       contractId: current.id,
       valuationSnapshot: snapshot,
     };
-  }
-
-  private contractCovers(
-    contract: Prisma.ContractGetPayload<{
-      include: {
-        terms: true;
-        lifecycleEvents: true;
-        serviceDesks: { select: { id: true } };
-      };
-    }>,
-    organizationId: string,
-    deskId: string,
-    start: Date,
-    end: Date,
-  ) {
-    if (
-      !contract.approved ||
-      !contract.active ||
-      contract.organizationId !== organizationId ||
-      !contract.startsAt ||
-      contract.startsAt > start ||
-      (contract.endsAt && contract.endsAt < end) ||
-      !contract.serviceDesks.some((desk) => desk.id === deskId)
-    )
-      return false;
-    const terms = contract.terms
-      .filter((term) => term.effectiveFrom < end)
-      .sort((a, b) => a.effectiveFrom.getTime() - b.effectiveFrom.getTime());
-    const atStart = terms.filter((term) => term.effectiveFrom <= start).at(-1);
-    if (!atStart) return false;
-    const states = contract.lifecycleEvents.filter(
-      (event) => event.effectiveFrom < end,
-    );
-    const firstState = states
-      .filter((event) => event.effectiveFrom <= start)
-      .at(-1);
-    if (
-      !firstState ||
-      ![
-        firstState,
-        ...states.filter((event) => event.effectiveFrom > start),
-      ].every(
-        (event) =>
-          event.active &&
-          event.approved &&
-          !!event.startsAt &&
-          event.startsAt <= start &&
-          (!event.endsAt || event.endsAt >= end),
-      )
-    )
-      return false;
-    return [
-      atStart,
-      ...terms.filter((term) => term.effectiveFrom > start),
-    ].every(
-      (term) =>
-        isCompleteCommercialTerm(term) &&
-        Array.isArray(term.serviceDeskIds) &&
-        term.serviceDeskIds.includes(deskId),
-    );
-  }
-
-  private async commercialContext(
-    database: Prisma.TransactionClient,
-    ticketId: string,
-    user: CurrentUserPayload,
-    start: Date,
-    end: Date,
-    contractId?: string,
-  ) {
-    await database.$queryRaw(
-      Prisma.sql`SELECT id FROM "Ticket" WHERE id = ${ticketId} FOR UPDATE`,
-    );
-    const ticket = await database.ticket.findUnique({
-      where: { id: ticketId, AND: [await this.ticketWhere(user)] },
-      include: {
-        commercialOrganization: { select: { id: true, name: true } },
-        serviceDesk: {
-          select: {
-            listedGroupsOnly: true,
-            agents: { select: { id: true } },
-            agentGroups: { select: { members: { select: { id: true } } } },
-          },
-        },
-      },
-    });
-    if (!ticket) throw new NotFoundException('Chamado não encontrado');
-    if (!(await this.can('OPERATE', user)))
-      throw new ForbiddenException('Acesso negado');
-    assertListedAgentMayMutate({
-      desk: ticket.serviceDesk,
-      user,
-      actor: await this.deskAccess?.resolve(user),
-    });
-    const organizationId = ticket.commercialOrganizationId;
-    if (!organizationId)
-      throw new BadRequestException(
-        'Chamado sem empresa comercial; solicite regularização ao administrador',
-      );
-    await database.$queryRaw(
-      Prisma.sql`SELECT id FROM "Organization" WHERE id = ${organizationId} FOR UPDATE`,
-    );
-    const desk = await database.serviceDesk.findFirst({
-      where: {
-        id: ticket.serviceDeskId,
-        active: true,
-        organizations: { some: { id: organizationId } },
-      },
-      select: { id: true },
-    });
-    if (!desk)
-      throw new BadRequestException(
-        'A empresa comercial não está vinculada a esta mesa ativa; regularize o relacionamento',
-      );
-    const candidates = await database.contract.findMany({
-      where: {
-        organizationId,
-        active: true,
-        approved: true,
-        ...(contractId ? { id: contractId } : {}),
-        serviceDesks: { some: { id: ticket.serviceDeskId } },
-      },
-      include: {
-        terms: true,
-        lifecycleEvents: {
-          orderBy: [{ effectiveFrom: 'asc' }, { createdAt: 'asc' }],
-        },
-        serviceDesks: { select: { id: true } },
-      },
-      orderBy: { id: 'asc' },
-    });
-    const contracts = candidates.filter((contract) =>
-      this.contractCovers(
-        contract,
-        organizationId,
-        ticket.serviceDeskId,
-        start,
-        end,
-      ),
-    );
-    return { ticket, organizationId, contracts };
   }
 
   async setCommercialOrganization(
@@ -936,478 +793,70 @@ export class WorklogsService {
     });
   }
 
-  private async assertTicketForPreAppointments(
-    ticketId: string,
-    currentUser: CurrentUserPayload,
-  ) {
-    const ticket = await this.prisma.ticket.findUnique({
-      where: { id: ticketId, AND: [await this.ticketWhere(currentUser)] },
-      include: {
-        serviceDesk: {
-          select: {
-            listedGroupsOnly: true,
-            agents: { select: { id: true } },
-            agentGroups: { select: { members: { select: { id: true } } } },
-          },
-        },
-      },
-    });
-
-    if (!ticket) {
-      throw new NotFoundException(`Chamado com ID ${ticketId} não encontrado`);
-    }
-
-    if (!(await this.can('OPERATE', currentUser))) {
-      throw new ForbiddenException(
-        'Clientes não têm permissão para pré-apontamentos',
-      );
-    }
-
-    if (ticket.serviceDesk) {
-      assertListedAgentMayMutate({
-        desk: ticket.serviceDesk,
-        user: currentUser,
-        actor: await this.deskAccess?.resolve(currentUser),
-      });
-    }
-
-    return ticket;
-  }
-
-  /** DMTE-462 T2: agendas do autor perto do instante e a decisão da janela (agenda que vale, ausência ou sem agenda). */
-  private async inspectWindow(
-    db: Pick<Prisma.TransactionClient, 'appointment'>,
-    userId: string,
-    ticketId: string,
-    at: Date,
-  ) {
-    const appointments = await db.appointment.findMany({
-      where: {
-        userId,
-        endTime: { gte: at },
-        startTime: { lte: new Date(at.getTime() + WINDOW_LEAD_MS) },
-      },
-    });
-    return {
-      appointments,
-      decision: evaluateWorklogWindow(appointments, ticketId, at),
-    };
-  }
-
-  private windowRefusal(reason: 'NO_AGENDA' | 'ABSENCE') {
-    return new ForbiddenException(
-      reason === 'ABSENCE'
-        ? 'Ausência ou férias neste período: não é possível apontar'
-        : 'Sem agenda deste ticket neste horário. Peça ao gerente para agendar ou liberar o apontamento',
-    );
-  }
-
-  /** DMTE-462 T2: recusa sem agenda ou em ausência/férias; usada pelo PLAY, que nunca vira liberação. */
-  private async windowFor(
-    db: Pick<Prisma.TransactionClient, 'appointment'>,
-    userId: string,
-    ticketId: string,
-    at: Date,
-  ) {
-    const { decision } = await this.inspectWindow(db, userId, ticketId, at);
-    if (!decision.ok) throw this.windowRefusal(decision.reason);
-    return decision;
-  }
-
-  /** DMTE-462 T5: o que quebrou a janela, para o texto de quem libera (período de ausência ou a agenda mais próxima). */
-  private async windowBreak(
-    db: Pick<Prisma.TransactionClient, 'appointment'>,
-    userId: string,
-    ticketId: string,
-    at: Date,
-    found: {
-      appointments: Array<{ type: string; startTime: Date; endTime: Date }>;
-      decision: { ok: boolean };
-    },
-  ): Promise<EntryBreak> {
-    const absence = found.appointments.find(
-      (a) => a.type !== 'AGENDA' && a.startTime <= at && at <= a.endTime,
-    );
-    if (absence) return { kind: 'ABSENCE', startsAt: at, absence };
-    const where = { userId, type: 'AGENDA' as const, ticketId };
-    const [before] = await db.appointment.findMany({
-      where: { ...where, startTime: { lte: at } },
-      orderBy: { startTime: 'desc' },
-      take: 1,
-    });
-    const [after] = await db.appointment.findMany({
-      where: { ...where, startTime: { gt: at } },
-      orderBy: { startTime: 'asc' },
-      take: 1,
-    });
-    const distance = (a: { startTime: Date; endTime: Date }) =>
-      Math.min(
-        Math.abs(a.startTime.getTime() - at.getTime()),
-        Math.abs(a.endTime.getTime() - at.getTime()),
-      );
-    const nearest = [before, after]
-      .filter(Boolean)
-      .sort((a, b) => distance(a) - distance(b))[0];
-    return {
-      kind: 'NO_AGENDA',
-      startsAt: at,
-      ...(nearest
-        ? {
-            nearest: { startTime: nearest.startTime, endTime: nearest.endTime },
-          }
-        : {}),
-    };
-  }
-
-  /** Serializa PLAYs e lançamentos da mesma agenda: a soma e o cronômetro aberto são conferidos com a linha travada. */
-  private async lockAppointment(
-    db: Prisma.TransactionClient,
-    appointmentId: string,
-  ) {
-    await db.$queryRaw(
-      Prisma.sql`SELECT id FROM "Appointment" WHERE id = ${appointmentId} FOR UPDATE`,
-    );
-  }
-
-  /** Soma por agenda não passa do limite; `null` = sem limite (compromisso que ignora a regra). Devolve o excesso, se houver. */
-  private async limitBreak(
-    db: Pick<Prisma.TransactionClient, 'worklog'>,
-    appointmentId: string,
-    limitMinutes: number | null,
-    minutes: number,
-  ): Promise<Extract<EntryBreak, { kind: 'LIMIT' }> | null> {
-    if (limitMinutes === null) return null;
-    const { _sum } = await db.worklog.aggregate({
-      _sum: { minutes: true },
-      where: { appointmentId, voidedAt: null },
-    });
-    const used = _sum.minutes ?? 0;
-    return used + minutes > limitMinutes
-      ? {
-          kind: 'LIMIT',
-          limitMinutes,
-          usedMinutes: used,
-          entryMinutes: minutes,
-        }
-      : null;
-  }
-
-  private limitExceeded() {
-    return new BadRequestException('Limite de horas da agenda excedido');
-  }
-
-  private async assertWithinLimit(
-    db: Pick<Prisma.TransactionClient, 'worklog'>,
-    appointmentId: string,
-    limitMinutes: number | null,
-    minutes: number,
-  ) {
-    if (await this.limitBreak(db, appointmentId, limitMinutes, minutes))
-      throw this.limitExceeded();
-  }
-
-  async createPreAppointment(
+  createPreAppointment(
     ticketId: string,
     dto: CreatePreAppointmentDto,
     currentUser: CurrentUserPayload,
   ) {
-    await this.assertTicketForPreAppointments(ticketId, currentUser);
-
-    // DMTE-462: sem a permissão o início é o relógio do servidor, nunca o enviado pelo navegador.
-    const canEditStart = await this.permissions.canEditWorklogStartTime(
-      currentUser.id,
-    );
-    const beginning =
-      canEditStart && dto.beginning ? new Date(dto.beginning) : new Date();
-    if (isNaN(beginning.getTime())) {
-      throw new BadRequestException('Horário de início inválido');
-    }
-
-    const initTime = (canEditStart && dto.initTime) || brasiliaHhMm(beginning);
-
-    return this.prisma.$transaction(async (database) => {
-      const { ticket: context, contracts } = await this.commercialContext(
-        database,
-        ticketId,
-        currentUser,
-        beginning,
-        new Date(beginning.getTime() + 60000),
-        dto.contractId,
-      );
-      if (contracts.length !== 1)
-        throw new BadRequestException(
-          contracts.length
-            ? 'Selecione o contrato para o cronômetro'
-            : 'Nenhum contrato aprovado e vigente cobre esta empresa e mesa',
-        );
-      await database.$queryRaw(
-        Prisma.sql`SELECT id FROM "Contract" WHERE id = ${contracts[0].id} FOR UPDATE`,
-      );
-      const current = await database.contract.findUniqueOrThrow({
-        where: { id: contracts[0].id },
-        include: {
-          terms: true,
-          lifecycleEvents: {
-            orderBy: [{ effectiveFrom: 'asc' }, { createdAt: 'asc' }],
-          },
-          serviceDesks: { select: { id: true } },
-        },
-      });
-      if (
-        !context.commercialOrganizationId ||
-        !this.contractCovers(
-          current,
-          context.commercialOrganizationId,
-          context.serviceDeskId,
-          beginning,
-          new Date(beginning.getTime() + 60000),
-        )
-      )
-        throw new BadRequestException('Contrato não está mais elegível');
-      // DMTE-462 T2: sem a permissão, o PLAY exige agenda livre e congela agenda e limite no cronômetro.
-      let frozen:
-        | {
-            appointmentId: string;
-            limitMinutes: number | null;
-            windowEndsAt?: Date;
-          }
-        | undefined;
-      if (!canEditStart) {
-        const window = await this.windowFor(
-          database,
-          currentUser.id,
-          ticketId,
-          beginning,
-        );
-        await this.lockAppointment(database, window.appointmentId);
-        if (
-          await database.preAppointment.findFirst({
-            where: {
-              authorId: currentUser.id,
-              appointmentId: window.appointmentId,
-              ending: null,
-            },
-            select: { id: true },
-          })
-        ) {
-          throw new BadRequestException(
-            'Já há um cronômetro aberto nesta agenda',
-          );
-        }
-        await this.assertWithinLimit(
-          database,
-          window.appointmentId,
-          window.limitMinutes,
-          1,
-        );
-        frozen = {
-          appointmentId: window.appointmentId,
-          limitMinutes: window.limitMinutes,
-          windowEndsAt: window.windowEndsAt,
-        };
-      }
-      return database.preAppointment.create({
-        data: {
-          ticketId,
-          authorId: currentUser.id,
-          beginning,
-          initTime,
-          contractId: current.id,
-          ...frozen,
-        },
-        include: { author: AUTHOR_SELECT },
-      });
-    });
+    return createPreAppointment(this.operations, ticketId, dto, currentUser);
   }
 
-  async findPreAppointments(ticketId: string, currentUser: CurrentUserPayload) {
-    await this.assertTicketForPreAppointments(ticketId, currentUser);
-
-    return this.prisma.preAppointment.findMany({
-      where: { ticketId },
-      include: { author: AUTHOR_SELECT },
-      orderBy: { createdAt: 'desc' },
-    });
+  findPreAppointments(ticketId: string, currentUser: CurrentUserPayload) {
+    return findPreAppointments(this.operations, ticketId, currentUser);
   }
 
-  async stopPreAppointment(
+  stopPreAppointment(
     ticketId: string,
     preAppointmentId: string,
     dto: StopPreAppointmentDto,
     currentUser: CurrentUserPayload,
   ) {
-    await this.assertTicketForPreAppointments(ticketId, currentUser);
-    const pre = await this.prisma.preAppointment.findUnique({
-      where: { id: preAppointmentId },
-    });
-
-    if (!pre || pre.ticketId !== ticketId) {
-      throw new NotFoundException(
-        `Pré-apontamento ${preAppointmentId} não encontrado no chamado`,
-      );
-    }
-
-    if (
-      pre.authorId !== currentUser.id &&
-      !(await this.can('MANAGE_PRE', currentUser))
-    ) {
-      throw new ForbiddenException(
-        'Você não tem permissão para encerrar o pré-apontamento de outro usuário',
-      );
-    }
-
-    if (pre.ending)
-      throw new BadRequestException('Este cronômetro já foi encerrado');
-
-    const canEditStart = await this.permissions.canEditWorklogStartTime(
-      currentUser.id,
+    return stopPreAppointment(
+      this.operations,
+      ticketId,
+      preAppointmentId,
+      dto,
+      currentUser,
     );
-    // DMTE-462 T4: sem a permissão, o fim é início + tempo trabalhado (sem as pausas); parado em pausa, vale o instante da pausa.
-    const now = new Date();
-    const ending =
-      canEditStart && dto.ending
-        ? new Date(dto.ending)
-        : new Date(pre.beginning.getTime() + workedMs(clockOf(pre), now));
-    if (isNaN(ending.getTime())) {
-      throw new BadRequestException('Horário de término inválido');
-    }
-
-    if (ending <= pre.beginning) {
-      throw new BadRequestException(
-        'O horário de término deve ser posterior ao início',
-      );
-    }
-
-    const endTime = (canEditStart && dto.endTime) || brasiliaHhMm(ending);
-
-    return this.prisma.preAppointment.update({
-      where: { id: preAppointmentId },
-      data: {
-        ending,
-        endTime,
-        ...(pre.pausedAt ? { pausedAt: null } : {}),
-        // Parar depois do fim da janela da agenda também trava: só muda com aprovação (T5).
-        ...(!canEditStart && pre.windowEndsAt && now > pre.windowEndsAt
-          ? { lockedReason: 'WINDOW_CLOSED' as const }
-          : {}),
-      },
-      include: { author: AUTHOR_SELECT },
-    });
-  }
-
-  /** Cronômetro do próprio autor (ou ADMIN), ainda aberto; base de pausar e retomar. */
-  private async openPreAppointmentOf(
-    ticketId: string,
-    preAppointmentId: string,
-    currentUser: CurrentUserPayload,
-  ) {
-    await this.assertTicketForPreAppointments(ticketId, currentUser);
-    const pre = await this.prisma.preAppointment.findUnique({
-      where: { id: preAppointmentId },
-    });
-    if (!pre || pre.ticketId !== ticketId) {
-      throw new NotFoundException(
-        `Pré-apontamento ${preAppointmentId} não encontrado no chamado`,
-      );
-    }
-    if (
-      pre.authorId !== currentUser.id &&
-      !(await this.can('MANAGE_PRE', currentUser))
-    ) {
-      throw new ForbiddenException(
-        'Você não tem permissão para alterar o pré-apontamento de outro usuário',
-      );
-    }
-    if (pre.ending)
-      throw new BadRequestException('Este cronômetro já foi encerrado');
-    return pre;
   }
 
   /** DMTE-462 T4: a pausa fica gravada no servidor; o tempo parado não conta como trabalhado. */
-  async pausePreAppointment(
+  pausePreAppointment(
     ticketId: string,
     preAppointmentId: string,
     currentUser: CurrentUserPayload,
   ) {
-    const pre = await this.openPreAppointmentOf(
+    return pausePreAppointment(
+      this.operations,
       ticketId,
       preAppointmentId,
       currentUser,
     );
-    if (pre.pausedAt)
-      throw new BadRequestException('Este cronômetro já está pausado');
-    return this.prisma.preAppointment.update({
-      where: { id: preAppointmentId, ending: null },
-      data: { pausedAt: new Date() },
-      include: { author: AUTHOR_SELECT },
-    });
   }
 
-  async resumePreAppointment(
+  resumePreAppointment(
     ticketId: string,
     preAppointmentId: string,
     currentUser: CurrentUserPayload,
   ) {
-    const pre = await this.openPreAppointmentOf(
+    return resumePreAppointment(
+      this.operations,
       ticketId,
       preAppointmentId,
       currentUser,
     );
-    if (!pre.pausedAt)
-      throw new BadRequestException('Este cronômetro não está pausado');
-    const now = new Date();
-    if (pre.windowEndsAt && now > pre.windowEndsAt) {
-      throw new ForbiddenException(
-        'A janela da agenda já fechou: este cronômetro só muda com aprovação',
-      );
-    }
-    return this.prisma.preAppointment.update({
-      where: { id: preAppointmentId, ending: null },
-      data: {
-        pausedAt: null,
-        pausedMs: pre.pausedMs + (now.getTime() - pre.pausedAt.getTime()),
-      },
-      include: { author: AUTHOR_SELECT },
-    });
   }
 
-  async deletePreAppointment(
+  deletePreAppointment(
     ticketId: string,
     preAppointmentId: string,
     currentUser: CurrentUserPayload,
   ) {
-    await this.assertTicketForPreAppointments(ticketId, currentUser);
-    const pre = await this.prisma.preAppointment.findUnique({
-      where: { id: preAppointmentId },
-    });
-
-    if (!pre || pre.ticketId !== ticketId) {
-      throw new NotFoundException(
-        `Pré-apontamento ${preAppointmentId} não encontrado no chamado`,
-      );
-    }
-
-    if (
-      pre.authorId !== currentUser.id &&
-      !(await this.can('MANAGE_PRE', currentUser))
-    ) {
-      throw new ForbiddenException(
-        'Você não tem permissão para remover o pré-apontamento de outro usuário',
-      );
-    }
-
-    // DMTE-462 T4: o que o sistema encerrou fica travado: só quem edita a hora inicial o remove (os demais, com aprovação no T5).
-    if (
-      pre.lockedReason &&
-      !(await this.permissions.canEditWorklogStartTime(currentUser.id))
-    ) {
-      throw new ForbiddenException(
-        'Este cronômetro foi encerrado pelo sistema e só muda com aprovação',
-      );
-    }
-
-    return this.prisma.preAppointment.delete({
-      where: { id: preAppointmentId },
-    });
+    return deletePreAppointment(
+      this.operations,
+      ticketId,
+      preAppointmentId,
+      currentUser,
+    );
   }
 }
