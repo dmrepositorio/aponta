@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Search } from 'lucide-react';
 import {
   Contract,
   useContract,
@@ -11,114 +10,29 @@ import {
 } from '../hooks/useContracts';
 import { useAuthStore } from '../stores/authStore';
 import {
-  EzAlert,
   EzDialog,
   EzButton,
-  EzComboBox,
-  EzDynamicFilter,
   EzEntityScreenConfigModal,
   EzEntityToolbar,
-  EzFilterDrawer,
   EzPageHeader,
   EzPageLayout,
-  EzSpinner,
-  EzTextInput,
 } from '../components/ds';
 import { applyDynamicFilters } from '../components/ds/EzDynamicFilter';
-import type {
-  EzDynamicFilterField,
-  EzDynamicFilterRule,
-} from '../components/ds/EzDynamicFilter';
+import type { EzDynamicFilterRule } from '../components/ds/EzDynamicFilter';
 import { useUserScreenConfig } from '../hooks/useUserScreenConfig';
 import {
-  ContractDetail,
-  ContractForm,
-  ContractList,
-  contractApproval,
-  modality,
-} from '../components/contracts/ContractViews';
-
-// Mesmo padrão de filtro dinâmico por coluna usado em Clientes (OrganizationsPage).
-const CONTRACT_FILTER_FIELDS: EzDynamicFilterField[] = [
-  {
-    id: 'name',
-    label: 'Contrato',
-    getValue: (c: Contract) => c.name || 'Sem nome',
-  },
-  {
-    id: 'organization',
-    label: 'Empresa',
-    getValue: (c: Contract) => c.organization?.name,
-  },
-  {
-    id: 'modality',
-    label: 'Modalidade',
-    type: 'select',
-    options: [
-      { label: 'Empreito', value: 'Empreito' },
-      {
-        label: 'Horas Mensais + Excedente',
-        value: 'Horas Mensais + Excedente',
-      },
-      { label: 'Horas Avulsas', value: 'Horas Avulsas' },
-      { label: 'Cobertura', value: 'Cobertura' },
-      { label: 'Pacote', value: 'Pacote' },
-    ],
-    getValue: (c: Contract) => modality(c),
-  },
-  {
-    id: 'status',
-    label: 'Status',
-    type: 'select',
-    options: [
-      { label: 'Ativo', value: 'Ativo' },
-      { label: 'Inativo', value: 'Inativo' },
-    ],
-    getValue: (c: Contract) => (c.active === false ? 'Inativo' : 'Ativo'),
-  },
-  {
-    id: 'approved',
-    label: 'Aprovação',
-    type: 'select',
-    options: [
-      { label: 'Aprovado', value: 'Aprovado' },
-      { label: 'Rascunho', value: 'Rascunho' },
-      { label: 'Regularização pendente', value: 'Regularização pendente' },
-    ],
-    getValue: (c: Contract) => contractApproval(c),
-  },
-];
-
-const CONTRACT_SCREEN_CONFIG_BASE_COLUMNS = [
-  { id: 'contract', label: 'Contrato' },
-  { id: 'organization', label: 'Empresa' },
-  { id: 'modality', label: 'Modalidade' },
-  { id: 'situation', label: 'Situação' },
-];
-
-const CONTRACT_SCREEN_CONFIG_FINANCIAL_COLUMNS = [
-  { id: 'monthlyValue', label: 'Valor mensal' },
-  { id: 'excessHourlyRate', label: 'Hora excedente' },
-  { id: 'adjustmentDate', label: 'Reajuste' },
-];
-
-interface DeleteDialog {
-  targets: Contract[];
-  failures: { contract: Contract; message: string }[];
-  running: boolean;
-}
-
-const MAX_LISTED_CONTRACTS = 5;
-
-const contractLabel = (c: Contract) =>
-  `${c.name || 'Sem nome'} · ${c.organization?.name ?? '—'}`;
-
-function extractErrorMessage(error: unknown, fallback: string): string {
-  const message = (
-    error as { response?: { data?: { message?: string | string[] } } }
-  )?.response?.data?.message;
-  return Array.isArray(message) ? message.join('. ') : message || fallback;
-}
+  CONTRACT_FILTER_FIELDS,
+  CONTRACT_SCREEN_CONFIG_BASE_COLUMNS,
+  CONTRACT_SCREEN_CONFIG_FINANCIAL_COLUMNS,
+} from '../components/contracts/ContractsFilterFields';
+import { extractErrorMessage } from '../components/contracts/contractsPageErrors';
+import { ContractsFormPanel } from '../components/contracts/ContractsFormPanel';
+import { ContractsFilterDrawer } from '../components/contracts/ContractsFilterDrawer';
+import { ContractsListArea } from '../components/contracts/ContractsListArea';
+import {
+  ContractsDeleteDialog,
+  type ContractsDeleteDialogState,
+} from '../components/contracts/ContractsDeleteDialog';
 
 export function ContractsPage() {
   const role = useAuthStore((state) => state.user?.role);
@@ -141,7 +55,8 @@ export function ContractsPage() {
   // A grade guarda as linhas marcadas por posição e não aceita seleção de fora: para zerar a barra e as
   // caixas ao mesmo tempo, a grade remonta quando esta chave muda.
   const [gridKey, setGridKey] = useState(0);
-  const [deleteDialog, setDeleteDialog] = useState<DeleteDialog | null>(null);
+  const [deleteDialog, setDeleteDialog] =
+    useState<ContractsDeleteDialogState | null>(null);
   // O formulário avisa quando tem alteração não salva; sair dele passa por confirmFormExit.
   const [formDirty, setFormDirty] = useState(false);
   const [pendingExit, setPendingExit] = useState<(() => void) | null>(null);
@@ -452,187 +367,56 @@ export function ContractsPage() {
           />
 
           {mode === 'form' && (
-            <div className="p-4 md:p-6 space-y-6">
-              {selectedContractId && detail.isLoading && (
-                <EzSpinner label="Carregando contrato..." />
-              )}
-              {selectedContractId && detail.isError && (
-                <EzAlert variant="error">Erro ao carregar o contrato.</EzAlert>
-              )}
-              {canManage && (creating || (editing && detail.data)) ? (
-                <ContractForm
-                  key={creating ? 'new' : selectedContractId}
-                  contract={creating ? undefined : detail.data}
-                  organizations={organizations.data || []}
-                  organizationsLoading={organizations.isLoading}
-                  organizationsError={organizations.isError}
-                  pending={save.isPending}
-                  error={
-                    save.isError
-                      ? extractErrorMessage(
-                          save.error,
-                          'Não foi possível salvar o contrato. Verifique os dados e tente novamente.',
-                        )
-                      : undefined
-                  }
-                  onDirtyChange={setFormDirty}
-                  onCancel={() => confirmFormExit(backToList)}
-                  onSave={(values) =>
-                    save.mutate(
-                      {
-                        id: creating
-                          ? undefined
-                          : selectedContractId || undefined,
-                        values,
-                      },
-                      { onSuccess: saved },
-                    )
-                  }
-                />
-              ) : (
-                detail.data && (
-                  <ContractDetail
-                    contract={detail.data}
-                    showFinancial={showFinancial}
-                  />
-                )
-              )}
-            </div>
+            <ContractsFormPanel
+              selectedContractId={selectedContractId}
+              detail={detail}
+              organizations={organizations}
+              save={save}
+              canManage={canManage}
+              creating={creating}
+              editing={editing}
+              showFinancial={showFinancial}
+              setFormDirty={setFormDirty}
+              confirmFormExit={confirmFormExit}
+              backToList={backToList}
+              saved={saved}
+            />
           )}
 
           {mode === 'list' && (
             <div className="relative flex flex-1 overflow-hidden min-h-[420px]">
-              <EzFilterDrawer
-                isOpen={isFilterPanelOpen}
-                onClose={() => setIsFilterPanelOpen(false)}
-                onClear={clearFilters}
-                title="Filtros de Contratos"
-                savedFilters={screenConfig.savedFilters}
+              <ContractsFilterDrawer
+                isFilterPanelOpen={isFilterPanelOpen}
+                setIsFilterPanelOpen={setIsFilterPanelOpen}
+                clearFilters={clearFilters}
+                screenConfig={screenConfig}
+                saveFilter={saveFilter}
+                deleteFilter={deleteFilter}
                 activeSavedFilterId={activeSavedFilterId}
-                onApplySavedFilter={(sf) =>
-                  changeFilter(() => {
-                    setActiveSavedFilterId(sf.id);
-                    if (sf.criteria.search !== undefined)
-                      setFilterSearch(sf.criteria.search);
-                    if (sf.criteria.status !== undefined)
-                      setFilterStatus(sf.criteria.status);
-                    setDynamicRules(
-                      Array.isArray(sf.criteria.rules) ? sf.criteria.rules : [],
-                    );
-                  })
-                }
-                onSaveCurrentFilter={(name) => {
-                  saveFilter(name, {
-                    search: filterSearch,
-                    status: filterStatus,
-                    rules: dynamicRules,
-                  });
-                }}
-                onDeleteSavedFilter={(id) => {
-                  deleteFilter(id);
-                  if (activeSavedFilterId === id) setActiveSavedFilterId(null);
-                }}
-              >
-                <div className="space-y-4">
-                  <div className="space-y-1.5">
-                    <label
-                      htmlFor="contract-filter-search-input"
-                      className="text-xs font-medium text-gray-700"
-                    >
-                      Buscar Contrato/Empresa
-                    </label>
-                    <EzTextInput
-                      id="contract-filter-search-input"
-                      placeholder="Nome do contrato ou empresa…"
-                      value={filterSearch}
-                      onChange={(e) =>
-                        changeFilter(() => setFilterSearch(e.target.value))
-                      }
-                    />
-                  </div>
+                setActiveSavedFilterId={setActiveSavedFilterId}
+                changeFilter={changeFilter}
+                filterSearch={filterSearch}
+                setFilterSearch={setFilterSearch}
+                filterStatus={filterStatus}
+                setFilterStatus={setFilterStatus}
+                dynamicRules={dynamicRules}
+                setDynamicRules={setDynamicRules}
+              />
 
-                  <div className="space-y-1.5">
-                    <label
-                      htmlFor="contract-filter-status-select"
-                      className="text-xs font-medium text-gray-700"
-                    >
-                      Status
-                    </label>
-                    <EzComboBox
-                      id="contract-filter-status-select"
-                      value={filterStatus}
-                      onChange={(e) =>
-                        changeFilter(() =>
-                          setFilterStatus(
-                            e.target.value as 'ALL' | 'ACTIVE' | 'INACTIVE',
-                          ),
-                        )
-                      }
-                    >
-                      <option value="ALL">Todos os status</option>
-                      <option value="ACTIVE">Apenas Ativos</option>
-                      <option value="INACTIVE">Apenas Inativos</option>
-                    </EzComboBox>
-                  </div>
-
-                  <EzDynamicFilter
-                    fields={CONTRACT_FILTER_FIELDS}
-                    rules={dynamicRules}
-                    onChange={(rules) =>
-                      changeFilter(() => setDynamicRules(rules))
-                    }
-                  />
-                </div>
-              </EzFilterDrawer>
-
-              <div className="isolate flex-1 p-3 overflow-x-auto min-w-0 flex flex-col">
-                <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2">
-                  <div className="w-full sm:max-w-sm">
-                    <EzTextInput
-                      aria-label="Buscar contrato ou empresa"
-                      placeholder="Buscar contrato ou empresa…"
-                      size="slim"
-                      leftIcon={
-                        <Search className="h-4 w-4" aria-hidden="true" />
-                      }
-                      value={filterSearch}
-                      onChange={(e) =>
-                        changeFilter(() => setFilterSearch(e.target.value))
-                      }
-                    />
-                  </div>
-                  {activeFilterCount > 0 && (
-                    <div className="flex items-center gap-2">
-                      <span
-                        aria-live="polite"
-                        className="text-sm font-medium text-gray-700"
-                      >
-                        {activeFilterCount === 1
-                          ? '1 filtro ativo'
-                          : `${activeFilterCount} filtros ativos`}
-                      </span>
-                      <EzButton
-                        variant="tertiary"
-                        size="small"
-                        label="Limpar filtros"
-                        onClick={clearFilters}
-                      />
-                    </div>
-                  )}
-                </div>
-                <ContractList
-                  key={gridKey}
-                  contracts={filteredContracts}
-                  loading={contracts.isLoading}
-                  error={contracts.isError}
-                  showFinancial={showFinancial}
-                  onDetail={openDetail}
-                  selectable
-                  onSelectionChange={setSelectedContracts}
-                  density={screenConfig.grid.density}
-                  initialColumnVisibility={screenConfig.grid.columnVisibility}
-                />
-              </div>
+              <ContractsListArea
+                filterSearch={filterSearch}
+                setFilterSearch={setFilterSearch}
+                changeFilter={changeFilter}
+                activeFilterCount={activeFilterCount}
+                clearFilters={clearFilters}
+                gridKey={gridKey}
+                filteredContracts={filteredContracts}
+                contracts={contracts}
+                showFinancial={showFinancial}
+                openDetail={openDetail}
+                setSelectedContracts={setSelectedContracts}
+                screenConfig={screenConfig}
+              />
             </div>
           )}
         </div>
@@ -671,57 +455,12 @@ export function ContractsPage() {
           />
         )}
         {deleteDialog && (
-          <EzDialog
-            open
-            variant="danger"
-            title={
-              deleteDialog.targets.length === 1
-                ? 'Excluir contrato'
-                : `Excluir ${deleteDialog.targets.length} contratos`
-            }
-            message={
-              retrying
-                ? 'Não foi possível excluir:'
-                : 'Esta ação não pode ser desfeita.'
-            }
-            confirmLabel={
-              retrying
-                ? 'Tentar novamente'
-                : deleteDialog.targets.length === 1
-                  ? 'Excluir'
-                  : `Excluir ${deleteDialog.targets.length} contratos`
-            }
-            cancelLabel={retrying ? 'Fechar' : 'Cancelar'}
-            confirmDisabled={deleteDialog.running}
-            onConfirm={() => void confirmDelete()}
-            onCancel={() => {
-              if (!deleteDialog.running) setDeleteDialog(null);
-            }}
-          >
-            <ul className="mt-3 space-y-1">
-              {(retrying
-                ? deleteDialog.failures
-                : deleteDialog.targets
-                    .slice(0, MAX_LISTED_CONTRACTS)
-                    .map((contract) => ({ contract, message: '' }))
-              ).map(({ contract, message }) => (
-                <li key={contract.id} className="font-medium text-gray-900">
-                  {contractLabel(contract)}
-                  {message && (
-                    <span className="block font-normal text-red-700">
-                      {message}
-                    </span>
-                  )}
-                </li>
-              ))}
-            </ul>
-            {!retrying &&
-              deleteDialog.targets.length > MAX_LISTED_CONTRACTS && (
-                <p className="mt-1">
-                  e mais {deleteDialog.targets.length - MAX_LISTED_CONTRACTS}
-                </p>
-              )}
-          </EzDialog>
+          <ContractsDeleteDialog
+            deleteDialog={deleteDialog}
+            retrying={retrying}
+            confirmDelete={confirmDelete}
+            setDeleteDialog={setDeleteDialog}
+          />
         )}
       </div>
     </EzPageLayout>
