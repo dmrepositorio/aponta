@@ -24,7 +24,7 @@ import {
 import { computeValuation } from './worklog-valuation';
 import { maskValue } from './worklog-value-mask';
 
-// Lançamento de apontamento (#623: saiu do WorklogsService sem mudar o texto; o service só delega).
+// Lançamento de apontamento (#625: saiu do WorklogsService sem mudar o texto; o service só delega).
 
 export async function createWorklog(
   ctx: WorklogOperationContext,

@@ -9,7 +9,7 @@ import {
   contractCovers,
 } from './worklog-commercial-context';
 
-// Valoração do apontamento pelo contrato vigente (#623: saiu do WorklogsService sem mudar o texto).
+// Valoração do apontamento pelo contrato vigente (#625: saiu do WorklogsService sem mudar o texto).
 
 export async function computeValuation(
   ctx: WorklogOperationContext,
