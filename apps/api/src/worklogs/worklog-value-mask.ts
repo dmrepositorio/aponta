@@ -1,4 +1,4 @@
-// Esconde valores de quem não pode vê-los e marca a convenção de horário do snapshot (#623:
+// Esconde valores de quem não pode vê-los e marca a convenção de horário do snapshot (#625:
 // saiu do WorklogsService sem mudar o texto). Usado pelo lançamento, pela listagem e pela exclusão.
 
 export function maskValue<

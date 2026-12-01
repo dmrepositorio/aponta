@@ -15,7 +15,6 @@ export const arquivosLegados = [
   'apps/web/src/pages/VaultPage.tsx',
   'apps/web/src/components/contracts/ContractViews.tsx',
   'apps/web/src/pages/ContractsPage.tsx',
-  'apps/api/src/reports/reports.service.ts',
   'apps/web/src/components/ds/EzRichText.tsx',
   'apps/web/src/components/tickets/TicketList.tsx',
   'apps/web/src/pages/UsersPage.tsx',
