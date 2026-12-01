@@ -76,6 +76,18 @@ jobs:
           python3 -m unittest discover -s scripts -p test_agent_skills.py -v
           python3 scripts/check_agent_skills.py
 
+      # Gate de qualidade (#606, SPEC #598): passo dentro deste job, e não job novo, para não mudar o
+      # nome do check exigido pelo ruleset (D4). Reprova por erro do ESLint, por aviso acima da
+      # catraca (scripts/gate/catraca-lint.json) e por arquivo alterado fora do Prettier. Antes do
+      # typecheck porque custa segundos e falha rápido.
+      - name: Lint com catraca e Prettier nos arquivos alterados (#606)
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
+        run: |
+          node --test scripts/test_gate_qualidade.mjs
+          node scripts/gate/catraca-lint.mjs
+          node scripts/gate/prettier-alterados.mjs
+
       - name: Typecheck
         run: pnpm exec nx run-many -t typecheck --projects=api,web,web-e2e
 
