@@ -18,6 +18,7 @@ Um agente lê código muito bem, mas não tem o contexto que você tem. Estas re
    - Web (Vitest): `pnpm exec nx test web`.
    - Tudo: `pnpm test` (`nx run-many -t test`); build: `pnpm build`.
    - E2E local: `scripts/e2e_isolated.sh` (banco e portas próprios por execução). Se o teste exige preparo manual, automatize o preparo antes de entregar.
+   - Testes locais proporcionais (D11 do controle de qualidade; a máquina tem 16 GB e já ficou sem memória): rode só os testes relacionados ao arquivo (os que o renderizam ou importam), com cobertura nesses. A suíte inteira roda uma vez, no fim, com `--maxWorkers=3` (web: `npx vitest run --maxWorkers=3`; api: `npx jest --maxWorkers=3`), sem nada rodando junto. Nunca rode testes ao mesmo tempo que build, typecheck ou ESLint. O CI do PR e o da fila rodam tudo e são a garantia final.
 
 Estas regras convivem com as de `AGENTS.md`: o teste que descreve o comportamento falha por asserção antes da implementação, e nunca se enfraquece, pula ou apaga um teste para chegar ao verde.
 
