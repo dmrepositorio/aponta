@@ -9,18 +9,10 @@ import type { CatalogItem } from '../../pages/CreateTicketPage';
 import { useAuthStore } from '../../stores/authStore';
 
 // DS Components
-import {
-  EzAlert,
-  EzButton,
-  EzTextInput,
-  EzSearch,
-  EzComboBox,
-  EzRichText,
-  EzUpload,
-  EzDateInput,
-  EzMultiSelect,
-  EzFileItem,
-} from '../ds';
+import { EzAlert, EzButton, EzDateInput } from '../ds';
+import { TicketFormClassificationFields } from './TicketFormClassificationFields';
+import { TicketFormContentFields } from './TicketFormContentFields';
+import { TicketFormRelationFields } from './TicketFormRelationFields';
 import { useEffect, useRef, useState } from 'react';
 import { CalendarClock } from 'lucide-react';
 
@@ -280,209 +272,35 @@ export function TicketForm({
       noValidate
       className="w-full space-y-6 bg-white p-6 md:p-8 rounded-card border border-gray-100 shadow-card"
     >
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6 pb-6 border-b border-gray-100">
-        <Controller
-          name="organizationId"
-          control={control}
-          render={({ field }) => (
-            <EzSearch
-              id="ticket-organization"
-              label="Cliente"
-              placeholder="Buscar cliente..."
-              options={orgOptions}
-              value={field.value}
-              onChange={field.onChange}
-              hasError={!!errors.organizationId}
-              message={errors.organizationId?.message}
-              disabled={
-                currentUser?.role === 'CLIENT' || !!lockedOrganizationId
-              }
-            />
-          )}
-        />
+      <TicketFormClassificationFields
+        control={control}
+        errors={errors}
+        orgOptions={orgOptions}
+        requesterOptions={requesterOptions}
+        availableDesks={availableDesks}
+        availablePriorities={availablePriorities}
+        isClientRole={currentUser?.role === 'CLIENT'}
+        catalogOverride={catalogOverride}
+        lockedOrganizationId={lockedOrganizationId}
+      />
 
-        <Controller
-          name="serviceDeskId"
-          control={control}
-          render={({ field }) => (
-            <EzComboBox
-              id="ticket-service-desk"
-              label="Mesa"
-              value={field.value}
-              onChange={field.onChange}
-              hasError={!!errors.serviceDeskId}
-              message={errors.serviceDeskId?.message}
-              required
-              disabled={!!catalogOverride}
-            >
-              <option value="">Selecione uma mesa</option>
-              {availableDesks.map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.displayName || d.name}
-                </option>
-              ))}
-            </EzComboBox>
-          )}
-        />
-        <Controller
-          name="requesterId"
-          control={control}
-          render={({ field }) => (
-            <EzSearch
-              id="ticket-requester"
-              label="Solicitante"
-              placeholder="Buscar usuário..."
-              options={requesterOptions}
-              value={field.value}
-              onChange={field.onChange}
-              hasError={!!errors.requesterId}
-              message={errors.requesterId?.message}
-              disabled={currentUser?.role === 'CLIENT'}
-            />
-          )}
-        />
+      <TicketFormContentFields
+        control={control}
+        register={register}
+        errors={errors}
+        catalogOverride={catalogOverride}
+        uploadRef={uploadRef}
+        showAttachmentsError={showAttachmentsError}
+        requireAttachments={!!selectedDesk?.requireAttachments}
+      />
 
-        <Controller
-          name="priority"
-          control={control}
-          render={({ field }) => (
-            <EzComboBox
-              id="ticket-priority"
-              label="Prioridade"
-              value={field.value}
-              onChange={field.onChange}
-              hasError={!!errors.priority}
-              message={errors.priority?.message}
-              disabled={!!catalogOverride}
-            >
-              {availablePriorities.map((p) => (
-                <option key={p.ticketPriority} value={p.ticketPriority}>
-                  {p.label ?? priorityLabels[p.ticketPriority]}
-                </option>
-              ))}
-            </EzComboBox>
-          )}
-        />
-      </div>
-
-      <div className="space-y-6 pb-6 border-b border-gray-100">
-        <EzTextInput
-          id="ticket-title"
-          label="Título (Assunto)"
-          {...register('title')}
-          hasError={!!errors.title}
-          message={errors.title?.message}
-          readOnly={!!catalogOverride}
-          disabled={!!catalogOverride}
-          required
-        />
-
-        <Controller
-          name="description"
-          control={control}
-          render={({ field }) => (
-            <EzRichText
-              testId="ticket-description"
-              label="Descrição Detalhada"
-              value={field.value}
-              onChange={field.onChange}
-              hasError={!!errors.description}
-              message={errors.description?.message}
-            />
-          )}
-        />
-
-        <Controller
-          name="attachments"
-          control={control}
-          render={({ field }) => (
-            <div className="space-y-2">
-              <EzUpload
-                ref={uploadRef}
-                tabIndex={-1}
-                data-testid="ticket-attachments"
-                aria-describedby={
-                  showAttachmentsError ? 'ticket-attachments-error' : undefined
-                }
-                hasError={showAttachmentsError}
-                label={
-                  selectedDesk?.requireAttachments
-                    ? 'Anexos (obrigatório nesta mesa)'
-                    : 'Anexar arquivos (Imagens, PDF, Docs)'
-                }
-                accept="image/*,.pdf,.doc,.docx"
-                multiple
-                onChange={(files) =>
-                  field.onChange([...(field.value || []), ...files])
-                }
-              />
-              {showAttachmentsError && (
-                <p
-                  id="ticket-attachments-error"
-                  role="alert"
-                  className="text-[12px] font-medium text-red-700"
-                >
-                  Anexe ao menos um arquivo: esta mesa exige anexo.
-                </p>
-              )}
-              {field.value && field.value.length > 0 && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-3">
-                  {field.value.map((f, i) => (
-                    <EzFileItem
-                      key={i}
-                      file={f}
-                      onRemove={() => {
-                        const newFiles = [...field.value!];
-                        newFiles.splice(i, 1);
-                        field.onChange(newFiles);
-                      }}
-                    />
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
-        />
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pb-6 border-b border-gray-100">
-        <Controller
-          name="parentId"
-          control={control}
-          render={({ field }) => (
-            <EzSearch
-              id="ticket-parent"
-              label="Ticket Pai (Opcional)"
-              placeholder="Buscar ticket existente..."
-              options={ticketOptions}
-              value={field.value}
-              onSearchChange={setParentSearch}
-              onChange={(value) => {
-                field.onChange(value == null ? undefined : String(value));
-                setSelectedParent(
-                  ticketOptions.find(
-                    (option) => String(option.value) === String(value),
-                  ) ?? null,
-                );
-              }}
-            />
-          )}
-        />
-
-        <Controller
-          name="followersIds"
-          control={control}
-          render={({ field }) => (
-            <EzMultiSelect
-              label="Seguidores"
-              placeholder="Adicionar seguidores..."
-              options={followerOptions}
-              value={field.value}
-              onChange={field.onChange}
-            />
-          )}
-        />
-      </div>
+      <TicketFormRelationFields
+        control={control}
+        ticketOptions={ticketOptions}
+        followerOptions={followerOptions}
+        setParentSearch={setParentSearch}
+        setSelectedParent={setSelectedParent}
+      />
 
       {showSchedule && (
         <div className="animate-in fade-in slide-in-from-top-4 duration-300 pb-4">

@@ -1,0 +1,120 @@
+import { Controller } from 'react-hook-form';
+import type { Control, FieldErrors } from 'react-hook-form';
+import type { TicketPriority } from '../../hooks/useTickets';
+import { priorityLabels } from './TicketCard';
+import type { CatalogItem } from '../../pages/CreateTicketPage';
+import type { TicketFormValues } from './TicketForm';
+import { EzSearch, EzComboBox } from '../ds';
+
+// Primeira faixa do formulário de chamado (Cliente, Mesa, Solicitante, Prioridade), separada do
+// TicketForm para o arquivo caber numa leitura (#637). Só desenha: as opções já chegam filtradas
+// pelo TicketForm, que guarda o estado do formulário e decide quais mesas e prioridades valem.
+interface TicketFormClassificationFieldsProps {
+  control: Control<TicketFormValues>;
+  errors: FieldErrors<TicketFormValues>;
+  orgOptions: { label: string; value: string }[];
+  requesterOptions: { label: string; value: string }[];
+  availableDesks: { id: string; name: string; displayName?: string | null }[];
+  availablePriorities: { ticketPriority: TicketPriority; label?: string }[];
+  /** Usuário com papel CLIENT: Cliente e Solicitante ficam travados nele. */
+  isClientRole: boolean;
+  catalogOverride?: CatalogItem | null;
+  lockedOrganizationId?: string;
+}
+
+export function TicketFormClassificationFields({
+  control,
+  errors,
+  orgOptions,
+  requesterOptions,
+  availableDesks,
+  availablePriorities,
+  isClientRole,
+  catalogOverride,
+  lockedOrganizationId,
+}: TicketFormClassificationFieldsProps) {
+  return (
+    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6 pb-6 border-b border-gray-100">
+      <Controller
+        name="organizationId"
+        control={control}
+        render={({ field }) => (
+          <EzSearch
+            id="ticket-organization"
+            label="Cliente"
+            placeholder="Buscar cliente..."
+            options={orgOptions}
+            value={field.value}
+            onChange={field.onChange}
+            hasError={!!errors.organizationId}
+            message={errors.organizationId?.message}
+            disabled={isClientRole || !!lockedOrganizationId}
+          />
+        )}
+      />
+
+      <Controller
+        name="serviceDeskId"
+        control={control}
+        render={({ field }) => (
+          <EzComboBox
+            id="ticket-service-desk"
+            label="Mesa"
+            value={field.value}
+            onChange={field.onChange}
+            hasError={!!errors.serviceDeskId}
+            message={errors.serviceDeskId?.message}
+            required
+            disabled={!!catalogOverride}
+          >
+            <option value="">Selecione uma mesa</option>
+            {availableDesks.map((d) => (
+              <option key={d.id} value={d.id}>
+                {d.displayName || d.name}
+              </option>
+            ))}
+          </EzComboBox>
+        )}
+      />
+      <Controller
+        name="requesterId"
+        control={control}
+        render={({ field }) => (
+          <EzSearch
+            id="ticket-requester"
+            label="Solicitante"
+            placeholder="Buscar usuário..."
+            options={requesterOptions}
+            value={field.value}
+            onChange={field.onChange}
+            hasError={!!errors.requesterId}
+            message={errors.requesterId?.message}
+            disabled={isClientRole}
+          />
+        )}
+      />
+
+      <Controller
+        name="priority"
+        control={control}
+        render={({ field }) => (
+          <EzComboBox
+            id="ticket-priority"
+            label="Prioridade"
+            value={field.value}
+            onChange={field.onChange}
+            hasError={!!errors.priority}
+            message={errors.priority?.message}
+            disabled={!!catalogOverride}
+          >
+            {availablePriorities.map((p) => (
+              <option key={p.ticketPriority} value={p.ticketPriority}>
+                {p.label ?? priorityLabels[p.ticketPriority]}
+              </option>
+            ))}
+          </EzComboBox>
+        )}
+      />
+    </div>
+  );
+}
