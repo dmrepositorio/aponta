@@ -17,5 +17,4 @@ export const arquivosLegados = [
   'apps/web/src/components/tickets/TicketList.tsx',
   'apps/web/src/pages/UsersPage.tsx',
   'apps/web/src/pages/PermissionGroupsPage.tsx',
-  'apps/web/src/pages/DocsPage.tsx',
 ];
