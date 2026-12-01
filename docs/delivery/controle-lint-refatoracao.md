@@ -184,13 +184,15 @@ A catraca nasce verde, com os números do ESLint em 2026-11-30, `main` em `23c58
 |---|---|---|
 | ESLint em `apps/` na máquina local (Windows), 3 execuções | 4,86 / 4,91 / 4,89 s | |
 | `catraca-lint.mjs` completo, local | 6,0 s | |
-| passo no CI | a medir no PR (`gh run view`) | ≤ 30 s |
+| passo no CI, PR #622 (run 46557164269, SHA `06193703`) | 3 s no passo (`catraca-lint` disse 3,4 s; o `gh` arredonda para o segundo); 13/13 testes; Prettier: nenhum `.ts(x)` de `apps/` alterado | ≤ 30 s |
+| job obrigatório nesse run | 281 s (uma execução; a comparação vale pela mediana depois do merge) | mediana ≤ 284 s |
 | job obrigatório, baseline | mediana de 254 s em 7 pushes da `main` (217 a 334 s, de `c2096933` a `23c58494`) | mediana ≤ 284 s |
 
 Prova de comportamento:
 - `node --test scripts/test_gate_qualidade.mjs`: 13/13.
 - Os testes foram escritos antes, contra stubs neutros. 9 de 11 falharam por asserção na primeira rodada; os 2 que passavam são os de resultado neutro ("igual à catraca aprova" e "`.d.ts` fica de fora"). Os 2 do `--atualizar`, acrescentados depois, também falharam antes da implementação.
 - Mutação, com script no scratchpad: 9 mutantes, todos mortos (severidade, limite de subida, aviso de queda, regra nova, `Math.min`, regra zerada, limiar de erro e as duas regex do escopo do Prettier).
+- Não provado no CI: o caminho do Prettier com arquivos. Este PR não altera `.ts(x)` de `apps/`, então no CI esse passo só disse "nada a conferir". O primeiro PR que tocar `apps/` exercita esse caminho; o caminho com arquivos foi provado só na máquina local (abaixo).
 - De ponta a ponta, com um arquivo de prova apagado depois: `export const data   = 1` em `apps/api/src/` levou a catraca a reprovar com "`id-denylist`: 705 avisos, catraca 704" e o Prettier a reprovar o arquivo. Os dois saíram com código 1.
 
 ## 4. Registro por refatoração
