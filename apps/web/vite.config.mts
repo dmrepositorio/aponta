@@ -5,6 +5,14 @@ import tailwindcss from '@tailwindcss/vite';
 import { nxViteTsPaths } from '@nx/vite/plugins/nx-tsconfig-paths.plugin';
 import { nxCopyAssetsPlugin } from '@nx/vite/plugins/nx-copy-assets.plugin';
 
+// Cobertura parcial (#654): `scripts/testes-afetados.mjs --cobertura` passa aqui os arquivos de
+// código alterados. Os mínimos globais valem para a suíte inteira e ficam com o CI, que sempre
+// roda tudo; numa seleção parcial eles reprovariam sem motivo.
+const coberturaParcial: string[] | undefined = process.env
+  .APONTA_COBERTURA_ARQUIVOS
+  ? JSON.parse(process.env.APONTA_COBERTURA_ARQUIVOS)
+  : undefined;
+
 export default defineConfig(() => {
   // Overridable via env for environments where the default dev port is
   // already occupied by something unrelated to this repo (e.g. this host
@@ -41,7 +49,12 @@ export default defineConfig(() => {
       port: webPort,
       host: 'localhost',
     },
-    plugins: [react(), tailwindcss(), nxViteTsPaths(), nxCopyAssetsPlugin(['*.md'])],
+    plugins: [
+      react(),
+      tailwindcss(),
+      nxViteTsPaths(),
+      nxCopyAssetsPlugin(['*.md']),
+    ],
     // Uncomment this if you are using workers.
     // worker: {
     //   plugins: () => [ nxViteTsPaths() ],
@@ -64,20 +77,37 @@ export default defineConfig(() => {
       setupFiles: ['./src/test-setup.ts'],
       include: ['{src,tests}/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts,jsx,tsx}'],
       reporters: ['default'],
+      // Cada worker é um processo com jsdom e o grafo da tela; o padrão (núcleos − 1) esgotou a
+      // memória de máquinas de 16 GB (#654). No CI fica o padrão do runner, como antes.
+      maxWorkers: process.env.CI
+        ? undefined
+        : Number(process.env.APONTA_TEST_WORKERS ?? 3),
+      // Para quem usa `vitest --changed`: estes arquivos não aparecem no grafo de importação, mas
+      // mudam o resultado de qualquer teste; mudou um deles, roda tudo.
+      forceRerunTriggers: [
+        '**/package.json/**',
+        '**/{vitest,vite}.config.*/**',
+        '**/src/test-setup.ts/**',
+        '**/tsconfig*.json/**',
+        '**/pnpm-lock.yaml/**',
+      ],
       coverage: {
         reportsDirectory: '../../coverage/apps/web',
         provider: 'v8' as const,
+        ...(coberturaParcial ? { include: coberturaParcial } : {}),
         // Enforced via `--coverage` in CI (see .github/workflows/ci.yml).
         // Thresholds are set a few points below the measured baseline
         // (see `pnpm nx run web:test -- --coverage`) so genuine
         // regressions fail the build without false-failing on normal
         // day-to-day branch-coverage noise.
-        thresholds: {
-          statements: 84,
-          branches: 78,
-          functions: 81,
-          lines: 86,
-        },
+        thresholds: coberturaParcial
+          ? undefined
+          : {
+              statements: 84,
+              branches: 78,
+              functions: 81,
+              lines: 86,
+            },
       },
     },
   };

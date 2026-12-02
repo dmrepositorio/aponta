@@ -1,0 +1,276 @@
+#!/usr/bin/env node
+// Roda localmente só os testes que a mudança pode afetar (#654).
+//
+// Por que existe: a suíte inteira do web (jsdom, um processo por worker, cobertura v8) esgotou
+// a memória de uma máquina de 16 GB várias vezes na série #598. A seleção usa o grafo de
+// importação das próprias ferramentas (`vitest related`, `jest --findRelatedTests`), e na dúvida
+// roda tudo. A suíte inteira continua no CI do PR e da fila de merge, que são a garantia final.
+//
+// Uso: node scripts/testes-afetados.mjs [--base <ref>] [--projeto web|api|todos]
+//                                       [--cobertura] [--plano] [--workers <n>]
+//   --plano      só mostra o que rodaria e por quê, sem rodar.
+//   --cobertura  cobertura só dos arquivos de código alterados, sem os mínimos globais
+//                (os mínimos valem para a suíte inteira e ficam com o CI).
+import { execFileSync, spawnSync } from 'node:child_process';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { join, relative, resolve, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const RAIZ = resolve(fileURLToPath(import.meta.url), '..', '..');
+
+const PROJETOS = {
+  web: {
+    pasta: 'apps/web',
+    // Arquivos que nenhum grafo de importação mostra, mas mudam o resultado de qualquer teste do
+    // projeto: configuração, setup global, tipos do compilador. Mudou um deles, roda tudo.
+    gatilhos: [
+      /^apps\/web\/(package\.json|vite\.config\.[cm]?ts|tsconfig[^/]*\.json)$/,
+      /^apps\/web\/src\/test-setup\.ts$/,
+    ],
+    codigo: /\.(tsx?|jsx?|mjs|cjs)$/,
+    teste: /\.(test|spec)\.[cm]?[tj]sx?$/,
+  },
+  api: {
+    pasta: 'apps/api',
+    // O schema do Prisma gera o client que os specs importam; os mocks de `__mocks__` entram por
+    // `moduleNameMapper`, fora do grafo que o `--findRelatedTests` enxerga.
+    gatilhos: [
+      /^apps\/api\/(package\.json|jest\.config\.c?[tj]s|tsconfig[^/]*\.json)$/,
+      /^apps\/api\/prisma\/schema\.prisma$/,
+      /^apps\/api\/src\/__mocks__\//,
+    ],
+    codigo: /\.(ts|js)$/,
+    teste: /\.spec\.ts$/,
+  },
+};
+
+// Mudou um destes, roda tudo nos dois projetos: dependências, compilador e o preset comum.
+const GATILHOS_GLOBAIS = [
+  /^(package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|\.npmrc|nx\.json|jest\.preset\.js|tsconfig(\.base)?\.json)$/,
+];
+
+/**
+ * Decide o que rodar em cada projeto. Função pura: recebe os caminhos alterados (relativos à
+ * raiz, com `/`), os apagados e os testes que leem arquivo pelo caminho; devolve um plano.
+ */
+export function planejarTestes({
+  alterados,
+  apagados = [],
+  testesComLeitura = {},
+  projetos = ['web', 'api'],
+}) {
+  const plano = {};
+  const globais = alterados.filter((f) =>
+    GATILHOS_GLOBAIS.some((g) => g.test(f)),
+  );
+  for (const nome of projetos) {
+    const cfg = PROJETOS[nome];
+    const prefixo = `${cfg.pasta}/`;
+    const doProjeto = alterados.filter((f) => f.startsWith(prefixo));
+    const apagadosDoProjeto = apagados.filter((f) => f.startsWith(prefixo));
+    const gatilhos = doProjeto.filter((f) =>
+      cfg.gatilhos.some((g) => g.test(f)),
+    );
+    if (globais.length || gatilhos.length) {
+      plano[nome] = {
+        modo: 'tudo',
+        motivo: `gatilho alterado: ${[...globais, ...gatilhos].join(', ')}`,
+      };
+      continue;
+    }
+    // Um arquivo apagado ou renomeado some do grafo: quem o importava não seria achado.
+    if (apagadosDoProjeto.length) {
+      plano[nome] = {
+        modo: 'tudo',
+        motivo: `arquivo apagado ou renomeado: ${apagadosDoProjeto.join(', ')}`,
+      };
+      continue;
+    }
+    if (!doProjeto.length) {
+      plano[nome] = { modo: 'nada', motivo: 'nenhum arquivo do projeto mudou' };
+      continue;
+    }
+    const naoCodigo = doProjeto.filter((f) => !cfg.codigo.test(f));
+    const codigo = doProjeto.filter((f) => cfg.codigo.test(f));
+    // Testes que leem arquivo pelo caminho (CSS, stories, fontes, tabelas JSON) não aparecem no
+    // grafo de importação do que leem; entram sempre, para a seleção não deixar nenhum de fora.
+    const sempre = (testesComLeitura[nome] ?? []).filter(
+      (t) => !codigo.includes(t),
+    );
+    plano[nome] = {
+      modo: 'relacionados',
+      motivo:
+        `${codigo.length} arquivo(s) de código alterado(s)` +
+        (naoCodigo.length ? `, ${naoCodigo.length} outro(s)` : ''),
+      arquivos: codigo,
+      sempre,
+      cobertura: codigo.filter((f) => !cfg.teste.test(f)),
+    };
+  }
+  return plano;
+}
+
+function git(...args) {
+  return execFileSync('git', args, { cwd: RAIZ, encoding: 'utf8' })
+    .split('\n')
+    .map((l) => l.trim())
+    .filter(Boolean);
+}
+
+function arquivosAlterados(base) {
+  const desde = git('merge-base', base, 'HEAD')[0];
+  // Commits da branch, mudanças no índice e na árvore, e arquivos novos ainda fora do git.
+  const linhas = [
+    ...git('diff', '--name-status', '--no-renames', desde),
+    ...git('ls-files', '--others', '--exclude-standard').map((f) => `A\t${f}`),
+  ];
+  const alterados = new Set();
+  // Artefato do compilador que o `tsc` deixa fora do .gitignore; não é fonte de nada.
+  const ignorar = (f) => f.endsWith('.tsbuildinfo');
+  const apagados = new Set();
+  for (const l of linhas) {
+    const [status, arquivo] = l.split('\t');
+    if (ignorar(arquivo)) continue;
+    if (status === 'D') apagados.add(arquivo);
+    else alterados.add(arquivo);
+  }
+  return {
+    alterados: [...alterados],
+    apagados: [...apagados].filter((f) => !existsSync(join(RAIZ, f))),
+  };
+}
+
+function testesQueLeemArquivo(nome) {
+  const cfg = PROJETOS[nome];
+  const achados = [];
+  const visitar = (pasta) => {
+    for (const e of readdirSync(pasta, { withFileTypes: true })) {
+      const caminho = join(pasta, e.name);
+      if (e.isDirectory()) {
+        if (e.name !== 'node_modules') visitar(caminho);
+      } else if (
+        cfg.teste.test(e.name) &&
+        /\b(readFileSync|readdirSync|readFile)\b/.test(
+          readFileSync(caminho, 'utf8'),
+        )
+      ) {
+        achados.push(relative(RAIZ, caminho).split(sep).join('/'));
+      }
+    }
+  };
+  visitar(join(RAIZ, cfg.pasta, 'src'));
+  return achados.sort();
+}
+
+function rodar(comando, args, cwd, env = {}) {
+  console.log(
+    `\n$ (${relative(RAIZ, cwd) || '.'}) ${comando} ${args.join(' ')}`,
+  );
+  const r = spawnSync(comando, args, {
+    cwd,
+    stdio: 'inherit',
+    shell: true,
+    env: { ...process.env, ...env },
+  });
+  return r.status ?? 1;
+}
+
+function executar(nome, passo, { cobertura, workers }) {
+  const pasta = join(RAIZ, PROJETOS[nome].pasta);
+  const doProjeto = (f) => relative(pasta, join(RAIZ, f)).split(sep).join('/');
+  if (nome === 'web') {
+    const env = {};
+    const args =
+      passo.modo === 'tudo'
+        ? ['vitest', 'run']
+        : [
+            'vitest',
+            'related',
+            '--run',
+            ...[...passo.arquivos, ...passo.sempre].map(doProjeto),
+          ];
+    if (workers) args.push(`--maxWorkers=${workers}`);
+    if (cobertura) {
+      args.push('--coverage');
+      if (passo.modo !== 'tudo')
+        env.APONTA_COBERTURA_ARQUIVOS = JSON.stringify(
+          passo.cobertura.map(doProjeto),
+        );
+    }
+    return rodar('npx', args, pasta, env);
+  }
+  const args = [
+    'jest',
+    '-c',
+    'jest.config.cts',
+    `--maxWorkers=${workers ?? 3}`,
+  ];
+  if (passo.modo !== 'tudo')
+    args.push(
+      '--findRelatedTests',
+      ...[...passo.arquivos, ...passo.sempre].map(doProjeto),
+    );
+  if (cobertura) {
+    args.push('--coverage');
+    if (passo.modo !== 'tudo') {
+      args.push(
+        '--coverageThreshold={}',
+        ...passo.cobertura.map((f) => `--collectCoverageFrom=${doProjeto(f)}`),
+      );
+    }
+  }
+  return rodar('npx', args, pasta);
+}
+
+function main(argv) {
+  const opcao = (nome, padrao) => {
+    const i = argv.indexOf(nome);
+    return i >= 0 ? argv[i + 1] : padrao;
+  };
+  const base = opcao('--base', 'origin/main');
+  const projeto = opcao('--projeto', 'todos');
+  const workers = opcao('--workers', undefined);
+  const projetos = projeto === 'todos' ? ['web', 'api'] : [projeto];
+  if (!projetos.every((p) => PROJETOS[p])) {
+    console.error(`--projeto inválido: ${projeto} (use web, api ou todos)`);
+    return 2;
+  }
+  const { alterados, apagados } = arquivosAlterados(base);
+  const testesComLeitura = Object.fromEntries(
+    projetos.map((p) => [p, testesQueLeemArquivo(p)]),
+  );
+  const plano = planejarTestes({
+    alterados,
+    apagados,
+    testesComLeitura,
+    projetos,
+  });
+  for (const [nome, passo] of Object.entries(plano)) {
+    const extra =
+      passo.modo === 'relacionados'
+        ? ` (+${passo.sempre.length} que leem arquivo pelo caminho)`
+        : '';
+    console.log(`[${nome}] ${passo.modo}: ${passo.motivo}${extra}`);
+  }
+  if (argv.includes('--plano')) return 0;
+  let falhou = 0;
+  for (const [nome, passo] of Object.entries(plano)) {
+    if (passo.modo === 'nada') continue;
+    // Um projeto por vez: rodar os dois juntos dobraria o pico de memória.
+    if (
+      executar(nome, passo, {
+        cobertura: argv.includes('--cobertura'),
+        workers,
+      }) !== 0
+    )
+      falhou = 1;
+  }
+  return falhou;
+}
+
+if (
+  process.argv[1] &&
+  resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+) {
+  process.exit(main(process.argv.slice(2)));
+}

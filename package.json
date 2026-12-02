@@ -13,6 +13,7 @@
     "dev:ngrok:web": "bash scripts/dev-start-ngrok.sh --with-web",
     "build": "nx run-many -t build --projects=api,web",
     "test": "nx run-many -t test",
+    "test:afetados": "node scripts/testes-afetados.mjs",
     "graph": "nx graph",
     "affected": "nx affected -t build,test --base=main",
     "docker:up": "docker compose up -d",
