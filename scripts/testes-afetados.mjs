@@ -86,24 +86,30 @@ export function planejarTestes({
       };
       continue;
     }
-    if (!doProjeto.length) {
+    const codigo = doProjeto.filter((f) => cfg.codigo.test(f));
+    const naoCodigo = doProjeto.filter((f) => !cfg.codigo.test(f));
+    // Testes que leem arquivo pelo caminho não aparecem no grafo de importação do que leem.
+    // O que varre uma pasta (`readdirSync`) entra sempre que o projeto mudou. O que lê arquivo
+    // fixo entra quando o nome de um arquivo alterado, de qualquer projeto, aparece no texto do
+    // teste: um teste do web lê a tabela de casos da api (`ticket-html-text-cases.json`).
+    const nomes = alterados.map((f) => f.slice(f.lastIndexOf('/') + 1));
+    const leitores = (testesComLeitura[nome] ?? []).filter(
+      (t) =>
+        !doProjeto.includes(t.arquivo) &&
+        ((t.varrePasta && doProjeto.length > 0) ||
+          nomes.some((n) => t.texto.includes(n))),
+    );
+    if (!doProjeto.length && !leitores.length) {
       plano[nome] = { modo: 'nada', motivo: 'nenhum arquivo do projeto mudou' };
       continue;
     }
-    const naoCodigo = doProjeto.filter((f) => !cfg.codigo.test(f));
-    const codigo = doProjeto.filter((f) => cfg.codigo.test(f));
-    // Testes que leem arquivo pelo caminho (CSS, stories, fontes, tabelas JSON) não aparecem no
-    // grafo de importação do que leem; entram sempre, para a seleção não deixar nenhum de fora.
-    const sempre = (testesComLeitura[nome] ?? []).filter(
-      (t) => !codigo.includes(t),
-    );
     plano[nome] = {
       modo: 'relacionados',
-      motivo:
-        `${codigo.length} arquivo(s) de código alterado(s)` +
-        (naoCodigo.length ? `, ${naoCodigo.length} outro(s)` : ''),
-      arquivos: codigo,
-      sempre,
+      motivo: `${codigo.length} arquivo(s) de código e ${naoCodigo.length} outro(s) alterado(s)`,
+      // Todos vão para o grafo, não só o código: um `.svg` ou `.json` importado por um
+      // componente também liga o arquivo aos testes que o usam.
+      arquivos: doProjeto,
+      sempre: leitores.map((t) => t.arquivo),
       cobertura: codigo.filter((f) => !cfg.teste.test(f)),
     };
   }
@@ -140,7 +146,7 @@ function arquivosAlterados(base) {
   };
 }
 
-function testesQueLeemArquivo(nome) {
+export function testesQueLeemArquivo(nome) {
   const cfg = PROJETOS[nome];
   const achados = [];
   const visitar = (pasta) => {
@@ -148,18 +154,20 @@ function testesQueLeemArquivo(nome) {
       const caminho = join(pasta, e.name);
       if (e.isDirectory()) {
         if (e.name !== 'node_modules') visitar(caminho);
-      } else if (
-        cfg.teste.test(e.name) &&
-        /\b(readFileSync|readdirSync|readFile)\b/.test(
-          readFileSync(caminho, 'utf8'),
-        )
-      ) {
-        achados.push(relative(RAIZ, caminho).split(sep).join('/'));
+      } else if (cfg.teste.test(e.name)) {
+        const texto = readFileSync(caminho, 'utf8');
+        if (!/\b(readFileSync|readdirSync|readFile|readdir)\b/.test(texto))
+          continue;
+        achados.push({
+          arquivo: relative(RAIZ, caminho).split(sep).join('/'),
+          varrePasta: /\breaddir(Sync)?\b/.test(texto),
+          texto,
+        });
       }
     }
   };
   visitar(join(RAIZ, cfg.pasta, 'src'));
-  return achados.sort();
+  return achados.sort((a, b) => a.arquivo.localeCompare(b.arquivo));
 }
 
 function rodar(comando, args, cwd, env = {}) {
@@ -203,7 +211,7 @@ function executar(nome, passo, { cobertura, workers }) {
     'jest',
     '-c',
     'jest.config.cts',
-    `--maxWorkers=${workers ?? 3}`,
+    `--maxWorkers=${workers ?? 2}`,
   ];
   if (passo.modo !== 'tudo')
     args.push(
@@ -248,7 +256,7 @@ function main(argv) {
   for (const [nome, passo] of Object.entries(plano)) {
     const extra =
       passo.modo === 'relacionados'
-        ? ` (+${passo.sempre.length} que leem arquivo pelo caminho)`
+        ? ` (+${passo.sempre.length} que leem arquivo alterado ou varrem a pasta)`
         : '';
     console.log(`[${nome}] ${passo.modo}: ${passo.motivo}${extra}`);
   }

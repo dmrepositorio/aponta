@@ -210,12 +210,12 @@ A quantidade de testes pesa pouco no pico. O que manda é o número de processos
 Implementado na branch `qualidade/654-testes-eficientes`:
 - **`pnpm test:afetados`** (`scripts/testes-afetados.mjs`). Lê o diff da branch contra `origin/main` (commits, índice, árvore e arquivos novos) e decide por projeto:
   - **Nada:** o projeto não mudou.
-  - **Relacionados:** os testes do grafo de importação (`vitest related`, `jest --findRelatedTests`), mais os testes que leem arquivo pelo caminho (16 no web e 16 na api, achados a cada execução pela busca de `readFileSync`/`readdirSync`). O grafo não enxerga esses 32.
+  - **Relacionados:** os testes do grafo de importação (`vitest related`, `jest --findRelatedTests`), mais os testes que leem arquivo pelo caminho, que o grafo não enxerga (16 no web e 16 na api, achados a cada execução pela busca de `readFileSync`/`readdirSync`). Entra o que varre pasta, quando o projeto mudou, e o que lê um arquivo cujo nome aparece no diff (regra final, abaixo).
   - **Tudo:** mudou configuração, setup de teste, dependência, `tsconfig`, o preset do Jest, o `nx.json`, o schema do Prisma ou os `__mocks__` da api, ou algum arquivo do projeto foi apagado ou renomeado.
   - O script diz o que escolheu e por quê. `--plano` só mostra, `--cobertura` mede só os arquivos de código alterados, sem os mínimos globais (eles valem para a suíte inteira e ficam com o CI). Os projetos rodam um por vez.
 - **20 testes da decisão** (`node --test scripts/test_testes_afetados.mjs`), no passo de gate do CI. Cobrem cada gatilho, arquivo apagado, CSS fora do grafo, teste alterado, sem repetição e o filtro de projeto.
 - **`vite.config.mts`:**
-  - `maxWorkers` 3 fora do CI (`APONTA_TEST_WORKERS` muda); no CI fica o padrão do runner, como antes.
+  - `maxWorkers` 2 fora do CI (`APONTA_TEST_WORKERS` muda); no CI fica o padrão do runner, como antes. A primeira versão usava 3; a medição abaixo levou a 2.
   - `forceRerunTriggers` para quem usa `vitest --changed`.
   - Cobertura parcial só quando o script passa `APONTA_COBERTURA_ARQUIVOS`.
 - **`scripts/medir-memoria-testes.ps1`**. Mede uma rodada: duração, pico de RAM dos processos node da rodada, menor memória disponível e quem cresceu fora dos testes. Aborta a rodada se a memória disponível cair abaixo de 700 MB.
@@ -246,12 +246,30 @@ Plano do `--plano`, conferido nas duas branches abertas:
 - **Nesta branch:** web inteiro, porque o gatilho `vite.config.mts` mudou; na api, nada.
 - **Em `qualidade/19-users-page`:** no web, os relacionados aos 10 arquivos de código, mais os 16 que leem arquivo pelo caminho; na api, nada.
 
-Pendente, com pelo menos 3 GB disponíveis antes de cada rodada:
-1. Medir a execução da seleção do `UsersPage` (26 arquivos de teste).
-2. Medir 2 contra 3 workers.
-3. Medir `pool: 'forks'` (o padrão) contra `'threads'`. `threads` só entra se a suíte inteira passar igual, com a mesma cobertura.
-4. Fixar o número padrão de workers com esses números.
-5. Medir a execução da seleção da api.
+Medições depois de encerrar processos esquecidos de outros projetos, com o ok do dono: 4 sessões do cursor-agent abertas desde 2026-11-30, que levaram junto um Keycloak, um backend Spring Boot e um Vite de outro projeto, cerca de 3,3 GB de memória privada. A memória disponível passou de 0,6 a 2,4 GB. Todas pelo `scripts/medir-memoria-testes.ps1`, com o aborto em 700 MB:
+
+| Rodada | Duração | Pico dos processos de teste | Menor disponível | Resultado |
+|---|---|---|---|---|
+| seleção do `UsersPage`, primeira versão (os 16 que leem arquivo incluídos sempre: 18 arquivos, 345 testes), 3 workers | 346 s | 1274 MB | 992 MB | passou |
+| seleção do `UsersPage`, versão final (10 arquivos alterados mais o `focusToken.guard`: 3 arquivos de teste, 88 testes), 3 workers | 110 s | 1078 MB | 1734 MB | passou |
+| a mesma seleção com `--pool=threads` | 109 s | 1002 MB | 1501 MB | passou |
+| suíte web inteira (modo "tudo"), 2 workers | 694 s | 1261 MB | 1634 MB | passou: 216 arquivos, 2989 testes |
+| suíte web inteira, 3 workers | — | — | — | morta pelo Claude Code por falta de memória no sistema, antes de terminar; não repetida |
+
+Conclusões:
+- **Padrão local de 2 workers.** Com 2 a suíte inteira cabe nesta máquina; com 3, não.
+- **`pool: 'threads'` fica de fora.** Economizou 7 % no pico, sem ganho de tempo, e mexeria no isolamento entre testes.
+- **A seleção por nome lido cortou o tempo do `UsersPage` de 346 s para 110 s.** Os testes que leem arquivo pelo caminho deixaram de entrar sempre: o que varre pasta (`readdirSync`) entra quando o projeto mudou, e o que lê arquivo fixo entra quando o nome de um arquivo alterado aparece no texto dele.
+- **A busca pelo nome vale entre projetos.** Um teste do web, `richTextToPlainText.shared-cases.test.ts`, lê a tabela de casos da api, `ticket-html-text-cases.json`. A regra anterior, só por projeto, não o rodaria quando só a tabela mudasse.
+
+Prova da decisão:
+- **23 testes** em `node --test scripts/test_testes_afetados.mjs`. Um deles roda contra os arquivos reais e confere que a busca acha quem lê arquivo fixo e quem varre pasta.
+- **Mutação: 9 mutantes, 8 mortos**, entre eles as duas regex, o gatilho global, o arquivo apagado, a varredura de pasta, a busca pelo nome e a cobertura sem testes.
+- **O sobrevivente é o filtro do `.tsbuildinfo`.** Sem ele, só rodariam testes a mais, nunca a menos, e ele depende do git, que os testes não montam.
+
+Pendente:
+1. Medir a seleção da api.
+2. A prova por mutação de ponta a ponta: mudar uma tela e ver um teste selecionado cair.
 
 A parte de CI da #654 fica para uma segunda entrega, medida pela mediana de pelo menos 5 runs por evento:
 - dividir os testes em partes paralelas (`--shard`), juntando a cobertura no fim;
@@ -268,6 +286,7 @@ Não provado ainda:
 Incidentes desta entrega:
 - (a) O nome do contador `\Memory\Available MBytes` é traduzido no Windows em português, e o `Get-Counter` falha. A medição usa a classe WMI, que não depende do idioma.
 - (b) A primeira versão do script incluía `apps/api/tsconfig.tsbuildinfo`, artefato do `tsc` fora do `.gitignore`, como arquivo alterado da api. Agora ele é ignorado.
+- (c) Ao trocar a regra dos testes que leem arquivo, o `\b` das duas regex foi gravado como caractere de controle (backspace) por um script de edição em Python. A busca deixou de reconhecer qualquer teste, e o plano do `UsersPage` mostrou "+0" onde devia mostrar "+1". Os testes da decisão não pegaram porque usavam uma lista fictícia; entrou o teste contra os arquivos reais, que mata esse mutante.
 
 ## 4. Registro por refatoração
 

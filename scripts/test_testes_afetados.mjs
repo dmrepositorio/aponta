@@ -2,11 +2,38 @@
 // Rodar: node --test scripts/test_testes_afetados.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { planejarTestes } from './testes-afetados.mjs';
+import { planejarTestes, testesQueLeemArquivo } from './testes-afetados.mjs';
 
+// Três formas reais de leitura: arquivo fixo do próprio projeto, arquivo fixo de outro projeto
+// e varredura de pasta.
 const leitura = {
-  web: ['apps/web/src/styles.focus.test.ts'],
-  api: ['apps/api/src/tickets/html-to-search-text.spec.ts'],
+  web: [
+    {
+      arquivo: 'apps/web/src/styles.focus.test.ts',
+      varrePasta: false,
+      texto: "readFileSync(resolve(__dirname, 'styles.css'), 'utf8')",
+    },
+    {
+      arquivo:
+        'apps/web/src/components/tickets/richTextToPlainText.shared-cases.test.ts',
+      varrePasta: false,
+      texto:
+        "'../../../../api/src/tickets/__fixtures__/ticket-html-text-cases.json'",
+    },
+    {
+      arquivo: 'apps/web/src/components/ds/focusToken.guard.test.ts',
+      varrePasta: true,
+      texto: 'readdirSync(dir, { withFileTypes: true })',
+    },
+  ],
+  api: [
+    {
+      arquivo:
+        'apps/api/src/permission-groups/default-audit-keys.rbac-1f.spec.ts',
+      varrePasta: true,
+      texto: "readdirSync(migrationsDir) ... 'migration.sql'",
+    },
+  ],
 };
 
 test('sem mudança num projeto, ele não roda', () => {
@@ -18,14 +45,16 @@ test('sem mudança num projeto, ele não roda', () => {
   assert.equal(plano.api.modo, 'nada');
 });
 
-test('arquivo de código seleciona os relacionados, mais os que leem arquivo pelo caminho', () => {
+test('arquivo de código seleciona os relacionados e os que varrem a pasta, não os que leem outro arquivo', () => {
   const plano = planejarTestes({
     alterados: ['apps/web/src/pages/UsersPage.tsx'],
     testesComLeitura: leitura,
   });
   assert.equal(plano.web.modo, 'relacionados');
   assert.deepEqual(plano.web.arquivos, ['apps/web/src/pages/UsersPage.tsx']);
-  assert.deepEqual(plano.web.sempre, ['apps/web/src/styles.focus.test.ts']);
+  assert.deepEqual(plano.web.sempre, [
+    'apps/web/src/components/ds/focusToken.guard.test.ts',
+  ]);
   assert.deepEqual(plano.web.cobertura, ['apps/web/src/pages/UsersPage.tsx']);
   assert.equal(plano.api.modo, 'nada');
 });
@@ -41,23 +70,54 @@ test('teste alterado entra na seleção, mas não na cobertura', () => {
   assert.deepEqual(plano.web.cobertura, []);
 });
 
-test('CSS ou outro arquivo fora do grafo ainda roda os testes que leem arquivo', () => {
+test('CSS alterado roda os testes que leem o CSS, e o CSS também vai para o grafo', () => {
   const plano = planejarTestes({
     alterados: ['apps/web/src/styles.css'],
     testesComLeitura: leitura,
   });
   assert.equal(plano.web.modo, 'relacionados');
+  assert.deepEqual(plano.web.arquivos, ['apps/web/src/styles.css']);
+  assert.ok(plano.web.sempre.includes('apps/web/src/styles.focus.test.ts'));
+  assert.deepEqual(plano.web.cobertura, []);
+});
+
+test('tabela de casos da api alterada roda o teste do web que a lê', () => {
+  const plano = planejarTestes({
+    alterados: [
+      'apps/api/src/tickets/__fixtures__/ticket-html-text-cases.json',
+    ],
+    testesComLeitura: leitura,
+  });
+  assert.equal(plano.web.modo, 'relacionados');
   assert.deepEqual(plano.web.arquivos, []);
-  assert.deepEqual(plano.web.sempre, ['apps/web/src/styles.focus.test.ts']);
+  assert.deepEqual(plano.web.sempre, [
+    'apps/web/src/components/tickets/richTextToPlainText.shared-cases.test.ts',
+  ]);
+  assert.equal(plano.api.modo, 'relacionados');
+  assert.deepEqual(plano.api.sempre, [
+    'apps/api/src/permission-groups/default-audit-keys.rbac-1f.spec.ts',
+  ]);
+});
+
+test('migration nova roda os testes da api que varrem as migrations', () => {
+  const plano = planejarTestes({
+    alterados: ['apps/api/prisma/migrations/20261202000000_x/migration.sql'],
+    testesComLeitura: leitura,
+  });
+  assert.equal(plano.api.modo, 'relacionados');
+  assert.deepEqual(plano.api.sempre, [
+    'apps/api/src/permission-groups/default-audit-keys.rbac-1f.spec.ts',
+  ]);
+  assert.equal(plano.web.modo, 'nada');
 });
 
 test('teste que lê arquivo e também mudou não aparece duas vezes', () => {
   const plano = planejarTestes({
-    alterados: ['apps/web/src/styles.focus.test.ts'],
+    alterados: ['apps/web/src/styles.focus.test.ts', 'apps/web/src/styles.css'],
     testesComLeitura: leitura,
   });
-  assert.deepEqual(plano.web.arquivos, ['apps/web/src/styles.focus.test.ts']);
-  assert.deepEqual(plano.web.sempre, []);
+  assert.ok(plano.web.arquivos.includes('apps/web/src/styles.focus.test.ts'));
+  assert.ok(!plano.web.sempre.includes('apps/web/src/styles.focus.test.ts'));
 });
 
 for (const gatilho of [
@@ -127,4 +187,32 @@ test('o filtro de projeto limita o plano', () => {
     projetos: ['api'],
   });
   assert.deepEqual(Object.keys(plano), ['api']);
+});
+
+// Contra os arquivos reais: se a busca parar de reconhecer leitura de arquivo, a seleção deixaria
+// esses testes de fora sem aviso (aconteceu no desenvolvimento do #654, com o `\b` da regex).
+test('a busca acha nos testes reais quem lê arquivo fixo e quem varre pasta', () => {
+  const web = Object.fromEntries(
+    testesQueLeemArquivo('web').map((t) => [t.arquivo, t.varrePasta]),
+  );
+  assert.equal(web['apps/web/src/styles.focus.test.ts'], false);
+  assert.equal(
+    web['apps/web/src/components/ds/focusToken.guard.test.ts'],
+    true,
+  );
+  assert.equal(
+    web[
+      'apps/web/src/components/tickets/richTextToPlainText.shared-cases.test.ts'
+    ],
+    false,
+  );
+  assert.equal(web['apps/web/src/pages/UsersPage.test.tsx'], undefined);
+  const api = Object.fromEntries(
+    testesQueLeemArquivo('api').map((t) => [t.arquivo, t.varrePasta]),
+  );
+  assert.equal(
+    api['apps/api/src/permission-groups/default-audit-keys.rbac-1f.spec.ts'],
+    true,
+  );
+  assert.equal(api['apps/api/src/tickets/html-to-search-text.spec.ts'], false);
 });

@@ -78,10 +78,11 @@ export default defineConfig(() => {
       include: ['{src,tests}/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts,jsx,tsx}'],
       reporters: ['default'],
       // Cada worker é um processo com jsdom e o grafo da tela; o padrão (núcleos − 1) esgotou a
-      // memória de máquinas de 16 GB (#654). No CI fica o padrão do runner, como antes.
+      // memória de máquinas de 16 GB. Medido no #654: a suíte inteira passou com 2 e foi morta
+      // por falta de memória com 3. No CI fica o padrão do runner, como antes.
       maxWorkers: process.env.CI
         ? undefined
-        : Number(process.env.APONTA_TEST_WORKERS ?? 3),
+        : Number(process.env.APONTA_TEST_WORKERS ?? 2),
       // Para quem usa `vitest --changed`: estes arquivos não aparecem no grafo de importação, mas
       // mudam o resultado de qualquer teste; mudou um deles, roda tudo.
       forceRerunTriggers: [
