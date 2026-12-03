@@ -213,7 +213,7 @@ Implementado na branch `qualidade/654-testes-eficientes`:
   - **Relacionados:** os testes do grafo de importação (`vitest related`, `jest --findRelatedTests`), mais os testes que leem arquivo pelo caminho, que o grafo não enxerga (16 no web e 16 na api, achados a cada execução pela busca de `readFileSync`/`readdirSync`). Entra o que varre pasta, quando o projeto mudou, e o que lê um arquivo cujo nome aparece no diff (regra final, abaixo).
   - **Tudo:** mudou configuração, setup de teste, dependência, `tsconfig`, o preset do Jest, o `nx.json`, o schema do Prisma ou os `__mocks__` da api, ou algum arquivo do projeto foi apagado ou renomeado.
   - O script diz o que escolheu e por quê. `--plano` só mostra, `--cobertura` mede só os arquivos de código alterados, sem os mínimos globais (eles valem para a suíte inteira e ficam com o CI). Os projetos rodam um por vez.
-- **20 testes da decisão** (`node --test scripts/test_testes_afetados.mjs`), no passo de gate do CI. Cobrem cada gatilho, arquivo apagado, CSS fora do grafo, teste alterado, sem repetição e o filtro de projeto.
+- **23 testes da decisão** (`node --test scripts/test_testes_afetados.mjs`), no passo de gate do CI. Cobrem cada gatilho, arquivo apagado, CSS fora do grafo, teste alterado, sem repetição e o filtro de projeto.
 - **`vite.config.mts`:**
   - `maxWorkers` 2 fora do CI (`APONTA_TEST_WORKERS` muda); no CI fica o padrão do runner, como antes. A primeira versão usava 3; a medição abaixo levou a 2.
   - `forceRerunTriggers` para quem usa `vitest --changed`.
@@ -267,9 +267,18 @@ Prova da decisão:
 - **Mutação: 9 mutantes, 8 mortos**, entre eles as duas regex, o gatilho global, o arquivo apagado, a varredura de pasta, a busca pelo nome e a cobertura sem testes.
 - **O sobrevivente é o filtro do `.tsbuildinfo`.** Sem ele, só rodariam testes a mais, nunca a menos, e ele depende do git, que os testes não montam.
 
-Pendente:
-1. Medir a seleção da api.
-2. A prova por mutação de ponta a ponta: mudar uma tela e ver um teste selecionado cair.
+Medições de 2026-12-03, ponta a ponta, com `--base HEAD` para isolar uma mudança só (a branch mexe em gatilhos e rodaria tudo):
+
+| Rodada | Duração | Pico dos processos de teste | Menor disponível | Resultado |
+|---|---|---|---|---|
+| api, comentário em `csat.service.ts` (19 suítes: as do grafo mais 13 que varrem pasta) | 44 s | 1213 MB | 1095 MB | passou: 427 testes |
+| api, mutante em `html-to-search-text.ts` (`td` fora dos blocos) | — | — | — | pego: `html-to-search-text.spec.ts` caiu, saída 1 |
+| web, mutante no `EzBadge.tsx` (deixa de repassar as props) | 704 s | 1297 MB | 708 MB | pego: 6 testes em 4 arquivos (`EzBadge`, `EzNotificationBell`, `NotificationBell` e `ServiceDesksPage`), saída 1 |
+| api com `--cobertura` | — | — | — | passou; relatório só com `csat.service.ts`, sem os mínimos globais |
+
+Conclusões de ponta a ponta:
+- **A seleção pega o defeito nos dois projetos** e o comando sai com erro, sem precisar ler o log.
+- **Componente do DS custa quase a suíte inteira.** O `EzBadge` está no layout, e o grafo levou 86 dos 216 arquivos de teste; a rodada levou o mesmo tempo da suíte inteira, com a memória disponível a 8 MB do aborto (o fundo da máquina cresceu na rodada). A seleção está certa, porque o DS afeta essas telas; o ganho vem nas mudanças de tela, service e regra, que são a maior parte das entregas.
 
 A parte de CI da #654 fica para uma segunda entrega, medida pela mediana de pelo menos 5 runs por evento:
 - dividir os testes em partes paralelas (`--shard`), juntando a cobertura no fim;
@@ -280,8 +289,6 @@ O `push` em `main` deixar de repetir os testes é a #655, que muda o que o CD es
 
 Não provado ainda:
 - **Que um teste fora da seleção nunca quebra.** A rede de segurança é o CI, que roda tudo.
-- **A prova por mutação de ponta a ponta** (mudar uma tela e ver um teste selecionado cair).
-- **A cobertura parcial no Jest** (`--coverageThreshold={}` com `--collectCoverageFrom`), que não rodou.
 
 Incidentes desta entrega:
 - (a) O nome do contador `\Memory\Available MBytes` é traduzido no Windows em português, e o `Get-Counter` falha. A medição usa a classe WMI, que não depende do idioma.
