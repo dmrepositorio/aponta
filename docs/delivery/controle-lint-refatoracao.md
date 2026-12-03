@@ -210,10 +210,10 @@ A quantidade de testes pesa pouco no pico. O que manda é o número de processos
 Implementado na branch `qualidade/654-testes-eficientes`:
 - **`pnpm test:afetados`** (`scripts/testes-afetados.mjs`). Lê o diff da branch contra `origin/main` (commits, índice, árvore e arquivos novos) e decide por projeto:
   - **Nada:** o projeto não mudou.
-  - **Relacionados:** os testes do grafo de importação (`vitest related`, `jest --findRelatedTests`), mais os testes que leem arquivo pelo caminho, que o grafo não enxerga (16 no web e 16 na api, achados a cada execução pela busca de `readFileSync`/`readdirSync`). Entra o que varre pasta, quando o projeto mudou, e o que lê um arquivo cujo nome aparece no diff (regra final, abaixo).
-  - **Tudo:** mudou configuração, setup de teste, dependência, `tsconfig`, o preset do Jest, o `nx.json`, o schema do Prisma ou os `__mocks__` da api, ou algum arquivo do projeto foi apagado ou renomeado.
+  - **Relacionados:** os testes do grafo de importação (`vitest related`, `jest --findRelatedTests`), mais os testes que leem arquivo pelo caminho, que o grafo não enxerga (16 no web e 18 na api, achados a cada execução pela busca de `readFileSync`/`readdirSync`). Entra o que varre pasta, quando o projeto mudou, e o que lê um arquivo cujo nome aparece no diff (regra final, abaixo).
+  - **Tudo:** mudou configuração, setup de teste, dependência, `tsconfig`, o preset do Jest, o `jest.config.ts` ou o `vitest.workspace.ts` da raiz, o `nx.json`, o schema do Prisma ou os `__mocks__` da api, ou algum arquivo do projeto foi apagado ou renomeado.
   - O script diz o que escolheu e por quê. `--plano` só mostra, `--cobertura` mede só os arquivos de código alterados, sem os mínimos globais (eles valem para a suíte inteira e ficam com o CI). Os projetos rodam um por vez.
-- **23 testes da decisão** (`node --test scripts/test_testes_afetados.mjs`), no passo de gate do CI. Cobrem cada gatilho, arquivo apagado, CSS fora do grafo, teste alterado, sem repetição e o filtro de projeto.
+- **30 testes da decisão** (`node --test scripts/test_testes_afetados.mjs`), no passo de gate do CI. Cobrem cada gatilho, arquivo apagado, CSS fora do grafo, teste alterado, sem repetição, o filtro de projeto e a montagem do comando (workers, suíte vazia na api, cobertura).
 - **`vite.config.mts`:**
   - `maxWorkers` 2 fora do CI (`APONTA_TEST_WORKERS` muda); no CI fica o padrão do runner, como antes. A primeira versão usava 3; a medição abaixo levou a 2.
   - `forceRerunTriggers` para quem usa `vitest --changed`.
@@ -243,7 +243,7 @@ O fundo da máquina pesa tanto quanto os testes. Sem nenhum teste rodando, a mem
 Por isso o pico dos testes não explica sozinho os abortos: na rodada com 3 workers, os testes ocuparam 1,6 GB e a memória livre caiu 2,1 GB.
 
 Plano do `--plano`, conferido nas duas branches abertas:
-- **Nesta branch:** web inteiro, porque o gatilho `vite.config.mts` mudou; na api, nada.
+- **Nesta branch:** web e api inteiros, porque o `package.json` da raiz (gatilho global) ganhou o comando `test:afetados`. A primeira versão desta linha dizia "api, nada": foi escrita antes de o `package.json` mudar (achado do QA).
 - **Em `qualidade/19-users-page`:** no web, os relacionados aos 10 arquivos de código, mais os 16 que leem arquivo pelo caminho; na api, nada.
 
 Medições depois de encerrar processos esquecidos de outros projetos, com o ok do dono: 4 sessões do cursor-agent abertas desde 2026-11-30, que levaram junto um Keycloak, um backend Spring Boot e um Vite de outro projeto, cerca de 3,3 GB de memória privada. A memória disponível passou de 0,6 a 2,4 GB. Todas pelo `scripts/medir-memoria-testes.ps1`, com o aborto em 700 MB:
@@ -263,7 +263,7 @@ Conclusões:
 - **A busca pelo nome vale entre projetos.** Um teste do web, `richTextToPlainText.shared-cases.test.ts`, lê a tabela de casos da api, `ticket-html-text-cases.json`. A regra anterior, só por projeto, não o rodaria quando só a tabela mudasse.
 
 Prova da decisão:
-- **23 testes** em `node --test scripts/test_testes_afetados.mjs`. Um deles roda contra os arquivos reais e confere que a busca acha quem lê arquivo fixo e quem varre pasta.
+- **30 testes** em `node --test scripts/test_testes_afetados.mjs`. Um deles roda contra os arquivos reais e confere que a busca acha quem lê arquivo fixo e quem varre pasta.
 - **Mutação: 9 mutantes, 8 mortos**, entre eles as duas regex, o gatilho global, o arquivo apagado, a varredura de pasta, a busca pelo nome e a cobertura sem testes.
 - **O sobrevivente é o filtro do `.tsbuildinfo`.** Sem ele, só rodariam testes a mais, nunca a menos, e ele depende do git, que os testes não montam.
 
@@ -294,6 +294,12 @@ Incidentes desta entrega:
 - (a) O nome do contador `\Memory\Available MBytes` é traduzido no Windows em português, e o `Get-Counter` falha. A medição usa a classe WMI, que não depende do idioma.
 - (b) A primeira versão do script incluía `apps/api/tsconfig.tsbuildinfo`, artefato do `tsc` fora do `.gitignore`, como arquivo alterado da api. Agora ele é ignorado.
 - (c) Ao trocar a regra dos testes que leem arquivo, o `\b` das duas regex foi gravado como caractere de controle (backspace) por um script de edição em Python. A busca deixou de reconhecer qualquer teste, e o plano do `UsersPage` mostrou "+0" onde devia mostrar "+1". Os testes da decisão não pegaram porque usavam uma lista fictícia; entrou o teste contra os arquivos reais, que mata esse mutante.
+- (d) Primeira devolução do QA no PR #656, com 3 ajustes:
+  - **A api reprovava sem teste falhando.** O Jest sai com 1 quando `--findRelatedTests` não acha teste; o Vitest sai com 0. Agora o modo de seleção da api passa `--passWithNoTests`; o modo tudo, não.
+  - **O `CLAUDE.md` dizia que `APONTA_TEST_WORKERS` valia nos dois projetos, mas só valia no web.** A api passou a ler a variável também, e o texto ficou certo.
+  - **Duas linhas desta seção estavam erradas:** a contagem dos testes que leem arquivo na api e o plano desta branch.
+  - Também entraram dois achados de "considerar". O `jest.config.ts` e o `vitest.workspace.ts` da raiz viraram gatilhos globais. E `--cobertura` com só testes alterados deixou de medir, em vez de mandar uma lista vazia.
+  - A montagem do comando virou a função pura `montarComando`, com 7 testes novos. Os 5 mutantes das correções morreram.
 
 ## 4. Registro por refatoração
 

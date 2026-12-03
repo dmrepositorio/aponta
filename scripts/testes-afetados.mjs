@@ -44,9 +44,10 @@ const PROJETOS = {
   },
 };
 
-// Mudou um destes, roda tudo nos dois projetos: dependências, compilador e o preset comum.
+// Mudou um destes, roda tudo nos dois projetos: dependências, compilador, o preset comum e as
+// configurações de teste da raiz (`jest.config.ts`, `vitest.workspace.ts`).
 const GATILHOS_GLOBAIS = [
-  /^(package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|\.npmrc|nx\.json|jest\.preset\.js|tsconfig(\.base)?\.json)$/,
+  /^(package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|\.npmrc|nx\.json|jest\.preset\.js|jest\.config\.ts|vitest\.workspace\.ts|tsconfig(\.base)?\.json)$/,
 ];
 
 /**
@@ -183,11 +184,26 @@ function rodar(comando, args, cwd, env = {}) {
   return r.status ?? 1;
 }
 
-function executar(nome, passo, { cobertura, workers }) {
+/**
+ * Monta o comando de um projeto a partir do passo do plano. Função pura (o ambiente entra como
+ * parâmetro) para os testes conferirem os argumentos sem rodar nada.
+ */
+export function montarComando(
+  nome,
+  passo,
+  { cobertura = false, workers, ambiente = process.env } = {},
+) {
   const pasta = join(RAIZ, PROJETOS[nome].pasta);
   const doProjeto = (f) => relative(pasta, join(RAIZ, f)).split(sep).join('/');
+  const env = {};
+  let aviso;
+  // Com só testes alterados não há código para medir: uma lista vazia viraria `include: []` no
+  // Vitest e a cobertura padrão (com os mínimos globais) no Jest. Achado do QA no PR #656.
+  const medirCobertura =
+    cobertura && (passo.modo === 'tudo' || passo.cobertura.length > 0);
+  if (cobertura && !medirCobertura)
+    aviso = `[${nome}] sem cobertura: nenhum arquivo de código alterado, só testes`;
   if (nome === 'web') {
-    const env = {};
     const args =
       passo.modo === 'tudo'
         ? ['vitest', 'run']
@@ -197,28 +213,33 @@ function executar(nome, passo, { cobertura, workers }) {
             '--run',
             ...[...passo.arquivos, ...passo.sempre].map(doProjeto),
           ];
+    // Sem `--workers`, vale o `maxWorkers` do `vite.config.mts` (2 fora do CI, ou a env).
     if (workers) args.push(`--maxWorkers=${workers}`);
-    if (cobertura) {
+    if (medirCobertura) {
       args.push('--coverage');
       if (passo.modo !== 'tudo')
         env.APONTA_COBERTURA_ARQUIVOS = JSON.stringify(
           passo.cobertura.map(doProjeto),
         );
     }
-    return rodar('npx', args, pasta, env);
+    return { comando: 'npx', args, pasta, env, aviso };
   }
+  // O `jest.config.cts` não limita workers; o limite local fica aqui, igual ao do web.
   const args = [
     'jest',
     '-c',
     'jest.config.cts',
-    `--maxWorkers=${workers ?? 2}`,
+    `--maxWorkers=${workers ?? ambiente.APONTA_TEST_WORKERS ?? 2}`,
   ];
   if (passo.modo !== 'tudo')
+    // O Jest sai com 1 quando `--findRelatedTests` não acha teste (mudança em `main.ts` ou num
+    // arquivo sem spec); o Vitest sai com 0. Sem isto, a seleção reprovaria sem teste falhando.
     args.push(
+      '--passWithNoTests',
       '--findRelatedTests',
       ...[...passo.arquivos, ...passo.sempre].map(doProjeto),
     );
-  if (cobertura) {
+  if (medirCobertura) {
     args.push('--coverage');
     if (passo.modo !== 'tudo') {
       args.push(
@@ -227,7 +248,17 @@ function executar(nome, passo, { cobertura, workers }) {
       );
     }
   }
-  return rodar('npx', args, pasta);
+  return { comando: 'npx', args, pasta, env, aviso };
+}
+
+function executar(nome, passo, opcoes) {
+  const { comando, args, pasta, env, aviso } = montarComando(
+    nome,
+    passo,
+    opcoes,
+  );
+  if (aviso) console.log(aviso);
+  return rodar(comando, args, pasta, env);
 }
 
 function main(argv) {

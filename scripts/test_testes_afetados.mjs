@@ -2,7 +2,11 @@
 // Rodar: node --test scripts/test_testes_afetados.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { planejarTestes, testesQueLeemArquivo } from './testes-afetados.mjs';
+import {
+  montarComando,
+  planejarTestes,
+  testesQueLeemArquivo,
+} from './testes-afetados.mjs';
 
 // Três formas reais de leitura: arquivo fixo do próprio projeto, arquivo fixo de outro projeto
 // e varredura de pasta.
@@ -159,6 +163,8 @@ for (const gatilho of [
   'nx.json',
   'tsconfig.base.json',
   'jest.preset.js',
+  'jest.config.ts',
+  'vitest.workspace.ts',
 ]) {
   test(`gatilho global (${gatilho}) roda tudo nos dois projetos`, () => {
     const plano = planejarTestes({
@@ -215,4 +221,83 @@ test('a busca acha nos testes reais quem lê arquivo fixo e quem varre pasta', (
     true,
   );
   assert.equal(api['apps/api/src/tickets/html-to-search-text.spec.ts'], false);
+});
+
+// Montagem do comando (achados do QA no PR #656).
+const relacionadosApi = {
+  modo: 'relacionados',
+  arquivos: ['apps/api/src/main.ts'],
+  sempre: [],
+  cobertura: ['apps/api/src/main.ts'],
+};
+
+test('na api, seleção sem nenhum teste relacionado não reprova', () => {
+  // O Jest sai com 1 quando `--findRelatedTests` não acha teste (o Vitest sai com 0).
+  const { args } = montarComando('api', relacionadosApi, { ambiente: {} });
+  assert.ok(args.includes('--passWithNoTests'));
+  assert.ok(args.includes('--findRelatedTests'));
+});
+
+test('na api, o modo tudo não aceita suíte vazia', () => {
+  const { args } = montarComando('api', { modo: 'tudo' }, { ambiente: {} });
+  assert.ok(!args.includes('--passWithNoTests'));
+});
+
+test('a api usa 2 workers, APONTA_TEST_WORKERS muda e --workers manda', () => {
+  const workers = (opcoes) =>
+    montarComando('api', { modo: 'tudo' }, opcoes).args.find((a) =>
+      a.startsWith('--maxWorkers='),
+    );
+  assert.equal(workers({ ambiente: {} }), '--maxWorkers=2');
+  assert.equal(
+    workers({ ambiente: { APONTA_TEST_WORKERS: '1' } }),
+    '--maxWorkers=1',
+  );
+  assert.equal(
+    workers({ workers: '3', ambiente: { APONTA_TEST_WORKERS: '1' } }),
+    '--maxWorkers=3',
+  );
+});
+
+test('com --cobertura e nenhum arquivo de código alterado, não mede cobertura', () => {
+  // Lista vazia viraria `include: []` no Vitest e `collectCoverageFrom` padrão no Jest.
+  const soTeste = {
+    modo: 'relacionados',
+    arquivos: ['apps/web/src/pages/UsersPage.test.tsx'],
+    sempre: [],
+    cobertura: [],
+  };
+  const web = montarComando('web', soTeste, { cobertura: true, ambiente: {} });
+  assert.ok(!web.args.includes('--coverage'));
+  assert.equal(web.env.APONTA_COBERTURA_ARQUIVOS, undefined);
+  assert.match(web.aviso, /cobertura/);
+  const api = montarComando(
+    'api',
+    { ...soTeste, arquivos: ['apps/api/src/x.spec.ts'] },
+    { cobertura: true, ambiente: {} },
+  );
+  assert.ok(!api.args.includes('--coverage'));
+});
+
+test('com --cobertura e código alterado, mede só esses arquivos', () => {
+  const web = montarComando(
+    'web',
+    {
+      modo: 'relacionados',
+      arquivos: ['apps/web/src/pages/UsersPage.tsx'],
+      sempre: [],
+      cobertura: ['apps/web/src/pages/UsersPage.tsx'],
+    },
+    { cobertura: true, ambiente: {} },
+  );
+  assert.ok(web.args.includes('--coverage'));
+  assert.deepEqual(JSON.parse(web.env.APONTA_COBERTURA_ARQUIVOS), [
+    'src/pages/UsersPage.tsx',
+  ]);
+  const api = montarComando('api', relacionadosApi, {
+    cobertura: true,
+    ambiente: {},
+  });
+  assert.ok(api.args.includes('--collectCoverageFrom=src/main.ts'));
+  assert.ok(api.args.includes('--coverageThreshold={}'));
 });
