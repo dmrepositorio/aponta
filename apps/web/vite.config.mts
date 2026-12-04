@@ -13,6 +13,12 @@ const coberturaParcial: string[] | undefined = process.env
   ? JSON.parse(process.env.APONTA_COBERTURA_ARQUIVOS)
   : undefined;
 
+// Parte da suíte no CI (#654): cada job roda uma fração com `--shard` e grava a cobertura em
+// blob; os mínimos valem na junção (`vitest --merge-reports --coverage`), que não recebe
+// `--shard`. Lido da linha de comando, e não de uma variável de ambiente, para não haver como
+// desligar os mínimos na junção por engano.
+const parteDaSuite = process.argv.some((arg) => arg.startsWith('--shard'));
+
 export default defineConfig(() => {
   // Overridable via env for environments where the default dev port is
   // already occupied by something unrelated to this repo (e.g. this host
@@ -101,14 +107,15 @@ export default defineConfig(() => {
         // (see `pnpm nx run web:test -- --coverage`) so genuine
         // regressions fail the build without false-failing on normal
         // day-to-day branch-coverage noise.
-        thresholds: coberturaParcial
-          ? undefined
-          : {
-              statements: 84,
-              branches: 78,
-              functions: 81,
-              lines: 86,
-            },
+        thresholds:
+          coberturaParcial || parteDaSuite
+            ? undefined
+            : {
+                statements: 84,
+                branches: 78,
+                functions: 81,
+                lines: 86,
+              },
       },
     },
   };

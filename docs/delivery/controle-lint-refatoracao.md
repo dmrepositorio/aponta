@@ -196,7 +196,7 @@ Prova de comportamento:
 - Provado depois, no PR #624 (#623, run 46564393568): o Prettier conferiu os 5 `.ts` alterados em `apps/` ("prettier-alterados: ok (5 arquivos)") e o passo inteiro levou 4 s. Registro original: não provado no CI: o caminho do Prettier com arquivos. Este PR não altera `.ts(x)` de `apps/`, então no CI esse passo só disse "nada a conferir". O primeiro PR que tocar `apps/` exercita esse caminho; o caminho com arquivos foi provado só na máquina local (abaixo).
 - De ponta a ponta, com um arquivo de prova apagado depois: `export const data   = 1` em `apps/api/src/` levou a catraca a reprovar com "`id-denylist`: 705 avisos, catraca 704" e o Prettier a reprovar o arquivo. Os dois saíram com código 1.
 
-### 3.6 Testes locais eficientes (#654, 2026-12-02, em andamento)
+### 3.6 Testes locais eficientes (#654, 2026-12-02, em produção pelo PR #656)
 
 Problema: na série #598 a suíte do web esgotou a memória desta máquina (Windows, 16 GB, 8 núcleos) várias vezes. A D11 reduziu o volume, mas não bastou: em 2026-12-01 e 2026-12-02 o Claude Code matou mais três processos em segundo plano (o acompanhamento do #650, o do #652 e a espera da suíte do #653). No CI, os testes unitários com cobertura levam cerca de 249 s dos 343 s do job `Typecheck, unit tests, build` (run 46725831028, da fila). Cada entrega passa pelo CI 3 vezes: no PR, na fila e no `push` em `main`. Os runs recentes vão de 235 a 445 s.
 
@@ -300,6 +300,38 @@ Incidentes desta entrega:
   - **Duas linhas desta seção estavam erradas:** a contagem dos testes que leem arquivo na api e o plano desta branch.
   - Também entraram dois achados de "considerar". O `jest.config.ts` e o `vitest.workspace.ts` da raiz viraram gatilhos globais. E `--cobertura` com só testes alterados deixou de medir, em vez de mandar uma lista vazia.
   - A montagem do comando virou a função pura `montarComando`, com 7 testes novos. Os 5 mutantes das correções morreram.
+
+### 3.7 Testes do web em partes no CI (#654, 2026-12-03, em andamento)
+
+Problema: no job `Typecheck, unit tests, build`, os testes do web levavam 259 s de um job de cerca de 300 s (run 47174810375: web 259 s e api 53 s em paralelo no mesmo passo, typecheck 46 s, instalação 11 s, build 7 s). Era o caminho mais longo do CI; o E2E, em outro job, leva cerca de 210 s.
+
+Linha de base, pela mediana dos últimos 7 runs verdes de cada evento (`scratchpad/t654/mediana_ci.py`, 2026-12-03):
+
+| Evento | Run inteiro | Job `Typecheck, unit tests, build` | Job E2E |
+|---|---|---|---|
+| `pull_request` | 315 s (de 246 a 362) | 315 s | 217 s |
+| `merge_group` | 342 s (de 226 a 423) | 321 s | 213 s |
+| `push` | 342 s (de 232 a 441) | 276 s | 207 s |
+
+O que mudou no `ci.yml`:
+- **`testes-web`:** 3 jobs paralelos, cada um com uma parte da suíte do web (`vitest run --shard=N/3 --coverage --reporter=blob`). Cada parte grava os resultados e a cobertura num blob, guardado como artefato por 1 dia.
+- **`checagens`:** o job antigo, sem os testes do web. Mantém os checks em Python, o gate de lint (#606), o typecheck, os testes da api com os mínimos de cobertura, o build e o Storybook.
+- **`Typecheck, unit tests, build`:** o nome exigido pelo ruleset continua o mesmo, agora num job que espera os outros dois. Ele reprova se algum deles não passou, junta os blobs (`vitest run --merge-reports --coverage`) e confere os mínimos globais do web sobre o total.
+- **`vite.config.mts`:** com `--shard` na linha de comando, os mínimos de cobertura não são conferidos, porque uma parte cobre só uma fração do código. A junção não recebe `--shard`, e por isso confere os mínimos. A leitura é da linha de comando, e não de variável de ambiente, para não haver como desligar os mínimos da junção por engano.
+- **`.gitignore`:** ignora `.vitest-reports`.
+
+Prova local, antes do CI:
+- Duas partes de 80 (`--shard=1/80` e `2/80`) passaram sem conferir os mínimos.
+- A junção dos dois blobs somou 6 arquivos e 71 testes, e a cobertura das linhas foi de 20,45 % (só a parte 1) para 23,86 % (as duas).
+- Sobre esse total, a junção reprovou pelos 4 mínimos. Isso prova que os mínimos valem na junção e são calculados sobre a soma das partes.
+
+Por que só o web: a api leva cerca de 55 s e roda ao lado do typecheck, então dividi-la não encurta o caminho mais longo.
+
+O que ficou de fora da issue, com o motivo:
+- **Cache do Nx no Actions.** O PR, a fila e o `push` rodam em refs diferentes. O cache do Actions só é lido pela mesma ref ou pela `main`, então o ganho ficaria nas reexecuções do mesmo PR. O cache do pnpm já estava ligado (`setup-node` com `cache: pnpm`).
+- **Seleção pelo grafo no `pull_request`.** Com os testes em partes, o caminho mais longo passa a ser o E2E. Selecionar testes no PR não encurtaria a espera, só pouparia minutos de runner, que são gratuitos num repositório público. E acrescentaria um risco que a fila só pegaria depois.
+
+Mudança na D4 (#606): o gate de lint continua num passo que nenhum `if:` pula, agora no job `checagens`. O check exigido reprova sempre que esse job reprova. O nome do check não muda, e o ruleset não muda. Ver a D13.
 
 ## 4. Registro por refatoração
 
@@ -503,6 +535,7 @@ Regra: cada verificação tem uma configuração única; onde roda é só o luga
 - 2026-11-30, D10 (decidida pelo dono no checkpoint #620): os arquivos grandes restantes seguem a ordem da seção 4.1. Primeiro os 4 services da api (`worklogs.service`, `reports.service`, `permission-catalog`, `contracts.service`), depois o web, do menor para o maior. `EzEntityGrid` e `OrganizationsPage` saem em mais de uma entrega. Cada arquivo ganha a sua issue só quando entra na fila.
 - 2026-12-01, D11 (decidida pelo dono depois do incidente 14): testes locais proporcionais. Localmente rodam só os testes relacionados ao arquivo (os que o renderizam ou importam), com cobertura nesses, antes e depois. A suíte inteira roda uma vez, no fim, com `--maxWorkers=3` (web: `npx vitest run --maxWorkers=3`; api: `npx jest --maxWorkers=3`), sem nada rodando junto. Nunca se roda teste ao mesmo tempo que build, typecheck ou ESLint. O CI do PR e o da fila rodam tudo e são a garantia final. Primeira entrega com a política: #651. Está no `CLAUDE.md`, regra 4.
 - 2026-12-02, D12 (pedida pelo dono, que achou altos o uso de RAM dos testes e o tempo do CI): os testes locais passam a ser escolhidos pelo grafo de importação, com `pnpm test:afetados` (#654). Na dúvida, o script roda o projeto inteiro. Só ferramentas gratuitas que o repositório já tem (Vitest, Jest, Nx). O CI do PR e o da fila continuam rodando a suíte inteira, e o `deploy.yml` não muda. A validação é nesta máquina de 16 GB, antes de o projeto ir para outra. Registro e medições na seção 3.6. Substitui a D11 quando a #654 entrar.
+- 2026-12-03, D13 (#654, parte de CI, pedida pelo dono: "o tempo de CI já incomoda"): os testes do web rodam em 3 jobs paralelos, e o job com o nome exigido, `Typecheck, unit tests, build`, passa a juntar as partes. Ele confere os mínimos de cobertura sobre o total e reprova se qualquer job anterior não passou. Um job pulado contaria como aprovado, por isso ele roda com `if: !cancelled()` e confere o resultado de cada `needs`. O gate de lint da D4 sai desse job para o `checagens`, sem `if:`, e continua bloqueando a integração pelo mesmo check. O ruleset e o `deploy.yml` não mudam. Registro e medições na seção 3.7.
 
 ### Incidentes
 1. 2026-11-29, ambiente: o `typecheck` local do web falhava com `Cannot find type definition file for 'CuBOWa5b'`. Causa: dois diretórios temporários (`node_modules/@types/Cu9erKOg` e `CuBOWa5b`, cópias de `@types/nodemailer` e `@types/bcryptjs`) deixados por uma instalação interrompida em 2026-11-28 19:49; os pacotes reais continuavam instalados. Ação: removidos só esses dois diretórios. Duas medições anteriores (119 s e 36 s) saíram com código 130 e foram descartadas; a medição de 44 s é a válida. Categoria: ambiente. Não afeta o CI, que instala do zero.
