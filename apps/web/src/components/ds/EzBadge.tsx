@@ -40,7 +40,7 @@ export const EzBadge = forwardRef<HTMLSpanElement, EzBadgeProps>(
           size === 'large' && 'min-w-[24px] h-[24px] text-[14px] px-2.5',
           className,
         )}
-        data-mutante=""
+        {...props}
       >
         {children}
       </span>
