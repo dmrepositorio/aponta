@@ -325,6 +325,13 @@ Prova local, antes do CI:
 - A junção dos dois blobs somou 6 arquivos e 71 testes, e a cobertura das linhas foi de 20,45 % (só a parte 1) para 23,86 % (as duas).
 - Sobre esse total, a junção reprovou pelos 4 mínimos. Isso prova que os mínimos valem na junção e são calculados sobre a soma das partes.
 
+Prova no CI do PR #657:
+- **Primeiro run** (47245648093, `d024db57`): tudo verde.
+  - A junção somou 216 arquivos e 2989 testes, os mesmos da `main` (push 47244058254).
+  - A cobertura do web ficou igual à da suíte inteira da `main` nas 4 medidas: 92,15 / 87,05 / 90,86 / 93,52.
+  - Os jobs levaram: `checagens` 90 s, partes do web 78, 102 e 94 s, junção 30 s e E2E 231 s.
+- **Mutante de propósito** (run 47246326113, commit temporário `b229d5c0`, revertido em seguida): o `EzBadge` deixou de repassar as props. As partes 2 e 3 reprovaram, e o check exigido reprovou em 5 s, no passo que confere os `needs`. A parte 1 e o `checagens` passaram, o que prova que uma falha numa parte só basta para barrar a integração.
+
 Por que só o web: a api leva cerca de 55 s e roda ao lado do typecheck, então dividi-la não encurta o caminho mais longo.
 
 O que ficou de fora da issue, com o motivo:
