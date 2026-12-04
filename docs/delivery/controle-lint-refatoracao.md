@@ -196,6 +196,111 @@ Prova de comportamento:
 - Provado depois, no PR #624 (#623, run 46564393568): o Prettier conferiu os 5 `.ts` alterados em `apps/` ("prettier-alterados: ok (5 arquivos)") e o passo inteiro levou 4 s. Registro original: não provado no CI: o caminho do Prettier com arquivos. Este PR não altera `.ts(x)` de `apps/`, então no CI esse passo só disse "nada a conferir". O primeiro PR que tocar `apps/` exercita esse caminho; o caminho com arquivos foi provado só na máquina local (abaixo).
 - De ponta a ponta, com um arquivo de prova apagado depois: `export const data   = 1` em `apps/api/src/` levou a catraca a reprovar com "`id-denylist`: 705 avisos, catraca 704" e o Prettier a reprovar o arquivo. Os dois saíram com código 1.
 
+### 3.6 Testes locais eficientes (#654, 2026-12-02, em andamento)
+
+Problema: na série #598 a suíte do web esgotou a memória desta máquina (Windows, 16 GB, 8 núcleos) várias vezes. A D11 reduziu o volume, mas não bastou: em 2026-12-01 e 2026-12-02 o Claude Code matou mais três processos em segundo plano (o acompanhamento do #650, o do #652 e a espera da suíte do #653). No CI, os testes unitários com cobertura levam cerca de 249 s dos 343 s do job `Typecheck, unit tests, build` (run 46725831028, da fila). Cada entrega passa pelo CI 3 vezes: no PR, na fila e no `push` em `main`. Os runs recentes vão de 235 a 445 s.
+
+Causa, pela configuração (`apps/web/vite.config.mts`, Vitest 4.1):
+- **Um processo por worker.** Sem `maxWorkers` na configuração, o Vitest abre núcleos − 1, ou seja, 7 processos. Cada um carrega jsdom, React e o grafo de módulos da tela.
+- **Isolamento por arquivo.** Cada um dos 216 arquivos de teste reimporta tudo.
+- **Cobertura v8.** Com `--coverage`, cada processo acumula os dados de cobertura até a junção no fim.
+
+A quantidade de testes pesa pouco no pico. O que manda é o número de processos simultâneos.
+
+Implementado na branch `qualidade/654-testes-eficientes`:
+- **`pnpm test:afetados`** (`scripts/testes-afetados.mjs`). Lê o diff da branch contra `origin/main` (commits, índice, árvore e arquivos novos) e decide por projeto:
+  - **Nada:** o projeto não mudou.
+  - **Relacionados:** os testes do grafo de importação (`vitest related`, `jest --findRelatedTests`), mais os testes que leem arquivo pelo caminho, que o grafo não enxerga (16 no web e 18 na api, achados a cada execução pela busca de `readFileSync`/`readdirSync`). Entra o que varre pasta, quando o projeto mudou, e o que lê um arquivo cujo nome aparece no diff (regra final, abaixo).
+  - **Tudo:** mudou configuração, setup de teste, dependência, `tsconfig`, o preset do Jest, o `jest.config.ts` ou o `vitest.workspace.ts` da raiz, o `nx.json`, o schema do Prisma ou os `__mocks__` da api, ou algum arquivo do projeto foi apagado ou renomeado.
+  - O script diz o que escolheu e por quê. `--plano` só mostra, `--cobertura` mede só os arquivos de código alterados, sem os mínimos globais (eles valem para a suíte inteira e ficam com o CI). Os projetos rodam um por vez.
+- **30 testes da decisão** (`node --test scripts/test_testes_afetados.mjs`), no passo de gate do CI. Cobrem cada gatilho, arquivo apagado, CSS fora do grafo, teste alterado, sem repetição, o filtro de projeto e a montagem do comando (workers, suíte vazia na api, cobertura).
+- **`vite.config.mts`:**
+  - `maxWorkers` 2 fora do CI (`APONTA_TEST_WORKERS` muda); no CI fica o padrão do runner, como antes. A primeira versão usava 3; a medição abaixo levou a 2.
+  - `forceRerunTriggers` para quem usa `vitest --changed`.
+  - Cobertura parcial só quando o script passa `APONTA_COBERTURA_ARQUIVOS`.
+- **`scripts/medir-memoria-testes.ps1`**. Mede uma rodada: duração, pico de RAM dos processos node da rodada, menor memória disponível e quem cresceu fora dos testes. Aborta a rodada se a memória disponível cair abaixo de 700 MB.
+- **Regra 4 do `CLAUDE.md` e `AGENTS.md`** passam a indicar `pnpm test:afetados`.
+- **O CI continua rodando a suíte inteira** no PR, na fila e no `push`. O `deploy.yml` não muda.
+
+Medições nesta máquina em 2026-12-02. As duas primeiras usaram a memória livre do `Win32_OperatingSystem`; as seguintes, a disponível do contador de desempenho. As duas leituras, feitas juntas, deram 1145 e 1167 MB.
+
+| Rodada | Duração | Pico dos processos de teste | Menor memória livre | Resultado |
+|---|---|---|---|---|
+| testes relacionados a `UsersPage.tsx` (`vitest related`, 2 arquivos, 87 testes) | 51 s | 1094 MB | 2217 MB | passou |
+| suíte web inteira como antes (7 workers, `--coverage`) | 38 s | 2588 MB | 689 MB | abortada pelo medidor |
+| suíte web inteira com `--maxWorkers=3`, sem cobertura (D11) | 276 s | 1634 MB | 671 MB | abortada pelo medidor |
+
+O fundo da máquina pesa tanto quanto os testes. Sem nenhum teste rodando, a memória disponível caiu de 2,8 GB para 0,6 GB ao longo do dia, com a memória comprometida em 26,3 de 33,8 GB. Os maiores consumidores:
+- Chrome, de 2,5 a 3,2 GB;
+- Edge, de 1,3 a 1,6 GB;
+- Claude, de 1,0 a 1,8 GB de memória privada;
+- Multica, 1,1 GB;
+- Navegador Sankhya, de 0,6 a 1,1 GB;
+- Orca, 0,5 GB;
+- 4 processos node do cursor-agent abertos desde 2026-11-30, cerca de 670 MB;
+- Java e WSL.
+
+Por isso o pico dos testes não explica sozinho os abortos: na rodada com 3 workers, os testes ocuparam 1,6 GB e a memória livre caiu 2,1 GB.
+
+Plano do `--plano`, conferido nas duas branches abertas:
+- **Nesta branch:** web e api inteiros, porque o `package.json` da raiz (gatilho global) ganhou o comando `test:afetados`. A primeira versão desta linha dizia "api, nada": foi escrita antes de o `package.json` mudar (achado do QA).
+- **Em `qualidade/19-users-page`:** no web, os relacionados aos 10 arquivos de código, mais os 16 que leem arquivo pelo caminho; na api, nada.
+
+Medições depois de encerrar processos esquecidos de outros projetos, com o ok do dono: 4 sessões do cursor-agent abertas desde 2026-11-30, que levaram junto um Keycloak, um backend Spring Boot e um Vite de outro projeto, cerca de 3,3 GB de memória privada. A memória disponível passou de 0,6 a 2,4 GB. Todas pelo `scripts/medir-memoria-testes.ps1`, com o aborto em 700 MB:
+
+| Rodada | Duração | Pico dos processos de teste | Menor disponível | Resultado |
+|---|---|---|---|---|
+| seleção do `UsersPage`, primeira versão (os 16 que leem arquivo incluídos sempre: 18 arquivos, 345 testes), 3 workers | 346 s | 1274 MB | 992 MB | passou |
+| seleção do `UsersPage`, versão final (10 arquivos alterados mais o `focusToken.guard`: 3 arquivos de teste, 88 testes), 3 workers | 110 s | 1078 MB | 1734 MB | passou |
+| a mesma seleção com `--pool=threads` | 109 s | 1002 MB | 1501 MB | passou |
+| suíte web inteira (modo "tudo"), 2 workers | 694 s | 1261 MB | 1634 MB | passou: 216 arquivos, 2989 testes |
+| suíte web inteira, 3 workers | — | — | — | morta pelo Claude Code por falta de memória no sistema, antes de terminar; não repetida |
+
+Conclusões:
+- **Padrão local de 2 workers.** Com 2 a suíte inteira cabe nesta máquina; com 3, não.
+- **`pool: 'threads'` fica de fora.** Economizou 7 % no pico, sem ganho de tempo, e mexeria no isolamento entre testes.
+- **A seleção por nome lido cortou o tempo do `UsersPage` de 346 s para 110 s.** Os testes que leem arquivo pelo caminho deixaram de entrar sempre: o que varre pasta (`readdirSync`) entra quando o projeto mudou, e o que lê arquivo fixo entra quando o nome de um arquivo alterado aparece no texto dele.
+- **A busca pelo nome vale entre projetos.** Um teste do web, `richTextToPlainText.shared-cases.test.ts`, lê a tabela de casos da api, `ticket-html-text-cases.json`. A regra anterior, só por projeto, não o rodaria quando só a tabela mudasse.
+
+Prova da decisão:
+- **30 testes** em `node --test scripts/test_testes_afetados.mjs`. Um deles roda contra os arquivos reais e confere que a busca acha quem lê arquivo fixo e quem varre pasta.
+- **Mutação: 9 mutantes, 8 mortos**, entre eles as duas regex, o gatilho global, o arquivo apagado, a varredura de pasta, a busca pelo nome e a cobertura sem testes.
+- **O sobrevivente é o filtro do `.tsbuildinfo`.** Sem ele, só rodariam testes a mais, nunca a menos, e ele depende do git, que os testes não montam.
+
+Medições de 2026-12-03, ponta a ponta, com `--base HEAD` para isolar uma mudança só (a branch mexe em gatilhos e rodaria tudo):
+
+| Rodada | Duração | Pico dos processos de teste | Menor disponível | Resultado |
+|---|---|---|---|---|
+| api, comentário em `csat.service.ts` (19 suítes: as do grafo mais 13 que varrem pasta) | 44 s | 1213 MB | 1095 MB | passou: 427 testes |
+| api, mutante em `html-to-search-text.ts` (`td` fora dos blocos) | — | — | — | pego: `html-to-search-text.spec.ts` caiu, saída 1 |
+| web, mutante no `EzBadge.tsx` (deixa de repassar as props) | 704 s | 1297 MB | 708 MB | pego: 6 testes em 4 arquivos (`EzBadge`, `EzNotificationBell`, `NotificationBell` e `ServiceDesksPage`), saída 1 |
+| api com `--cobertura` | — | — | — | passou; relatório só com `csat.service.ts`, sem os mínimos globais |
+
+Conclusões de ponta a ponta:
+- **A seleção pega o defeito nos dois projetos** e o comando sai com erro, sem precisar ler o log.
+- **Componente do DS custa quase a suíte inteira.** O `EzBadge` está no layout, e o grafo levou 86 dos 216 arquivos de teste; a rodada levou o mesmo tempo da suíte inteira, com a memória disponível a 8 MB do aborto (o fundo da máquina cresceu na rodada). A seleção está certa, porque o DS afeta essas telas; o ganho vem nas mudanças de tela, service e regra, que são a maior parte das entregas.
+
+A parte de CI da #654 fica para uma segunda entrega, medida pela mediana de pelo menos 5 runs por evento:
+- dividir os testes em partes paralelas (`--shard`), juntando a cobertura no fim;
+- ligar o cache do Nx e do pnpm no Actions;
+- usar seleção pelo grafo só no evento `pull_request`.
+
+O `push` em `main` deixar de repetir os testes é a #655, que muda o que o CD espera e exige decisão do dono antes do merge.
+
+Não provado ainda:
+- **Que um teste fora da seleção nunca quebra.** A rede de segurança é o CI, que roda tudo.
+
+Incidentes desta entrega:
+- (a) O nome do contador `\Memory\Available MBytes` é traduzido no Windows em português, e o `Get-Counter` falha. A medição usa a classe WMI, que não depende do idioma.
+- (b) A primeira versão do script incluía `apps/api/tsconfig.tsbuildinfo`, artefato do `tsc` fora do `.gitignore`, como arquivo alterado da api. Agora ele é ignorado.
+- (c) Ao trocar a regra dos testes que leem arquivo, o `\b` das duas regex foi gravado como caractere de controle (backspace) por um script de edição em Python. A busca deixou de reconhecer qualquer teste, e o plano do `UsersPage` mostrou "+0" onde devia mostrar "+1". Os testes da decisão não pegaram porque usavam uma lista fictícia; entrou o teste contra os arquivos reais, que mata esse mutante.
+- (d) Primeira devolução do QA no PR #656, com 3 ajustes:
+  - **A api reprovava sem teste falhando.** O Jest sai com 1 quando `--findRelatedTests` não acha teste; o Vitest sai com 0. Agora o modo de seleção da api passa `--passWithNoTests`; o modo tudo, não.
+  - **O `CLAUDE.md` dizia que `APONTA_TEST_WORKERS` valia nos dois projetos, mas só valia no web.** A api passou a ler a variável também, e o texto ficou certo.
+  - **Duas linhas desta seção estavam erradas:** a contagem dos testes que leem arquivo na api e o plano desta branch.
+  - Também entraram dois achados de "considerar". O `jest.config.ts` e o `vitest.workspace.ts` da raiz viraram gatilhos globais. E `--cobertura` com só testes alterados deixou de medir, em vez de mandar uma lista vazia.
+  - A montagem do comando virou a função pura `montarComando`, com 7 testes novos. Os 5 mutantes das correções morreram.
+
 ## 4. Registro por refatoração
 
 | Arquivo | Linhas antes | Linhas depois | Casos antes/depois | Cobertura antes/depois | Linhas +/- do PR | Rodadas de revisão | Tempo até merge | CI | Avisos de lint antes/depois | O que deu errado |
@@ -397,6 +502,7 @@ Regra: cada verificação tem uma configuração única; onde roda é só o luga
 - 2026-11-30, D9: o hook só bloqueia em `error` do ESLint; aviso (legado, nomes genéricos) e Prettier informam, para o agente não "consertar" o que a entrega não toca. A mensagem é limitada a 10 linhas com erros primeiro: a execução real no `MyAccountPage.tsx` (legado) despejava dezenas de avisos no contexto. A lógica fica em `scripts/hooks/`, não em `.claude/`, para só o `settings.json` precisar de `git add -f`.
 - 2026-11-30, D10 (decidida pelo dono no checkpoint #620): os arquivos grandes restantes seguem a ordem da seção 4.1. Primeiro os 4 services da api (`worklogs.service`, `reports.service`, `permission-catalog`, `contracts.service`), depois o web, do menor para o maior. `EzEntityGrid` e `OrganizationsPage` saem em mais de uma entrega. Cada arquivo ganha a sua issue só quando entra na fila.
 - 2026-12-01, D11 (decidida pelo dono depois do incidente 14): testes locais proporcionais. Localmente rodam só os testes relacionados ao arquivo (os que o renderizam ou importam), com cobertura nesses, antes e depois. A suíte inteira roda uma vez, no fim, com `--maxWorkers=3` (web: `npx vitest run --maxWorkers=3`; api: `npx jest --maxWorkers=3`), sem nada rodando junto. Nunca se roda teste ao mesmo tempo que build, typecheck ou ESLint. O CI do PR e o da fila rodam tudo e são a garantia final. Primeira entrega com a política: #651. Está no `CLAUDE.md`, regra 4.
+- 2026-12-02, D12 (pedida pelo dono, que achou altos o uso de RAM dos testes e o tempo do CI): os testes locais passam a ser escolhidos pelo grafo de importação, com `pnpm test:afetados` (#654). Na dúvida, o script roda o projeto inteiro. Só ferramentas gratuitas que o repositório já tem (Vitest, Jest, Nx). O CI do PR e o da fila continuam rodando a suíte inteira, e o `deploy.yml` não muda. A validação é nesta máquina de 16 GB, antes de o projeto ir para outra. Registro e medições na seção 3.6. Substitui a D11 quando a #654 entrar.
 
 ### Incidentes
 1. 2026-11-29, ambiente: o `typecheck` local do web falhava com `Cannot find type definition file for 'CuBOWa5b'`. Causa: dois diretórios temporários (`node_modules/@types/Cu9erKOg` e `CuBOWa5b`, cópias de `@types/nodemailer` e `@types/bcryptjs`) deixados por uma instalação interrompida em 2026-11-28 19:49; os pacotes reais continuavam instalados. Ação: removidos só esses dois diretórios. Duas medições anteriores (119 s e 36 s) saíram com código 130 e foram descartadas; a medição de 44 s é a válida. Categoria: ambiente. Não afeta o CI, que instala do zero.
