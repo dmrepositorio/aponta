@@ -201,6 +201,13 @@ jobs:
           path: apps/web/.vitest-reports
           merge-multiple: true
 
+      # O `needs` já garante os 3 uploads; a conta fecha o caso de um blob sumir no caminho
+      # (achado do QA no PR #657). Mudou o número de partes na matriz, muda aqui também.
+      - name: As 3 partes chegaram
+        run: |
+          ls -la apps/web/.vitest-reports
+          [ "$(ls apps/web/.vitest-reports | wc -l)" -eq 3 ]
+
       # Junta os testes e a cobertura das 3 partes e confere os mínimos globais do
       # `vite.config.mts` sobre o total, como a suíte inteira fazia num job só.
       - name: Cobertura do web com os mínimos globais

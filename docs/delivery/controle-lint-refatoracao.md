@@ -317,7 +317,8 @@ O que mudou no `ci.yml`:
 - **`testes-web`:** 3 jobs paralelos, cada um com uma parte da suíte do web (`vitest run --shard=N/3 --coverage --reporter=blob`). Cada parte grava os resultados e a cobertura num blob, guardado como artefato por 1 dia.
 - **`checagens`:** o job antigo, sem os testes do web. Mantém os checks em Python, o gate de lint (#606), o typecheck, os testes da api com os mínimos de cobertura, o build e o Storybook.
 - **`Typecheck, unit tests, build`:** o nome exigido pelo ruleset continua o mesmo, agora num job que espera os outros dois. Ele reprova se algum deles não passou, junta os blobs (`vitest run --merge-reports --coverage`) e confere os mínimos globais do web sobre o total.
-- **`vite.config.mts`:** com `--shard` na linha de comando, os mínimos de cobertura não são conferidos, porque uma parte cobre só uma fração do código. A junção não recebe `--shard`, e por isso confere os mínimos. A leitura é da linha de comando, e não de variável de ambiente, para não haver como desligar os mínimos da junção por engano.
+- **`vite.config.mts`:** com `--shard` na linha de comando, os mínimos de cobertura não são conferidos, porque uma parte cobre só uma fração do código. A junção não recebe `--shard`, e por isso confere os mínimos. A leitura é da linha de comando, e não de variável de ambiente, para não haver como desligar os mínimos da junção por engano. A outra forma de desligá-los, a `APONTA_COBERTURA_ARQUIVOS` do `pnpm test:afetados` (seção 3.6), não é definida em nenhum passo do CI.
+- **Junção confere os 3 blobs** antes de juntar (achado do QA no PR #657).
 - **`.gitignore`:** ignora `.vitest-reports`.
 
 Prova local, antes do CI:
