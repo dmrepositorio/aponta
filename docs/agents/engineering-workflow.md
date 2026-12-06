@@ -51,7 +51,7 @@ Até a issue 659, a pasta `.claude/` ficava fora do Git por exclusão local na m
 
 Cada desenvolvedor prepara na própria máquina:
 
-1. **As skills do pacote.** Elas já vêm em `.agents/skills/`, mas o Claude Code as lê em `.claude/skills/`. Crie um link de cada pasta, por exemplo `ln -s ../../.agents/skills/<nome> .claude/skills/<nome>` (no Windows, `mklink /J`), ou reinstale pela CLI `skills` a partir do `skills-lock.json`. As skills de design (Impeccable, UI UX Pro Max, Frontend Design e outras) têm licença própria e não estão no repositório; quem trabalhar em UI as instala à parte.
+1. **As skills do pacote.** Elas já vêm em `.agents/skills/`, mas o Claude Code as lê em `.claude/skills/`. Depois do `pnpm install`, rode `pnpm preparar:claude` uma vez (e de novo quando o `skills-lock.json` ganhar uma skill): ele liga cada skill em `.claude/skills/`, por link no Linux e no macOS e por junção no Windows, sem copiar e sem tocar pasta que já exista. Não é link versionado no Git, porque no Windows, com `core.symlinks=false`, ele vira um arquivo de texto (issue 610). As skills de design que não estão em `.agents/skills/` nem no `skills-lock.json` (Impeccable, UI UX Pro Max, Frontend Design) têm licença própria; quem trabalhar em UI as instala à parte, e o `.gitignore` as mantém fora do Git.
 2. **O GitHub.** `gh auth login`, com acesso de escrita ao repositório para usar a fila de merge.
 3. **Os segredos.** Nunca entram no Git (`env-secrets.txt`, `.env-secrets`, `.mcp.json`). O dono os passa por canal seguro, só o que a tarefa pedir. Os testes e o CI não dependem deles.
 4. **As permissões locais.** `.claude/settings.local.json` é de cada máquina e está no `.gitignore`.
