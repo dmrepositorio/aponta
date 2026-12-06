@@ -1,6 +1,6 @@
 # Fluxo de engenharia: Squad DM
 
-O método de trabalho é o pacote `addyosmani/agent-skills`, instalado em `.agents/skills/` e fixado em `skills-lock.json` (fonte, revisão e hash de cada skill). No Claude Code, o plugin upstream fornece os comandos de especificação, planejamento, implementação, testes, revisão e entrega. No Multica, o status aciona o agente e as skills vinculadas. O clone do projeto contém o catálogo em `.agents/skills/`; os seis arquivos de comandos do Claude pertencem ao plugin. A entrega segue as permissões e o processo deste repositório. As regras do Aponta (SPEC e TDD) estão na seção "Critérios do Aponta" abaixo; não substituem o método. Para atualizar o pacote: `npx skills update` e revisar o diff do lock.
+O método de trabalho é o pacote `addyosmani/agent-skills`, instalado em `.agents/skills/` e fixado em `skills-lock.json` (fonte, revisão e hash de cada skill). No Claude Code, o plugin upstream fornece os comandos de especificação, planejamento, implementação, testes, revisão e entrega. No Multica, o status aciona o agente e as skills vinculadas. O clone do projeto contém o catálogo em `.agents/skills/`, e os agentes `dm_*` e os comandos com o contexto do Aponta ficam em `.claude/agents/` e `.claude/commands/` (issue 659; ver "Ambiente de um novo desenvolvedor"). A entrega segue as permissões e o processo deste repositório. As regras do Aponta (SPEC e TDD) estão na seção "Critérios do Aponta" abaixo; não substituem o método. Para atualizar o pacote: `npx skills update` e revisar o diff do lock.
 
 ## Comando → skill → agente
 
@@ -39,6 +39,24 @@ Transversais: `using-agent-skills`, `context-engineering`, `source-driven-develo
 UI UX Pro Max pesquisa padrões; Frontend Design e `frontend-ui-engineering` propõem direção; Impeccable audita e refina; Web Design Guidelines e `accessibility-engineering` revisam regras técnicas. Use DS, tokens e Storybook existentes. Validação comportamental, baseline aprovada e aceite visual humano são evidências distintas; screenshot ou build verde não substituem decisão humana.
 
 O Multica registra atividade, status e evidência; o ai-memory guarda conhecimento (workspace=default/project=alfredo-maia-aponta, quando confirmado). A passagem normal é o resultado técnico no fio da issue; para troca de sessão, um resumo portátil com pointers às fontes e segredos redigidos.
+
+## Ambiente de um novo desenvolvedor
+
+Até a issue 659, a pasta `.claude/` ficava fora do Git por exclusão local na máquina do dono, e quem clonava o repositório não recebia os agentes nem os comandos. Agora o clone traz:
+
+- `.claude/agents/`: os agentes `dm_*` desta tabela (o `dm_qualidade` faz o QA, o `dm_entrega` enfileira e acompanha o deploy);
+- `.claude/commands/`: `/spec`, `/plan`, `/build`, `/test`, `/review`, `/ship` e os demais, cada um com o contexto do Aponta no topo;
+- `.claude/skills/humanizer/`: a skill que o `dm_lider` usa para falar com o dono, adaptada para o projeto (MIT, autoria no cabeçalho) e fora do `skills-lock.json`;
+- `.claude/settings.json`: o hook de edição (`scripts/hooks/pos-edicao.mjs`).
+
+Cada desenvolvedor prepara na própria máquina:
+
+1. **As skills do pacote.** Elas já vêm em `.agents/skills/`, mas o Claude Code as lê em `.claude/skills/`. Crie um link de cada pasta, por exemplo `ln -s ../../.agents/skills/<nome> .claude/skills/<nome>` (no Windows, `mklink /J`), ou reinstale pela CLI `skills` a partir do `skills-lock.json`. As skills de design (Impeccable, UI UX Pro Max, Frontend Design e outras) têm licença própria e não estão no repositório; quem trabalhar em UI as instala à parte.
+2. **O GitHub.** `gh auth login`, com acesso de escrita ao repositório para usar a fila de merge.
+3. **Os segredos.** Nunca entram no Git (`env-secrets.txt`, `.env-secrets`, `.mcp.json`). O dono os passa por canal seguro, só o que a tarefa pedir. Os testes e o CI não dependem deles.
+4. **As permissões locais.** `.claude/settings.local.json` é de cada máquina e está no `.gitignore`.
+
+A memória do Claude (`~/.claude/projects/.../memory/`) também é local. O estado de uma série longa fica no fio da issue (por exemplo, o comentário de passagem na issue 598) e no controle em `docs/delivery/`, não na memória. A autorização para enfileirar sem perguntar é dada pelo dono a cada pessoa e fica registrada na issue da série.
 
 ## Critérios do Aponta
 

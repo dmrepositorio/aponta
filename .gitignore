@@ -68,3 +68,6 @@ storybook-static
 
 # Log local de tempo do hook do Claude (scripts/hooks/pos-edicao.mjs, GH-598).
 .claude/hook-timing.jsonl
+
+# Permissões locais do Claude Code, de cada máquina (issue 659).
+.claude/settings.local.json
