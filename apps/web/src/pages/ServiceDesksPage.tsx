@@ -3,262 +3,36 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import axios from 'axios';
 import { useForm } from 'react-hook-form';
 import { useMemo, useState } from 'react';
-import { ColumnDef } from '@tanstack/react-table';
-import { z } from 'zod';
 import { api } from '../lib/api';
 import { useAuthStore } from '../stores/authStore';
-import { ServiceDeskEditor } from '../components/ServiceDeskEditor';
-import { BusinessHoursEditor } from '../components/BusinessHoursEditor';
-import { ServiceDeskSlaEditor } from '../components/ServiceDeskSlaEditor';
-import { MesaFlagEditor } from '../components/MesaFlagEditor';
-import { MesaStagesEditor } from '../components/MesaStagesEditor';
-import { MesaBasicsForm, MesaStatusForm } from '../components/MesaDeskForms';
 import { MesaSaveProvider, useMesaPending } from '../components/mesaSave';
 import {
-  ServiceDeskActiveTag,
-  ServiceDeskReceivingTag,
-  inactiveRowText,
-} from '../components/ServiceDeskStateTags';
-import {
-  EzAlert,
-  EzBadge,
-  EzButton,
-  EzCardItem,
-  EzComboBox,
-  EzDialog,
-  EzDynamicFilter,
   EzEmptyCard,
   EzEntityScreenConfigModal,
   EzEntityToolbar,
-  EzFilterDrawer,
   EzPageHeader,
   EzPageLayout,
   EzSpinner,
-  EzTabs,
-  EzTextArea,
-  EzTextInput,
-  ezTabId,
-  ezTabPanelId,
 } from '../components/ds';
-import { EzEntityGrid } from '../components/ds/EzEntityGrid';
-// O EzEmptyCard do barrel (EzCardItem) não tem variant de erro; o standalone tem (ícone vermelho).
-import { EzEmptyCard as EzErrorCard } from '../components/ds/EzEmptyCard';
 import { applyDynamicFilters } from '../components/ds/EzDynamicFilter';
-import type {
-  EzDynamicFilterField,
-  EzDynamicFilterRule,
-} from '../components/ds/EzDynamicFilter';
+import type { EzDynamicFilterRule } from '../components/ds/EzDynamicFilter';
 import { useUserScreenConfig } from '../hooks/useUserScreenConfig';
-import { ticketSectionLabel } from '../lib/mesaLabels';
 import { apiErrorMessage } from '../hooks/useUsers';
-
-const MESA_TABS_ID = 'mesa-tabs';
-
-interface ServiceDesk {
-  id: string;
-  name: string;
-  displayName?: string | null;
-  description?: string | null;
-  active?: boolean;
-  acceptingNewTickets?: boolean;
-  agents?: { id: string; name: string }[];
-  organizations?: { id: string; name: string }[];
-  organization?: { id: string; name: string } | null;
-  slaCriticalResponseHours?: number | null;
-  slaCriticalResolveHours?: number | null;
-  slaHighResponseHours?: number | null;
-  slaHighResolveHours?: number | null;
-  slaMediumResponseHours?: number | null;
-  slaMediumResolveHours?: number | null;
-  slaLowResponseHours?: number | null;
-  slaLowResolveHours?: number | null;
-  defaultOpenStatus?: string;
-  defaultClosedStatus?: string;
-  reviewType?: string | null;
-  reviewDeadlineDays?: number | null;
-  priorities?: {
-    id: string;
-    ticketPriority: string;
-    label: string;
-    enabled: boolean;
-  }[];
-  ticketSections?: {
-    id: string;
-    key: string;
-    enabled: boolean;
-    sortOrder: number;
-  }[];
-  createdAt: string;
-}
-
-const CREATE_ERROR_FALLBACK = 'Falha ao criar a mesa. Tente novamente.';
-
-interface DeleteSummary {
-  deleted: number;
-  failures: { id: string; name: string; message: string }[];
-}
-
-/** MSA-02: resumo do lote ('1 excluída, 1 falhou'); o motivo de cada falha vem da API. */
-function deleteSummaryText({ deleted, failures }: DeleteSummary): string {
-  const done = `${deleted} ${deleted === 1 ? 'excluída' : 'excluídas'}`;
-  const failed = `${failures.length} ${failures.length === 1 ? 'falhou' : 'falharam'}`;
-  return `${done}, ${failed}`;
-}
-
-const serviceDeskFormSchema = z.object({
-  name: z.string().trim().min(1, 'Nome é obrigatório'),
-  displayName: z.string().trim().optional(),
-  description: z.string().trim().optional(),
-});
-
-type ServiceDeskStatusFilter = 'ALL' | 'ACTIVE' | 'INACTIVE';
-
-type ServiceDeskFormValues = z.infer<typeof serviceDeskFormSchema>;
-
-/** Clientes da mesa: lista nova (`organizations`) ou o vínculo único legado (`organization`). */
-function deskClientNames(desk: ServiceDesk): string[] {
-  const names = desk.organizations?.map((org) => org.name) ?? [];
-  return names.length > 0
-    ? names
-    : desk.organization
-      ? [desk.organization.name]
-      : [];
-}
-
-function serviceDeskColumns(
-  onSelect: (deskId: string) => void,
-): ColumnDef<ServiceDesk>[] {
-  // Mesa inativa: texto da linha mais fraco (ver inactiveRowText; gray-400 reprova 4,5:1).
-  const rowText = (desk: ServiceDesk) =>
-    desk.active === false ? inactiveRowText : '';
-  return [
-    {
-      accessorKey: 'name',
-      header: 'Nome',
-      size: 140,
-      cell: ({ row }) => (
-        <button
-          type="button"
-          onClick={() => onSelect(row.original.id)}
-          title={row.original.name}
-          className={`block max-w-full truncate text-left font-medium hover:underline ${
-            rowText(row.original) || 'text-brand-700'
-          }`}
-        >
-          {row.original.name}
-        </button>
-      ),
-    },
-    {
-      accessorKey: 'displayName',
-      header: 'Nome de exibição',
-      size: 200,
-      cell: ({ row }) => (
-        <span
-          title={row.original.displayName || undefined}
-          className={`block max-w-full truncate ${rowText(row.original)}`}
-        >
-          {row.original.displayName || '—'}
-        </span>
-      ),
-    },
-    {
-      id: 'active',
-      header: 'Ativa',
-      size: 100,
-      cell: ({ row }) => (
-        <ServiceDeskActiveTag active={row.original.active !== false} />
-      ),
-    },
-    {
-      id: 'accepting',
-      header: 'Recebendo',
-      size: 130,
-      cell: ({ row }) => (
-        <ServiceDeskReceivingTag
-          receiving={row.original.acceptingNewTickets !== false}
-        />
-      ),
-    },
-    {
-      id: 'organization',
-      header: 'Clientes',
-      size: 150,
-      cell: ({ row }) => {
-        const names = deskClientNames(row.original);
-        if (names.length === 0) {
-          return <span className={rowText(row.original) || undefined}>—</span>;
-        }
-        const all = names.join(', ');
-        return (
-          <span
-            title={all}
-            className="flex max-w-full items-center gap-1.5 whitespace-nowrap"
-          >
-            <span className={`truncate ${rowText(row.original)}`}>
-              {names[0]}
-            </span>
-            {names.length > 1 && (
-              <EzBadge
-                size="small"
-                title={all}
-                colorClass={`bg-gray-90 shrink-0 ${rowText(row.original) || 'text-gray-700'}`}
-              >{`+${names.length - 1}`}</EzBadge>
-            )}
-          </span>
-        );
-      },
-    },
-    {
-      id: 'agents',
-      header: 'Agentes',
-      size: 110,
-      cell: ({ row }) => (
-        <span className={rowText(row.original) || undefined}>
-          {row.original.agents?.length ?? 0}
-        </span>
-      ),
-    },
-  ];
-}
-
-// Campos filtráveis dinamicamente (um por coluna da grade) - padrão Sankhya,
-// mesmo modelo de OrganizationsPage.tsx (ORG_FILTER_FIELDS).
-const SERVICE_DESK_FILTER_FIELDS: EzDynamicFilterField[] = [
-  { id: 'name', label: 'Nome', getValue: (d: ServiceDesk) => d.name },
-  {
-    id: 'displayName',
-    label: 'Nome de exibição',
-    getValue: (d: ServiceDesk) => d.displayName,
-  },
-  {
-    id: 'status',
-    label: 'Status',
-    type: 'select',
-    options: [
-      { label: 'Ativa', value: 'Ativa' },
-      { label: 'Inativa', value: 'Inativa' },
-    ],
-    getValue: (d: ServiceDesk) => (d.active === false ? 'Inativa' : 'Ativa'),
-  },
-  {
-    id: 'accepting',
-    label: 'Recebendo',
-    type: 'select',
-    options: [
-      { label: 'Sim', value: 'Sim' },
-      { label: 'Não', value: 'Não' },
-    ],
-    getValue: (d: ServiceDesk) =>
-      d.acceptingNewTickets === false ? 'Não' : 'Sim',
-  },
-  {
-    id: 'agents',
-    label: 'Agentes',
-    type: 'number',
-    getValue: (d: ServiceDesk) => d.agents?.length ?? 0,
-  },
-];
+import { ServiceDeskCreateForm } from '../components/service-desks/ServiceDeskCreateForm';
+import { ServiceDeskDetail } from '../components/service-desks/ServiceDeskDetail';
+import { ServiceDesksDeleteSummaryAlert } from '../components/service-desks/ServiceDesksDeleteSummaryAlert';
+import { ServiceDesksFilterDrawer } from '../components/service-desks/ServiceDesksFilterDrawer';
+import { ServiceDesksGridContent } from '../components/service-desks/ServiceDesksGridContent';
+import { serviceDeskColumns } from '../components/service-desks/ServiceDesksPageColumns';
+import { ServiceDesksPageDialogs } from '../components/service-desks/ServiceDesksPageDialogs';
+import {
+  SERVICE_DESK_FILTER_FIELDS,
+  serviceDeskFormSchema,
+  type DeleteSummary,
+  type ServiceDesk,
+  type ServiceDeskFormValues,
+  type ServiceDeskStatusFilter,
+} from '../components/service-desks/serviceDesksPageCommon';
 
 /**
  * ADMIN-only page for managing departments (API resource: "service desk").
@@ -315,21 +89,6 @@ function ServiceDesksPageContent() {
   const [activeSavedFilterId, setActiveSavedFilterId] = useState<string | null>(
     null,
   );
-
-  const mesaTabs = [
-    { id: 'basics', label: 'Informações básicas' },
-    { id: 'params', label: 'Parâmetros' },
-    { id: 'required', label: 'Campos obrigatórios' },
-    { id: 'priorities', label: 'Prioridades' },
-    { id: 'clients', label: 'Clientes' },
-    { id: 'groups', label: 'Grupos de atendentes' },
-    { id: 'stages', label: 'Estágio' },
-    { id: 'status', label: 'Status' },
-    { id: 'reopen', label: 'Reabertura' },
-    { id: 'sections', label: 'Seções do ticket' },
-    { id: 'review', label: 'Revisão' },
-    { id: 'hours', label: 'Expediente' },
-  ];
 
   const {
     config: screenConfig,
@@ -602,557 +361,85 @@ function ServiceDesksPageContent() {
             />
 
             {deleteSummary && (
-              <EzAlert variant="error" onClose={() => setDeleteSummary(null)}>
-                <p className="font-medium">
-                  {deleteSummaryText(deleteSummary)}
-                </p>
-                <ul className="mt-1 list-disc pl-5">
-                  {deleteSummary.failures.map((failure) => (
-                    <li
-                      key={failure.id}
-                    >{`${failure.name}: ${failure.message}`}</li>
-                  ))}
-                </ul>
-              </EzAlert>
+              <ServiceDesksDeleteSummaryAlert
+                deleteSummary={deleteSummary}
+                setDeleteSummary={setDeleteSummary}
+              />
             )}
 
             {mode === 'form' && (
               <div className="p-4 md:p-6">
                 {selectedDeskId === null ? (
-                  <form
-                    onSubmit={handleSubmit((values) =>
-                      createMutation.mutate(values),
-                    )}
-                    noValidate
-                    className="mx-auto max-w-xl space-y-4"
-                  >
-                    <p className="text-sm text-gray-500">
-                      Cadastre a mesa com o nome interno e, se quiser, um nome
-                      de exibição para o cliente.
-                    </p>
-                    {cloneSource && (
-                      <p className="text-sm text-gray-700">
-                        {`Duplicando "${cloneSource}": só o nome é copiado. Ajuste as configurações da mesa nova depois de criar.`}
-                      </p>
-                    )}
-                    <EzCardItem flat className="space-y-4 p-5">
-                      <EzTextInput
-                        id="service-desk-name"
-                        label="Nome"
-                        required
-                        autoFocus
-                        hasError={!!errors.name || nameConflict}
-                        message={errors.name?.message}
-                        {...register('name', {
-                          onChange: () => setNameConflict(false),
-                        })}
-                      />
-                      <EzTextInput
-                        id="service-desk-display-name"
-                        label="Nome de exibição"
-                        {...register('displayName')}
-                      />
-                      <EzTextArea
-                        id="service-desk-description"
-                        label="Descrição"
-                        rows={3}
-                        {...register('description')}
-                      />
-                      <div className="flex justify-end">
-                        <EzButton
-                          type="submit"
-                          loading={createMutation.isPending}
-                        >
-                          Criar
-                        </EzButton>
-                      </div>
-                    </EzCardItem>
-                    {createMutation.isError && (
-                      <EzAlert variant="error">
-                        {apiErrorMessage(
-                          createMutation.error,
-                          CREATE_ERROR_FALLBACK,
-                        )}
-                      </EzAlert>
-                    )}
-                  </form>
+                  <ServiceDeskCreateForm
+                    handleSubmit={handleSubmit}
+                    createMutation={createMutation}
+                    cloneSource={cloneSource}
+                    errors={errors}
+                    nameConflict={nameConflict}
+                    register={register}
+                    setNameConflict={setNameConflict}
+                  />
                 ) : activeDesk ? (
-                  <div className="space-y-4">
-                    <EzTabs
-                      variant="pills"
-                      tabs={mesaTabs}
-                      activeTab={activeTab}
-                      onChange={(tabId) => {
-                        if (String(tabId) !== activeTab)
-                          guard(() => setActiveTab(String(tabId)));
-                      }}
-                      idPrefix={MESA_TABS_ID}
-                    />
-                    <div aria-live="polite">
-                      {hasPending && (
-                        <p className="flex items-center gap-2 text-sm text-gray-700">
-                          <span
-                            aria-hidden="true"
-                            className="h-2 w-2 rounded-full bg-brand-600"
-                          />
-                          Alterações não salvas nesta aba.
-                        </p>
-                      )}
-                    </div>
-                    <EzCardItem
-                      flat
-                      className="p-5 md:p-6"
-                      role="tabpanel"
-                      id={ezTabPanelId(MESA_TABS_ID, activeTab)}
-                      aria-labelledby={ezTabId(MESA_TABS_ID, activeTab)}
-                    >
-                      {activeTab === 'basics' && (
-                        <div className="space-y-6">
-                          <MesaBasicsForm desk={activeDesk} />
-                          <MesaFlagEditor
-                            deskId={activeDesk.id}
-                            flags={[
-                              { key: 'active', label: 'Ativa' },
-                              {
-                                key: 'acceptingNewTickets',
-                                label: 'Recebendo novos tickets',
-                              },
-                              { key: 'internalUse', label: 'Uso interno' },
-                              {
-                                key: 'worklogsWithValuation',
-                                label: 'Apontamentos com valorização',
-                              },
-                            ]}
-                            values={activeDesk}
-                          />
-                        </div>
-                      )}
-                      {activeTab === 'clients' && (
-                        <ServiceDeskSlaEditor
-                          deskId={activeDesk.id}
-                          initial={{
-                            organizations: activeDesk.organizations ?? [],
-                            slaCriticalResponseHours:
-                              activeDesk.slaCriticalResponseHours,
-                            slaCriticalResolveHours:
-                              activeDesk.slaCriticalResolveHours,
-                            slaHighResponseHours:
-                              activeDesk.slaHighResponseHours,
-                            slaHighResolveHours: activeDesk.slaHighResolveHours,
-                            slaMediumResponseHours:
-                              activeDesk.slaMediumResponseHours,
-                            slaMediumResolveHours:
-                              activeDesk.slaMediumResolveHours,
-                            slaLowResponseHours: activeDesk.slaLowResponseHours,
-                            slaLowResolveHours: activeDesk.slaLowResolveHours,
-                          }}
-                        />
-                      )}
-                      {activeTab === 'groups' && (
-                        <div className="space-y-6">
-                          <MesaFlagEditor
-                            deskId={activeDesk.id}
-                            flags={[
-                              {
-                                key: 'listedGroupsOnly',
-                                label: 'Somente grupos listados',
-                              },
-                              {
-                                key: 'unlistedCanCreateTicket',
-                                label: 'Não listados podem criar ticket',
-                              },
-                            ]}
-                            values={activeDesk}
-                          />
-                          <ServiceDeskEditor
-                            desk={activeDesk}
-                            agents={agents ?? []}
-                          />
-                        </div>
-                      )}
-                      {activeTab === 'hours' && (
-                        <BusinessHoursEditor serviceDeskId={activeDesk.id} />
-                      )}
-                      {activeTab === 'params' && (
-                        <MesaFlagEditor
-                          deskId={activeDesk.id}
-                          flags={[
-                            {
-                              key: 'allowCrossDeskInteraction',
-                              label: 'Interação com outras mesas',
-                              group: 'Geral',
-                            },
-                            {
-                              key: 'allowCancelTicket',
-                              label: 'Permitir cancelar ticket',
-                              group: 'Geral',
-                            },
-                            {
-                              key: 'catalogRequiredOnOpen',
-                              label:
-                                "Mostrar o catálogo ao abrir (permite 'não catalogado')",
-                              group: 'Geral',
-                            },
-                            {
-                              key: 'openByAgentsOnly',
-                              label: 'Abertura só por atendentes',
-                              group: 'Geral',
-                            },
-                            {
-                              key: 'slaControlEnabled',
-                              label: 'Controle de SLA',
-                              group: 'SLA',
-                            },
-                            {
-                              key: 'allowAddSlaHours',
-                              label: 'Permitir adicionar horas ao SLA',
-                              group: 'SLA',
-                            },
-                            {
-                              key: 'allowPauseResumeSla',
-                              label: 'Permitir parar e retomar o SLA',
-                              group: 'SLA',
-                            },
-                            {
-                              key: 'reviewFlowEnabled',
-                              label: 'Fluxo de revisão',
-                              group: 'Revisão e avaliação',
-                            },
-                            {
-                              key: 'evaluationEnabled',
-                              label: 'Avaliação',
-                              group: 'Revisão e avaliação',
-                            },
-                          ]}
-                          values={activeDesk}
-                        />
-                      )}
-                      {activeTab === 'required' && (
-                        <MesaFlagEditor
-                          deskId={activeDesk.id}
-                          flags={[
-                            {
-                              key: 'requireRequesterName',
-                              label: 'Nome do solicitante',
-                            },
-                            {
-                              key: 'requireRequesterEmail',
-                              label: 'E-mail do solicitante',
-                            },
-                            {
-                              key: 'requireRequesterPhone',
-                              label: 'Telefone do solicitante',
-                            },
-                            {
-                              key: 'requireRequesterExtension',
-                              label: 'Ramal do solicitante',
-                            },
-                            {
-                              key: 'requireResourceGroup',
-                              label: 'Grupo de recurso',
-                            },
-                            { key: 'requireAttachments', label: 'Anexos' },
-                          ]}
-                          values={activeDesk}
-                        />
-                      )}
-                      {activeTab === 'reopen' && (
-                        <MesaFlagEditor
-                          deskId={activeDesk.id}
-                          flags={[
-                            {
-                              key: 'allowReopenUnbilled',
-                              label: 'Permitir reabrir não faturados',
-                            },
-                            {
-                              key: 'allowReopenBilled',
-                              label: 'Permitir reabrir faturados',
-                            },
-                          ]}
-                          values={activeDesk}
-                        />
-                      )}
-                      {activeTab === 'priorities' &&
-                        ((activeDesk.priorities ?? []).length === 0 ? (
-                          <p className="text-sm text-gray-500">
-                            Prioridades padrão são criadas ao cadastrar a mesa.
-                          </p>
-                        ) : (
-                          <MesaFlagEditor
-                            deskId={activeDesk.id}
-                            flags={(activeDesk.priorities ?? []).map(
-                              (priority) => ({
-                                key: priority.ticketPriority,
-                                label: priority.label,
-                              }),
-                            )}
-                            values={Object.fromEntries(
-                              (activeDesk.priorities ?? []).map((priority) => [
-                                priority.ticketPriority,
-                                priority.enabled,
-                              ]),
-                            )}
-                            buildPayload={(draft) => ({
-                              priorities: (activeDesk.priorities ?? []).map(
-                                (priority) => ({
-                                  ticketPriority: priority.ticketPriority,
-                                  enabled: draft[priority.ticketPriority],
-                                }),
-                              ),
-                            })}
-                          />
-                        ))}
-                      {activeTab === 'sections' &&
-                        ((activeDesk.ticketSections ?? []).length === 0 ? (
-                          <p className="text-sm text-gray-500">
-                            Seções padrão são criadas ao cadastrar a mesa.
-                          </p>
-                        ) : (
-                          <MesaFlagEditor
-                            deskId={activeDesk.id}
-                            flags={(activeDesk.ticketSections ?? []).map(
-                              (section) => ({
-                                key: section.key,
-                                label: ticketSectionLabel(section.key),
-                              }),
-                            )}
-                            values={Object.fromEntries(
-                              (activeDesk.ticketSections ?? []).map(
-                                (section) => [section.key, section.enabled],
-                              ),
-                            )}
-                            buildPayload={(draft) => ({
-                              ticketSections: (
-                                activeDesk.ticketSections ?? []
-                              ).map((section) => ({
-                                key: section.key,
-                                enabled: draft[section.key],
-                              })),
-                            })}
-                          />
-                        ))}
-                      {activeTab === 'stages' && (
-                        <MesaStagesEditor deskId={activeDesk.id} />
-                      )}
-                      {activeTab === 'status' && (
-                        <MesaStatusForm desk={activeDesk} />
-                      )}
-                      {activeTab === 'review' && (
-                        <MesaFlagEditor
-                          deskId={activeDesk.id}
-                          flags={[
-                            {
-                              key: 'reviewNotifyEmail',
-                              label: 'Notificar revisão por e-mail',
-                            },
-                            {
-                              key: 'reviewReminder',
-                              label: 'Lembrete de revisão',
-                            },
-                            {
-                              key: 'reviewReapplyReopen',
-                              label: 'Reaplicar revisão na reabertura',
-                            },
-                          ]}
-                          values={activeDesk}
-                        />
-                      )}
-                    </EzCardItem>
-                  </div>
+                  <ServiceDeskDetail
+                    activeDesk={activeDesk}
+                    activeTab={activeTab}
+                    setActiveTab={setActiveTab}
+                    guard={guard}
+                    hasPending={hasPending}
+                    agents={agents}
+                  />
                 ) : null}
               </div>
             )}
 
             {mode === 'list' && (
               <div className="relative flex flex-1 overflow-hidden min-h-[420px]">
-                {/* Painel lateral de Filtros (Sankhya parity), mesmo padrão de OrganizationsPage.tsx */}
-                <EzFilterDrawer
-                  isOpen={isFilterPanelOpen}
-                  onClose={() => setIsFilterPanelOpen(false)}
-                  onClear={clearFilters}
-                  title="Filtros de Mesas"
-                  savedFilters={screenConfig.savedFilters}
+                <ServiceDesksFilterDrawer
+                  isFilterPanelOpen={isFilterPanelOpen}
+                  setIsFilterPanelOpen={setIsFilterPanelOpen}
+                  clearFilters={clearFilters}
+                  screenConfig={screenConfig}
                   activeSavedFilterId={activeSavedFilterId}
-                  onApplySavedFilter={(sf) => {
-                    setActiveSavedFilterId(sf.id);
-                    if (sf.criteria.search !== undefined)
-                      setFilterSearch(sf.criteria.search);
-                    if (sf.criteria.status !== undefined)
-                      setFilterStatus(sf.criteria.status);
-                    setDynamicRules(
-                      Array.isArray(sf.criteria.rules) ? sf.criteria.rules : [],
-                    );
-                  }}
-                  onSaveCurrentFilter={(name) => {
-                    saveFilter(name, {
-                      search: filterSearch,
-                      status: filterStatus,
-                      rules: dynamicRules,
-                    });
-                  }}
-                  onDeleteSavedFilter={(id) => {
-                    deleteFilter(id);
-                    if (activeSavedFilterId === id)
-                      setActiveSavedFilterId(null);
-                  }}
-                >
-                  <div className="space-y-4">
-                    <div className="space-y-1.5">
-                      <label
-                        htmlFor="filter-search-input"
-                        className="text-xs font-medium text-gray-700"
-                      >
-                        Buscar Mesa
-                      </label>
-                      <EzTextInput
-                        id="filter-search-input"
-                        placeholder="Nome, Nome de exibição…"
-                        value={filterSearch}
-                        onChange={(e) => setFilterSearch(e.target.value)}
-                      />
-                    </div>
-
-                    <div className="space-y-1.5">
-                      <label
-                        htmlFor="filter-status-select"
-                        className="text-xs font-medium text-gray-700"
-                      >
-                        Status
-                      </label>
-                      <EzComboBox
-                        id="filter-status-select"
-                        value={filterStatus}
-                        onChange={(e) =>
-                          setFilterStatus(
-                            e.target.value as ServiceDeskStatusFilter,
-                          )
-                        }
-                      >
-                        <option value="ALL">Todos os status</option>
-                        <option value="ACTIVE">Ativa</option>
-                        <option value="INACTIVE">Inativa</option>
-                      </EzComboBox>
-                    </div>
-
-                    <EzDynamicFilter
-                      fields={SERVICE_DESK_FILTER_FIELDS}
-                      rules={dynamicRules}
-                      onChange={setDynamicRules}
-                    />
-                  </div>
-                </EzFilterDrawer>
+                  setActiveSavedFilterId={setActiveSavedFilterId}
+                  filterSearch={filterSearch}
+                  setFilterSearch={setFilterSearch}
+                  filterStatus={filterStatus}
+                  setFilterStatus={setFilterStatus}
+                  dynamicRules={dynamicRules}
+                  setDynamicRules={setDynamicRules}
+                  saveFilter={saveFilter}
+                  deleteFilter={deleteFilter}
+                />
 
                 {/* Grid Content */}
-                <div
-                  data-testid="service-desks-grid-content"
-                  className="isolate flex-1 p-3 overflow-x-auto touch-pan-x touch-pan-y overscroll-x-contain min-w-0 flex flex-col"
-                >
-                  {isLoadError && !serviceDesks ? (
-                    <div className="p-4">
-                      <EzErrorCard
-                        variant="error"
-                        title="Não foi possível carregar as mesas."
-                        description="Verifique a conexão e tente de novo."
-                        action={
-                          <EzButton
-                            variant="secondary"
-                            size="small"
-                            loading={isFetching}
-                            onClick={() => void refetch()}
-                          >
-                            Tentar de novo
-                          </EzButton>
-                        }
-                      />
-                    </div>
-                  ) : filteredDesks.length === 0 ? (
-                    <div className="p-4">
-                      {totalCount === 0 ? (
-                        <EzEmptyCard
-                          title="Nenhuma mesa cadastrada ainda."
-                          action={
-                            <EzButton onClick={() => guard(handleInsert)}>
-                              Nova mesa
-                            </EzButton>
-                          }
-                        />
-                      ) : (
-                        <EzEmptyCard
-                          title="Nenhuma mesa encontrada"
-                          description="Nenhuma mesa combina com os filtros aplicados."
-                          action={
-                            <EzButton
-                              variant="secondary"
-                              onClick={clearFilters}
-                            >
-                              Limpar filtros
-                            </EzButton>
-                          }
-                        />
-                      )}
-                    </div>
-                  ) : (
-                    <EzEntityGrid
-                      tableLabel="Mesas de serviço"
-                      data={filteredDesks}
-                      columns={serviceDeskGridColumns}
-                      selectable
-                      showRowNumbers
-                      enableColumnMenu
-                      enableColumnFilters
-                      zebraStriping
-                      density={screenConfig.grid.density}
-                      initialColumnVisibility={
-                        screenConfig.grid.columnVisibility
-                      }
-                      onSelectionChange={setSelectedDesks}
-                      onPaginationInfoChange={setPageInfo}
-                      pageSize={10}
-                    />
-                  )}
-                </div>
+                <ServiceDesksGridContent
+                  isLoadError={isLoadError}
+                  serviceDesks={serviceDesks}
+                  isFetching={isFetching}
+                  refetch={refetch}
+                  filteredDesks={filteredDesks}
+                  totalCount={totalCount}
+                  guard={guard}
+                  handleInsert={handleInsert}
+                  clearFilters={clearFilters}
+                  serviceDeskGridColumns={serviceDeskGridColumns}
+                  screenConfig={screenConfig}
+                  setSelectedDesks={setSelectedDesks}
+                  setPageInfo={setPageInfo}
+                />
               </div>
             )}
           </div>
         )}
 
-        <EzDialog
-          open={discardAction !== null}
-          variant="warning"
-          title="Descartar alterações?"
-          message="As alterações não salvas desta aba serão perdidas."
-          onCancel={() => setDiscardAction(null)}
-          onConfirm={() => {
-            const action = discardAction;
-            setDiscardAction(null);
-            action?.();
-          }}
+        <ServiceDesksPageDialogs
+          discardAction={discardAction}
+          setDiscardAction={setDiscardAction}
+          deleteTargets={deleteTargets}
+          setDeleteTargets={setDeleteTargets}
+          deleteRunning={deleteRunning}
+          confirmDelete={confirmDelete}
         />
-
-        {deleteTargets && (
-          <EzDialog
-            open
-            variant="danger"
-            title={
-              deleteTargets.length === 1
-                ? 'Excluir mesa'
-                : `Excluir ${deleteTargets.length} mesas`
-            }
-            message="Esta ação não pode ser desfeita."
-            confirmLabel="Confirmar"
-            confirmLoading={deleteRunning}
-            onConfirm={() => void confirmDelete()}
-            onCancel={() => {
-              if (!deleteRunning) setDeleteTargets(null);
-            }}
-          >
-            <ul className="mt-3 max-h-[50vh] list-disc space-y-1 overflow-y-auto pl-5">
-              {deleteTargets.map((desk) => (
-                <li key={desk.id}>{desk.name}</li>
-              ))}
-            </ul>
-          </EzDialog>
-        )}
 
         {isScreenConfigModalOpen && (
           <EzEntityScreenConfigModal
