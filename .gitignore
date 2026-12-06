@@ -71,3 +71,8 @@ storybook-static
 
 # Permissões locais do Claude Code, de cada máquina (issue 659).
 .claude/settings.local.json
+
+# Skills ligadas por `pnpm preparar:claude` (issue 610) e skills de terceiros instaladas por cada
+# pessoa. Só as skills próprias do projeto são versionadas aqui.
+.claude/skills/*
+!.claude/skills/humanizer/
