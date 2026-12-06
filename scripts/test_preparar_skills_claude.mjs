@@ -68,3 +68,16 @@ test('sem .agents/skills não faz nada e não falha', () => {
   const resultado = prepararSkillsClaude({ raiz });
   assert.deepEqual(resultado, { criados: [], mantidos: [], conflitos: [] });
 });
+
+test('ligação quebrada vira conflito e não interrompe as outras skills', () => {
+  const raiz = montarRepo();
+  // Cenário real: uma junção antiga cujo alvo sumiu (skill removida do pacote e recriada depois).
+  const quebrada = path.join(raiz, '.claude/skills/code-review-and-quality');
+  fs.mkdirSync(path.dirname(quebrada), { recursive: true });
+  const alvoSumido = path.join(raiz, 'alvo-que-nao-existe');
+  if (process.platform === 'win32') fs.symlinkSync(alvoSumido, quebrada, 'junction');
+  else fs.symlinkSync(alvoSumido, quebrada, 'dir');
+  const resultado = prepararSkillsClaude({ raiz });
+  assert.deepEqual(resultado.conflitos, ['code-review-and-quality']);
+  assert.deepEqual(resultado.criados, ['spec-driven-development']);
+});

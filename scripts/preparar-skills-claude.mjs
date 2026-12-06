@@ -36,8 +36,13 @@ export function prepararSkillsClaude({ raiz, plataforma = process.platform }) {
       // não existe: cria abaixo
     }
     if (existente) {
-      const apontaProAlvo =
-        existente.isSymbolicLink() && fs.realpathSync(ligacao) === fs.realpathSync(alvo);
+      let apontaProAlvo = false;
+      try {
+        apontaProAlvo =
+          existente.isSymbolicLink() && fs.realpathSync(ligacao) === fs.realpathSync(alvo);
+      } catch {
+        // Ligação quebrada (o alvo sumiu): vira conflito para a pessoa apagar, sem parar as outras.
+      }
       resultado[apontaProAlvo ? 'mantidos' : 'conflitos'].push(nome);
       continue;
     }
@@ -54,7 +59,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   console.log(`.claude/skills: ${criados.length} ligadas agora, ${mantidos.length} já ligadas.`);
   if (conflitos.length) {
     console.log(
-      `Pastas reais com o nome de uma skill do pacote, não tocadas (apague para usar a versão fixada): ${conflitos.join(', ')}`,
+      `Pastas reais ou ligações quebradas com o nome de uma skill do pacote, não tocadas (apague para usar a versão fixada): ${conflitos.join(', ')}`,
     );
   }
 }
