@@ -7,7 +7,7 @@ import type { DeskStage } from '../MesaStagesEditor';
 import { priorityLabels } from './TicketCard';
 import type { TicketKanbanCardVisibleFields } from './TicketKanbanCard';
 import { useAuthStore } from '../../stores/authStore';
-import { EzAlert, EzSpinner } from '../ds';
+import { EzAlert, EzSelect, EzSpinner } from '../ds';
 import { cn } from '../ds/utils';
 import { useUserScreenConfig } from '../../hooks/useUserScreenConfig';
 import {
@@ -24,7 +24,6 @@ import { TicketKanbanAgentAvatars } from './TicketKanbanAgentAvatars';
 import { TicketKanbanConfigMenu } from './TicketKanbanConfigMenu';
 import { TicketKanbanDynamicBoard } from './TicketKanbanDynamicBoard';
 import { TicketKanbanLoadingBoard } from './TicketKanbanLoadingBoard';
-import { TicketKanbanMesaSelector } from './TicketKanbanMesaSelector';
 import { TicketKanbanSortMenu } from './TicketKanbanSortMenu';
 import { TicketKanbanStageBoard } from './TicketKanbanStageBoard';
 import { TicketKanbanStatusBoard } from './TicketKanbanStatusBoard';
@@ -231,12 +230,37 @@ export function TicketKanban({
   // visible regardless of loading/error/fallback state, so switching mesas
   // never requires leaving the Kanban.
 
+  // Seletor em contorno (DMTE-527 AC-04): fundo branco, borda brand-500, texto e seta
+  // brand-700, hover claro e o anel de foco do próprio EzSelect. O EzSelect não expõe
+  // className do controle interno, então as variantes descendentes pintam a caixa (o div
+  // que contém o combobox), o texto e a seta só neste seletor; a altura segue a barra.
   const mesaSelector = (
-    <TicketKanbanMesaSelector
-      selectedDeskId={selectedDeskId}
-      setSelectedDeskId={setSelectedDeskId}
-      serviceDesks={serviceDesks}
-    />
+    <div
+      className={cn(
+        'w-full sm:w-auto sm:max-w-xs',
+        '[&_div:has(>[role=combobox])]:max-sm:h-11 [&_div:has(>[role=combobox])]:sm:h-[var(--control-height-toolbar)]',
+        '[&_div:has(>[role=combobox])]:border-brand-500 [&_div:has(>[role=combobox])]:hover:border-brand-700 [&_div:has(>[role=combobox])]:hover:bg-brand-50',
+        '[&_[role=combobox]]:text-brand-700 [&_[role=combobox]_svg]:text-brand-700',
+      )}
+    >
+      <label htmlFor="kanban-mesa-select" className="sr-only">
+        Mesa
+      </label>
+      <EzSelect
+        id="kanban-mesa-select"
+        aria-label="Mesa"
+        data-testid="kanban-mesa-select"
+        value={selectedDeskId}
+        onChange={(e) => setSelectedDeskId(e.target.value)}
+      >
+        <option value="">Mesa: Todas</option>
+        {serviceDesks.map((desk) => (
+          <option key={desk.id} value={desk.id}>
+            Mesa: {desk.name}
+          </option>
+        ))}
+      </EzSelect>
+    </div>
   );
 
   // D6a: fila de avatares (clique alterna filtro por agente, multi).
@@ -355,22 +379,24 @@ export function TicketKanban({
       .map((col) => col.id);
 
     return (
-      <TicketKanbanStageBoard
-        toolbar={toolbar}
-        dropError={dropError}
-        setDropError={setDropError}
-        stages={stages}
-        onDragStart={onDragStart}
-        onDragEnd={onDragEnd}
-        draggableBoardClass={draggableBoardClass}
-        collapsedIds={collapsedIds}
-        stageColumns={stageColumns}
-        draggingAllowedColumnIds={draggingAllowedColumnIds}
-        isClient={isClient}
-        hasInitialStage={hasInitialStage}
-        toggleColumnCollapsed={toggleColumnCollapsed}
-        visibleCardFields={visibleCardFields}
-      />
+      <div className="space-y-3">
+        {toolbar}
+        <TicketKanbanStageBoard
+          dropError={dropError}
+          setDropError={setDropError}
+          stages={stages}
+          onDragStart={onDragStart}
+          onDragEnd={onDragEnd}
+          draggableBoardClass={draggableBoardClass}
+          collapsedIds={collapsedIds}
+          stageColumns={stageColumns}
+          draggingAllowedColumnIds={draggingAllowedColumnIds}
+          isClient={isClient}
+          hasInitialStage={hasInitialStage}
+          toggleColumnCollapsed={toggleColumnCollapsed}
+          visibleCardFields={visibleCardFields}
+        />
+      </div>
     );
   }
 
@@ -394,17 +420,19 @@ export function TicketKanban({
     );
 
     return (
-      <TicketKanbanStatusBoard
-        toolbar={toolbar}
-        onDragStart={onDragStart}
-        onDragEnd={onDragEnd}
-        draggableBoardClass={draggableBoardClass}
-        collapsedIds={collapsedIds}
-        grouped={grouped}
-        isClient={isClient}
-        toggleColumnCollapsed={toggleColumnCollapsed}
-        visibleCardFields={visibleCardFields}
-      />
+      <div className="space-y-3">
+        {toolbar}
+        <TicketKanbanStatusBoard
+          onDragStart={onDragStart}
+          onDragEnd={onDragEnd}
+          draggableBoardClass={draggableBoardClass}
+          collapsedIds={collapsedIds}
+          grouped={grouped}
+          isClient={isClient}
+          toggleColumnCollapsed={toggleColumnCollapsed}
+          visibleCardFields={visibleCardFields}
+        />
+      </div>
     );
   }
 
@@ -444,10 +472,12 @@ export function TicketKanban({
         }));
 
   return (
-    <TicketKanbanDynamicBoard
-      toolbar={toolbar}
-      dynamicColumns={dynamicColumns}
-      visibleCardFields={visibleCardFields}
-    />
+    <div className="space-y-3">
+      {toolbar}
+      <TicketKanbanDynamicBoard
+        dynamicColumns={dynamicColumns}
+        visibleCardFields={visibleCardFields}
+      />
+    </div>
   );
 }

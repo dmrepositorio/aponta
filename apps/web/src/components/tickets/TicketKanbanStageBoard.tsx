@@ -1,5 +1,4 @@
 // Quadro agrupado por estágio da mesa, com arrastar entre estágios permitidos (issue 668).
-import type { ReactNode } from 'react';
 import {
   DragDropContext,
   Droppable,
@@ -19,7 +18,6 @@ import type { TicketKanbanCardVisibleFields } from './TicketKanbanCard';
 import { TicketKanbanStageColumn } from './TicketKanbanStageColumn';
 
 export function TicketKanbanStageBoard({
-  toolbar,
   dropError,
   setDropError,
   stages,
@@ -34,7 +32,6 @@ export function TicketKanbanStageBoard({
   toggleColumnCollapsed,
   visibleCardFields,
 }: {
-  toolbar: ReactNode;
   dropError: string | null;
   setDropError: (message: string | null) => void;
   stages: DeskStage[];
@@ -55,8 +52,7 @@ export function TicketKanbanStageBoard({
   visibleCardFields: TicketKanbanCardVisibleFields;
 }) {
   return (
-    <div className="space-y-3">
-      {toolbar}
+    <>
       {dropError && (
         <EzAlert variant="error" onClose={() => setDropError(null)}>
           {dropError}
@@ -120,6 +116,6 @@ export function TicketKanbanStageBoard({
           })}
         </div>
       </DragDropContext>
-    </div>
+    </>
   );
 }
