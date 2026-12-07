@@ -8,7 +8,6 @@ export const arquivosLegados = [
   'apps/web/src/pages/OrganizationsPage.tsx',
   'apps/web/src/components/tickets/TicketWorklogs.tsx',
   'apps/web/src/pages/SchedulePage.tsx',
-  'apps/web/src/components/tickets/TicketKanban.tsx',
   'apps/web/src/pages/DashboardPage.tsx',
   'apps/web/src/components/contracts/ContractViews.tsx',
 ];
