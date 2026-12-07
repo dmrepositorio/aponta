@@ -55,6 +55,14 @@ class FindTicketsFilesTest(unittest.TestCase):
         self.touch('apps/web/src/components/ds/EzLineChart.stories.tsx')
         self.assertEqual([], find_tickets_files(self.root))
 
+    def test_includes_dashboard_components_folder(self):
+        # issue 670: o DashboardPage foi dividido em components/dashboard/; o código movido continua no escopo.
+        (self.root / 'apps/web/src/components/dashboard').mkdir(parents=True)
+        self.touch('apps/web/src/components/dashboard/DashboardTicketsTab.tsx')
+        self.touch('apps/web/src/components/dashboard/DashboardTicketsTab.test.tsx')
+        found = {path.relative_to(self.root).as_posix() for path in find_tickets_files(self.root)}
+        self.assertEqual({'apps/web/src/components/dashboard/DashboardTicketsTab.tsx'}, found)
+
     def test_leaves_other_ds_components_out(self):
         self.touch('apps/web/src/components/ds/EzChart.tsx')
         self.assertEqual([], find_tickets_files(self.root))
