@@ -1,25 +1,10 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
-import { z } from 'zod';
 import { api } from '../lib/api';
 import { useAuthStore } from '../stores/authStore';
-import {
-  createContext,
-  useContext,
-  useState,
-  useMemo,
-  useRef,
-  useEffect,
-} from 'react';
-import {
-  Search,
-  Trash2,
-  CreditCard,
-  Plus,
-  RefreshCw,
-  FilePlus,
-} from 'lucide-react';
+import { useState, useMemo, useRef, useEffect } from 'react';
+import { Search, Plus, RefreshCw, FilePlus } from 'lucide-react';
 import type { ColumnDef } from '@tanstack/react-table';
 import {
   EzAlert,
@@ -34,23 +19,16 @@ import {
   EzEntityScreenConfigModal,
   EzFilterDrawer,
   EzModal,
-  EzMultiSelect,
   EzPageHeader,
   EzPageLayout,
   EzSpinner,
   EzTabs,
-  EzTag,
   EzTextArea,
-  EzTextEdit,
   EzTextInput,
 } from '../components/ds';
-import type { EzTextEditProps } from '../components/ds/EzTextEdit';
 import { EzEmptyCard as EzErrorCard } from '../components/ds/EzEmptyCard';
 import { applyDynamicFilters } from '../components/ds/EzDynamicFilter';
-import type {
-  EzDynamicFilterField,
-  EzDynamicFilterRule,
-} from '../components/ds/EzDynamicFilter';
+import type { EzDynamicFilterRule } from '../components/ds/EzDynamicFilter';
 import { ActiveTag } from '../components/ActiveTag';
 import {
   OrganizationDeleteDialog,
@@ -58,272 +36,49 @@ import {
 } from '../components/organizations/OrganizationDeleteDialog';
 import { formatCnpj, formatCpf } from '../lib/documents';
 import { useUserScreenConfig } from '../hooks/useUserScreenConfig';
-
-interface OrganizationAddress {
-  id: string;
-  zipCode?: string | null;
-  street?: string | null;
-  neighborhood?: string | null;
-  city?: string | null;
-  state?: string | null;
-  complement?: string | null;
-}
-
-interface OrganizationContact {
-  id: string;
-  name: string;
-  email?: string | null;
-  phone?: string | null;
-  type?: string | null;
-}
-
-interface ServiceDeskRef {
-  id: string;
-  name: string;
-}
-
-interface AgentGroup {
-  id: string;
-  name: string;
-  active: boolean;
-  members: { id: string; name: string; email: string }[];
-}
-
-interface Organization {
-  id: string;
-  name: string;
-  legalName?: string | null;
-  cnpj?: string | null;
-  cpf?: string | null;
-  documentType?: 'CNPJ' | 'CPF' | null;
-  municipalRegistration?: string | null;
-  stateRegistration?: string | null;
-  active?: boolean;
-  serviceType?: string | null;
-  healthStatus?: string | null;
-  workFolder?: string | null;
-  notes?: string | null;
-  visibleToClients?: boolean;
-  quarterlyBilling?: boolean;
-  billingEmails?: string | null;
-  billingDueDay?: number | null;
-  billingMethod?: string | null;
-  billingNotes?: string | null;
-  _count?: { users: number };
-}
-
-interface OrganizationDetail extends Organization {
-  users: User[];
-  addresses: OrganizationAddress[];
-  contacts: OrganizationContact[];
-  serviceDesks: ServiceDeskRef[];
-  agentGroups: AgentGroup[];
-}
-
-interface User {
-  id: string;
-  name: string;
-  email: string;
-  role: string;
-  organizationId: string | null;
-}
-
-interface CnpjLookupResult {
-  cnpj: string;
-  legalName: string;
-  tradeName: string | null;
-  address: {
-    zipCode: string | null;
-    street: string | null;
-    neighborhood: string | null;
-    city: string | null;
-    state: string | null;
-    complement: string | null;
-  };
-}
-
-interface GeneralDraft {
-  legalName: string;
-  name: string;
-}
-
-interface PendingConfirm {
-  title: string;
-  message: string;
-  variant: 'warning' | 'danger';
-  onConfirm: () => void;
-}
-
-/** Mensagem da API para o usuário: lista do ValidationPipe junta; 5xx (texto técnico em inglês) cai no fallback. */
-function apiErrorMessage(err: unknown, fallback: string): string {
-  const response = (
-    err as {
-      response?: { status?: number; data?: { message?: string | string[] } };
-    }
-  ).response;
-  const message = Array.isArray(response?.data?.message)
-    ? response.data.message.join(' ')
-    : response?.data?.message;
-  return message && (response?.status ?? 0) < 500 ? message : fallback;
-}
-
-/** DMTE-559: 409 do cadastro/edição de CNPJ (ou CPF) repetido vira pop-up; devolve a mensagem da API ou null. */
-function duplicateDocumentMessage(err: unknown): string | null {
-  const response = (
-    err as { response?: { status?: number; data?: { message?: string } } }
-  ).response;
-  return response?.status === 409 && response.data?.message
-    ? response.data.message
-    : null;
-}
-
-/** ORG-15 (#517): estado de salvamento de cada célula editável da grade, por `${clienteId}:${campo}`. */
-type InlineCellState = Record<string, 'saving' | 'error'>;
-const InlineCellContext = createContext<InlineCellState>({});
-
-/** Célula editável da grade que mostra "Salvando…" ou a falha na própria linha (lê o contexto sem remontar a célula). */
-function OrgInlineEdit({
-  orgId,
-  field,
-  ...props
-}: EzTextEditProps & { orgId: string; field: string }) {
-  const state = useContext(InlineCellContext)[`${orgId}:${field}`];
-  return (
-    <EzTextEdit
-      {...props}
-      saving={state === 'saving'}
-      error={state === 'error' ? 'Falha ao salvar' : undefined}
-    />
-  );
-}
-
-const orgFormSchema = z
-  .object({
-    name: z.string().trim().min(1, 'Nome é obrigatório'),
-    legalName: z.string().trim().optional(),
-    documentType: z.enum(['CNPJ', 'CPF']).optional(),
-    cnpj: z.string().trim().optional(),
-    cpf: z.string().trim().optional(),
-    municipalRegistration: z.string().trim().optional(),
-    stateRegistration: z.string().trim().optional(),
-    workFolder: z.string().trim().optional(),
-    notes: z.string().trim().optional(),
-    visibleToClients: z.boolean().optional(),
-    quarterlyBilling: z.boolean().optional(),
-    billingEmails: z.string().trim().optional(),
-    billingDueDay: z
-      .string()
-      .refine(
-        (val) =>
-          !val ||
-          (!isNaN(Number(val)) &&
-            Number.isInteger(Number(val)) &&
-            Number(val) >= 1 &&
-            Number(val) <= 31),
-        { message: 'Dia de vencimento deve ser entre 1 e 31' },
-      )
-      .optional(),
-    billingMethod: z.string().optional(),
-    billingNotes: z.string().trim().optional(),
-  })
-  .superRefine((values, ctx) => {
-    // DMTE-559: CNPJ obrigatório no cadastro de empresa (PF informa CPF).
-    if (values.documentType === 'CPF') return;
-    const digits = (values.cnpj ?? '').replace(/\D/g, '');
-    if (digits.length === 14) return;
-    ctx.addIssue({
-      code: 'custom',
-      path: ['cnpj'],
-      message: digits ? 'CNPJ deve ter 14 dígitos' : 'CNPJ é obrigatório',
-    });
-  });
-
-type OrgFormValues = z.infer<typeof orgFormSchema>;
-
-const addressFormSchema = z.object({
-  zipCode: z.string().trim().optional(),
-  street: z.string().trim().optional(),
-  neighborhood: z.string().trim().optional(),
-  city: z.string().trim().optional(),
-  state: z.string().trim().optional(),
-  complement: z.string().trim().optional(),
-});
-
-type AddressFormValues = z.infer<typeof addressFormSchema>;
-
-const contactFormSchema = z.object({
-  name: z.string().trim().min(1, 'Nome é obrigatório'),
-  email: z.string().trim().optional(),
-  phone: z.string().trim().optional(),
-  type: z.string().trim().optional(),
-});
-
-type ContactFormValues = z.infer<typeof contactFormSchema>;
-
-const agentGroupFormSchema = z.object({
-  name: z.string().trim().min(1, 'Nome é obrigatório'),
-});
-
-type AgentGroupFormValues = z.infer<typeof agentGroupFormSchema>;
-
-// Campos filtráveis dinamicamente (um por coluna da grade) - padrão Sankhya.
-const ORG_FILTER_FIELDS: EzDynamicFilterField[] = [
-  { id: 'name', label: 'Nome', getValue: (o: Organization) => o.name },
-  {
-    id: 'legalName',
-    label: 'Razão Social',
-    getValue: (o: Organization) => o.legalName,
-  },
-  {
-    id: 'document',
-    label: 'CPF / CNPJ',
-    getValue: (o: Organization) => (o.documentType === 'CPF' ? o.cpf : o.cnpj),
-  },
-  {
-    id: 'status',
-    label: 'Status',
-    type: 'select',
-    options: [
-      { label: 'Ativo', value: 'Ativo' },
-      { label: 'Inativo', value: 'Inativo' },
-    ],
-    getValue: (o: Organization) => (o.active === false ? 'Inativo' : 'Ativo'),
-  },
-  {
-    id: 'clientes',
-    label: 'Usuários',
-    type: 'number',
-    getValue: (o: Organization) => o._count?.users ?? 0,
-  },
-  {
-    id: 'stateRegistration',
-    label: 'Inscrição Estadual',
-    getValue: (o: Organization) => o.stateRegistration,
-  },
-  {
-    id: 'municipalRegistration',
-    label: 'Inscrição Municipal',
-    getValue: (o: Organization) => o.municipalRegistration,
-  },
-  {
-    id: 'workFolder',
-    label: 'Pasta de Trabalho',
-    getValue: (o: Organization) => o.workFolder,
-  },
-  {
-    id: 'serviceType',
-    label: 'Perfil',
-    getValue: (o: Organization) => o.serviceType,
-  },
-  {
-    id: 'healthStatus',
-    label: 'Saúde',
-    getValue: (o: Organization) => o.healthStatus,
-  },
-];
-
-type DetailTab =
-  'general' | 'users' | 'resources' | 'relationships' | 'billing';
+import {
+  InlineCellContext,
+  OrgInlineEdit,
+} from '../components/organizations/OrgInlineEdit';
+import type { InlineCellState } from '../components/organizations/OrgInlineEdit';
+import { OrganizationDetailSummary } from '../components/organizations/OrganizationDetailSummary';
+import { OrganizationGeneralForm } from '../components/organizations/OrganizationGeneralForm';
+import { OrganizationProfileSection } from '../components/organizations/OrganizationProfileSection';
+import { OrganizationAddressesSection } from '../components/organizations/OrganizationAddressesSection';
+import { OrganizationContactsSection } from '../components/organizations/OrganizationContactsSection';
+import { OrganizationUsersTab } from '../components/organizations/OrganizationUsersTab';
+import { OrganizationDesksSection } from '../components/organizations/OrganizationDesksSection';
+import { OrganizationAgentGroupsSection } from '../components/organizations/OrganizationAgentGroupsSection';
+import { OrganizationBillingTab } from '../components/organizations/OrganizationBillingTab';
+import { ORG_FILTER_FIELDS } from '../components/organizations/organizationFilterFields';
+import {
+  orgFormSchema,
+  addressFormSchema,
+  contactFormSchema,
+  agentGroupFormSchema,
+} from '../components/organizations/organizationFormSchemas';
+import type {
+  OrgFormValues,
+  AddressFormValues,
+  ContactFormValues,
+  AgentGroupFormValues,
+} from '../components/organizations/organizationFormSchemas';
+import {
+  apiErrorMessage,
+  duplicateDocumentMessage,
+} from '../components/organizations/organizationsPageErrors';
+import type {
+  OrganizationDetail,
+  Organization,
+  OrganizationUser,
+  OrganizationDetailTab,
+  CnpjLookupResult,
+  GeneralDraft,
+  PendingConfirm,
+  ServiceDeskRef,
+  OrganizationProfileDraft,
+  OrganizationBillingDraft,
+} from '../components/organizations/organizationsPageTypes';
 
 export function OrganizationsPage() {
   const user = useAuthStore((state) => state.user);
@@ -334,7 +89,7 @@ export function OrganizationsPage() {
   // Formulário (EzEntityToolbar), substituindo o antigo modal único.
   const [mode, setMode] = useState<'list' | 'form'>('list');
   const [detailOrgId, setDetailOrgId] = useState<string | null>(null);
-  const [detailTab, setDetailTab] = useState<DetailTab>('general');
+  const [detailTab, setDetailTab] = useState<OrganizationDetailTab>('general');
   const [cnpjLookupError, setCnpjLookupError] = useState<string | null>(null);
   // ORG-01/ORG-03 (#463): confirmação compartilhada (inativar cliente e remover endereço, contato ou grupo).
   const [pendingConfirm, setPendingConfirm] = useState<PendingConfirm | null>(
@@ -346,17 +101,10 @@ export function OrganizationsPage() {
     Partial<Record<keyof GeneralDraft, string>>
   >({});
   const [generalSaveError, setGeneralSaveError] = useState<string | null>(null);
-  const [profileDraft, setProfileDraft] = useState<{
-    serviceType: string;
-    healthStatus: string;
-  } | null>(null);
-  const [billingDraft, setBillingDraft] = useState<{
-    quarterlyBilling?: boolean;
-    billingEmails?: string;
-    billingDueDay?: number | string;
-    billingMethod?: string;
-    billingNotes?: string;
-  } | null>(null);
+  const [profileDraft, setProfileDraft] =
+    useState<OrganizationProfileDraft | null>(null);
+  const [billingDraft, setBillingDraft] =
+    useState<OrganizationBillingDraft | null>(null);
   const [linkDeskId, setLinkDeskId] = useState<string>('');
   const [newGroupMemberIds, setNewGroupMemberIds] = useState<
     (string | number)[]
@@ -450,7 +198,7 @@ export function OrganizationsPage() {
   const { data: usersList, isLoading: isLoadingUsers } = useQuery({
     queryKey: ['users'],
     queryFn: async () => {
-      const { data } = await api.get<User[]>('/users');
+      const { data } = await api.get<OrganizationUser[]>('/users');
       return data;
     },
     enabled: isAdmin,
@@ -1846,139 +1594,11 @@ export function OrganizationsPage() {
                 </div>
               ) : (
                 <div className="p-5 space-y-5">
-                  <div className="flex items-center justify-between">
-                    <h2 className="text-[18px] font-semibold text-gray-900">
-                      {orgDetail.name}
-                    </h2>
-                    <div className="flex items-center gap-2 text-sm">
-                      <EzCheck
-                        id="org-active-toggle"
-                        label="Cliente ativo"
-                        checked={orgDetail.active !== false}
-                        disabled={updateOrgMutation.isPending}
-                        onChange={(e) => {
-                          if (e.target.checked) {
-                            updateOrgMutation.mutate({ active: true });
-                            return;
-                          }
-                          setPendingConfirm({
-                            title: 'Inativar cliente?',
-                            message: `${orgDetail.name} deixará de constar como cliente ativo. Os usuários, as mesas e os tickets do cliente continuam cadastrados, mas revise-os antes de confirmar. Você pode reativar o cliente depois.`,
-                            variant: 'warning',
-                            onConfirm: () =>
-                              updateOrgMutation.mutate({ active: false }),
-                          });
-                        }}
-                      />
-                    </div>
-                  </div>
-
-                  {/* Painel principal padronizado (Sankhya ERP Form Mode) */}
-                  <div className="bg-white rounded-[8px] border border-gray-200 p-4 space-y-4">
-                    <div className="border-b border-gray-100 pb-2.5 flex items-center justify-between">
-                      <div>
-                        <h3 className="text-sm font-semibold text-gray-900">
-                          Dados do Parceiro / Cliente
-                        </h3>
-                        <p className="text-xs text-gray-500">
-                          Dados cadastrais principais do cliente.
-                        </p>
-                      </div>
-                      <div className="text-xs text-gray-600 font-mono">
-                        ID: {orgDetail.id}
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5 text-sm">
-                      <div className="space-y-1">
-                        <span className="text-xs font-medium text-gray-500">
-                          CPF/CNPJ
-                        </span>
-                        <div className="text-gray-900 font-medium text-sm font-mono">
-                          {orgDetail.documentType === 'CPF'
-                            ? formatCpf(orgDetail.cpf) || '—'
-                            : formatCnpj(orgDetail.cnpj) || '—'}
-                        </div>
-                      </div>
-
-                      <div className="space-y-1">
-                        <span className="text-xs font-medium text-gray-500">
-                          Inscrição Estadual
-                        </span>
-                        <div className="text-gray-900 font-medium text-sm">
-                          {orgDetail.stateRegistration || '—'}
-                        </div>
-                      </div>
-                      <div className="space-y-1">
-                        <span className="text-xs font-medium text-gray-500">
-                          Inscrição Municipal
-                        </span>
-                        <div className="text-gray-900 font-medium text-sm">
-                          {orgDetail.municipalRegistration || '—'}
-                        </div>
-                      </div>
-                      <div className="space-y-1">
-                        <span className="text-xs font-medium text-gray-500">
-                          Recursos cadastrados
-                        </span>
-                        <div className="text-gray-900 font-medium text-sm">
-                          -- / 0 disponíveis / 0 em uso
-                        </div>
-                      </div>
-
-                      <div className="space-y-1">
-                        <span className="text-xs font-medium text-gray-500">
-                          Pasta de Trabalho
-                        </span>
-                        <div className="text-gray-900 font-medium text-sm">
-                          {orgDetail.workFolder || '—'}
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-2 pt-3">
-                        <EzCheck
-                          id="org-visible-toggle"
-                          label="Visível para clientes"
-                          checked={orgDetail.visibleToClients !== false}
-                          disabled={updateOrgMutation.isPending}
-                          onChange={(e) =>
-                            updateOrgMutation.mutate({
-                              visibleToClients: e.target.checked,
-                            })
-                          }
-                        />
-                      </div>
-                      <div className="space-y-1">
-                        <span className="text-xs font-medium text-gray-500">
-                          Agentes inteligentes
-                        </span>
-                        <div className="text-gray-900 font-medium text-sm">
-                          -- / 0 disponíveis / 0 em uso
-                        </div>
-                      </div>
-
-                      <div className="col-span-1 md:col-span-2 space-y-1">
-                        <span className="text-xs font-medium text-gray-500">
-                          Anotações
-                        </span>
-                        <div className="text-gray-900 font-medium text-sm">
-                          {orgDetail.notes || '—'}
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-2 pt-3">
-                        <EzCheck
-                          id="org-quarterly-toggle"
-                          label="Faturamento quarteirizado"
-                          checked={orgDetail.quarterlyBilling === true}
-                          disabled={updateOrgMutation.isPending}
-                          onChange={(e) =>
-                            updateOrgMutation.mutate({
-                              quarterlyBilling: e.target.checked,
-                            })
-                          }
-                        />
-                      </div>
-                    </div>
-                  </div>
+                  <OrganizationDetailSummary
+                    orgDetail={orgDetail}
+                    updateOrgMutation={updateOrgMutation}
+                    setPendingConfirm={setPendingConfirm}
+                  />
 
                   <EzTabs
                     tabs={[
@@ -1989,431 +1609,63 @@ export function OrganizationsPage() {
                       { id: 'billing', label: 'Faturamento' },
                     ]}
                     activeTab={detailTab}
-                    onChange={(tabId) => setDetailTab(tabId as DetailTab)}
+                    onChange={(tabId) =>
+                      setDetailTab(tabId as OrganizationDetailTab)
+                    }
                   />
 
                   {detailTab === 'general' && (
                     <div className="space-y-4">
-                      <form
-                        aria-label="Dados cadastrais do cliente"
-                        noValidate
-                        onSubmit={(e) => {
-                          e.preventDefault();
-                          saveGeneral();
-                        }}
-                        className="space-y-3"
-                      >
-                        <div className="grid grid-cols-2 gap-3">
-                          <EzTextInput
-                            id="org-legal-name-edit"
-                            label="Razão Social"
-                            value={generalDraft?.legalName ?? ''}
-                            hasError={!!generalErrors.legalName}
-                            message={generalErrors.legalName}
-                            onChange={(e) => {
-                              setGeneralDraft((prev) =>
-                                prev
-                                  ? { ...prev, legalName: e.target.value }
-                                  : prev,
-                              );
-                              setGeneralErrors((prev) => ({
-                                ...prev,
-                                legalName: undefined,
-                              }));
-                            }}
-                          />
-                          <EzTextInput
-                            id="org-name-edit"
-                            label="Nome Fantasia"
-                            value={generalDraft?.name ?? ''}
-                            hasError={!!generalErrors.name}
-                            message={generalErrors.name}
-                            onChange={(e) => {
-                              setGeneralDraft((prev) =>
-                                prev ? { ...prev, name: e.target.value } : prev,
-                              );
-                              setGeneralErrors((prev) => ({
-                                ...prev,
-                                name: undefined,
-                              }));
-                            }}
-                          />
-                        </div>
-                        {generalSaveError && (
-                          <EzAlert
-                            variant="error"
-                            onClose={() => setGeneralSaveError(null)}
-                          >
-                            {generalSaveError}
-                          </EzAlert>
-                        )}
-                        <div className="flex items-center justify-end gap-3">
-                          <span
-                            aria-live="polite"
-                            className="text-xs text-gray-600"
-                          >
-                            {saveGeneralMutation.isPending
-                              ? 'Salvando…'
-                              : generalDirty
-                                ? 'Alterações não salvas'
-                                : saveGeneralMutation.isSuccess
-                                  ? 'Salvo'
-                                  : null}
-                          </span>
-                          <EzButton
-                            type="submit"
-                            size="small"
-                            label="Salvar alterações"
-                            loading={saveGeneralMutation.isPending}
-                            disabled={!generalDirty}
-                            disabledReason="Nenhuma alteração para salvar."
-                          />
-                        </div>
-                      </form>
-
-                      <h4 className="text-sm font-semibold text-gray-900 pt-2">
-                        Perfil do Cliente
-                      </h4>
-                      {profileDraft && (
-                        <div className="space-y-4">
-                          <div className="grid grid-cols-2 gap-3">
-                            <EzComboBox
-                              id="org-service-type"
-                              label="Tipo de Atendimento"
-                              value={profileDraft.serviceType}
-                              onChange={(e) =>
-                                setProfileDraft({
-                                  ...profileDraft,
-                                  serviceType: e.target.value,
-                                })
-                              }
-                            >
-                              <option value="">Sem dados</option>
-                              <option value="SUPORTE">Suporte</option>
-                              <option value="CONSULTORIA">Consultoria</option>
-                              <option value="DESENVOLVIMENTO">
-                                Desenvolvimento
-                              </option>
-                            </EzComboBox>
-                            <EzComboBox
-                              id="org-health-status"
-                              label="Saúde"
-                              value={profileDraft.healthStatus}
-                              onChange={(e) =>
-                                setProfileDraft({
-                                  ...profileDraft,
-                                  healthStatus: e.target.value,
-                                })
-                              }
-                            >
-                              <option value="">Sem dados</option>
-                              <option value="SAUDAVEL">Saudável</option>
-                              <option value="ATENCAO">Atenção</option>
-                              <option value="RISCO">Risco</option>
-                            </EzComboBox>
-                          </div>
-                          <div className="flex justify-end">
-                            <EzButton
-                              size="small"
-                              disabled={updateOrgMutation.isPending}
-                              onClick={() =>
-                                updateOrgMutation.mutate(profileDraft)
-                              }
-                            >
-                              Salvar Perfil
-                            </EzButton>
-                          </div>
-                        </div>
-                      )}
-
-                      <h4 className="text-sm font-semibold text-gray-900 pt-2">
-                        Endereços
-                      </h4>
-                      <ul className="divide-y divide-gray-100 border border-gray-200 rounded-[12px]">
-                        {(orgDetail.addresses ?? []).map((addr) => (
-                          <li
-                            key={addr.id}
-                            className="flex justify-between items-start px-3 py-2 text-sm"
-                          >
-                            <div>
-                              <div className="text-gray-900">
-                                {addr.street || '—'}
-                                {addr.complement ? `, ${addr.complement}` : ''}
-                              </div>
-                              <div className="text-gray-500">
-                                {[
-                                  addr.neighborhood,
-                                  addr.city,
-                                  addr.state,
-                                  addr.zipCode,
-                                ]
-                                  .filter(Boolean)
-                                  .join(' · ')}
-                              </div>
-                            </div>
-                            <EzButton
-                              variant="tertiary"
-                              size="x-small"
-                              aria-label={`Remover endereço ${addr.street || 'sem logradouro'}`}
-                              onClick={() =>
-                                setPendingConfirm({
-                                  title: 'Remover endereço?',
-                                  message: `O endereço ${addr.street || 'sem logradouro'} será removido do cadastro do cliente.`,
-                                  variant: 'danger',
-                                  onConfirm: () =>
-                                    removeAddressMutation.mutate(addr.id),
-                                })
-                              }
-                              disabled={removeAddressMutation.isPending}
-                              className="text-red-600 hover:text-red-700"
-                            >
-                              <Trash2 size={14} />
-                            </EzButton>
-                          </li>
-                        ))}
-                        {(orgDetail.addresses ?? []).length === 0 && (
-                          <li className="px-3 py-3 text-sm text-gray-500">
-                            Nenhum endereço cadastrado.
-                          </li>
-                        )}
-                      </ul>
-                      <form
-                        onSubmit={handleAddressSubmit((values) =>
-                          addAddressMutation.mutate(values),
-                        )}
-                        noValidate
-                        className="grid grid-cols-2 gap-3 p-3 bg-gray-90 rounded-[12px] border border-gray-200"
-                      >
-                        <EzTextInput
-                          id="addr-zip"
-                          label="CEP"
-                          {...registerAddress('zipCode')}
-                        />
-                        <EzTextInput
-                          id="addr-street"
-                          label="Logradouro"
-                          {...registerAddress('street')}
-                        />
-                        <EzTextInput
-                          id="addr-neighborhood"
-                          label="Bairro"
-                          {...registerAddress('neighborhood')}
-                        />
-                        <EzTextInput
-                          id="addr-city"
-                          label="Cidade"
-                          {...registerAddress('city')}
-                        />
-                        <EzTextInput
-                          id="addr-state"
-                          label="Estado"
-                          {...registerAddress('state')}
-                        />
-                        <EzTextInput
-                          id="addr-complement"
-                          label="Complemento"
-                          {...registerAddress('complement')}
-                        />
-                        <div className="col-span-2 flex justify-end">
-                          <EzButton
-                            type="submit"
-                            size="small"
-                            disabled={addAddressMutation.isPending}
-                          >
-                            Adicionar Endereço
-                          </EzButton>
-                        </div>
-                        {addressErrors.street && (
-                          <p className="col-span-2 text-xs text-red-600">
-                            {addressErrors.street.message}
-                          </p>
-                        )}
-                      </form>
-
-                      <h4 className="text-sm font-semibold text-gray-900 pt-2">
-                        Contatos
-                      </h4>
-                      <ul className="divide-y divide-gray-100 border border-gray-200 rounded-[12px]">
-                        {(orgDetail.contacts ?? []).map((contact) => (
-                          <li
-                            key={contact.id}
-                            className="flex justify-between items-start px-3 py-2 text-sm"
-                          >
-                            <div>
-                              <div className="text-gray-900">
-                                {contact.name}
-                                {contact.type ? ` · ${contact.type}` : ''}
-                              </div>
-                              <div className="text-gray-500">
-                                {[contact.email, contact.phone]
-                                  .filter(Boolean)
-                                  .join(' · ')}
-                              </div>
-                            </div>
-                            <EzButton
-                              variant="tertiary"
-                              size="x-small"
-                              aria-label={`Remover contato ${contact.name}`}
-                              onClick={() =>
-                                setPendingConfirm({
-                                  title: 'Remover contato?',
-                                  message: `O contato ${contact.name} será removido do cadastro do cliente.`,
-                                  variant: 'danger',
-                                  onConfirm: () =>
-                                    removeContactMutation.mutate(contact.id),
-                                })
-                              }
-                              disabled={removeContactMutation.isPending}
-                              className="text-red-600 hover:text-red-700"
-                            >
-                              <Trash2 size={14} />
-                            </EzButton>
-                          </li>
-                        ))}
-                        {(orgDetail.contacts ?? []).length === 0 && (
-                          <li className="px-3 py-3 text-sm text-gray-500">
-                            Nenhum contato cadastrado.
-                          </li>
-                        )}
-                      </ul>
-                      <form
-                        onSubmit={handleContactSubmit((values) =>
-                          addContactMutation.mutate(values),
-                        )}
-                        noValidate
-                        className="grid grid-cols-2 gap-3 p-3 bg-gray-90 rounded-[12px] border border-gray-200"
-                      >
-                        <EzTextInput
-                          id="contact-name"
-                          label="Nome"
-                          hasError={!!contactErrors.name}
-                          message={contactErrors.name?.message}
-                          {...registerContact('name')}
-                        />
-                        <EzTextInput
-                          id="contact-type"
-                          label="Tipo de Contato"
-                          {...registerContact('type')}
-                        />
-                        <EzTextInput
-                          id="contact-email"
-                          label="E-mail"
-                          {...registerContact('email')}
-                        />
-                        <EzTextInput
-                          id="contact-phone"
-                          label="Telefone"
-                          {...registerContact('phone')}
-                        />
-                        <div className="col-span-2 flex justify-end">
-                          <EzButton
-                            type="submit"
-                            size="small"
-                            disabled={addContactMutation.isPending}
-                          >
-                            Adicionar Contato
-                          </EzButton>
-                        </div>
-                      </form>
+                      <OrganizationGeneralForm
+                        legalNameValue={generalDraft?.legalName ?? ''}
+                        nameValue={generalDraft?.name ?? ''}
+                        setGeneralDraft={setGeneralDraft}
+                        generalErrors={generalErrors}
+                        setGeneralErrors={setGeneralErrors}
+                        generalSaveError={generalSaveError}
+                        setGeneralSaveError={setGeneralSaveError}
+                        generalDirty={generalDirty}
+                        saveGeneral={saveGeneral}
+                        saveGeneralMutation={saveGeneralMutation}
+                      />
+                      <OrganizationProfileSection
+                        profileDraft={profileDraft}
+                        setProfileDraft={setProfileDraft}
+                        updateOrgMutation={updateOrgMutation}
+                      />
+                      <OrganizationAddressesSection
+                        orgDetail={orgDetail}
+                        registerAddress={registerAddress}
+                        handleAddressSubmit={handleAddressSubmit}
+                        addressErrors={addressErrors}
+                        addAddressMutation={addAddressMutation}
+                        removeAddressMutation={removeAddressMutation}
+                        setPendingConfirm={setPendingConfirm}
+                      />
+                      <OrganizationContactsSection
+                        orgDetail={orgDetail}
+                        registerContact={registerContact}
+                        handleContactSubmit={handleContactSubmit}
+                        contactErrors={contactErrors}
+                        addContactMutation={addContactMutation}
+                        removeContactMutation={removeContactMutation}
+                        setPendingConfirm={setPendingConfirm}
+                      />
                     </div>
                   )}
 
                   {detailTab === 'users' && (
-                    <div className="space-y-4">
-                      <h4 className="text-sm font-semibold text-gray-900">
-                        Usuários vinculados
-                      </h4>
-                      <EzTextInput
-                        id="org-users-search"
-                        label="Buscar usuário"
-                        placeholder="Nome ou e-mail"
-                        value={userSearch}
-                        onChange={(e) => setUserSearch(e.target.value)}
-                      />
-                      {isLoadingUsers ? (
-                        <EzSpinner label="Carregando usuários…" />
-                      ) : (
-                        <div className="max-h-72 overflow-y-auto space-y-2 border border-gray-200 rounded-[12px] p-3">
-                          {clientUsers.map((u) => {
-                            const isPinned = u.organizationId === detailOrgId;
-                            const otherOrgId = isPinned
-                              ? null
-                              : u.organizationId;
-                            const otherOrgName = otherOrgId
-                              ? (orgs?.find((o) => o.id === otherOrgId)?.name ??
-                                'outro cliente')
-                              : null;
-                            return (
-                              <div
-                                key={u.id}
-                                className="flex justify-between items-center text-sm p-1 hover:bg-gray-90 rounded-[8px]"
-                              >
-                                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                                  <span>
-                                    <span className="text-gray-900">
-                                      {u.name}
-                                    </span>{' '}
-                                    <span className="text-gray-500">
-                                      ({u.email})
-                                    </span>
-                                  </span>
-                                  {otherOrgName && (
-                                    <EzTag
-                                      variant="gray"
-                                      label={'Cliente atual: ' + otherOrgName}
-                                    />
-                                  )}
-                                </div>
-                                <EzButton
-                                  variant="tertiary"
-                                  size="x-small"
-                                  disabled={attachUserMutation.isPending}
-                                  onClick={() => {
-                                    if (isPinned) {
-                                      attachUserMutation.mutate({
-                                        userId: u.id,
-                                        orgId: null,
-                                      });
-                                      return;
-                                    }
-                                    if (!otherOrgName) {
-                                      attachUserMutation.mutate({
-                                        userId: u.id,
-                                        orgId: detailOrgId,
-                                      });
-                                      return;
-                                    }
-                                    // ORG-08 (#470): reatribuir quem já pertence a outro cliente exige confirmação.
-                                    setPendingConfirm({
-                                      title: `Mover de ${otherOrgName} para ${orgDetail.name}?`,
-                                      message: `${u.name} deixará de pertencer a ${otherOrgName} e passará a pertencer a ${orgDetail.name}.`,
-                                      variant: 'warning',
-                                      onConfirm: () =>
-                                        attachUserMutation.mutate({
-                                          userId: u.id,
-                                          orgId: detailOrgId,
-                                        }),
-                                    });
-                                  }}
-                                  className={
-                                    isPinned
-                                      ? 'text-red-600 hover:text-red-700'
-                                      : 'text-green-600 hover:text-green-700'
-                                  }
-                                >
-                                  {isPinned ? 'Remover' : 'Adicionar'}
-                                </EzButton>
-                              </div>
-                            );
-                          })}
-                          {clientUsers.length === 0 && (
-                            <p className="text-sm text-gray-600">
-                              Nenhum usuário encontrado.
-                            </p>
-                          )}
-                        </div>
-                      )}
-                    </div>
+                    <OrganizationUsersTab
+                      orgDetail={orgDetail}
+                      detailOrgId={detailOrgId}
+                      orgs={orgs}
+                      clientUsers={clientUsers}
+                      isLoadingUsers={isLoadingUsers}
+                      userSearch={userSearch}
+                      setUserSearch={setUserSearch}
+                      attachUserMutation={attachUserMutation}
+                      setPendingConfirm={setPendingConfirm}
+                    />
                   )}
 
                   {detailTab === 'resources' && (
@@ -2425,356 +1677,36 @@ export function OrganizationsPage() {
 
                   {detailTab === 'relationships' && (
                     <div className="space-y-6">
-                      <div>
-                        <h4 className="text-sm font-semibold text-gray-900 mb-2">
-                          Mesas (Mesa↔Cliente é N:N)
-                        </h4>
-                        <ul className="divide-y divide-gray-100 border border-gray-200 rounded-[12px]">
-                          {(orgDetail.serviceDesks ?? []).map((desk) => (
-                            <li
-                              key={desk.id}
-                              className="flex justify-between items-center px-3 py-2 text-sm"
-                            >
-                              <span className="text-gray-900">{desk.name}</span>
-                              <EzButton
-                                variant="tertiary"
-                                size="x-small"
-                                onClick={() =>
-                                  unlinkDeskMutation.mutate(desk.id)
-                                }
-                                disabled={unlinkDeskMutation.isPending}
-                                className="text-red-600 hover:text-red-700"
-                              >
-                                Desvincular
-                              </EzButton>
-                            </li>
-                          ))}
-                          {(orgDetail.serviceDesks ?? []).length === 0 && (
-                            <li className="px-3 py-3 text-sm text-gray-500">
-                              Nenhuma mesa vinculada.
-                            </li>
-                          )}
-                        </ul>
-                        <div className="flex items-end gap-2 mt-2">
-                          <div className="flex-1">
-                            <EzComboBox
-                              id="link-desk"
-                              label="Adicionar mesa de serviço"
-                              value={linkDeskId}
-                              onChange={(e) => setLinkDeskId(e.target.value)}
-                            >
-                              <option value="">Selecione uma mesa…</option>
-                              {availableDesksToLink.map((d) => (
-                                <option key={d.id} value={d.id}>
-                                  {d.name}
-                                </option>
-                              ))}
-                            </EzComboBox>
-                          </div>
-                          <EzButton
-                            size="small"
-                            disabled={!linkDeskId || linkDeskMutation.isPending}
-                            onClick={() =>
-                              linkDeskId && linkDeskMutation.mutate(linkDeskId)
-                            }
-                          >
-                            Vincular
-                          </EzButton>
-                        </div>
-                      </div>
-
-                      <div>
-                        <h4 className="text-sm font-semibold text-gray-900 mb-2">
-                          Grupos de atendentes do cliente
-                        </h4>
-                        <ul className="divide-y divide-gray-100 border border-gray-200 rounded-[12px]">
-                          {(orgDetail.agentGroups ?? []).map((group) => (
-                            <li
-                              key={group.id}
-                              className="flex justify-between items-start px-3 py-2 text-sm"
-                            >
-                              <div>
-                                <div className="text-gray-900 font-medium">
-                                  {group.name}
-                                </div>
-                                <div className="text-gray-500">
-                                  {group.members
-                                    .map((m) => m.name)
-                                    .join(', ') || 'Sem atendentes'}
-                                </div>
-                              </div>
-                              <EzButton
-                                variant="tertiary"
-                                size="x-small"
-                                aria-label={`Remover grupo de atendentes ${group.name}`}
-                                onClick={() =>
-                                  setPendingConfirm({
-                                    title: 'Remover grupo de atendentes?',
-                                    message: `O grupo ${group.name} será removido do cadastro do cliente.`,
-                                    variant: 'danger',
-                                    onConfirm: () =>
-                                      removeAgentGroupMutation.mutate(group.id),
-                                  })
-                                }
-                                disabled={removeAgentGroupMutation.isPending}
-                                className="text-red-600 hover:text-red-700"
-                              >
-                                <Trash2 size={14} />
-                              </EzButton>
-                            </li>
-                          ))}
-                          {(orgDetail.agentGroups ?? []).length === 0 && (
-                            <li className="px-3 py-3 text-sm text-gray-500">
-                              Nenhum grupo de atendentes cadastrado.
-                            </li>
-                          )}
-                        </ul>
-                        <form
-                          onSubmit={handleAgentGroupSubmit((values) =>
-                            createAgentGroupMutation.mutate(values),
-                          )}
-                          noValidate
-                          className="grid grid-cols-1 gap-3 p-3 bg-gray-90 rounded-[12px] border border-gray-200 mt-2"
-                        >
-                          <EzTextInput
-                            id="agent-group-name"
-                            label="Nome do grupo"
-                            hasError={!!agentGroupErrors.name}
-                            message={agentGroupErrors.name?.message}
-                            {...registerAgentGroup('name')}
-                          />
-                          <EzMultiSelect
-                            id="agent-group-members"
-                            label="Atendentes"
-                            value={newGroupMemberIds}
-                            onChange={setNewGroupMemberIds}
-                            options={userOptions}
-                          />
-                          <div className="flex justify-end">
-                            <EzButton
-                              type="submit"
-                              size="small"
-                              disabled={createAgentGroupMutation.isPending}
-                            >
-                              Adicionar grupo de atendentes
-                            </EzButton>
-                          </div>
-                        </form>
-                      </div>
+                      <OrganizationDesksSection
+                        orgDetail={orgDetail}
+                        availableDesksToLink={availableDesksToLink}
+                        linkDeskId={linkDeskId}
+                        setLinkDeskId={setLinkDeskId}
+                        linkDeskMutation={linkDeskMutation}
+                        unlinkDeskMutation={unlinkDeskMutation}
+                      />
+                      <OrganizationAgentGroupsSection
+                        orgDetail={orgDetail}
+                        userOptions={userOptions}
+                        newGroupMemberIds={newGroupMemberIds}
+                        setNewGroupMemberIds={setNewGroupMemberIds}
+                        registerAgentGroup={registerAgentGroup}
+                        handleAgentGroupSubmit={handleAgentGroupSubmit}
+                        agentGroupErrors={agentGroupErrors}
+                        createAgentGroupMutation={createAgentGroupMutation}
+                        removeAgentGroupMutation={removeAgentGroupMutation}
+                        setPendingConfirm={setPendingConfirm}
+                      />
                     </div>
                   )}
 
                   {detailTab === 'billing' && (
-                    <div
-                      className="space-y-6"
-                      data-testid="org-billing-tab-content"
-                    >
-                      <div className="bg-white p-5 rounded-[12px] border border-gray-200 space-y-5">
-                        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 pb-3">
-                          <div className="flex items-center gap-2">
-                            <CreditCard className="w-5 h-5 text-brand-600" />
-                            <div>
-                              <h4 className="text-sm font-semibold text-gray-900">
-                                Preferências de Faturamento & Cobrança
-                              </h4>
-                              <p className="text-xs text-gray-500">
-                                Configurações de regime financeiro, faturamento
-                                quarteirizado e canais de cobrança.
-                              </p>
-                            </div>
-                          </div>
-                          <div className="flex items-center gap-2">
-                            <span className="text-[12px] text-gray-500">
-                              Regime atual:
-                            </span>
-                            <span
-                              className={`px-2 py-0.5 rounded text-[11px] font-semibold ${
-                                (billingDraft?.quarterlyBilling ??
-                                orgDetail.quarterlyBilling)
-                                  ? 'bg-amber-100 text-amber-800 border border-amber-200'
-                                  : 'bg-emerald-100 text-emerald-800 border border-emerald-200'
-                              }`}
-                            >
-                              {(billingDraft?.quarterlyBilling ??
-                              orgDetail.quarterlyBilling)
-                                ? 'Faturamento Quarteirizado'
-                                : 'Faturamento Direto'}
-                            </span>
-                          </div>
-                        </div>
-
-                        {/* Faturamento Quarteirizado card */}
-                        <div className="p-4 rounded-[8px] bg-gray-50 border border-gray-200">
-                          <div className="flex items-center gap-2">
-                            <EzCheck
-                              id="org-billing-quarterly-checkbox"
-                              label="Habilitar faturamento quarteirizado"
-                              // ORG-13 (#470): a ajuda é a mensagem do campo; sem erro o EzCheck não liga a mensagem ao input, então ligamos aqui.
-                              message="Os apontamentos e ordens de serviço deste cliente seguem o regime quarteirizado."
-                              aria-describedby="org-billing-quarterly-checkbox-message"
-                              checked={
-                                billingDraft?.quarterlyBilling ??
-                                orgDetail.quarterlyBilling === true
-                              }
-                              disabled={updateOrgMutation.isPending}
-                              onChange={(e) =>
-                                setBillingDraft((prev) => ({
-                                  ...prev,
-                                  quarterlyBilling: e.target.checked,
-                                }))
-                              }
-                            />
-                          </div>
-                        </div>
-
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                          <div className="space-y-1">
-                            <EzTextInput
-                              id="org-billing-emails"
-                              label="E-mails para Envio de Cobrança / Faturas"
-                              placeholder="ex: financeiro@empresa.com.br, faturas@empresa.com.br"
-                              value={
-                                billingDraft?.billingEmails ??
-                                (orgDetail.billingEmails || '')
-                              }
-                              onChange={(e) =>
-                                setBillingDraft((prev) => ({
-                                  ...prev,
-                                  billingEmails: e.target.value,
-                                }))
-                              }
-                            />
-                            <span className="text-xs text-gray-600 block">
-                              E-mails que receberão as notificações e relatórios
-                              de faturamento (separados por vírgula).
-                            </span>
-                          </div>
-
-                          <div className="grid grid-cols-2 gap-3">
-                            <div className="space-y-1">
-                              <EzTextInput
-                                id="org-billing-due-day"
-                                label="Dia de Vencimento"
-                                type="number"
-                                min="1"
-                                max="31"
-                                placeholder="ex: 10"
-                                value={
-                                  billingDraft?.billingDueDay !== undefined
-                                    ? String(billingDraft.billingDueDay)
-                                    : orgDetail.billingDueDay
-                                      ? String(orgDetail.billingDueDay)
-                                      : ''
-                                }
-                                onChange={(e) =>
-                                  setBillingDraft((prev) => ({
-                                    ...prev,
-                                    billingDueDay: e.target.value
-                                      ? parseInt(e.target.value, 10)
-                                      : '',
-                                  }))
-                                }
-                              />
-                              <span className="text-xs text-gray-600 block">
-                                Dia do mês (1 a 31).
-                              </span>
-                            </div>
-
-                            <div className="space-y-1">
-                              <EzComboBox
-                                id="org-billing-method"
-                                label="Forma de Pagamento"
-                                value={
-                                  billingDraft?.billingMethod ??
-                                  (orgDetail.billingMethod || 'BOLETO')
-                                }
-                                onChange={(e) =>
-                                  setBillingDraft((prev) => ({
-                                    ...prev,
-                                    billingMethod: e.target.value,
-                                  }))
-                                }
-                              >
-                                <option value="BOLETO">Boleto Bancário</option>
-                                <option value="PIX">PIX</option>
-                                <option value="TRANSFERENCIA">
-                                  Transferência
-                                </option>
-                                <option value="CARTAO">
-                                  Cartão de Crédito
-                                </option>
-                              </EzComboBox>
-                              <span className="text-xs text-gray-600 block">
-                                Método preferencial.
-                              </span>
-                            </div>
-                          </div>
-                        </div>
-
-                        <div className="space-y-1">
-                          <EzTextArea
-                            id="org-billing-notes"
-                            label="Instruções e Observações de Faturamento"
-                            placeholder="Ex: Emissão de nota com ordem de compra específica; chave PIX CNPJ; faturamento consolidado mensal..."
-                            rows={3}
-                            value={
-                              billingDraft?.billingNotes ??
-                              (orgDetail.billingNotes || '')
-                            }
-                            onChange={(e) =>
-                              setBillingDraft((prev) => ({
-                                ...prev,
-                                billingNotes: e.target.value,
-                              }))
-                            }
-                          />
-                        </div>
-
-                        <div className="flex justify-end pt-2 border-t border-gray-100">
-                          <EzButton
-                            size="small"
-                            disabled={updateOrgMutation.isPending}
-                            onClick={() => {
-                              const payload: Partial<Organization> = {
-                                ...(billingDraft?.quarterlyBilling !== undefined
-                                  ? {
-                                      quarterlyBilling:
-                                        billingDraft.quarterlyBilling,
-                                    }
-                                  : {}),
-                                ...(billingDraft?.billingEmails !== undefined
-                                  ? {
-                                      billingEmails: billingDraft.billingEmails,
-                                    }
-                                  : {}),
-                                ...(billingDraft?.billingDueDay !== undefined
-                                  ? {
-                                      billingDueDay:
-                                        typeof billingDraft.billingDueDay ===
-                                        'number'
-                                          ? billingDraft.billingDueDay
-                                          : null,
-                                    }
-                                  : {}),
-                                ...(billingDraft?.billingMethod !== undefined
-                                  ? {
-                                      billingMethod: billingDraft.billingMethod,
-                                    }
-                                  : {}),
-                                ...(billingDraft?.billingNotes !== undefined
-                                  ? { billingNotes: billingDraft.billingNotes }
-                                  : {}),
-                              };
-                              updateOrgMutation.mutate(payload, {
-                                onSuccess: () => setBillingDraft(null),
-                              });
-                            }}
-                          >
-                            Salvar Preferências de Faturamento
-                          </EzButton>
-                        </div>
-                      </div>
-                    </div>
+                    <OrganizationBillingTab
+                      orgDetail={orgDetail}
+                      billingDraft={billingDraft}
+                      setBillingDraft={setBillingDraft}
+                      updateOrgMutation={updateOrgMutation}
+                    />
                   )}
                 </div>
               ))}
