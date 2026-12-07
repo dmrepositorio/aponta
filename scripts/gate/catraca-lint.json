@@ -3,6 +3,6 @@
     "complexity": 61,
     "id-denylist": 638,
     "max-lines": 2,
-    "max-lines-per-function": 79
+    "max-lines-per-function": 78
   }
 }
