@@ -1,4 +1,4 @@
-import { act, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { Contract } from '../../hooks/useContracts';
 import { ContractDetail, ContractList } from './ContractViews';
@@ -85,6 +85,36 @@ describe('ContractDetail: valores', () => {
     expect(detailValue(label)).toBe(expected);
   });
 
+  it('separa por vírgula as mesas cobertas', () => {
+    const serviceDesks = [
+      { id: 'desk-1', name: 'Suporte' },
+      { id: 'desk-2', name: 'Projetos' },
+    ];
+    render(
+      <ContractDetail contract={contractOf({ serviceDesks })} showFinancial />,
+    );
+    expect(detailValue('Mesas cobertas')).toBe('Suporte, Projetos');
+  });
+
+  it('avisa o bloqueio de lançamentos no legado, no não aprovado e no sem mesas, e só neles', () => {
+    const blocked = /Novos lançamentos bloqueados/;
+    const { rerender } = render(
+      <ContractDetail contract={contractOf()} showFinancial />,
+    );
+    expect(screen.queryByText(blocked)).not.toBeInTheDocument();
+    for (const overrides of [
+      { type: 'HOURS_LIMIT' },
+      { approved: false },
+      { serviceDesks: [] },
+      { serviceDesks: undefined },
+    ]) {
+      rerender(
+        <ContractDetail contract={contractOf(overrides)} showFinancial />,
+      );
+      expect(screen.getByText(blocked)).toBeInTheDocument();
+    }
+  });
+
   it('avisa a tarifa de excedente ausente só no legado e com acesso financeiro', () => {
     const warning = /Tarifa de excedente não informada/;
     const legacy = contractOf({
@@ -145,6 +175,31 @@ describe('ContractDetail: valores', () => {
     ]);
     rerender(<ContractDetail contract={contract} showFinancial={false} />);
     expect(history()).toEqual(periods);
+  });
+});
+
+describe('ContractList: ordenação', () => {
+  it('ordena a Situação por ativo e, dentro dele, pela aprovação', async () => {
+    render(
+      <ContractList
+        contracts={[
+          contractOf({ id: 'c1', name: 'Parado', active: false }),
+          contractOf({ id: 'c2', name: 'Rascunhado', approved: false }),
+          contractOf({ id: 'c3', name: 'Vigente' }),
+        ]}
+        showFinancial={false}
+        onDetail={vi.fn()}
+      />,
+    );
+    await act(async () => undefined);
+    const names = () =>
+      screen
+        .getAllByRole('button', { name: /^Ver detalhes/ })
+        .map((button) => button.textContent);
+    expect(names()).toEqual(['Parado', 'Rascunhado', 'Vigente']);
+    fireEvent.click(screen.getByText('Situação'));
+    await act(async () => undefined);
+    expect(names()).toEqual(['Vigente', 'Rascunhado', 'Parado']);
   });
 });
 
