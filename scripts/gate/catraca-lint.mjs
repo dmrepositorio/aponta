@@ -3,7 +3,7 @@
 //        node scripts/gate/catraca-lint.mjs --atualizar (baixa a catraca depois de limpar avisos)
 //
 // Por que uma catraca e não "zero avisos": o legado tem centenas de avisos (nomes genéricos,
-// funções longas, os arquivos da lista de legado). Exigir zero travaria todo PR; ignorar deixaria
+// funções longas). Exigir zero travaria todo PR; ignorar deixaria
 // crescer. O número por regra fica commitado em catraca-lint.json e só pode cair.
 //
 // Por que um ESLint só, e não `nx lint` por projeto: a configuração é a mesma (eslint.config.mjs,
