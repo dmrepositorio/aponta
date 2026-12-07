@@ -7,6 +7,5 @@ export const arquivosLegados = [
   'apps/web/src/components/ds/EzEntityGrid.tsx',
   'apps/web/src/pages/OrganizationsPage.tsx',
   'apps/web/src/components/tickets/TicketWorklogs.tsx',
-  'apps/web/src/pages/SchedulePage.tsx',
   'apps/web/src/components/contracts/ContractViews.tsx',
 ];
