@@ -1,8 +1,8 @@
 {
   "avisosPorRegra": {
     "complexity": 62,
-    "id-denylist": 691,
-    "max-lines": 6,
+    "id-denylist": 642,
+    "max-lines": 5,
     "max-lines-per-function": 79
   }
 }

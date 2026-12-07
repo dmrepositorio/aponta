@@ -7,6 +7,8 @@ TICKETS_GLOBS = [
     'apps/web/src/pages/CreateTicketPage.tsx',
     'apps/web/src/components/tickets/*.tsx',
     'apps/web/src/pages/DashboardPage.tsx',
+    # issue 670: o DashboardPage foi dividido; o código movido continua nas checagens.
+    'apps/web/src/components/dashboard/*.tsx',
     'apps/web/src/components/ds/EzLineChart.tsx',
 ]
 EXCLUDE_SUFFIXES = ('.test.tsx', '.stories.tsx')
