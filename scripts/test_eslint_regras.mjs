@@ -7,7 +7,7 @@ import { ESLint } from 'eslint';
 const eslint = new ESLint({ cwd: process.cwd() });
 const CAMINHO_NOVO = 'apps/web/src/components/NovoComponente.tsx';
 // Um arquivo que já está na lista de legado: passa de 500 linhas hoje.
-const CAMINHO_LEGADO = 'apps/web/src/pages/OrganizationsPage.tsx';
+const CAMINHO_LEGADO = 'apps/web/src/components/contracts/ContractViews.tsx';
 
 async function lint(texto, filePath = CAMINHO_NOVO) {
   const [resultado] = await eslint.lintText(texto, {
