@@ -1,9 +1,7 @@
-import { zodResolver } from '@hookform/resolvers/zod';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useForm } from 'react-hook-form';
+import { useQueryClient } from '@tanstack/react-query';
 import { api } from '../lib/api';
 import { useAuthStore } from '../stores/authStore';
-import { useState, useMemo, useRef, useEffect } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { Search, Plus, RefreshCw, FilePlus } from 'lucide-react';
 import type { ColumnDef } from '@tanstack/react-table';
 import {
@@ -51,34 +49,24 @@ import { OrganizationDesksSection } from '../components/organizations/Organizati
 import { OrganizationAgentGroupsSection } from '../components/organizations/OrganizationAgentGroupsSection';
 import { OrganizationBillingTab } from '../components/organizations/OrganizationBillingTab';
 import { ORG_FILTER_FIELDS } from '../components/organizations/organizationFilterFields';
-import {
-  orgFormSchema,
-  addressFormSchema,
-  contactFormSchema,
-  agentGroupFormSchema,
-} from '../components/organizations/organizationFormSchemas';
 import type {
-  OrgFormValues,
-  AddressFormValues,
-  ContactFormValues,
-  AgentGroupFormValues,
-} from '../components/organizations/organizationFormSchemas';
-import {
-  apiErrorMessage,
-  duplicateDocumentMessage,
-} from '../components/organizations/organizationsPageErrors';
-import type {
-  OrganizationDetail,
   Organization,
-  OrganizationUser,
   OrganizationDetailTab,
   CnpjLookupResult,
   GeneralDraft,
   PendingConfirm,
-  ServiceDeskRef,
   OrganizationProfileDraft,
   OrganizationBillingDraft,
 } from '../components/organizations/organizationsPageTypes';
+import { useOrganizationQueries } from '../components/organizations/useOrganizationQueries';
+import { useOrganizationForms } from '../components/organizations/useOrganizationForms';
+import { useOrganizationCreateMutation } from '../components/organizations/useOrganizationCreateMutation';
+import { useOrganizationDetailSaveMutations } from '../components/organizations/useOrganizationDetailSaveMutations';
+import { useOrganizationCnpjLookupMutation } from '../components/organizations/useOrganizationCnpjLookupMutation';
+import { useOrganizationInlinePatchMutation } from '../components/organizations/useOrganizationInlinePatchMutation';
+import { createCnpjModalSubmit } from '../components/organizations/createCnpjModalSubmit';
+import { useOrganizationAddressContactMutations } from '../components/organizations/useOrganizationAddressContactMutations';
+import { useOrganizationDeskGroupMutations } from '../components/organizations/useOrganizationDeskGroupMutations';
 
 export function OrganizationsPage() {
   const user = useAuthStore((state) => state.user);
@@ -182,47 +170,16 @@ export function OrganizationsPage() {
   const [isCnpjDataLocked, setIsCnpjDataLocked] = useState(false);
 
   const {
-    data: orgs,
-    isLoading: isLoadingOrgs,
-    isError: isErrorOrgs,
-    refetch: refetchOrgs,
-  } = useQuery({
-    queryKey: ['organizations'],
-    queryFn: async () => {
-      const { data } = await api.get<Organization[]>('/organizations');
-      return data;
-    },
-    enabled: isAdmin,
-  });
-
-  const { data: usersList, isLoading: isLoadingUsers } = useQuery({
-    queryKey: ['users'],
-    queryFn: async () => {
-      const { data } = await api.get<OrganizationUser[]>('/users');
-      return data;
-    },
-    enabled: isAdmin,
-  });
-
-  const { data: serviceDesks } = useQuery({
-    queryKey: ['service-desks', 'all-for-org-link'],
-    queryFn: async () => {
-      const { data } = await api.get<ServiceDeskRef[]>('/service-desks');
-      return data;
-    },
-    enabled: isAdmin && mode === 'form' && !!detailOrgId,
-  });
-
-  const { data: orgDetail, isLoading: isLoadingDetail } = useQuery({
-    queryKey: ['organizations', detailOrgId],
-    queryFn: async () => {
-      const { data } = await api.get<OrganizationDetail>(
-        `/organizations/${detailOrgId}`,
-      );
-      return data;
-    },
-    enabled: isAdmin && !!detailOrgId,
-  });
+    orgs,
+    isLoadingOrgs,
+    isErrorOrgs,
+    refetchOrgs,
+    usersList,
+    isLoadingUsers,
+    serviceDesks,
+    orgDetail,
+    isLoadingDetail,
+  } = useOrganizationQueries({ isAdmin, mode, detailOrgId });
 
   const {
     register,
@@ -230,436 +187,101 @@ export function OrganizationsPage() {
     reset,
     setValue,
     getValues,
-    watch,
-    formState: { errors },
-  } = useForm<OrgFormValues>({
-    resolver: zodResolver(orgFormSchema),
-    defaultValues: {
-      name: '',
-      legalName: '',
-      documentType: 'CNPJ',
-      cnpj: '',
-      cpf: '',
-      municipalRegistration: '',
-      stateRegistration: '',
-      workFolder: '',
-      notes: '',
-      visibleToClients: true,
-      quarterlyBilling: false,
-    },
-  });
+    errors,
+    documentType,
+    registerAddress,
+    handleAddressSubmit,
+    resetAddressForm,
+    addressErrors,
+    registerContact,
+    handleContactSubmit,
+    resetContactForm,
+    contactErrors,
+    registerAgentGroup,
+    handleAgentGroupSubmit,
+    resetAgentGroupForm,
+    agentGroupErrors,
+    pendingAddressRef,
+  } = useOrganizationForms();
 
-  const documentType = watch('documentType');
-
-  const {
-    register: registerAddress,
-    handleSubmit: handleAddressSubmit,
-    reset: resetAddressForm,
-    formState: { errors: addressErrors },
-  } = useForm<AddressFormValues>({
-    resolver: zodResolver(addressFormSchema),
-    defaultValues: {
-      zipCode: '',
-      street: '',
-      neighborhood: '',
-      city: '',
-      state: '',
-      complement: '',
-    },
+  const { createMutation } = useOrganizationCreateMutation({
+    queryClient,
+    pendingAddressRef,
+    reset,
+    setMode,
+    // O openDetail é declarado mais abaixo (usa a lista filtrada); a função adia a leitura até o cadastro terminar.
+    openDetail: (orgId) => openDetail(orgId),
+    setCreateError,
+    setDuplicateDocument,
   });
 
   const {
-    register: registerContact,
-    handleSubmit: handleContactSubmit,
-    reset: resetContactForm,
-    formState: { errors: contactErrors },
-  } = useForm<ContactFormValues>({
-    resolver: zodResolver(contactFormSchema),
-    defaultValues: { name: '', email: '', phone: '', type: '' },
+    updateOrgMutation,
+    showOperationError,
+    saveGeneralMutation,
+    attachUserMutation,
+  } = useOrganizationDetailSaveMutations({
+    queryClient,
+    detailOrgId,
+    setInlineError,
+    setGeneralSaveError,
+    setGeneralDraft,
+  });
+
+  const { cnpjLookupMutation } = useOrganizationCnpjLookupMutation({
+    setValue,
+    setCnpjLookupError,
+    setIsCnpjDataLocked,
+  });
+
+  const { inlinePatchMutation } = useOrganizationInlinePatchMutation({
+    queryClient,
+    detailOrgId,
+    setInlineCells,
+    setInlineError,
+    setDuplicateDocument,
+  });
+
+  const handleCnpjModalSubmit = createCnpjModalSubmit({
+    cnpjModalInput,
+    setCnpjModalError,
+    setIsLookingUpCnpjModal,
+    setIsCnpjModalOpen,
+    setDetailOrgId,
+    setIsCnpjDataLocked,
+    setMode,
+    reset,
+    setValue,
+    resetAddressForm,
+    pendingAddressRef,
   });
 
   const {
-    register: registerAgentGroup,
-    handleSubmit: handleAgentGroupSubmit,
-    reset: resetAgentGroupForm,
-    formState: { errors: agentGroupErrors },
-  } = useForm<AgentGroupFormValues>({
-    resolver: zodResolver(agentGroupFormSchema),
-    defaultValues: { name: '' },
+    addAddressMutation,
+    removeAddressMutation,
+    addContactMutation,
+    removeContactMutation,
+  } = useOrganizationAddressContactMutations({
+    queryClient,
+    detailOrgId,
+    resetAddressForm,
+    resetContactForm,
+    showOperationError,
   });
 
-  const pendingAddressRef = useRef<AddressFormValues | null>(null);
-
-  const createMutation = useMutation({
-    mutationFn: async (values: OrgFormValues) => {
-      const payload = {
-        ...values,
-        // DMTE-554: documento em branco não vai à API; '' colide na coluna única com outro cliente sem documento.
-        cnpj: values.cnpj || undefined,
-        cpf: values.cpf || undefined,
-        billingDueDay: values.billingDueDay
-          ? parseInt(values.billingDueDay, 10)
-          : undefined,
-      };
-      const { data } = await api.post<Organization>('/organizations', payload);
-      const pendingAddress = pendingAddressRef.current;
-      pendingAddressRef.current = null;
-      if (pendingAddress && (pendingAddress.zipCode || pendingAddress.street)) {
-        try {
-          await api.post(`/organizations/${data.id}/addresses`, pendingAddress);
-        } catch {
-          // endereço é complementar: não bloqueia o cadastro
-        }
-      }
-      return data;
-    },
-    onMutate: () => setCreateError(null),
-    onSuccess: (data) => {
-      void queryClient.invalidateQueries({ queryKey: ['organizations'] });
-      reset();
-      setMode('list');
-      openDetail(data.id);
-    },
-    onError: (err) => {
-      const duplicate = duplicateDocumentMessage(err);
-      if (duplicate) setDuplicateDocument(duplicate);
-      else
-        setCreateError(
-          apiErrorMessage(
-            err,
-            'Não foi possível cadastrar o cliente. Tente novamente.',
-          ),
-        );
-    },
-  });
-
-  const updateOrgMutation = useMutation({
-    mutationFn: async (values: Partial<Organization>) => {
-      const { data } = await api.patch<Organization>(
-        `/organizations/${detailOrgId}`,
-        values,
-      );
-      return data;
-    },
-    onMutate: () => setInlineError(null),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['organizations'] });
-      void queryClient.invalidateQueries({
-        queryKey: ['organizations', detailOrgId],
-      });
-    },
-    onError: (err) =>
-      setInlineError(
-        apiErrorMessage(err, 'Não foi possível salvar a alteração.'),
-      ),
-  });
-
-  // ORG-02 (#463): mutações do detalhe do cliente mostram a mensagem da API no alerta da página.
-  const showOperationError = (err: unknown) =>
-    setInlineError(
-      apiErrorMessage(
-        err,
-        'Não foi possível concluir a operação. Tente novamente.',
-      ),
-    );
-
-  const saveGeneralMutation = useMutation({
-    mutationFn: async (values: Partial<GeneralDraft>) => {
-      const { data } = await api.patch<Organization>(
-        `/organizations/${detailOrgId}`,
-        values,
-      );
-      return data;
-    },
-    onMutate: () => setGeneralSaveError(null),
-    onSuccess: (_data, values) => {
-      // O rascunho segue o que foi salvo (sem espaços nas pontas) e o cache já reflete o cadastro antes da releitura.
-      setGeneralDraft((prev) => (prev ? { ...prev, ...values } : prev));
-      queryClient.setQueryData<OrganizationDetail>(
-        ['organizations', detailOrgId],
-        (old) => (old ? { ...old, ...values } : old),
-      );
-      void queryClient.invalidateQueries({ queryKey: ['organizations'] });
-      void queryClient.invalidateQueries({
-        queryKey: ['organizations', detailOrgId],
-      });
-    },
-    onError: (err) =>
-      setGeneralSaveError(
-        apiErrorMessage(
-          err,
-          'Não foi possível salvar as alterações. Tente novamente.',
-        ),
-      ),
-  });
-
-  const attachUserMutation = useMutation({
-    mutationFn: async ({
-      userId,
-      orgId,
-    }: {
-      userId: string;
-      orgId: string | null;
-    }) => {
-      await api.patch(`/users/${userId}`, { organizationId: orgId });
-    },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['organizations'] });
-      void queryClient.invalidateQueries({ queryKey: ['users'] });
-      void queryClient.invalidateQueries({
-        queryKey: ['organizations', detailOrgId],
-      });
-    },
-    onError: showOperationError,
-  });
-
-  const cnpjLookupMutation = useMutation({
-    mutationFn: async (cnpj: string) => {
-      const { data } = await api.get<CnpjLookupResult>(
-        '/organizations/cnpj-lookup',
-        { params: { cnpj } },
-      );
-      return data;
-    },
-    onSuccess: (data) => {
-      setCnpjLookupError(null);
-      setValue('documentType', 'CNPJ');
-      setValue('cnpj', data.cnpj);
-      setValue('legalName', data.legalName);
-      if (data.tradeName) setValue('name', data.tradeName);
-      setIsCnpjDataLocked(true);
-    },
-    onError: () => {
-      setCnpjLookupError(
-        'CNPJ não encontrado ou inválido. Verifique e tente novamente.',
-      );
-    },
-  });
-
-  const markInlineCells = (
-    id: string,
-    data: Partial<Organization>,
-    state: 'saving' | 'error' | null,
-  ) =>
-    setInlineCells((prev) => {
-      const next = { ...prev };
-      for (const field of Object.keys(data)) {
-        if (state) next[`${id}:${field}`] = state;
-        else delete next[`${id}:${field}`];
-      }
-      return next;
-    });
-
-  const inlinePatchMutation = useMutation({
-    mutationFn: async ({
-      id,
-      data,
-    }: {
-      id: string;
-      data: Partial<Organization>;
-    }) => {
-      const res = await api.patch<Organization>(`/organizations/${id}`, data);
-      return res.data;
-    },
-    onMutate: ({ id, data }) => {
-      setInlineError(null);
-      markInlineCells(id, data, 'saving');
-    },
-    onSuccess: (_data, { id, data }) => {
-      markInlineCells(id, data, null);
-      void queryClient.invalidateQueries({ queryKey: ['organizations'] });
-      if (detailOrgId) {
-        void queryClient.invalidateQueries({
-          queryKey: ['organizations', detailOrgId],
-        });
-      }
-    },
-    onError: (err, { id, data }) => {
-      markInlineCells(id, data, 'error');
-      const duplicate = duplicateDocumentMessage(err);
-      if (duplicate) {
-        setDuplicateDocument(duplicate);
-        return;
-      }
-      const message = (err as { response?: { data?: { message?: string } } })
-        .response?.data?.message;
-      setInlineError(message ?? 'Não foi possível salvar a alteração.');
-    },
-  });
-
-  const handleCnpjModalSubmit = async () => {
-    const rawDigits = cnpjModalInput.replace(/\D/g, '');
-    if (rawDigits.length !== 14) {
-      setCnpjModalError('CNPJ deve conter 14 dígitos.');
-      return;
-    }
-    setIsLookingUpCnpjModal(true);
-    setCnpjModalError(null);
-    try {
-      const { data } = await api.get<CnpjLookupResult>(
-        '/organizations/cnpj-lookup',
-        {
-          params: { cnpj: rawDigits },
-        },
-      );
-      reset();
-      setValue('documentType', 'CNPJ');
-      setValue('cnpj', data.cnpj);
-      setValue('legalName', data.legalName);
-      setValue('name', data.tradeName || data.legalName);
-      if (data.address) {
-        pendingAddressRef.current = {
-          zipCode: data.address.zipCode ?? '',
-          street: data.address.street ?? '',
-          neighborhood: data.address.neighborhood ?? '',
-          city: data.address.city ?? '',
-          state: data.address.state ?? '',
-          complement: data.address.complement ?? '',
-        };
-        resetAddressForm({
-          zipCode: data.address.zipCode ?? '',
-          street: data.address.street ?? '',
-          neighborhood: data.address.neighborhood ?? '',
-          city: data.address.city ?? '',
-          state: data.address.state ?? '',
-          complement: data.address.complement ?? '',
-        });
-      }
-      setIsCnpjModalOpen(false);
-      setDetailOrgId(null);
-      setIsCnpjDataLocked(true);
-      setMode('form');
-    } catch (err) {
-      const status = (err as { response?: { status?: number } }).response
-        ?.status;
-      setCnpjModalError(
-        status === 404 || status === 400
-          ? 'CNPJ não encontrado ou inválido na Receita Federal.'
-          : 'Não foi possível consultar a Receita Federal agora. Tente novamente em instantes.',
-      );
-    } finally {
-      setIsLookingUpCnpjModal(false);
-    }
-  };
-
-  const addAddressMutation = useMutation({
-    mutationFn: async (values: AddressFormValues) => {
-      const { data } = await api.post(
-        `/organizations/${detailOrgId}/addresses`,
-        values,
-      );
-      return data;
-    },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({
-        queryKey: ['organizations', detailOrgId],
-      });
-      resetAddressForm();
-    },
-    onError: showOperationError,
-  });
-
-  const removeAddressMutation = useMutation({
-    mutationFn: async (addressId: string) => {
-      await api.delete(`/organizations/${detailOrgId}/addresses/${addressId}`);
-    },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({
-        queryKey: ['organizations', detailOrgId],
-      });
-    },
-    onError: showOperationError,
-  });
-
-  const addContactMutation = useMutation({
-    mutationFn: async (values: ContactFormValues) => {
-      const { data } = await api.post(
-        `/organizations/${detailOrgId}/contacts`,
-        values,
-      );
-      return data;
-    },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({
-        queryKey: ['organizations', detailOrgId],
-      });
-      resetContactForm();
-    },
-    onError: showOperationError,
-  });
-
-  const removeContactMutation = useMutation({
-    mutationFn: async (contactId: string) => {
-      await api.delete(`/organizations/${detailOrgId}/contacts/${contactId}`);
-    },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({
-        queryKey: ['organizations', detailOrgId],
-      });
-    },
-    onError: showOperationError,
-  });
-
-  // Tiflux-parity (#57): aba "Mesas e grupos" — Mesa<->Cliente N:N.
-  const linkDeskMutation = useMutation({
-    mutationFn: async (deskId: string) => {
-      await api.post(`/organizations/${detailOrgId}/service-desks/${deskId}`);
-    },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({
-        queryKey: ['organizations', detailOrgId],
-      });
-      setLinkDeskId('');
-    },
-    onError: showOperationError,
-  });
-
-  const unlinkDeskMutation = useMutation({
-    mutationFn: async (deskId: string) => {
-      await api.delete(`/organizations/${detailOrgId}/service-desks/${deskId}`);
-    },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({
-        queryKey: ['organizations', detailOrgId],
-      });
-    },
-    onError: showOperationError,
-  });
-
-  // Tiflux-parity (#57): Grupo de Atendentes — entidade por cliente.
-  const createAgentGroupMutation = useMutation({
-    mutationFn: async (values: AgentGroupFormValues) => {
-      const { data } = await api.post(
-        `/organizations/${detailOrgId}/agent-groups`,
-        {
-          ...values,
-          memberIds: newGroupMemberIds,
-        },
-      );
-      return data;
-    },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({
-        queryKey: ['organizations', detailOrgId],
-      });
-      resetAgentGroupForm();
-      setNewGroupMemberIds([]);
-    },
-    onError: showOperationError,
-  });
-
-  const removeAgentGroupMutation = useMutation({
-    mutationFn: async (agentGroupId: string) => {
-      await api.delete(
-        `/organizations/${detailOrgId}/agent-groups/${agentGroupId}`,
-      );
-    },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({
-        queryKey: ['organizations', detailOrgId],
-      });
-    },
-    onError: showOperationError,
+  const {
+    linkDeskMutation,
+    unlinkDeskMutation,
+    createAgentGroupMutation,
+    removeAgentGroupMutation,
+  } = useOrganizationDeskGroupMutations({
+    queryClient,
+    detailOrgId,
+    setLinkDeskId,
+    newGroupMemberIds,
+    setNewGroupMemberIds,
+    resetAgentGroupForm,
+    showOperationError,
   });
 
   const openDetail = (orgId: string) => {
