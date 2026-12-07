@@ -1,60 +1,29 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { api } from '../lib/api';
 import { useAuthStore } from '../stores/authStore';
 import { useState, useMemo, useEffect } from 'react';
-import { Search, Plus, RefreshCw, FilePlus } from 'lucide-react';
 import type { ColumnDef } from '@tanstack/react-table';
 import {
   EzAlert,
-  EzButton,
-  EzDialog,
-  EzEmptyCard,
-  EzEntityToolbar,
   EzEntityScreenConfigModal,
-  EzModal,
   EzPageHeader,
   EzPageLayout,
   EzSpinner,
-  EzTabs,
-  EzTextInput,
 } from '../components/ds';
 import { EzEmptyCard as EzErrorCard } from '../components/ds/EzEmptyCard';
-import { applyDynamicFilters } from '../components/ds/EzDynamicFilter';
-import type { EzDynamicFilterRule } from '../components/ds/EzDynamicFilter';
 import {
   OrganizationDeleteDialog,
   type OrganizationDeleteResult,
 } from '../components/organizations/OrganizationDeleteDialog';
-import { useUserScreenConfig } from '../hooks/useUserScreenConfig';
 import type { InlineCellState } from '../components/organizations/OrgInlineEdit';
-import { OrganizationDetailSummary } from '../components/organizations/OrganizationDetailSummary';
-import { OrganizationGeneralForm } from '../components/organizations/OrganizationGeneralForm';
-import { OrganizationProfileSection } from '../components/organizations/OrganizationProfileSection';
-import { OrganizationAddressesSection } from '../components/organizations/OrganizationAddressesSection';
-import { OrganizationContactsSection } from '../components/organizations/OrganizationContactsSection';
-import { OrganizationUsersTab } from '../components/organizations/OrganizationUsersTab';
-import { OrganizationDesksSection } from '../components/organizations/OrganizationDesksSection';
-import { OrganizationAgentGroupsSection } from '../components/organizations/OrganizationAgentGroupsSection';
-import { OrganizationBillingTab } from '../components/organizations/OrganizationBillingTab';
-import { ORG_FILTER_FIELDS } from '../components/organizations/organizationFilterFields';
 import type {
   Organization,
-  OrganizationDetailTab,
-  CnpjLookupResult,
-  GeneralDraft,
   PendingConfirm,
-  OrganizationProfileDraft,
-  OrganizationBillingDraft,
 } from '../components/organizations/organizationsPageTypes';
 import { useOrganizationQueries } from '../components/organizations/useOrganizationQueries';
 import { useOrganizationForms } from '../components/organizations/useOrganizationForms';
 import { useOrganizationCreateMutation } from '../components/organizations/useOrganizationCreateMutation';
-import { useOrganizationDetailSaveMutations } from '../components/organizations/useOrganizationDetailSaveMutations';
 import { useOrganizationCnpjLookupMutation } from '../components/organizations/useOrganizationCnpjLookupMutation';
 import { useOrganizationInlinePatchMutation } from '../components/organizations/useOrganizationInlinePatchMutation';
-import { createCnpjModalSubmit } from '../components/organizations/createCnpjModalSubmit';
-import { useOrganizationAddressContactMutations } from '../components/organizations/useOrganizationAddressContactMutations';
-import { useOrganizationDeskGroupMutations } from '../components/organizations/useOrganizationDeskGroupMutations';
 import {
   buildOrganizationExtraColumns,
   buildOrganizationMainColumns,
@@ -62,6 +31,16 @@ import {
 import { OrganizationsFilterDrawer } from '../components/organizations/OrganizationsFilterDrawer';
 import { OrganizationsGridArea } from '../components/organizations/OrganizationsGridArea';
 import { OrganizationCreateForm } from '../components/organizations/OrganizationCreateForm';
+import { useOrganizationsScreenConfig } from '../components/organizations/useOrganizationsScreenConfig';
+import { useOrganizationListFilters } from '../components/organizations/useOrganizationListFilters';
+import { useOrganizationDetailPanel } from '../components/organizations/useOrganizationDetailPanel';
+import { useOrganizationCnpjModal } from '../components/organizations/useOrganizationCnpjModal';
+import { buildOrganizationToolbarActions } from '../components/organizations/buildOrganizationToolbarActions';
+import { OrganizationsEntityToolbar } from '../components/organizations/OrganizationsEntityToolbar';
+import { OrganizationDetailPanel } from '../components/organizations/OrganizationDetailPanel';
+import { OrganizationDuplicateDocumentModal } from '../components/organizations/OrganizationDuplicateDocumentModal';
+import { OrganizationCnpjModal } from '../components/organizations/OrganizationCnpjModal';
+import { OrganizationConfirmDialog } from '../components/organizations/OrganizationConfirmDialog';
 
 export function OrganizationsPage() {
   const user = useAuthStore((state) => state.user);
@@ -72,32 +51,14 @@ export function OrganizationsPage() {
   // Formulário (EzEntityToolbar), substituindo o antigo modal único.
   const [mode, setMode] = useState<'list' | 'form'>('list');
   const [detailOrgId, setDetailOrgId] = useState<string | null>(null);
-  const [detailTab, setDetailTab] = useState<OrganizationDetailTab>('general');
   const [cnpjLookupError, setCnpjLookupError] = useState<string | null>(null);
   // ORG-01/ORG-03 (#463): confirmação compartilhada (inativar cliente e remover endereço, contato ou grupo).
   const [pendingConfirm, setPendingConfirm] = useState<PendingConfirm | null>(
     null,
   );
-  // ORG-04 (#463): Razão Social e Nome Fantasia editam um rascunho local; só o botão Salvar envia o PATCH.
-  const [generalDraft, setGeneralDraft] = useState<GeneralDraft | null>(null);
-  const [generalErrors, setGeneralErrors] = useState<
-    Partial<Record<keyof GeneralDraft, string>>
-  >({});
-  const [generalSaveError, setGeneralSaveError] = useState<string | null>(null);
-  const [profileDraft, setProfileDraft] =
-    useState<OrganizationProfileDraft | null>(null);
-  const [billingDraft, setBillingDraft] =
-    useState<OrganizationBillingDraft | null>(null);
-  const [linkDeskId, setLinkDeskId] = useState<string>('');
-  const [newGroupMemberIds, setNewGroupMemberIds] = useState<
-    (string | number)[]
-  >([]);
-  // ORG-08 (#470): busca client-side por nome ou e-mail na aba Usuários.
-  const [userSearch, setUserSearch] = useState('');
 
-  // Sankhya Parity (br.com.sankhya.core.cad.parceiros): toolbar, drawer, personalização por usuário
   const {
-    config: screenConfig,
+    screenConfig,
     setColumnVisibility,
     setColumnOrder,
     setDensity,
@@ -105,41 +66,12 @@ export function OrganizationsPage() {
     saveFilter,
     deleteFilter,
     restoreDefaults,
-  } = useUserScreenConfig('organizations', {
-    grid: {
-      columnVisibility: {
-        legalName: true,
-        document: true,
-        stateRegistration: false,
-        municipalRegistration: false,
-        workFolder: false,
-        serviceType: false,
-        healthStatus: false,
-      },
-      density: 'compact',
-    },
-    form: {
-      layout: 'CASCADE',
-    },
-    viewMode: 'GRID',
-  });
+    isScreenConfigModalOpen,
+    setIsScreenConfigModalOpen,
+    screenConfigInitialTab,
+    setScreenConfigInitialTab,
+  } = useOrganizationsScreenConfig();
 
-  const [isFilterPanelOpen, setIsFilterPanelOpen] = useState(false);
-  const [activeSavedFilterId, setActiveSavedFilterId] = useState<string | null>(
-    null,
-  );
-  const [filterSearch, setFilterSearch] = useState('');
-  const [filterStatus, setFilterStatus] = useState<
-    'ALL' | 'ACTIVE' | 'INACTIVE'
-  >('ALL');
-  const [filterDocType, setFilterDocType] = useState<'ALL' | 'CNPJ' | 'CPF'>(
-    'ALL',
-  );
-  const [dynamicRules, setDynamicRules] = useState<EzDynamicFilterRule[]>([]);
-  const [isScreenConfigModalOpen, setIsScreenConfigModalOpen] = useState(false);
-  const [screenConfigInitialTab, setScreenConfigInitialTab] = useState<
-    'grid' | 'form'
-  >('grid');
   const [selectedOrgs, setSelectedOrgs] = useState<Organization[]>([]);
   const [deleteTargets, setDeleteTargets] = useState<Organization[] | null>(
     null,
@@ -152,14 +84,8 @@ export function OrganizationsPage() {
   const [duplicateDocument, setDuplicateDocument] = useState<string | null>(
     null,
   );
-  const duplicateTitle = `${duplicateDocument?.includes('CPF') ? 'CPF' : 'CNPJ'} já cadastrado`;
   const [focusedIndex, setFocusedIndex] = useState(0);
 
-  // Modal para cadastro automático via CNPJ (Sankhya / Receita Federal)
-  const [isCnpjModalOpen, setIsCnpjModalOpen] = useState(false);
-  const [cnpjModalInput, setCnpjModalInput] = useState('');
-  const [cnpjModalError, setCnpjModalError] = useState<string | null>(null);
-  const [isLookingUpCnpjModal, setIsLookingUpCnpjModal] = useState(false);
   // CNPJ e Razão Social são dados oficiais da Receita Federal: padrão Sankhya trava
   // esses campos após a busca, exigindo "Editar manualmente" para sobrescrevê-los.
   const [isCnpjDataLocked, setIsCnpjDataLocked] = useState(false);
@@ -176,6 +102,10 @@ export function OrganizationsPage() {
     isLoadingDetail,
   } = useOrganizationQueries({ isAdmin, mode, detailOrgId });
 
+  const listFilters = useOrganizationListFilters(orgs);
+  const { filteredOrgs, filtersHideAllOrgs, clearFilters } = listFilters;
+
+  const organizationForms = useOrganizationForms();
   const {
     register,
     handleSubmit,
@@ -184,20 +114,9 @@ export function OrganizationsPage() {
     getValues,
     errors,
     documentType,
-    registerAddress,
-    handleAddressSubmit,
     resetAddressForm,
-    addressErrors,
-    registerContact,
-    handleContactSubmit,
-    resetContactForm,
-    contactErrors,
-    registerAgentGroup,
-    handleAgentGroupSubmit,
-    resetAgentGroupForm,
-    agentGroupErrors,
     pendingAddressRef,
-  } = useOrganizationForms();
+  } = organizationForms;
 
   const { createMutation } = useOrganizationCreateMutation({
     queryClient,
@@ -210,17 +129,14 @@ export function OrganizationsPage() {
     setDuplicateDocument,
   });
 
-  const {
-    updateOrgMutation,
-    showOperationError,
-    saveGeneralMutation,
-    attachUserMutation,
-  } = useOrganizationDetailSaveMutations({
+  const detailPanel = useOrganizationDetailPanel({
     queryClient,
     detailOrgId,
+    orgDetail,
+    usersList,
+    serviceDesks,
+    organizationForms,
     setInlineError,
-    setGeneralSaveError,
-    setGeneralDraft,
   });
 
   const { cnpjLookupMutation } = useOrganizationCnpjLookupMutation({
@@ -237,11 +153,7 @@ export function OrganizationsPage() {
     setDuplicateDocument,
   });
 
-  const handleCnpjModalSubmit = createCnpjModalSubmit({
-    cnpjModalInput,
-    setCnpjModalError,
-    setIsLookingUpCnpjModal,
-    setIsCnpjModalOpen,
+  const cnpjModal = useOrganizationCnpjModal({
     setDetailOrgId,
     setIsCnpjDataLocked,
     setMode,
@@ -251,48 +163,15 @@ export function OrganizationsPage() {
     pendingAddressRef,
   });
 
-  const {
-    addAddressMutation,
-    removeAddressMutation,
-    addContactMutation,
-    removeContactMutation,
-  } = useOrganizationAddressContactMutations({
-    queryClient,
-    detailOrgId,
-    resetAddressForm,
-    resetContactForm,
-    showOperationError,
-  });
-
-  const {
-    linkDeskMutation,
-    unlinkDeskMutation,
-    createAgentGroupMutation,
-    removeAgentGroupMutation,
-  } = useOrganizationDeskGroupMutations({
-    queryClient,
-    detailOrgId,
-    setLinkDeskId,
-    newGroupMemberIds,
-    setNewGroupMemberIds,
-    resetAgentGroupForm,
-    showOperationError,
-  });
-
   const openDetail = (orgId: string) => {
     const idx = filteredOrgs.findIndex((o) => o.id === orgId);
     if (idx !== -1) {
       setFocusedIndex(idx);
       setSelectedOrgs([filteredOrgs[idx]]);
     }
-    setDetailTab('general');
+    detailPanel.setDetailTab('general');
     setDetailOrgId(orgId);
-    setProfileDraft(null);
-    setGeneralDraft(null);
-    setGeneralErrors({});
-    setGeneralSaveError(null);
-    saveGeneralMutation.reset();
-    setBillingDraft(null);
+    detailPanel.resetDetailDrafts();
     setMode('form');
   };
 
@@ -300,63 +179,6 @@ export function OrganizationsPage() {
     setMode('list');
     setDetailOrgId(null);
   };
-
-  if (orgDetail && profileDraft === null) {
-    setProfileDraft({
-      serviceType: orgDetail.serviceType ?? '',
-      healthStatus: orgDetail.healthStatus ?? '',
-    });
-  }
-
-  if (orgDetail && generalDraft === null) {
-    setGeneralDraft({
-      legalName: orgDetail.legalName ?? '',
-      name: orgDetail.name ?? '',
-    });
-  }
-  const generalDirty =
-    !!orgDetail &&
-    !!generalDraft &&
-    (generalDraft.legalName !== (orgDetail.legalName ?? '') ||
-      generalDraft.name !== (orgDetail.name ?? ''));
-
-  const saveGeneral = () => {
-    if (!orgDetail || !generalDraft) return;
-    const changes: Partial<GeneralDraft> = {};
-    const errors: Partial<Record<keyof GeneralDraft, string>> = {};
-    const fields: [keyof GeneralDraft, string, string][] = [
-      ['legalName', orgDetail.legalName ?? '', 'Informe a Razão Social.'],
-      ['name', orgDetail.name ?? '', 'Informe o Nome Fantasia.'],
-    ];
-    for (const [field, saved, emptyMessage] of fields) {
-      if (generalDraft[field] === saved) continue;
-      const value = generalDraft[field].trim();
-      if (!value) errors[field] = emptyMessage;
-      else if (value !== saved) changes[field] = value;
-    }
-    setGeneralErrors(errors);
-    if (Object.keys(errors).length > 0) return;
-    if (Object.keys(changes).length === 0) {
-      setGeneralDraft({
-        legalName: orgDetail.legalName ?? '',
-        name: orgDetail.name ?? '',
-      });
-      return;
-    }
-    saveGeneralMutation.mutate(changes);
-  };
-
-  const linkedDeskIds = new Set(
-    (orgDetail?.serviceDesks ?? []).map((d) => d.id),
-  );
-  const availableDesksToLink = (serviceDesks ?? []).filter(
-    (d) => !linkedDeskIds.has(d.id),
-  );
-
-  const userOptions = (usersList ?? []).map((u) => ({
-    label: `${u.name} (${u.email})`,
-    value: u.id,
-  }));
 
   const orgColumns = useMemo<ColumnDef<Organization>[]>(
     () => [
@@ -375,90 +197,9 @@ export function OrganizationsPage() {
     });
   }, [orgColumns, screenConfig.grid.columnVisibility]);
 
-  const filteredOrgs = useMemo(() => {
-    const base = (orgs ?? []).filter((org) => {
-      if (filterStatus === 'ACTIVE' && org.active === false) return false;
-      if (filterStatus === 'INACTIVE' && org.active !== false) return false;
-      if (filterDocType === 'CNPJ' && org.documentType === 'CPF') return false;
-      if (filterDocType === 'CPF' && org.documentType !== 'CPF') return false;
-      if (filterSearch.trim()) {
-        const query = filterSearch.toLowerCase().trim();
-        const matchesName = org.name.toLowerCase().includes(query);
-        const matchesLegal = org.legalName?.toLowerCase().includes(query);
-        const matchesCnpj = org.cnpj?.includes(query);
-        const matchesCpf = org.cpf?.includes(query);
-        if (!matchesName && !matchesLegal && !matchesCnpj && !matchesCpf)
-          return false;
-      }
-      return true;
-    });
-    return applyDynamicFilters(base, dynamicRules, ORG_FILTER_FIELDS);
-  }, [orgs, filterStatus, filterDocType, filterSearch, dynamicRules]);
-
-  const clientUsers = useMemo(() => {
-    const query = userSearch.trim().toLowerCase();
-    return (usersList ?? [])
-      .filter((u) => u.role.includes('CLIENT'))
-      .filter(
-        (u) =>
-          !query ||
-          u.name.toLowerCase().includes(query) ||
-          u.email.toLowerCase().includes(query),
-      );
-  }, [usersList, userSearch]);
-
-  const filtersHideAllOrgs =
-    !!orgs && orgs.length > 0 && filteredOrgs.length === 0;
   useEffect(() => {
     if (filtersHideAllOrgs) setSelectedOrgs([]);
   }, [filtersHideAllOrgs]);
-
-  const clearFilters = () => {
-    setFilterSearch('');
-    setFilterStatus('ALL');
-    setFilterDocType('ALL');
-    setDynamicRules([]);
-    setActiveSavedFilterId(null);
-  };
-
-  const handlePrevious = () => {
-    if (focusedIndex > 0) {
-      const newIdx = focusedIndex - 1;
-      setFocusedIndex(newIdx);
-      const target = filteredOrgs[newIdx];
-      if (target) {
-        setSelectedOrgs([target]);
-        if (mode === 'form' && detailOrgId) {
-          openDetail(target.id);
-        }
-      }
-    }
-  };
-
-  const handleNext = () => {
-    if (focusedIndex < filteredOrgs.length - 1) {
-      const newIdx = focusedIndex + 1;
-      setFocusedIndex(newIdx);
-      const target = filteredOrgs[newIdx];
-      if (target) {
-        setSelectedOrgs([target]);
-        if (mode === 'form' && detailOrgId) {
-          openDetail(target.id);
-        }
-      }
-    }
-  };
-
-  // DMTE-560: a lixeira exclui de verdade, depois de consultar os vínculos no pop-up do DS.
-  const handleDelete = () => {
-    const targets =
-      selectedOrgs.length > 0
-        ? selectedOrgs
-        : detailOrgId && orgDetail
-          ? [orgDetail]
-          : [];
-    if (targets.length > 0) setDeleteTargets(targets);
-  };
 
   const handleDeleted = ({ deleted, failed }: OrganizationDeleteResult) => {
     setSelectedOrgs((current) =>
@@ -472,76 +213,20 @@ export function OrganizationsPage() {
     void queryClient.invalidateQueries({ queryKey: ['organizations'] });
   };
 
-  const handleClone = () => {
-    const active = selectedOrgs[0] ?? filteredOrgs[focusedIndex];
-    if (!active) return;
-    setValue('name', `${active.name} (Cópia)`);
-    setValue('legalName', active.legalName ?? '');
-    setValue('documentType', active.documentType ?? 'CNPJ');
-    setValue('workFolder', active.workFolder ?? '');
-    setDetailOrgId(null);
-    setIsCnpjDataLocked(false);
-    setMode('form');
-  };
-
-  const toolbarActions = [
-    {
-      label: 'Cadastrar manualmente',
-      icon: FilePlus,
-      onClick: () => {
-        reset();
-        setCreateError(null);
-        setDetailOrgId(null);
-        setIsCnpjDataLocked(false);
-        setMode('form');
-      },
-    },
-    {
-      label: 'Cadastrar por CNPJ',
-      icon: Plus,
-      onClick: () => {
-        setCnpjModalInput('');
-        setCnpjModalError(null);
-        setIsCnpjModalOpen(true);
-      },
-    },
-    {
-      label: 'Consultar CNPJ na Receita',
-      icon: Search,
-      onClick: () => {
-        const active = selectedOrgs[0] ?? filteredOrgs[focusedIndex];
-        if (active?.cnpj) {
-          cnpjLookupMutation.mutate(active.cnpj);
-        }
-      },
-    },
-    {
-      label: 'Atualizar dados pela Receita',
-      icon: RefreshCw,
-      onClick: () => {
-        const active = selectedOrgs[0] ?? filteredOrgs[focusedIndex];
-        if (!active?.cnpj) return;
-        api
-          .get<CnpjLookupResult>('/organizations/cnpj-lookup', {
-            params: { cnpj: active.cnpj },
-          })
-          .then(({ data }) =>
-            inlinePatchMutation.mutate({
-              id: active.id,
-              data: {
-                legalName: data.legalName,
-                ...(data.tradeName ? { name: data.tradeName } : {}),
-              },
-            }),
-          )
-          .catch(() =>
-            setCnpjLookupError(
-              'CNPJ não encontrado ou inválido. Verifique e tente novamente.',
-            ),
-          );
-      },
-    },
-  ];
+  const toolbarActions = buildOrganizationToolbarActions({
+    reset,
+    setCreateError,
+    setDetailOrgId,
+    setIsCnpjDataLocked,
+    setMode,
+    cnpjModal,
+    selectedOrgs,
+    filteredOrgs,
+    focusedIndex,
+    cnpjLookupMutation,
+    inlinePatchMutation,
+    setCnpjLookupError,
+  });
 
   if (!isAdmin) {
     return (
@@ -578,62 +263,29 @@ export function OrganizationsPage() {
         ) : (
           <div className="bg-white rounded-[10px] border border-gray-200 overflow-hidden shadow-xs flex flex-col">
             {/* Sankhya Standard Entity Toolbar */}
-            <EzEntityToolbar
-              viewMode={mode === 'list' ? 'GRID' : 'FORM'}
-              onToggleViewMode={(nextMode) => {
-                if (nextMode === 'FORM') {
-                  const active =
-                    selectedOrgs[0] ??
-                    filteredOrgs[focusedIndex] ??
-                    filteredOrgs[0];
-                  if (active) {
-                    openDetail(active.id);
-                  } else {
-                    reset();
-                    setDetailOrgId(null);
-                    setMode('form');
-                  }
-                } else {
-                  backToList();
-                }
-              }}
-              isFilterOpen={isFilterPanelOpen}
-              onToggleFilter={() => setIsFilterPanelOpen((prev) => !prev)}
-              hasPrevious={focusedIndex > 0}
-              onPrevious={handlePrevious}
-              hasNext={focusedIndex < filteredOrgs.length - 1}
-              onNext={handleNext}
-              selectedCount={selectedOrgs.length || (detailOrgId ? 1 : 0)}
-              onDelete={handleDelete}
-              onClone={handleClone}
-              onRefresh={() => {
-                void queryClient.invalidateQueries({
-                  queryKey: ['organizations'],
-                });
-                if (detailOrgId) {
-                  void queryClient.invalidateQueries({
-                    queryKey: ['organizations', detailOrgId],
-                  });
-                }
-              }}
-              onOpenGridConfig={() => {
-                setScreenConfigInitialTab('grid');
-                setIsScreenConfigModalOpen(true);
-              }}
-              onOpenFormConfig={() => {
-                setScreenConfigInitialTab('form');
-                setIsScreenConfigModalOpen(true);
-              }}
-              onOpenScreenConfig={() => {
-                setScreenConfigInitialTab(mode === 'form' ? 'form' : 'grid');
-                setIsScreenConfigModalOpen(true);
-              }}
-              recordCountText={
-                mode === 'form' && detailOrgId
-                  ? `${focusedIndex >= 0 ? focusedIndex + 1 : 1} de ${filteredOrgs.length}`
-                  : undefined
-              }
-              actions={toolbarActions}
+            <OrganizationsEntityToolbar
+              mode={mode}
+              setMode={setMode}
+              detailOrgId={detailOrgId}
+              setDetailOrgId={setDetailOrgId}
+              orgDetail={orgDetail}
+              filteredOrgs={filteredOrgs}
+              focusedIndex={focusedIndex}
+              setFocusedIndex={setFocusedIndex}
+              selectedOrgs={selectedOrgs}
+              setSelectedOrgs={setSelectedOrgs}
+              setDeleteTargets={setDeleteTargets}
+              openDetail={openDetail}
+              backToList={backToList}
+              isFilterPanelOpen={listFilters.isFilterPanelOpen}
+              setIsFilterPanelOpen={listFilters.setIsFilterPanelOpen}
+              setScreenConfigInitialTab={setScreenConfigInitialTab}
+              setIsScreenConfigModalOpen={setIsScreenConfigModalOpen}
+              reset={reset}
+              setValue={setValue}
+              setIsCnpjDataLocked={setIsCnpjDataLocked}
+              queryClient={queryClient}
+              toolbarActions={toolbarActions}
             />
 
             {inlineError && (
@@ -646,22 +298,10 @@ export function OrganizationsPage() {
               <div className="relative flex flex-1 overflow-hidden min-h-[420px]">
                 {/* Lateral Filter Drawer com Filtros Dinâmicos e Filtros Salvos */}
                 <OrganizationsFilterDrawer
-                  isFilterPanelOpen={isFilterPanelOpen}
-                  setIsFilterPanelOpen={setIsFilterPanelOpen}
-                  clearFilters={clearFilters}
+                  {...listFilters}
                   screenConfig={screenConfig}
                   saveFilter={saveFilter}
                   deleteFilter={deleteFilter}
-                  activeSavedFilterId={activeSavedFilterId}
-                  setActiveSavedFilterId={setActiveSavedFilterId}
-                  filterSearch={filterSearch}
-                  setFilterSearch={setFilterSearch}
-                  filterStatus={filterStatus}
-                  setFilterStatus={setFilterStatus}
-                  filterDocType={filterDocType}
-                  setFilterDocType={setFilterDocType}
-                  dynamicRules={dynamicRules}
-                  setDynamicRules={setDynamicRules}
                 />
 
                 {/* Grid Content */}
@@ -707,122 +347,15 @@ export function OrganizationsPage() {
                   <EzSpinner label="Carregando…" />
                 </div>
               ) : (
-                <div className="p-5 space-y-5">
-                  <OrganizationDetailSummary
-                    orgDetail={orgDetail}
-                    updateOrgMutation={updateOrgMutation}
-                    setPendingConfirm={setPendingConfirm}
-                  />
-
-                  <EzTabs
-                    tabs={[
-                      { id: 'general', label: 'Geral' },
-                      { id: 'users', label: 'Usuários' },
-                      { id: 'resources', label: 'Recursos' },
-                      { id: 'relationships', label: 'Mesas e grupos' },
-                      { id: 'billing', label: 'Faturamento' },
-                    ]}
-                    activeTab={detailTab}
-                    onChange={(tabId) =>
-                      setDetailTab(tabId as OrganizationDetailTab)
-                    }
-                  />
-
-                  {detailTab === 'general' && (
-                    <div className="space-y-4">
-                      <OrganizationGeneralForm
-                        legalNameValue={generalDraft?.legalName ?? ''}
-                        nameValue={generalDraft?.name ?? ''}
-                        setGeneralDraft={setGeneralDraft}
-                        generalErrors={generalErrors}
-                        setGeneralErrors={setGeneralErrors}
-                        generalSaveError={generalSaveError}
-                        setGeneralSaveError={setGeneralSaveError}
-                        generalDirty={generalDirty}
-                        saveGeneral={saveGeneral}
-                        saveGeneralMutation={saveGeneralMutation}
-                      />
-                      <OrganizationProfileSection
-                        profileDraft={profileDraft}
-                        setProfileDraft={setProfileDraft}
-                        updateOrgMutation={updateOrgMutation}
-                      />
-                      <OrganizationAddressesSection
-                        orgDetail={orgDetail}
-                        registerAddress={registerAddress}
-                        handleAddressSubmit={handleAddressSubmit}
-                        addressErrors={addressErrors}
-                        addAddressMutation={addAddressMutation}
-                        removeAddressMutation={removeAddressMutation}
-                        setPendingConfirm={setPendingConfirm}
-                      />
-                      <OrganizationContactsSection
-                        orgDetail={orgDetail}
-                        registerContact={registerContact}
-                        handleContactSubmit={handleContactSubmit}
-                        contactErrors={contactErrors}
-                        addContactMutation={addContactMutation}
-                        removeContactMutation={removeContactMutation}
-                        setPendingConfirm={setPendingConfirm}
-                      />
-                    </div>
-                  )}
-
-                  {detailTab === 'users' && (
-                    <OrganizationUsersTab
-                      orgDetail={orgDetail}
-                      detailOrgId={detailOrgId}
-                      orgs={orgs}
-                      clientUsers={clientUsers}
-                      isLoadingUsers={isLoadingUsers}
-                      userSearch={userSearch}
-                      setUserSearch={setUserSearch}
-                      attachUserMutation={attachUserMutation}
-                      setPendingConfirm={setPendingConfirm}
-                    />
-                  )}
-
-                  {detailTab === 'resources' && (
-                    <EzEmptyCard
-                      title="Nenhum recurso cadastrado"
-                      description="O Aponta ainda não possui um módulo de Recursos (ativos/equipamentos) por cliente. Esta aba ainda não tem funcionalidade."
-                    />
-                  )}
-
-                  {detailTab === 'relationships' && (
-                    <div className="space-y-6">
-                      <OrganizationDesksSection
-                        orgDetail={orgDetail}
-                        availableDesksToLink={availableDesksToLink}
-                        linkDeskId={linkDeskId}
-                        setLinkDeskId={setLinkDeskId}
-                        linkDeskMutation={linkDeskMutation}
-                        unlinkDeskMutation={unlinkDeskMutation}
-                      />
-                      <OrganizationAgentGroupsSection
-                        orgDetail={orgDetail}
-                        userOptions={userOptions}
-                        newGroupMemberIds={newGroupMemberIds}
-                        setNewGroupMemberIds={setNewGroupMemberIds}
-                        registerAgentGroup={registerAgentGroup}
-                        handleAgentGroupSubmit={handleAgentGroupSubmit}
-                        agentGroupErrors={agentGroupErrors}
-                        createAgentGroupMutation={createAgentGroupMutation}
-                        removeAgentGroupMutation={removeAgentGroupMutation}
-                        setPendingConfirm={setPendingConfirm}
-                      />
-                    </div>
-                  )}
-
-                  {detailTab === 'billing' && (
-                    <OrganizationBillingTab
-                      orgDetail={orgDetail}
-                      billingDraft={billingDraft}
-                      setBillingDraft={setBillingDraft}
-                      updateOrgMutation={updateOrgMutation}
-                    />
-                  )}
-                </div>
+                <OrganizationDetailPanel
+                  orgDetail={orgDetail}
+                  detailPanel={detailPanel}
+                  organizationForms={organizationForms}
+                  setPendingConfirm={setPendingConfirm}
+                  detailOrgId={detailOrgId}
+                  orgs={orgs}
+                  isLoadingUsers={isLoadingUsers}
+                />
               ))}
           </div>
         )}
@@ -847,95 +380,12 @@ export function OrganizationsPage() {
         />
       )}
 
-      {/* DMTE-559: CNPJ/CPF repetido bloqueia o cadastro e avisa em pop-up */}
-      <EzModal
-        isOpen={duplicateDocument !== null}
-        onClose={() => setDuplicateDocument(null)}
-        title={duplicateTitle}
-        aria-label={duplicateTitle}
-        maxWidth="sm"
-        trapFocus
-        footer={
-          <div className="flex justify-end">
-            <EzButton
-              variant="primary"
-              size="small"
-              autoFocus
-              onClick={() => setDuplicateDocument(null)}
-            >
-              Entendi
-            </EzButton>
-          </div>
-        }
-      >
-        <p className="p-1 text-sm text-gray-700">
-          {duplicateDocument} Confira o número digitado ou use o cadastro
-          existente.
-        </p>
-      </EzModal>
+      <OrganizationDuplicateDocumentModal
+        duplicateDocument={duplicateDocument}
+        setDuplicateDocument={setDuplicateDocument}
+      />
 
-      {/* Modal: Cadastrar Parceiro por CNPJ (Sankhya / Receita Federal parity) */}
-      <EzModal
-        isOpen={isCnpjModalOpen}
-        onClose={() => {
-          setIsCnpjModalOpen(false);
-          setCnpjModalError(null);
-        }}
-        title="Cadastrar Parceiro por CNPJ"
-        maxWidth="md"
-        footer={
-          <div className="flex items-center justify-end gap-2">
-            <EzButton
-              variant="secondary"
-              size="small"
-              onClick={() => setIsCnpjModalOpen(false)}
-            >
-              Cancelar
-            </EzButton>
-            <EzButton
-              variant="primary"
-              size="small"
-              disabled={isLookingUpCnpjModal || !cnpjModalInput.trim()}
-              onClick={handleCnpjModalSubmit}
-            >
-              {isLookingUpCnpjModal
-                ? 'Consultando…'
-                : 'Consultar e Abrir Cadastro'}
-            </EzButton>
-          </div>
-        }
-      >
-        <div className="space-y-3 p-1">
-          <p className="text-xs text-gray-600">
-            Informe o CNPJ da empresa. Os dados cadastrais (Razão Social, Nome
-            Fantasia, Endereço) serão consultados automaticamente na Receita
-            Federal para pré-preenchimento do formulário.
-          </p>
-          <div className="space-y-1">
-            <label
-              htmlFor="cnpj-modal-input"
-              className="text-xs font-medium text-gray-700"
-            >
-              CNPJ
-            </label>
-            <EzTextInput
-              id="cnpj-modal-input"
-              placeholder="00.000.000/0000-00"
-              value={cnpjModalInput}
-              onChange={(e) => setCnpjModalInput(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') handleCnpjModalSubmit();
-              }}
-              autoFocus
-            />
-          </div>
-          {cnpjModalError && (
-            <EzAlert variant="error" onClose={() => setCnpjModalError(null)}>
-              {cnpjModalError}
-            </EzAlert>
-          )}
-        </div>
-      </EzModal>
+      <OrganizationCnpjModal {...cnpjModal} />
       {deleteTargets && (
         <OrganizationDeleteDialog
           targets={deleteTargets}
@@ -943,17 +393,9 @@ export function OrganizationsPage() {
           onDone={handleDeleted}
         />
       )}
-      <EzDialog
-        open={pendingConfirm !== null}
-        title={pendingConfirm?.title ?? ''}
-        message={pendingConfirm?.message ?? ''}
-        variant={pendingConfirm?.variant}
-        onCancel={() => setPendingConfirm(null)}
-        onConfirm={() => {
-          const confirmed = pendingConfirm;
-          setPendingConfirm(null);
-          confirmed?.onConfirm();
-        }}
+      <OrganizationConfirmDialog
+        pendingConfirm={pendingConfirm}
+        setPendingConfirm={setPendingConfirm}
       />
     </EzPageLayout>
   );

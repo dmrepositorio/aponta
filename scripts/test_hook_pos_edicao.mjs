@@ -13,7 +13,7 @@ import {
 
 const CAMINHO_NOVO = 'apps/web/src/components/NovoComponente.tsx';
 // Já está na lista de legado: passa de 500 linhas hoje.
-const CAMINHO_LEGADO = 'apps/web/src/pages/OrganizationsPage.tsx';
+const CAMINHO_LEGADO = 'apps/web/src/components/contracts/ContractViews.tsx';
 const cwd = process.cwd();
 const codigo = (n) => 'const x = 1;\n'.repeat(n);
 const avaliar = (caminho, texto, env = {}) =>
