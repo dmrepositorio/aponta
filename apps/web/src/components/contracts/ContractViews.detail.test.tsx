@@ -203,6 +203,24 @@ describe('ContractList: ordenação', () => {
   });
 });
 
+describe('ContractList: largura do texto', () => {
+  it('limita o texto longo à largura da coluna menos o padding da célula', async () => {
+    render(
+      <ContractList
+        contracts={[contractOf()]}
+        showFinancial={false}
+        onDetail={vi.fn()}
+      />,
+    );
+    await act(async () => undefined);
+    expect(
+      ['Contrato Base', 'Empresa Um', 'Horas Mensais + Excedente'].map(
+        (title) => screen.getByTitle(title).style.maxWidth,
+      ),
+    ).toEqual(['148px', '134px', '156px']);
+  });
+});
+
 describe('ContractList: colunas financeiras', () => {
   const rowsOf = async (showFinancial: boolean) => {
     render(
