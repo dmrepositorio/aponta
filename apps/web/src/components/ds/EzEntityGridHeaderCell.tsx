@@ -1,0 +1,249 @@
+// Célula do cabeçalho da grade: ordenação, arrasto, fixação, filtro, menu e redimensionamento
+// (issue 678; era o corpo do `map` dos cabeçalhos).
+import type { RefObject } from 'react';
+import { flexRender, type Header } from '@tanstack/react-table';
+import {
+  ArrowDown,
+  ArrowUp,
+  ArrowUpDown,
+  Filter,
+  MoreVertical,
+} from 'lucide-react';
+import { cn } from './utils';
+import type { EzGridLocalState } from './useEzGridLocalState';
+
+export type EzGridHeaderCellActions = Pick<
+  EzGridLocalState,
+  | 'draggedColId'
+  | 'dragOverColId'
+  | 'currentDensity'
+  | 'activeFilterColumnId'
+  | 'setActiveFilterColumnId'
+  | 'activeMenuColumnId'
+  | 'setActiveMenuColumnId'
+> & {
+  enableColumnFilters: boolean;
+  enableColumnReorder: boolean;
+  enableColumnResize: boolean;
+  registerHeaderCellRef: (
+    columnId: string,
+  ) => (el: HTMLTableCellElement | null) => void;
+  handleDragStart: (e: React.DragEvent, colId: string) => void;
+  handleDragOver: (e: React.DragEvent, colId: string) => void;
+  handleDrop: (e: React.DragEvent, targetColId: string) => void;
+  handleDragEnd: () => void;
+  pinnedStyle: (
+    columnId: string,
+    pinned: false | 'left' | 'right',
+  ) => Record<string, number> | undefined;
+  showGridCornerMenu: boolean;
+  filterButtonRefs: RefObject<Map<string, HTMLButtonElement>>;
+  enableColumnMenu: boolean;
+  columnMenuButtonRefs: RefObject<Map<string, HTMLButtonElement>>;
+};
+
+export function EzEntityGridHeaderCell<T>({
+  header,
+  headerIndex,
+  orderedHeaders,
+  enableColumnFilters,
+  enableColumnReorder,
+  enableColumnResize,
+  registerHeaderCellRef,
+  handleDragStart,
+  handleDragOver,
+  handleDrop,
+  handleDragEnd,
+  draggedColId,
+  dragOverColId,
+  pinnedStyle,
+  currentDensity,
+  showGridCornerMenu,
+  filterButtonRefs,
+  activeFilterColumnId,
+  setActiveFilterColumnId,
+  enableColumnMenu,
+  columnMenuButtonRefs,
+  activeMenuColumnId,
+  setActiveMenuColumnId,
+}: EzGridHeaderCellActions & {
+  header: Header<T, unknown>;
+  headerIndex: number;
+  orderedHeaders: Header<T, unknown>[];
+}) {
+  const canSort = header.column.getCanSort();
+  const sortDirection = header.column.getIsSorted();
+  const SortIcon =
+    sortDirection === 'asc'
+      ? ArrowUp
+      : sortDirection === 'desc'
+        ? ArrowDown
+        : ArrowUpDown;
+  const pinned = header.column.getIsPinned();
+  const isLast = headerIndex === orderedHeaders.length - 1;
+  const columnHeader = header.column.columnDef.header;
+  const columnHeaderLabel =
+    typeof columnHeader === 'string'
+      ? columnHeader
+      : (header.column.columnDef.id ?? header.column.id);
+  const canFilter =
+    enableColumnFilters &&
+    header.column.id !== 'select' &&
+    header.column.getCanFilter();
+  const isFiltered = header.column.getIsFiltered();
+  const isSpecialCol =
+    header.column.id === '__rowNumber__' || header.column.id === 'select';
+  const isDraggable = enableColumnReorder && !isSpecialCol;
+  const canResizeColumn =
+    enableColumnResize && !isSpecialCol && header.column.getCanResize();
+
+  return (
+    <th
+      ref={registerHeaderCellRef(header.column.id)}
+      data-pinned={pinned || undefined}
+      draggable={isDraggable}
+      onDragStart={
+        isDraggable ? (e) => handleDragStart(e, header.column.id) : undefined
+      }
+      onDragOver={
+        isDraggable ? (e) => handleDragOver(e, header.column.id) : undefined
+      }
+      onDrop={isDraggable ? (e) => handleDrop(e, header.column.id) : undefined}
+      onDragEnd={isDraggable ? handleDragEnd : undefined}
+      data-dragged={draggedColId === header.column.id ? 'true' : undefined}
+      data-dragover={dragOverColId === header.column.id ? 'true' : undefined}
+      style={{
+        ...pinnedStyle(header.column.id, pinned),
+        width: header.getSize(),
+        minWidth: header.getSize(),
+      }}
+      className={cn(
+        'relative px-4 text-[13px] font-semibold text-gray-700 select-none bg-gray-80 transition-colors',
+        currentDensity === 'compact' ? 'py-1.5' : 'py-3',
+        !isLast && 'border-r border-gray-100',
+        isLast && showGridCornerMenu && 'pr-10',
+        header.column.columnDef.meta?.hideBelowSm && 'hidden sm:table-cell',
+        header.column.columnDef.meta?.align === 'right' && 'text-right',
+        canSort && 'cursor-pointer',
+        isDraggable && 'cursor-grab active:cursor-grabbing',
+        dragOverColId === header.column.id &&
+          'border-l-2 border-l-brand-600 bg-brand-50/50',
+        draggedColId === header.column.id && 'opacity-40',
+        pinned && 'sticky z-10',
+        pinned === 'left' && 'shadow-[2px_0_4px_-2px_rgba(0,0,0,0.15)]',
+        pinned === 'right' && 'shadow-[-2px_0_4px_-2px_rgba(0,0,0,0.15)]',
+      )}
+      onClick={canSort ? header.column.getToggleSortingHandler() : undefined}
+    >
+      {/* Sankhya AG Grid sort indicator borders (sk-col-orderned-asc / desc) */}
+      {sortDirection === 'asc' && (
+        <span
+          data-testid="sk-col-orderned-asc"
+          className="absolute top-0 left-0 right-0 h-[2px] bg-brand-500"
+        />
+      )}
+      {sortDirection === 'desc' && (
+        <span
+          data-testid="sk-col-orderned-desc"
+          className="absolute top-0 left-0 right-0 h-[2px] bg-red-500"
+        />
+      )}
+
+      <div className="flex items-center justify-between gap-1.5 w-full">
+        <span
+          className={cn(
+            'inline-flex items-center gap-1 truncate',
+            header.column.columnDef.meta?.align === 'right' &&
+              'flex-1 justify-end',
+          )}
+        >
+          {flexRender(header.column.columnDef.header, header.getContext())}
+          {canSort && (
+            <SortIcon
+              aria-hidden="true"
+              className={cn(
+                'w-3.5 h-3.5 shrink-0',
+                sortDirection === 'asc'
+                  ? 'text-brand-600'
+                  : sortDirection === 'desc'
+                    ? 'text-red-600'
+                    : 'text-gray-400',
+              )}
+            />
+          )}
+        </span>
+
+        <div className="flex items-center gap-0.5 shrink-0">
+          {canFilter && (
+            <button
+              ref={(el) => {
+                if (el) filterButtonRefs.current.set(header.column.id, el);
+                else filterButtonRefs.current.delete(header.column.id);
+              }}
+              type="button"
+              aria-hidden="true"
+              tabIndex={-1}
+              title={`Filtrar por ${columnHeaderLabel}`}
+              data-testid={`ez-grid-column-filter-${header.column.id}`}
+              onClick={(e) => {
+                e.stopPropagation();
+                setActiveFilterColumnId(
+                  activeFilterColumnId === header.column.id
+                    ? null
+                    : header.column.id,
+                );
+              }}
+              className={cn(
+                'p-1 rounded hover:bg-gray-200 transition-colors cursor-pointer',
+                isFiltered
+                  ? 'text-brand-600 bg-brand-50 hover:bg-brand-100'
+                  : 'text-gray-400 hover:text-gray-600',
+              )}
+            >
+              <Filter className="w-3.5 h-3.5" />
+            </button>
+          )}
+
+          {enableColumnMenu && header.column.id !== 'select' && (
+            <button
+              ref={(el) => {
+                if (el) columnMenuButtonRefs.current.set(header.column.id, el);
+                else columnMenuButtonRefs.current.delete(header.column.id);
+              }}
+              type="button"
+              aria-hidden="true"
+              tabIndex={-1}
+              title={`Menu da coluna ${columnHeaderLabel}`}
+              data-testid={`ez-grid-column-menu-${header.column.id}`}
+              onClick={(e) => {
+                e.stopPropagation();
+                setActiveMenuColumnId(
+                  activeMenuColumnId === header.column.id
+                    ? null
+                    : header.column.id,
+                );
+              }}
+              className="p-1 rounded text-gray-400 hover:text-gray-600 hover:bg-gray-200 transition-colors cursor-pointer"
+            >
+              <MoreVertical className="w-3.5 h-3.5" />
+            </button>
+          )}
+        </div>
+      </div>
+
+      {canResizeColumn && (
+        <div
+          onMouseDown={header.getResizeHandler()}
+          onTouchStart={header.getResizeHandler()}
+          onClick={(e) => e.stopPropagation()}
+          data-testid={`ez-entity-grid-resize-handle-${header.column.id}`}
+          data-resizing={header.column.getIsResizing() ? 'true' : undefined}
+          className={cn(
+            'absolute top-0 right-0 h-full w-1.5 cursor-col-resize select-none touch-none z-20 hover:bg-brand-300/50',
+            header.column.getIsResizing() && 'bg-brand-500/60',
+          )}
+        />
+      )}
+    </th>
+  );
+}

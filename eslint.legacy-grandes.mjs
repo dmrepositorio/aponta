@@ -4,7 +4,6 @@
 // Única exceção: 4 arquivos (contracts.service, permission-catalog, ReportsPage, TicketDetailPage)
 // que a formatação em massa do #607 empurrou para acima de 500 linhas de código (24 -> 28).
 export const arquivosLegados = [
-  'apps/web/src/components/ds/EzEntityGrid.tsx',
   'apps/web/src/pages/OrganizationsPage.tsx',
   'apps/web/src/components/contracts/ContractViews.tsx',
 ];
