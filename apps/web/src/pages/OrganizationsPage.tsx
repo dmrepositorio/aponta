@@ -7,37 +7,25 @@ import type { ColumnDef } from '@tanstack/react-table';
 import {
   EzAlert,
   EzButton,
-  EzCheck,
-  EzComboBox,
   EzDialog,
-  EzDynamicFilter,
   EzEmptyCard,
-  EzEntityGrid,
   EzEntityToolbar,
   EzEntityScreenConfigModal,
-  EzFilterDrawer,
   EzModal,
   EzPageHeader,
   EzPageLayout,
   EzSpinner,
   EzTabs,
-  EzTextArea,
   EzTextInput,
 } from '../components/ds';
 import { EzEmptyCard as EzErrorCard } from '../components/ds/EzEmptyCard';
 import { applyDynamicFilters } from '../components/ds/EzDynamicFilter';
 import type { EzDynamicFilterRule } from '../components/ds/EzDynamicFilter';
-import { ActiveTag } from '../components/ActiveTag';
 import {
   OrganizationDeleteDialog,
   type OrganizationDeleteResult,
 } from '../components/organizations/OrganizationDeleteDialog';
-import { formatCnpj, formatCpf } from '../lib/documents';
 import { useUserScreenConfig } from '../hooks/useUserScreenConfig';
-import {
-  InlineCellContext,
-  OrgInlineEdit,
-} from '../components/organizations/OrgInlineEdit';
 import type { InlineCellState } from '../components/organizations/OrgInlineEdit';
 import { OrganizationDetailSummary } from '../components/organizations/OrganizationDetailSummary';
 import { OrganizationGeneralForm } from '../components/organizations/OrganizationGeneralForm';
@@ -67,6 +55,13 @@ import { useOrganizationInlinePatchMutation } from '../components/organizations/
 import { createCnpjModalSubmit } from '../components/organizations/createCnpjModalSubmit';
 import { useOrganizationAddressContactMutations } from '../components/organizations/useOrganizationAddressContactMutations';
 import { useOrganizationDeskGroupMutations } from '../components/organizations/useOrganizationDeskGroupMutations';
+import {
+  buildOrganizationExtraColumns,
+  buildOrganizationMainColumns,
+} from '../components/organizations/organizationColumns';
+import { OrganizationsFilterDrawer } from '../components/organizations/OrganizationsFilterDrawer';
+import { OrganizationsGridArea } from '../components/organizations/OrganizationsGridArea';
+import { OrganizationCreateForm } from '../components/organizations/OrganizationCreateForm';
 
 export function OrganizationsPage() {
   const user = useAuthStore((state) => state.user);
@@ -365,196 +360,8 @@ export function OrganizationsPage() {
 
   const orgColumns = useMemo<ColumnDef<Organization>[]>(
     () => [
-      {
-        accessorKey: 'name',
-        header: 'Nome',
-        size: 165,
-        meta: { truncate: true },
-        cell: ({ row }) => (
-          <button
-            type="button"
-            aria-label={`Abrir cadastro de ${row.original.name}`}
-            onClick={() => openDetail(row.original.id)}
-            className="block max-w-full truncate text-left text-xs font-medium text-brand-700 hover:underline cursor-pointer"
-          >
-            {row.original.name}
-          </button>
-        ),
-      },
-      {
-        accessorKey: 'legalName',
-        header: 'Razão Social',
-        size: 240,
-        meta: { truncate: true, hideBelowSm: true },
-        cell: ({ row }) => (
-          <OrgInlineEdit
-            orgId={row.original.id}
-            field="legalName"
-            value={row.original.legalName || ''}
-            placeholder="Razão Social"
-            className="max-w-full text-xs text-gray-900 [&>span]:truncate"
-            onChange={(val) => {
-              if (val !== (row.original.legalName || '')) {
-                inlinePatchMutation.mutate({
-                  id: row.original.id,
-                  data: { legalName: val.trim() },
-                });
-              }
-            }}
-          />
-        ),
-      },
-      {
-        id: 'document',
-        header: 'CPF / CNPJ',
-        size: 180,
-        meta: { hideBelowSm: true },
-        cell: ({ row }) => {
-          const isCpf = row.original.documentType === 'CPF';
-          const doc = isCpf ? row.original.cpf : row.original.cnpj;
-          return (
-            <OrgInlineEdit
-              orgId={row.original.id}
-              field={isCpf ? 'cpf' : 'cnpj'}
-              value={doc ? (isCpf ? formatCpf(doc) : formatCnpj(doc)) : ''}
-              placeholder={isCpf ? 'CPF' : 'CNPJ'}
-              className="font-mono text-xs text-gray-700 whitespace-nowrap"
-              onChange={(val) => {
-                const digits = val.replace(/\D/g, '');
-                if (digits !== (doc || '').replace(/\D/g, '')) {
-                  inlinePatchMutation.mutate({
-                    id: row.original.id,
-                    data: isCpf ? { cpf: digits } : { cnpj: digits },
-                  });
-                }
-              }}
-            />
-          );
-        },
-      },
-      {
-        id: 'status',
-        header: 'Status',
-        size: 115,
-        accessorFn: (org) => (org.active === false ? 'Inativo' : 'Ativo'),
-        cell: ({ row }) => <ActiveTag active={row.original.active !== false} />,
-      },
-      {
-        id: 'clientes',
-        header: 'Usuários',
-        size: 90,
-        meta: { align: 'right' },
-        cell: ({ row }) => (
-          <span className="text-xs text-gray-500">
-            {row.original._count?.users || 0}
-          </span>
-        ),
-      },
-      {
-        accessorKey: 'stateRegistration',
-        header: 'Inscrição Estadual',
-        cell: ({ row }) => (
-          <OrgInlineEdit
-            orgId={row.original.id}
-            field="stateRegistration"
-            value={row.original.stateRegistration || ''}
-            placeholder="IE"
-            className="text-xs text-gray-600"
-            onChange={(val) => {
-              if (val !== (row.original.stateRegistration || '')) {
-                inlinePatchMutation.mutate({
-                  id: row.original.id,
-                  data: { stateRegistration: val.trim() },
-                });
-              }
-            }}
-          />
-        ),
-      },
-      {
-        accessorKey: 'municipalRegistration',
-        header: 'Inscrição Municipal',
-        cell: ({ row }) => (
-          <OrgInlineEdit
-            orgId={row.original.id}
-            field="municipalRegistration"
-            value={row.original.municipalRegistration || ''}
-            placeholder="IM"
-            className="text-xs text-gray-600"
-            onChange={(val) => {
-              if (val !== (row.original.municipalRegistration || '')) {
-                inlinePatchMutation.mutate({
-                  id: row.original.id,
-                  data: { municipalRegistration: val.trim() },
-                });
-              }
-            }}
-          />
-        ),
-      },
-      {
-        accessorKey: 'workFolder',
-        header: 'Pasta de Trabalho',
-        cell: ({ row }) => (
-          <OrgInlineEdit
-            orgId={row.original.id}
-            field="workFolder"
-            value={row.original.workFolder || ''}
-            placeholder="/pasta"
-            className="text-xs font-mono text-gray-500"
-            onChange={(val) => {
-              if (val !== (row.original.workFolder || '')) {
-                inlinePatchMutation.mutate({
-                  id: row.original.id,
-                  data: { workFolder: val.trim() },
-                });
-              }
-            }}
-          />
-        ),
-      },
-      {
-        accessorKey: 'serviceType',
-        header: 'Perfil',
-        cell: ({ row }) => (
-          <OrgInlineEdit
-            orgId={row.original.id}
-            field="serviceType"
-            value={row.original.serviceType || ''}
-            placeholder="Perfil"
-            className="text-xs text-gray-600"
-            onChange={(val) => {
-              if (val !== (row.original.serviceType || '')) {
-                inlinePatchMutation.mutate({
-                  id: row.original.id,
-                  data: { serviceType: val.trim() },
-                });
-              }
-            }}
-          />
-        ),
-      },
-      {
-        accessorKey: 'healthStatus',
-        header: 'Saúde',
-        cell: ({ row }) => (
-          <OrgInlineEdit
-            orgId={row.original.id}
-            field="healthStatus"
-            value={row.original.healthStatus || ''}
-            placeholder="Saúde"
-            className="text-xs text-gray-600"
-            onChange={(val) => {
-              if (val !== (row.original.healthStatus || '')) {
-                inlinePatchMutation.mutate({
-                  id: row.original.id,
-                  data: { healthStatus: val.trim() },
-                });
-              }
-            }}
-          />
-        ),
-      },
+      ...buildOrganizationMainColumns({ openDetail, inlinePatchMutation }),
+      ...buildOrganizationExtraColumns({ inlinePatchMutation }),
     ],
     [],
   );
@@ -838,374 +645,59 @@ export function OrganizationsPage() {
             {mode === 'list' && (
               <div className="relative flex flex-1 overflow-hidden min-h-[420px]">
                 {/* Lateral Filter Drawer com Filtros Dinâmicos e Filtros Salvos */}
-                <EzFilterDrawer
-                  isOpen={isFilterPanelOpen}
-                  onClose={() => setIsFilterPanelOpen(false)}
-                  onClear={clearFilters}
-                  title="Filtros de Clientes"
-                  savedFilters={screenConfig.savedFilters}
+                <OrganizationsFilterDrawer
+                  isFilterPanelOpen={isFilterPanelOpen}
+                  setIsFilterPanelOpen={setIsFilterPanelOpen}
+                  clearFilters={clearFilters}
+                  screenConfig={screenConfig}
+                  saveFilter={saveFilter}
+                  deleteFilter={deleteFilter}
                   activeSavedFilterId={activeSavedFilterId}
-                  onApplySavedFilter={(sf) => {
-                    setActiveSavedFilterId(sf.id);
-                    if (sf.criteria.search !== undefined)
-                      setFilterSearch(sf.criteria.search);
-                    if (sf.criteria.status !== undefined)
-                      setFilterStatus(sf.criteria.status);
-                    if (sf.criteria.docType !== undefined)
-                      setFilterDocType(sf.criteria.docType);
-                    setDynamicRules(
-                      Array.isArray(sf.criteria.rules) ? sf.criteria.rules : [],
-                    );
-                  }}
-                  onSaveCurrentFilter={(name) => {
-                    saveFilter(name, {
-                      search: filterSearch,
-                      status: filterStatus,
-                      docType: filterDocType,
-                      rules: dynamicRules,
-                    });
-                  }}
-                  onDeleteSavedFilter={(id) => {
-                    deleteFilter(id);
-                    if (activeSavedFilterId === id)
-                      setActiveSavedFilterId(null);
-                  }}
-                >
-                  <div className="space-y-4">
-                    <div className="space-y-1.5">
-                      <label
-                        htmlFor="filter-search-input"
-                        className="text-xs font-medium text-gray-700"
-                      >
-                        Buscar Parceiro
-                      </label>
-                      <EzTextInput
-                        id="filter-search-input"
-                        placeholder="Nome, Razão Social, CNPJ…"
-                        value={filterSearch}
-                        onChange={(e) => setFilterSearch(e.target.value)}
-                      />
-                    </div>
-
-                    <div className="space-y-1.5">
-                      <label
-                        htmlFor="filter-status-select"
-                        className="text-xs font-medium text-gray-700"
-                      >
-                        Status
-                      </label>
-                      <EzComboBox
-                        id="filter-status-select"
-                        value={filterStatus}
-                        onChange={(e) => setFilterStatus(e.target.value as any)}
-                      >
-                        <option value="ALL">Todos os status</option>
-                        <option value="ACTIVE">Apenas Ativos</option>
-                        <option value="INACTIVE">Apenas Inativos</option>
-                      </EzComboBox>
-                    </div>
-
-                    <div className="space-y-1.5">
-                      <label
-                        htmlFor="filter-doctype-select"
-                        className="text-xs font-medium text-gray-700"
-                      >
-                        Tipo de Documento
-                      </label>
-                      <EzComboBox
-                        id="filter-doctype-select"
-                        value={filterDocType}
-                        onChange={(e) =>
-                          setFilterDocType(e.target.value as any)
-                        }
-                      >
-                        <option value="ALL">Todos os documentos</option>
-                        <option value="CNPJ">Pessoa Jurídica (CNPJ)</option>
-                        <option value="CPF">Pessoa Física (CPF)</option>
-                      </EzComboBox>
-                    </div>
-
-                    <EzDynamicFilter
-                      fields={ORG_FILTER_FIELDS}
-                      rules={dynamicRules}
-                      onChange={setDynamicRules}
-                    />
-                  </div>
-                </EzFilterDrawer>
+                  setActiveSavedFilterId={setActiveSavedFilterId}
+                  filterSearch={filterSearch}
+                  setFilterSearch={setFilterSearch}
+                  filterStatus={filterStatus}
+                  setFilterStatus={setFilterStatus}
+                  filterDocType={filterDocType}
+                  setFilterDocType={setFilterDocType}
+                  dynamicRules={dynamicRules}
+                  setDynamicRules={setDynamicRules}
+                />
 
                 {/* Grid Content */}
-                <div
-                  data-testid="organizations-grid-content"
-                  className="isolate flex-1 p-3 overflow-x-auto touch-pan-x touch-pan-y overscroll-x-contain min-w-0 flex flex-col"
-                >
-                  {orgs?.length === 0 ? (
-                    <div className="p-4">
-                      <EzEmptyCard title="Nenhuma empresa cadastrada ainda." />
-                    </div>
-                  ) : filtersHideAllOrgs ? (
-                    // ORG-06 (#470): os filtros zeraram a lista; a grade desmonta e a seleção é descartada pelo efeito acima.
-                    <div className="p-4">
-                      <EzEmptyCard
-                        title="Nenhum cliente encontrado"
-                        description="Nenhum cliente corresponde aos filtros aplicados."
-                        action={
-                          <EzButton
-                            variant="secondary"
-                            size="small"
-                            label="Limpar filtros"
-                            onClick={clearFilters}
-                          />
-                        }
-                      />
-                    </div>
-                  ) : (
-                    <InlineCellContext.Provider value={inlineCells}>
-                      <EzEntityGrid
-                        tableLabel="Organizações"
-                        key={gridKey}
-                        columns={orgColumns}
-                        data={filteredOrgs}
-                        showRowNumbers
-                        compactBelowSm
-                        enableColumnGrouping={false}
-                        selectable
-                        showGridCornerMenu
-                        enableColumnMenu
-                        enableColumnFilters
-                        zebraStriping
-                        density={screenConfig.grid.density}
-                        initialColumnVisibility={
-                          screenConfig.grid.columnVisibility
-                        }
-                        showStatusBar={false}
-                        enableColumnReorder
-                        columnOrder={screenConfig.grid.columnOrder}
-                        onColumnOrderChange={setColumnOrder}
-                        pageSize={10}
-                        onSelectionChange={(selected) => {
-                          setSelectedOrgs(selected);
-                          if (selected.length > 0) {
-                            const idx = filteredOrgs.findIndex(
-                              (o) => o.id === selected[0].id,
-                            );
-                            if (idx !== -1) setFocusedIndex(idx);
-                          }
-                        }}
-                      />
-                    </InlineCellContext.Provider>
-                  )}
-                </div>
+                <OrganizationsGridArea
+                  orgs={orgs}
+                  filteredOrgs={filteredOrgs}
+                  filtersHideAllOrgs={filtersHideAllOrgs}
+                  clearFilters={clearFilters}
+                  inlineCells={inlineCells}
+                  gridKey={gridKey}
+                  orgColumns={orgColumns}
+                  screenConfig={screenConfig}
+                  setColumnOrder={setColumnOrder}
+                  setSelectedOrgs={setSelectedOrgs}
+                  setFocusedIndex={setFocusedIndex}
+                />
               </div>
             )}
 
             {mode === 'form' && !detailOrgId && (
-              <form
-                onSubmit={handleSubmit((values) =>
-                  createMutation.mutate(values),
-                )}
-                noValidate
-                className="p-5 space-y-5"
-              >
-                {createError && (
-                  <EzAlert variant="error" onClose={() => setCreateError(null)}>
-                    {createError}
-                  </EzAlert>
-                )}
-                <div className="bg-white rounded-[8px] border border-gray-200 p-4 space-y-4">
-                  <div className="border-b border-gray-100 pb-2.5 flex items-center justify-between">
-                    <div>
-                      <h2 className="text-sm font-semibold text-gray-900">
-                        Nova Empresa
-                      </h2>
-                      <p className="text-xs text-gray-500">
-                        Preencha os dados cadastrais do cliente.
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 md:grid-cols-6 gap-3.5">
-                    <div className="md:col-span-2">
-                      <EzComboBox
-                        id="org-document-type"
-                        label="Tipo de Documento"
-                        {...register('documentType')}
-                      >
-                        <option value="CNPJ">CNPJ (Pessoa Jurídica)</option>
-                        <option value="CPF">CPF (Pessoa Física)</option>
-                      </EzComboBox>
-                    </div>
-
-                    {documentType === 'CPF' ? (
-                      <div className="md:col-span-2">
-                        <EzTextInput
-                          id="org-cpf"
-                          label="CPF"
-                          placeholder="000.000.000-00"
-                          {...register('cpf')}
-                        />
-                      </div>
-                    ) : (
-                      <div className="md:col-span-2 flex items-end gap-2">
-                        <div className="flex-1">
-                          <EzTextInput
-                            id="org-cnpj"
-                            label="CNPJ"
-                            placeholder="00.000.000/0000-00"
-                            disabled={isCnpjDataLocked}
-                            hasError={!!errors.cnpj}
-                            message={errors.cnpj?.message}
-                            {...register('cnpj')}
-                          />
-                        </div>
-                        <EzButton
-                          type="button"
-                          variant="secondary"
-                          leftIcon={Search}
-                          disabled={
-                            cnpjLookupMutation.isPending || isCnpjDataLocked
-                          }
-                          onClick={() => {
-                            const cnpj = getValues('cnpj');
-                            if (cnpj) cnpjLookupMutation.mutate(cnpj);
-                          }}
-                        >
-                          Buscar CNPJ
-                        </EzButton>
-                      </div>
-                    )}
-
-                    <div className="md:col-span-2">
-                      <EzTextInput
-                        id="org-work-folder"
-                        label="Pasta de Trabalho"
-                        {...register('workFolder')}
-                      />
-                    </div>
-
-                    <div className="md:col-span-3">
-                      <EzTextInput
-                        id="org-name"
-                        label="Nome Fantasia"
-                        hasError={!!errors.name}
-                        message={errors.name?.message}
-                        {...register('name')}
-                      />
-                    </div>
-
-                    <div className="md:col-span-3 flex items-end gap-2">
-                      <div className="flex-1">
-                        <EzTextInput
-                          id="org-legal-name"
-                          label="Razão Social"
-                          disabled={isCnpjDataLocked}
-                          message={
-                            isCnpjDataLocked
-                              ? 'Dado oficial da Receita Federal — obtido via Buscar CNPJ.'
-                              : undefined
-                          }
-                          {...register('legalName')}
-                        />
-                      </div>
-                      {isCnpjDataLocked && (
-                        <EzButton
-                          type="button"
-                          variant="tertiary"
-                          size="small"
-                          onClick={() => setIsCnpjDataLocked(false)}
-                        >
-                          Editar manualmente
-                        </EzButton>
-                      )}
-                    </div>
-
-                    <div className="md:col-span-3">
-                      <EzTextInput
-                        id="org-state-registration"
-                        label="Inscrição Estadual"
-                        {...register('stateRegistration')}
-                      />
-                    </div>
-                    <div className="md:col-span-3">
-                      <EzTextInput
-                        id="org-municipal-registration"
-                        label="Inscrição Municipal"
-                        {...register('municipalRegistration')}
-                      />
-                    </div>
-                  </div>
-
-                  {cnpjLookupError && (
-                    <EzAlert
-                      variant="error"
-                      onClose={() => setCnpjLookupError(null)}
-                    >
-                      {cnpjLookupError}
-                    </EzAlert>
-                  )}
-                </div>
-
-                <div className="bg-white rounded-[8px] border border-gray-200 p-4 space-y-4">
-                  <div className="border-b border-gray-100 pb-2.5">
-                    <h3 className="text-sm font-semibold text-gray-900">
-                      Parâmetros & Faturamento
-                    </h3>
-                    <p className="text-xs text-gray-500">
-                      Configurações de visibilidade, cobrança e observações do
-                      cliente.
-                    </p>
-                  </div>
-
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
-                    <EzTextInput
-                      id="org-billing-emails-create"
-                      label="E-mails de Faturamento"
-                      placeholder="ex: financeiro@cliente.com"
-                      {...register('billingEmails')}
-                    />
-                    <EzTextInput
-                      id="org-billing-due-day-create"
-                      label="Dia de Vencimento"
-                      type="number"
-                      min="1"
-                      max="31"
-                      placeholder="ex: 10"
-                      {...register('billingDueDay')}
-                    />
-                    <div className="flex flex-col justify-center space-y-2 pt-2">
-                      <EzCheck
-                        id="org-visible"
-                        label="Visível para clientes"
-                        {...register('visibleToClients')}
-                      />
-                      <EzCheck
-                        id="org-quarterly"
-                        label="Faturamento quarteirizado"
-                        {...register('quarterlyBilling')}
-                      />
-                    </div>
-                  </div>
-
-                  <EzTextArea
-                    id="org-notes"
-                    label="Anotações"
-                    rows={3}
-                    {...register('notes')}
-                  />
-                </div>
-
-                <div className="flex justify-end gap-3 pt-2">
-                  <EzButton
-                    type="button"
-                    variant="tertiary"
-                    onClick={backToList}
-                  >
-                    Cancelar
-                  </EzButton>
-                  <EzButton type="submit" disabled={createMutation.isPending}>
-                    Cadastrar
-                  </EzButton>
-                </div>
-              </form>
+              <OrganizationCreateForm
+                handleSubmit={handleSubmit}
+                createMutation={createMutation}
+                createError={createError}
+                setCreateError={setCreateError}
+                backToList={backToList}
+                register={register}
+                getValues={getValues}
+                errors={errors}
+                documentType={documentType}
+                isCnpjDataLocked={isCnpjDataLocked}
+                setIsCnpjDataLocked={setIsCnpjDataLocked}
+                cnpjLookupMutation={cnpjLookupMutation}
+                cnpjLookupError={cnpjLookupError}
+                setCnpjLookupError={setCnpjLookupError}
+              />
             )}
 
             {mode === 'form' &&
