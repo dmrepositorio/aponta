@@ -3,11 +3,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ESLint } from 'eslint';
+import blocosDeConfiguracao from '../eslint.config.mjs';
 
 const eslint = new ESLint({ cwd: process.cwd() });
 const CAMINHO_NOVO = 'apps/web/src/components/NovoComponente.tsx';
-// Um arquivo que já está na lista de legado: passa de 500 linhas hoje.
-const CAMINHO_LEGADO = 'apps/web/src/components/contracts/ContractViews.tsx';
+// O último arquivo a sair da lista de legado, que só avisava acima de 500 linhas (GH-598).
+const CAMINHO_EX_LEGADO = 'apps/web/src/components/contracts/ContractViews.tsx';
 
 async function lint(texto, filePath = CAMINHO_NOVO) {
   const [resultado] = await eslint.lintText(texto, {
@@ -31,10 +32,22 @@ test('500 linhas de código com brancos e comentários em volta passa', async ()
   assert.equal(regra(await lint(texto), 'max-lines').length, 0);
 });
 
-test('arquivo da lista de legado acima do limite só avisa', async () => {
-  const achados = regra(await lint(codigo(501), CAMINHO_LEGADO), 'max-lines');
+test('ex-arquivo de legado acima do limite reprova como qualquer outro (erro)', async () => {
+  const achados = regra(
+    await lint(codigo(501), CAMINHO_EX_LEGADO),
+    'max-lines',
+  );
   assert.equal(achados.length, 1);
-  assert.equal(achados[0].severity, 1);
+  assert.equal(achados[0].severity, 2);
+});
+
+test('a lista de legado acabou: um único bloco define max-lines, como erro em 500', () => {
+  const limites = blocosDeConfiguracao
+    .map((bloco) => bloco.rules?.['max-lines'])
+    .filter(Boolean);
+  assert.deepEqual(limites, [
+    ['error', { max: 500, skipBlankLines: true, skipComments: true }],
+  ]);
 });
 
 test('nomes genéricos declarados geram aviso', async () => {

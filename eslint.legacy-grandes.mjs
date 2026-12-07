@@ -1,8 +1,0 @@
-// Arquivos de produção acima de 500 linhas em 2026-11-30, já formatados com Prettier (gerado por scripts/medir_qualidade.py).
-// A lista só encolhe: ao refatorar um arquivo, remova-o daqui e ele passa a reprovar (erro).
-// Adicionar arquivo novo aqui é proibido; código novo nasce abaixo do limite.
-// Única exceção: 4 arquivos (contracts.service, permission-catalog, ReportsPage, TicketDetailPage)
-// que a formatação em massa do #607 empurrou para acima de 500 linhas de código (24 -> 28).
-export const arquivosLegados = [
-  'apps/web/src/components/contracts/ContractViews.tsx',
-];

@@ -3,7 +3,6 @@
 // avisos alheios à entrega e ampliaria diffs. Sem regras que precisam de tipos (type-aware): são
 // lentas e o orçamento de tempo do gate é de 30 s (docs/delivery/controle-lint-refatoracao.md).
 import tseslint from 'typescript-eslint';
-import { arquivosLegados } from './eslint.legacy-grandes.mjs';
 
 // Há diretivas eslint-disable herdadas que citam regras de plugins que este repositório não carrega.
 // Sem a definição, o ESLint reprova a própria diretiva ("Definition for rule ... was not found").
@@ -49,6 +48,7 @@ export default [
     },
     linterOptions: { reportUnusedDisableDirectives: 'off' },
     rules: {
+      // Sem exceções: a lista de legado, que só avisava, acabou na #690.
       'max-lines': ['error', LIMITE_ARQUIVO[1]],
       // Aviso, não erro: `data` aparece em ~700 lugares (ex.: `const { data } = useQuery`). O número de
       // avisos é a catraca (controle-lint-refatoracao.md): pode cair, nunca subir.
@@ -59,10 +59,5 @@ export default [
       ],
       complexity: ['warn', 20],
     },
-  },
-  {
-    // Legado: os arquivos acima de 500 linhas só avisam até serem refatorados. A lista só encolhe.
-    files: arquivosLegados,
-    rules: { 'max-lines': ['warn', LIMITE_ARQUIVO[1]] },
   },
 ];

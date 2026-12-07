@@ -12,8 +12,8 @@ import {
 } from './hooks/pos-edicao.mjs';
 
 const CAMINHO_NOVO = 'apps/web/src/components/NovoComponente.tsx';
-// Já está na lista de legado: passa de 500 linhas hoje.
-const CAMINHO_LEGADO = 'apps/web/src/components/contracts/ContractViews.tsx';
+// O último arquivo a sair da lista de legado, que só informava acima de 500 linhas (GH-598).
+const CAMINHO_EX_LEGADO = 'apps/web/src/components/contracts/ContractViews.tsx';
 const cwd = process.cwd();
 const codigo = (n) => 'const x = 1;\n'.repeat(n);
 const avaliar = (caminho, texto, env = {}) =>
@@ -26,9 +26,9 @@ test('arquivo novo com 501 linhas de código bloqueia e cita a regra', async () 
   assert.match(r.mensagem, /NovoComponente\.tsx/);
 });
 
-test('arquivo da lista de legado acima do limite só informa', async () => {
-  const r = await avaliar(CAMINHO_LEGADO, codigo(501));
-  assert.equal(r.bloquear, false);
+test('ex-arquivo de legado acima do limite bloqueia como qualquer outro', async () => {
+  const r = await avaliar(CAMINHO_EX_LEGADO, codigo(501));
+  assert.equal(r.bloquear, true);
   assert.match(r.mensagem, /max-lines/);
 });
 
