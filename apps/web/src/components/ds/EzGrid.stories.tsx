@@ -160,6 +160,42 @@ export const ComScrollbarHorizontal: Story = {
 };
 
 /**
+ * Grade dentro de um cartão que já tem borda: `className` tira a borda do
+ * container e `tableClassName` ajusta a fonte da própria tabela.
+ */
+export const DentroDeCartao: Story = {
+  render: () => (
+    <div className="rounded-xl border border-gray-200 bg-white">
+      <h2 className="px-5 py-3 text-[15px] font-bold text-gray-700">
+        Clientes
+      </h2>
+      <EzGridWrapper
+        tableLabel="Clientes"
+        className="border-0 rounded-t-none"
+        tableClassName="text-[13px]"
+      >
+        <thead className="bg-gray-90">
+          <tr>
+            <th className="px-4 py-3 font-semibold text-gray-700">
+              Nome Fantasia
+            </th>
+            <th className="px-4 py-3 font-semibold text-gray-700">CNPJ</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-gray-100">
+          {orgs.map((org) => (
+            <tr key={org.cnpj}>
+              <td className="px-4 py-3 text-gray-700">{org.name}</td>
+              <td className="px-4 py-3 text-gray-700">{org.cnpj}</td>
+            </tr>
+          ))}
+        </tbody>
+      </EzGridWrapper>
+    </div>
+  ),
+};
+
+/**
  * DMTE-455: grid em largura de celular (390px). Rolagem horizontal por toque
  * (`touch-pan-x`), barra com trilho/thumb maiores em ponteiro grosso e
  * tabela com largura mínima menor abaixo de `sm`.
