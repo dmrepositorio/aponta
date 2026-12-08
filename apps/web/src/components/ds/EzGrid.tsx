@@ -19,6 +19,11 @@ export type EzGridProps = HTMLAttributes<HTMLDivElement> & {
    */
   tableLabel: string;
   /**
+   * Classes extras da `<table>` (ex.: tamanho da fonte). `className` continua
+   * valendo para o container de fora.
+   */
+  tableClassName?: string;
+  /**
    * Se verdadeiro, habilita a barra de rolagem horizontal persistente estilo AG Grid
    * sempre visível quando o conteúdo da tabela transbordar horizontalmente.
    * @default true
@@ -43,6 +48,7 @@ export const EzGridWrapper = forwardRef<HTMLDivElement, EzGridProps>(
       className,
       children,
       tableLabel,
+      tableClassName,
       showHorizontalScrollbar = true,
       alwaysShowHorizontalScrollbar = false,
       ...props
@@ -241,7 +247,10 @@ export const EzGridWrapper = forwardRef<HTMLDivElement, EzGridProps>(
         >
           <table
             aria-label={tableLabel}
-            className="w-full text-left border-collapse min-w-0 sm:min-w-[600px]"
+            className={cn(
+              'w-full text-left border-collapse min-w-0 sm:min-w-[600px]',
+              tableClassName,
+            )}
           >
             {/* 
               Estilos aplicados em filhas genéricas (thead/tbody/tr)

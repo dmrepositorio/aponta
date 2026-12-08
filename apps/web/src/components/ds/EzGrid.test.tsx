@@ -299,4 +299,13 @@ describe('EzGridWrapper acessibilidade (DS-27)', () => {
     render(<EzGridWrapper tableLabel="Chamados abertos">{body}</EzGridWrapper>);
     expect(screen.getByRole('table').className).not.toContain('min-w-[480px]');
   });
+
+  it('aplica tableClassName à tabela, sem perder as classes do DS', () => {
+    render(
+      <EzGridWrapper tableLabel="Chamados abertos" tableClassName="text-[13px]">
+        {body}
+      </EzGridWrapper>,
+    );
+    expect(screen.getByRole('table')).toHaveClass('text-[13px]', 'w-full');
+  });
 });
