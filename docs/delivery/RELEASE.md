@@ -11,7 +11,7 @@ flowchart TD
   D -->|dm_entrega enfileira| E[Fila de merge: main + PR, CI de novo]
   E -->|combinação falhou| A
   E -->|squash| F[main]
-  F --> G[CI do push]
+  F --> G[CI do push: só repete a suíte se a fila não aprovou este commit]
   G --> H[CD: ponta da main com CI verde]
   H --> J[Build das imagens do commit, uma vez]
   J --> K[Produção sobe as imagens]
@@ -28,7 +28,8 @@ Feature flag não é uma etapa: é um controle da funcionalidade, lido em tempo 
 - Cada PR roda o CI sozinho e em paralelo com os outros (`concurrency` por PR; um push novo cancela só o run anterior do mesmo PR).
 - Dois PRs verdes isolados não provam que a combinação funciona. Quem prova é a **fila de merge nativa** (regra `main`, ruleset 26762558): monta um commit candidato com a `main` atual mais o PR, roda `Typecheck, unit tests, build` e `E2E (Playwright, full stack)` nele e só então integra.
 - A fila integra um PR por vez (`max_entries_to_merge: 1`, `ALLGREEN`), então cada candidato já contém o que entrou antes.
-- Os nomes dos checks são os nomes dos jobs e não mudam com o evento. Nenhum job obrigatório tem `continue-on-error` nem condição que o pule; check ausente, cancelado ou pendente não libera a fila.
+- Os nomes dos checks são os nomes dos jobs e não mudam com o evento. No PR e na fila, nenhum job obrigatório tem `continue-on-error` nem condição que o pule; check ausente, cancelado ou pendente não libera a fila.
+- No push da `main`, o CI pula a suíte quando a fila já aprovou o mesmo commit (#655, `scripts/gate/run-da-fila.mjs`); o log do job `A fila já aprovou este commit?` diz qual run foi usado. Merge direto, API fora do ar, lockfile sem cache na `main` ou reexecução manual ("Re-run all jobs") rodam tudo.
 - Atualizar a branch com a `main` não é exigido (`strict` desligado): a fila testa a combinação.
 
 ## Artefato
