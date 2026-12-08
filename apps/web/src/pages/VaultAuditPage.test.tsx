@@ -754,3 +754,38 @@ describe('VaultAuditPage — auditoria de design P3-I (AUD-09, AUD-10)', () => {
     expect(notice.closest('[role="status"], [role="alert"]')).toBeNull();
   });
 });
+
+describe('VaultAuditPage — tabela no EzGridWrapper (DS-27b, #696)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('a tabela tem nome e fica numa região rolável focável, sem borda própria dentro do cartão', async () => {
+    mockGets();
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.click(screen.getByRole('button', { name: /exibir/i }));
+    await screen.findByText('Servidor FTP');
+
+    const table = screen.getByRole('table');
+    expect(table).toHaveAccessibleName('Registros da auditoria do cofre');
+    const scrollRegion = screen.getByRole('region', {
+      name: 'Registros da auditoria do cofre (rolagem horizontal)',
+    });
+    expect(scrollRegion).toContainElement(table);
+    expect(scrollRegion).toHaveAttribute('tabindex', '0');
+    expect(scrollRegion.parentElement).toHaveClass('border-0', 'rounded-none');
+    expect(
+      within(table)
+        .getAllByRole('columnheader')
+        .map((header) => header.textContent),
+    ).toEqual([
+      'Data/Hora',
+      'Atendente',
+      'Ação',
+      'Cofre / Pasta / Senha',
+      'IP',
+    ]);
+  });
+});
