@@ -2751,4 +2751,24 @@ describe('VaultPage — auditoria de design P3-I (VLT-08, VLT-12, VLT-13)', () =
     for (const header of headers)
       expect(header).toHaveAttribute('scope', 'col');
   });
+
+  it('DS-27b (#698): a tabela fica na região rolável focável do DS, sem borda própria e com o nome lido uma vez só', async () => {
+    loginAs('ADMIN');
+    renderPage();
+    await screen.findByText('Servidor FTP', undefined, { timeout: 5000 });
+
+    const table = screen.getByRole('table', { name: 'Senhas do cofre' });
+    const scrollRegion = table.parentElement as HTMLElement;
+    expect(scrollRegion).toHaveAttribute('role', 'region');
+    expect(scrollRegion).toHaveAccessibleName(
+      'Senhas do cofre (rolagem horizontal)',
+    );
+    expect(scrollRegion).toHaveAttribute('tabindex', '0');
+    expect(scrollRegion.parentElement).toHaveClass(
+      'border-0',
+      'rounded-none',
+      'text-[14px]',
+    );
+    expect(screen.queryByRole('caption')).not.toBeInTheDocument();
+  });
 });
