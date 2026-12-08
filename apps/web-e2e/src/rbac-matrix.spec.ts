@@ -465,7 +465,15 @@ test.describe(`RBAC: matriz de acesso por grupo padrao, flag ${PERMISSION_ONLY ?
       expect(body.isAdmin).toBe(group === 'admin');
       keys[group] = body.permissions;
     }
-    expect(keys.admin).toEqual([]); // ADMIN vale pelo bypass do guard, nunca pela lista
+    // #552: o ADMIN recebe as chaves reais do grupo Administrador (o bypass do guard sai no lote 3b).
+    expect(keys.admin).toEqual(
+      expect.arrayContaining([
+        'MANAGE_USERS',
+        'MANAGE_PERMISSION_GROUPS',
+        'MANAGE_SERVICE_DESKS',
+        'VIEW_PASSWORD_VAULT',
+      ]),
+    );
     expect(keys.gerente).toEqual(
       expect.arrayContaining([
         'VIEW_PASSWORD_VAULT',

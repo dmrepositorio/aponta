@@ -170,24 +170,39 @@ describe('AuthController', () => {
       });
     });
 
-    it('marks ADMIN as isAdmin without requiring any PermissionGroup link', async () => {
+    it('#552: ADMIN recebe as permissões reais dos grupos dele, e continua isAdmin', async () => {
       const adminUser = { ...mockSafeUser, id: 'admin-1', role: 'ADMIN' };
       usersService.findById = jest.fn().mockResolvedValue(adminUser);
+      permissionsService.getEffectivePermissions.mockResolvedValue(
+        new Set(['MANAGE_USERS', 'MANAGE_PERMISSION_GROUPS']),
+      );
       const req = { user: adminUser };
 
       const result = await controller.getProfile(req as never);
 
-      expect(permissionsService.getEffectivePermissions).not.toHaveBeenCalled();
+      expect(permissionsService.getEffectivePermissions).toHaveBeenCalledWith(
+        'admin-1',
+      );
       expect(result).toEqual({
         ...adminUser,
         isAdmin: true,
-        permissions: [],
+        permissions: ['MANAGE_USERS', 'MANAGE_PERMISSION_GROUPS'],
         canViewTicketValues: false,
         canEditWorklogStartTime: false,
         canReleaseWorklogWithoutSchedule: false,
         canReleaseWorklogs: false,
         canDeleteTickets: false,
       });
+    });
+
+    it('marks ADMIN as isAdmin without requiring any PermissionGroup link', async () => {
+      const adminUser = { ...mockSafeUser, id: 'admin-1', role: 'ADMIN' };
+      usersService.findById = jest.fn().mockResolvedValue(adminUser);
+      permissionsService.getEffectivePermissions.mockResolvedValue(new Set());
+
+      const result = await controller.getProfile({ user: adminUser } as never);
+
+      expect(result).toMatchObject({ isAdmin: true, permissions: [] });
     });
 
     it('AC-04: ADMIN com a permissão no grupo recebe canViewTicketValues verdadeiro', async () => {
