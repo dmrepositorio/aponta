@@ -1537,6 +1537,47 @@ describe('TicketWorklogs', () => {
     );
   });
 
+  it('DS-27b (issue 704): histórico e pré-apontamentos têm nome e ficam em regiões roláveis focáveis, com a borda e a fonte de antes', async () => {
+    loginAs('AGENT', 'u-1');
+    currentWorklogs = mockWorklogs;
+
+    const user = userEvent.setup();
+    renderComponent('t-1', false);
+    await user.click(await screen.findByTestId('worklog-timer-start-btn'));
+    await screen.findByTestId('worklog-pre-appointments');
+    await screen.findByTestId('worklog-footer-hours');
+
+    const historyTable = screen
+      .getByTestId('worklog-footer-hours')
+      .closest('table') as HTMLElement;
+    const preTable = within(
+      screen.getByTestId('worklog-pre-appointments'),
+    ).getByRole('table');
+
+    for (const [table, name, fontClass, radiusClass] of [
+      [
+        historyTable,
+        'Apontamentos do chamado',
+        'text-[13px]',
+        'rounded-[var(--radius-control)]',
+      ],
+      [preTable, 'Pré-apontamentos', 'text-[12px]', 'rounded-[6px]'],
+    ] as const) {
+      expect(table).toHaveAccessibleName(name);
+      expect(table).toHaveClass(fontClass);
+      const scrollRegion = table.parentElement as HTMLElement;
+      expect(scrollRegion).toHaveAttribute('role', 'region');
+      expect(scrollRegion).toHaveAccessibleName(`${name} (rolagem horizontal)`);
+      expect(scrollRegion).toHaveAttribute('tabindex', '0');
+      expect(scrollRegion.parentElement).toHaveClass(
+        'border',
+        'border-gray-200',
+        radiusClass,
+      );
+      expect(scrollRegion.parentElement).not.toHaveClass('rounded-[12px]');
+    }
+  });
+
   it('sorts worklogs by day and shows filtered totals in the footer', async () => {
     loginAs('ADMIN', 'u-1');
     currentWorklogs = mockWorklogs;
