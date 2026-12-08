@@ -139,6 +139,8 @@ export class AuthController {
   // needs this round-trip to know which Configurações > Usuários submenu
   // items to render. ADMIN mirrors PermissionsGuard's bypass — isAdmin=true
   // regardless of PermissionGroup links, never computed from `permissions`.
+  // #552 (tracker #523): `permissions` traz as chaves reais também para o ADMIN,
+  // para o front poder largar o isAdmin antes de o bypass sair (lote 3b).
   @UseGuards(JwtAuthGuard)
   @Get('me')
   async getProfile(@Request() req: AuthenticatedRequest) {
@@ -148,11 +150,9 @@ export class AuthController {
     }
     const safeUser = this.usersService.toSafeUser(user);
     const isAdmin = user.role === Role.ADMIN;
-    const permissions = isAdmin
-      ? []
-      : Array.from(
-          await this.permissionsService.getEffectivePermissions(user.id),
-        );
+    const permissions = Array.from(
+      await this.permissionsService.getEffectivePermissions(user.id),
+    );
     const canViewTicketValues =
       await this.permissionsService.canViewTicketValues(user.id);
     const canEditWorklogStartTime =
