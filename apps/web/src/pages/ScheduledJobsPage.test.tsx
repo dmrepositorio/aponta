@@ -401,4 +401,40 @@ describe('ScheduledJobsPage (DMTE-462 T3)', () => {
       screen.getByText('As tarefas são criadas pelo sistema.'),
     ).toBeInTheDocument();
   });
+
+  it('DS-27b (#700): a tabela de cada tarefa fica na própria região rolável focável, com a legenda visível', async () => {
+    vi.mocked(api.get).mockResolvedValue({
+      data: [
+        JOBS[0],
+        {
+          ...JOBS[0],
+          type: 'WORKLOG_AUTOCLOSE',
+          runs: [{ ...JOBS[0].runs[1], id: 'r-3' }],
+        },
+      ],
+    });
+    renderPage();
+    await screen.findByText(LABEL, {}, { timeout: 5000 });
+
+    for (const caption of [
+      'Últimas 2 execuções de Verificação do agendador',
+      'Execução mais recente de Fechamento automático de cronômetros',
+    ]) {
+      const table = screen.getByRole('table', { name: caption });
+      const scrollRegion = table.parentElement as HTMLElement;
+      expect(scrollRegion).toHaveAttribute('role', 'region');
+      expect(scrollRegion).toHaveAccessibleName(
+        `${caption} (rolagem horizontal)`,
+      );
+      expect(scrollRegion).toHaveAttribute('tabindex', '0');
+      expect(scrollRegion.parentElement).toHaveClass(
+        'border-0',
+        'rounded-none',
+        'text-[13px]',
+      );
+      const visibleCaption = within(table).getByText(caption);
+      expect(visibleCaption.tagName).toBe('CAPTION');
+      expect(visibleCaption).not.toHaveClass('sr-only');
+    }
+  });
 });
