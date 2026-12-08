@@ -1357,4 +1357,30 @@ describe('DashboardPage', () => {
     expect(doing).toHaveAttribute('href', '/tickets?status=IN_PROGRESS');
     expect(doing).toHaveTextContent('25%');
   });
+
+  it('DS-27b (issue 702): as tabelas de chats ficam em regiões roláveis focáveis, sem borda própria e com os cantos de baixo do cartão', async () => {
+    vi.mocked(api.get).mockResolvedValue({
+      data: {
+        ...fullSummary(),
+        chatsByAgent: [
+          { name: 'Carlos', status: 'online', inProgress: 2, group: 'N1' },
+        ],
+      },
+    });
+    renderDashboard();
+    await openTab('Chats');
+
+    for (const name of ['Chats por departamentos', 'Chats por atendentes']) {
+      const table = await screen.findByRole('table', { name });
+      const scrollRegion = table.parentElement as HTMLElement;
+      expect(scrollRegion).toHaveAttribute('role', 'region');
+      expect(scrollRegion).toHaveAccessibleName(`${name} (rolagem horizontal)`);
+      expect(scrollRegion).toHaveAttribute('tabindex', '0');
+      expect(scrollRegion.parentElement).toHaveClass(
+        'border-0',
+        'rounded-t-none',
+        'rounded-[12px]',
+      );
+    }
+  });
 });
