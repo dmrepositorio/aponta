@@ -6,6 +6,7 @@ import {
   EzCheck,
   EzDialog,
   EzEmptyCard,
+  EzGridWrapper,
   EzPageHeader,
   EzPageLayout,
   EzSpinner,
@@ -87,6 +88,11 @@ function JobCard({ job }: { job: ScheduledJob }) {
   const cannotSave = !cronDirty || cronError !== null;
   const saveReason = cronError ?? 'Sem alterações para salvar.';
 
+  const runsCaption =
+    job.runs.length === 1
+      ? `Execução mais recente de ${label}`
+      : `Últimas ${job.runs.length} execuções de ${label}`;
+
   return (
     <EzCardItem flat className="space-y-3 p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -146,11 +152,13 @@ function JobCard({ job }: { job: ScheduledJob }) {
         </span>
       </p>
       {job.runs.length > 0 && (
-        <table className="w-full text-left text-[13px]">
+        // O cartão em volta já tem borda e cantos: o wrapper entra sem os dele (#700).
+        <EzGridWrapper
+          tableLabel={runsCaption}
+          className="rounded-none border-0 text-[13px]"
+        >
           <caption className="pb-1 text-left text-[13px] text-gray-600">
-            {job.runs.length === 1
-              ? `Execução mais recente de ${label}`
-              : `Últimas ${job.runs.length} execuções de ${label}`}
+            {runsCaption}
           </caption>
           <thead>
             <tr className="text-gray-600">
@@ -189,7 +197,7 @@ function JobCard({ job }: { job: ScheduledJob }) {
               </tr>
             ))}
           </tbody>
-        </table>
+        </EzGridWrapper>
       )}
       <EzDialog
         open={confirmingDisable}
