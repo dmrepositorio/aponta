@@ -26,12 +26,44 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # #655: a fila de merge integra o mesmo commit que testou, e o push repetia a suíte inteira antes
+  # do deploy. Se a fila já aprovou este commit, os jobs abaixo são pulados e o run termina verde, que
+  # é o que o deploy.yml espera. Fora do push este job é pulado e a condição dos outros não olha a
+  # saída dele: no PR e na fila, que têm checks exigidos, a suíte nunca é pulada.
+  run-da-fila:
+    name: A fila já aprovou este commit?
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    # Se a decisão falhar, a saída fica vazia e os outros jobs rodam tudo.
+    continue-on-error: true
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      run: ${{ steps.decisao.outputs.run }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Procurar o run da fila
+        id: decisao
+        env:
+          GH_TOKEN: ${{ github.token }}
+          # A chave que o setup-node grava com `cache: pnpm`. Se o formato dela mudar, nada quebra:
+          # o cache não é achado e a suíte roda inteira.
+          CHAVE_DO_CACHE: node-cache-${{ runner.os }}-x64-pnpm-${{ hashFiles('pnpm-lock.yaml') }}
+        run: node scripts/gate/run-da-fila.mjs
+
   # #654: os testes do web levavam ~260 s de um job de ~300 s e eram o caminho mais longo do CI.
   # Agora rodam em 3 partes paralelas (`testes-web`), ao lado deste job; o job com o nome exigido
   # pelo ruleset ("Typecheck, unit tests, build", no fim do arquivo) espera os dois, junta a
   # cobertura das partes e confere os mínimos globais sobre o total.
   checagens:
     name: Checagens, typecheck, testes da api e build
+    needs: run-da-fila
+    if: ${{ !cancelled() && (github.event_name != 'push' || needs.run-da-fila.outputs.run == '') }}
     runs-on: ubuntu-latest
     env:
       # prisma.config.ts requires DATABASE_URL to be resolvable even for
@@ -88,7 +120,7 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
         run: |
-          node --test scripts/test_gate_qualidade.mjs scripts/test_testes_afetados.mjs scripts/test_preparar_skills_claude.mjs
+          node --test scripts/test_gate_qualidade.mjs scripts/test_testes_afetados.mjs scripts/test_preparar_skills_claude.mjs scripts/test_run_da_fila.mjs
           node scripts/gate/catraca-lint.mjs
           node scripts/gate/prettier-alterados.mjs
 
@@ -121,6 +153,8 @@ jobs:
 
   testes-web:
     name: Testes do web (parte ${{ matrix.parte }} de 3)
+    needs: run-da-fila
+    if: ${{ !cancelled() && (github.event_name != 'push' || needs.run-da-fila.outputs.run == '') }}
     runs-on: ubuntu-latest
     strategy:
       # Uma parte falhando não cancela as outras: o log mostra todas as falhas de uma vez.
@@ -164,10 +198,10 @@ jobs:
   typecheck-unit-build:
     # Nome exigido pelo ruleset de `main` (D4): não mudar sem mudar o ruleset junto.
     name: Typecheck, unit tests, build
-    needs: [checagens, testes-web]
+    needs: [run-da-fila, checagens, testes-web]
     # Roda mesmo com falha antes, para reprovar com o motivo. Um job pulado contaria como
     # aprovado no check exigido; um run cancelado continua cancelado.
-    if: ${{ !cancelled() }}
+    if: ${{ !cancelled() && (github.event_name != 'push' || needs.run-da-fila.outputs.run == '') }}
     runs-on: ubuntu-latest
     steps:
       - name: Os jobs anteriores passaram
@@ -216,6 +250,8 @@ jobs:
 
   e2e:
     name: E2E (Playwright, full stack)
+    needs: run-da-fila
+    if: ${{ !cancelled() && (github.event_name != 'push' || needs.run-da-fila.outputs.run == '') }}
     runs-on: ubuntu-latest
     services:
       postgres:
