@@ -13,6 +13,7 @@ import {
   EzComboBox,
   EzDateInput,
   EzEmptyCard,
+  EzGridWrapper,
   EzPageHeader,
   EzPageLayout,
   EzPagination,
@@ -271,42 +272,44 @@ export function VaultAuditPage() {
               {!logs.length ? (
                 <EzEmptyCard title="Nenhum registro de auditoria encontrado para os filtros selecionados." />
               ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-[14px]">
-                    <thead className="bg-gray-90/60 text-gray-600">
-                      <tr>
-                        <th className="px-4 py-2 font-medium">Data/Hora</th>
-                        <th className="px-4 py-2 font-medium">Atendente</th>
-                        <th className="px-4 py-2 font-medium">Ação</th>
-                        <th className="px-4 py-2 font-medium">
-                          Cofre / Pasta / Senha
-                        </th>
-                        <th className="px-4 py-2 font-medium">IP</th>
+                // O cartão em volta já tem borda e cantos: o wrapper entra sem os dele (#696).
+                <EzGridWrapper
+                  tableLabel="Registros da auditoria do cofre"
+                  className="rounded-none border-0 text-[14px]"
+                >
+                  <thead className="bg-gray-90/60 text-gray-600">
+                    <tr>
+                      <th className="px-4 py-2 font-medium">Data/Hora</th>
+                      <th className="px-4 py-2 font-medium">Atendente</th>
+                      <th className="px-4 py-2 font-medium">Ação</th>
+                      <th className="px-4 py-2 font-medium">
+                        Cofre / Pasta / Senha
+                      </th>
+                      <th className="px-4 py-2 font-medium">IP</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-gray-100">
+                    {logs.map((log) => (
+                      <tr key={log.id} className="hover:bg-gray-90/40">
+                        <td className="px-4 py-3 text-gray-700">
+                          {formatDateTime(log.createdAt)}
+                        </td>
+                        <td className="px-4 py-3 text-gray-700">
+                          {log.actorName}
+                        </td>
+                        <td className="px-4 py-3 text-gray-700">
+                          {actionLabel(log.action)}
+                        </td>
+                        <td className="px-4 py-3 font-medium text-gray-900">
+                          {log.targetName}
+                        </td>
+                        <td className="px-4 py-3 text-gray-500">
+                          {log.ipAddress ?? '—'}
+                        </td>
                       </tr>
-                    </thead>
-                    <tbody className="divide-y divide-gray-100">
-                      {logs.map((log) => (
-                        <tr key={log.id} className="hover:bg-gray-90/40">
-                          <td className="px-4 py-3 text-gray-700">
-                            {formatDateTime(log.createdAt)}
-                          </td>
-                          <td className="px-4 py-3 text-gray-700">
-                            {log.actorName}
-                          </td>
-                          <td className="px-4 py-3 text-gray-700">
-                            {actionLabel(log.action)}
-                          </td>
-                          <td className="px-4 py-3 font-medium text-gray-900">
-                            {log.targetName}
-                          </td>
-                          <td className="px-4 py-3 text-gray-500">
-                            {log.ipAddress ?? '—'}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                    ))}
+                  </tbody>
+                </EzGridWrapper>
               )}
             </div>
 
