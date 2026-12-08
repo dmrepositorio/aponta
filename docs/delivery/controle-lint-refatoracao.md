@@ -301,7 +301,7 @@ Incidentes desta entrega:
   - Também entraram dois achados de "considerar". O `jest.config.ts` e o `vitest.workspace.ts` da raiz viraram gatilhos globais. E `--cobertura` com só testes alterados deixou de medir, em vez de mandar uma lista vazia.
   - A montagem do comando virou a função pura `montarComando`, com 7 testes novos. Os 5 mutantes das correções morreram.
 
-### 3.7 Testes do web em partes no CI (#654, 2026-12-03, em andamento)
+### 3.7 Testes do web em partes no CI (#654, 2026-12-03)
 
 Problema: no job `Typecheck, unit tests, build`, os testes do web levavam 259 s de um job de cerca de 300 s (run 47174810375: web 259 s e api 53 s em paralelo no mesmo passo, typecheck 46 s, instalação 11 s, build 7 s). Era o caminho mais longo do CI; o E2E, em outro job, leva cerca de 210 s.
 
@@ -312,6 +312,16 @@ Linha de base, pela mediana dos últimos 7 runs verdes de cada evento (`scratchp
 | `pull_request` | 315 s (de 246 a 362) | 315 s | 217 s |
 | `merge_group` | 342 s (de 226 a 423) | 321 s | 213 s |
 | `push` | 342 s (de 232 a 441) | 276 s | 207 s |
+
+Depois do #657, pela mesma mediana (últimos 7 runs verdes de cada evento em 2026-12-08; em `push`, só os anteriores à #655, que passou a pular a suíte):
+
+| Evento | Run inteiro | Check `Typecheck, unit tests, build` pronto, desde o início do run | Job E2E | Runs |
+|---|---|---|---|---|
+| `pull_request` | 224 s (de 197 a 454) | 156 s | 222 s | 47960978556, 47942752761, 47931550289, 47915085443, 47910446885, 47877737618, 47852954228 |
+| `merge_group` | 233 s (de 188 a 364) | 162 s | 230 s | 47961828057, 47944254260, 47940290605, 47927680165, 47880643904, 47873777930, 47836931313 |
+| `push` | 229 s (de 177 a 369) | 149 s | 227 s | 47944953618, 47940992330, 47928473968, 47881536148, 47874552685, 47838195339, 47820955141 |
+
+O run inteiro caiu de 29 a 33 %, e o E2E passou a ser o caminho mais longo. A coluna do check agora conta desde o início do run, porque o trabalho está dividido em vários jobs.
 
 O que mudou no `ci.yml`:
 - **`testes-web`:** 3 jobs paralelos, cada um com uma parte da suíte do web (`vitest run --shard=N/3 --coverage --reporter=blob`). Cada parte grava os resultados e a cobertura num blob, guardado como artefato por 1 dia.
