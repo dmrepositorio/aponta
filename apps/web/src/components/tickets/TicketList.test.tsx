@@ -1133,4 +1133,23 @@ describe('F3-11: menu de colunas, grupos e cartões da Lista', () => {
     expect(screen.getByRole('table')).toBeInTheDocument();
     expect(screen.queryAllByRole('listitem')).toHaveLength(0);
   });
+
+  it('DS-27b (issue 706): em tela larga a tabela tem nome e fica na região rolável do DS, com 720 px de largura mínima', async () => {
+    mockViewport(false);
+    await renderList();
+    const table = screen.getByRole('table');
+    expect(table).toHaveAccessibleName('Chamados');
+    expect(table).toHaveClass('min-w-[720px]', 'sm:min-w-[720px]');
+    expect(table).not.toHaveClass('sm:min-w-[600px]');
+    const scrollRegion = table.parentElement as HTMLElement;
+    expect(scrollRegion).toHaveAttribute('role', 'region');
+    expect(scrollRegion).toHaveAccessibleName('Chamados (rolagem horizontal)');
+    expect(scrollRegion).toHaveAttribute('tabindex', '0');
+    expect(scrollRegion.parentElement).toHaveClass(
+      'border',
+      'border-gray-200',
+      'rounded-[var(--radius-control)]',
+    );
+    expect(screen.getAllByRole('region')).toHaveLength(1);
+  });
 });
