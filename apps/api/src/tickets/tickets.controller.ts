@@ -104,9 +104,13 @@ export class TicketsController {
     return this.ticketsService.assign(id, assignTicketDto.agentId, req.user);
   }
 
-  // Stub neutro do RED (#708): rota, permissão e delegação vêm no commit seguinte.
-  unassign(_id: string, _req: AuthenticatedRequest) {
-    return undefined;
+  // Desatribuir é ação própria, sem corpo, e não `agentId` vazio no assign (o DTO
+  // exige UUID). Mesma permissão do assign; um agente de IA vai usar esta rota (#708).
+  @Patch(':id/unassign')
+  @UseGuards(PermissionsGuard)
+  @RequirePermission('EDIT_TICKETS')
+  unassign(@Param('id') id: string, @Req() req: AuthenticatedRequest) {
+    return this.ticketsService.unassign(id, req.user);
   }
 
   @Patch(':id/stage')

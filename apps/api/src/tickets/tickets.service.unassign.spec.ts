@@ -10,13 +10,11 @@ describe('TicketsService.unassign (#708)', () => {
   it('tira o atendente do chamado pelo prisma do service', async () => {
     const prisma = {
       ticket: {
-        findUnique: jest
-          .fn()
-          .mockResolvedValue({
-            id: 't1',
-            serviceDeskId: 'd1',
-            agentId: 'ag-7',
-          }),
+        findUnique: jest.fn().mockResolvedValue({
+          id: 't1',
+          serviceDeskId: 'd1',
+          agentId: 'ag-7',
+        }),
         update: jest.fn().mockResolvedValue({ id: 't1', agentId: null }),
       },
       serviceDesk: { findUnique: jest.fn().mockResolvedValue(null) },

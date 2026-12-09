@@ -31,17 +31,17 @@ export async function updateTicket(
   }
   await assertListedTicketMutation(ctx, existing.serviceDeskId, currentUser);
 
-  const data: Prisma.TicketUpdateInput = {};
+  const ticketChanges: Prisma.TicketUpdateInput = {};
   if (dto.title !== undefined) {
-    data.title = dto.title;
+    ticketChanges.title = dto.title;
   }
   if (dto.description !== undefined) {
-    Object.assign(data, ticketDescriptionFields(dto.description));
+    Object.assign(ticketChanges, ticketDescriptionFields(dto.description));
   }
   const priorityChanged =
     dto.priority !== undefined && dto.priority !== existing.priority;
   if (priorityChanged) {
-    data.priority = dto.priority;
+    ticketChanges.priority = dto.priority;
     const [serviceDesk, businessHours, holidays] = await Promise.all([
       ctx.prisma.serviceDesk.findUnique({
         where: { id: existing.serviceDeskId },
@@ -70,11 +70,14 @@ export async function updateTicket(
       holidays,
       serviceDesk ? buildSlaOverrides(serviceDesk) : undefined,
     );
-    data.responseDeadline = responseDeadline;
-    data.resolveDeadline = resolveDeadline;
+    ticketChanges.responseDeadline = responseDeadline;
+    ticketChanges.resolveDeadline = resolveDeadline;
   }
 
-  const ticket = await ctx.prisma.ticket.update({ where: { id }, data });
+  const ticket = await ctx.prisma.ticket.update({
+    where: { id },
+    data: ticketChanges,
+  });
 
   if (priorityChanged) {
     await ctx.prisma.ticketAudit.create({
@@ -137,13 +140,42 @@ export async function assignTicket(
   }
 }
 
-/** Stub neutro do RED (#708): a implementação vem no commit seguinte. */
+/**
+ * Tira o atendente do chamado (#708). É uma ação própria, e não `agentId` vazio no
+ * assign, porque o DTO do assign exige UUID e no futuro um agente de IA vai chamar
+ * esta ação pela API (decisão do dono na #498). Respeita a mesma trava de mesa
+ * restrita do assign. Não emite `ticket.assigned`: esse evento manda e-mail ao
+ * atendente atribuído, e aqui não há ninguém. Chamado já sem atendente não grava
+ * nem audita, pelo mesmo motivo da troca para a mesma mesa.
+ */
 export async function unassignTicket(
-  _ctx: TicketOperationContext,
-  _id: string,
-  _currentUser: CurrentUserPayload,
+  ctx: TicketOperationContext,
+  id: string,
+  currentUser: CurrentUserPayload,
 ): Promise<Ticket> {
-  return {} as Ticket;
+  const existing = await ctx.prisma.ticket.findUnique({ where: { id } });
+  if (!existing) {
+    throw new NotFoundException(`Ticket with ID ${id} not found`);
+  }
+  await assertListedTicketMutation(ctx, existing.serviceDeskId, currentUser);
+  if (!existing.agentId) {
+    return existing;
+  }
+
+  const ticket = await ctx.prisma.ticket.update({
+    where: { id },
+    data: { agentId: null },
+  });
+  await ctx.prisma.ticketAudit.create({
+    data: {
+      action: 'UNASSIGNED',
+      prevVal: existing.agentId,
+      newVal: null,
+      ticketId: id,
+      userId: currentUser.id,
+    },
+  });
+  return ticket;
 }
 
 /**
