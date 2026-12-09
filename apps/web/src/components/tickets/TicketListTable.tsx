@@ -4,6 +4,7 @@
 import { Fragment } from 'react';
 import { ArrowDown, ArrowUp } from 'lucide-react';
 import type { Ticket } from '../../hooks/useTickets';
+import { EzGridWrapper } from '../ds';
 import type { ColumnDef } from './ticketListColumns';
 import type {
   TicketListGroupHeaderRenderer,
@@ -47,70 +48,70 @@ export function TicketListTable({
   );
 
   return (
-    <div
-      role="region"
-      aria-label="Tabela de chamados"
-      tabIndex={0}
-      className="overflow-x-auto rounded-control border border-gray-200 bg-white outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+    // A lista mantém os 720 px de largura mínima: o `sm:` repete o valor porque o
+    // wrapper usa 600 px a partir de 640 px (issue 706). O raio vai como valor, e
+    // não como rounded-control, que o tailwind-merge não reconhece (issue 704).
+    <EzGridWrapper
+      tableLabel="Chamados"
+      className="rounded-[var(--radius-control)]"
+      tableClassName="min-w-[720px] sm:min-w-[720px]"
     >
-      <table className="w-full min-w-[720px] text-left">
-        <thead>
-          <tr className="border-b border-gray-200 bg-gray-80">
-            {visibleColumns.map((col) => (
-              <th
-                key={col.id}
-                aria-sort={
-                  col.sortField && col.sortField === sort.field
-                    ? sort.dir === 'asc'
-                      ? 'ascending'
-                      : 'descending'
-                    : undefined
-                }
-                className="px-3 py-2 text-[12px] font-semibold text-gray-600"
-              >
-                {col.sortField ? (
-                  <button
-                    type="button"
-                    onClick={() => handleSortClick(col.sortField as string)}
-                    className="inline-flex cursor-pointer items-center gap-1 rounded-control outline-none hover:text-gray-900 focus-visible:ring-2 focus-visible:ring-brand-500"
-                  >
-                    {col.label}
-                    {col.sortField === sort.field &&
-                      (sort.dir === 'asc' ? (
-                        <ArrowUp aria-hidden="true" className="h-3 w-3" />
-                      ) : (
-                        <ArrowDown aria-hidden="true" className="h-3 w-3" />
-                      ))}
-                  </button>
-                ) : (
-                  col.label
-                )}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {isGrouped
-            ? Array.from(groups ?? []).map(([groupKey, groupTickets]) => {
-                const isExpanded = !collapsedGroups.has(groupKey);
-                return (
-                  <Fragment key={groupKey}>
-                    <tr className="bg-gray-80">
-                      <td colSpan={visibleColumns.length} className="px-3 py-2">
-                        {renderGroupHeader(
-                          groupKey,
-                          groupTickets.length,
-                          isExpanded,
-                        )}
-                      </td>
-                    </tr>
-                    {isExpanded && groupTickets.map(renderRow)}
-                  </Fragment>
-                );
-              })
-            : tickets.map(renderRow)}
-        </tbody>
-      </table>
-    </div>
+      <thead>
+        <tr className="border-b border-gray-200 bg-gray-80">
+          {visibleColumns.map((col) => (
+            <th
+              key={col.id}
+              aria-sort={
+                col.sortField && col.sortField === sort.field
+                  ? sort.dir === 'asc'
+                    ? 'ascending'
+                    : 'descending'
+                  : undefined
+              }
+              className="px-3 py-2 text-[12px] font-semibold text-gray-600"
+            >
+              {col.sortField ? (
+                <button
+                  type="button"
+                  onClick={() => handleSortClick(col.sortField as string)}
+                  className="inline-flex cursor-pointer items-center gap-1 rounded-control outline-none hover:text-gray-900 focus-visible:ring-2 focus-visible:ring-brand-500"
+                >
+                  {col.label}
+                  {col.sortField === sort.field &&
+                    (sort.dir === 'asc' ? (
+                      <ArrowUp aria-hidden="true" className="h-3 w-3" />
+                    ) : (
+                      <ArrowDown aria-hidden="true" className="h-3 w-3" />
+                    ))}
+                </button>
+              ) : (
+                col.label
+              )}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {isGrouped
+          ? Array.from(groups ?? []).map(([groupKey, groupTickets]) => {
+              const isExpanded = !collapsedGroups.has(groupKey);
+              return (
+                <Fragment key={groupKey}>
+                  <tr className="bg-gray-80">
+                    <td colSpan={visibleColumns.length} className="px-3 py-2">
+                      {renderGroupHeader(
+                        groupKey,
+                        groupTickets.length,
+                        isExpanded,
+                      )}
+                    </td>
+                  </tr>
+                  {isExpanded && groupTickets.map(renderRow)}
+                </Fragment>
+              );
+            })
+          : tickets.map(renderRow)}
+      </tbody>
+    </EzGridWrapper>
   );
 }
