@@ -1,7 +1,15 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { Reflector } from '@nestjs/core';
-import { ExecutionContext, ForbiddenException } from '@nestjs/common';
-import { GUARDS_METADATA } from '@nestjs/common/constants';
+import {
+  ExecutionContext,
+  ForbiddenException,
+  RequestMethod,
+} from '@nestjs/common';
+import {
+  GUARDS_METADATA,
+  METHOD_METADATA,
+  PATH_METADATA,
+} from '@nestjs/common/constants';
 import { Role, TicketStatus } from '@prisma/client';
 import { TicketsController } from './tickets.controller';
 import { TicketsService } from './tickets.service';
@@ -16,6 +24,7 @@ const mockTicketsService = {
   findOne: jest.fn(),
   update: jest.fn(),
   assign: jest.fn(),
+  unassign: jest.fn(),
   changeStatus: jest.fn(),
   changeStage: jest.fn(),
   changeServiceDesk: jest.fn(),
@@ -382,6 +391,40 @@ describe('TicketsController', () => {
       expect(
         Reflect.getMetadata(PERMISSIONS_KEY, controller.remove),
       ).toBeUndefined();
+    });
+  });
+
+  // Desatribuir é ação própria, e não `agentId` vazio no assign: o DTO do assign
+  // exige UUID, e no futuro um agente de IA vai chamar esta rota (#708, #498).
+  describe('unassign (#708)', () => {
+    it('responde em PATCH /tickets/:id/unassign', () => {
+      expect(Reflect.getMetadata(PATH_METADATA, controller.unassign)).toBe(
+        ':id/unassign',
+      );
+      expect(Reflect.getMetadata(METHOD_METADATA, controller.unassign)).toBe(
+        RequestMethod.PATCH,
+      );
+    });
+
+    it('exige EDIT_TICKETS pelo PermissionsGuard, como o assign', () => {
+      expect(Reflect.getMetadata(PERMISSIONS_KEY, controller.unassign)).toEqual(
+        ['EDIT_TICKETS'],
+      );
+      expect(
+        Reflect.getMetadata(GUARDS_METADATA, controller.unassign) ?? [],
+      ).toContain(PermissionsGuard);
+    });
+
+    it('delega ao service com o usuário da requisição', async () => {
+      mockTicketsService.unassign.mockResolvedValue({ id: 't1' });
+      const req = { user: { id: 'agent-1', role: Role.AGENT } };
+
+      await controller.unassign('t1', req as never);
+
+      expect(mockTicketsService.unassign).toHaveBeenCalledWith('t1', {
+        id: 'agent-1',
+        role: Role.AGENT,
+      });
     });
   });
 });

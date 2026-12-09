@@ -19,6 +19,7 @@ import {
   changeTicketServiceDesk,
   findTicketAudits,
   updateTicket,
+  unassignTicket,
   updateTicketParent,
 } from './ticket-field-updates';
 import {
@@ -125,6 +126,10 @@ export class TicketsService {
     currentUser: CurrentUserPayload,
   ): Promise<Ticket> {
     return assignTicket(this.operations, id, agentId, currentUser);
+  }
+
+  unassign(id: string, currentUser: CurrentUserPayload): Promise<Ticket> {
+    return unassignTicket(this.operations, id, currentUser);
   }
 
   changeStage(

@@ -3,7 +3,7 @@ import {
   ForbiddenException,
   NotFoundException,
 } from '@nestjs/common';
-import { TicketPriority } from '@prisma/client';
+import { Role, TicketPriority } from '@prisma/client';
 import {
   fakeTicketOperationContext,
   prismaKnownRequestError,
@@ -14,6 +14,7 @@ import {
   changeTicketServiceDesk,
   findTicketAudits,
   updateTicket,
+  unassignTicket,
   updateTicketParent,
 } from './ticket-field-updates';
 
@@ -283,5 +284,73 @@ describe('findTicketAudits (#605)', () => {
       orderBy: { createdAt: 'asc' },
       include: { user: { select: { name: true } } },
     });
+  });
+});
+
+describe('unassignTicket (#708)', () => {
+  function setup(existing: unknown, desk: unknown = null) {
+    return fakeTicketOperationContext({
+      ticket: {
+        findUnique: jest.fn().mockResolvedValue(existing),
+        update: jest
+          .fn()
+          .mockImplementation(async (args) => ({ id: 't1', ...args.data })),
+      },
+      serviceDesk: { findUnique: jest.fn().mockResolvedValue(desk) },
+    });
+  }
+
+  it('chamado inexistente: 404 sem gravar', async () => {
+    const { ctx, prisma } = setup(null);
+    await expect(unassignTicket(ctx, 't1', admin)).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+    expect(prisma.ticket.update).not.toHaveBeenCalled();
+  });
+
+  it('mesa restrita barra atendente fora da lista, como no assign', async () => {
+    const agent = { id: 'ag-1', role: Role.AGENT } as typeof admin;
+    const { ctx, prisma } = setup(
+      { id: 't1', serviceDeskId: 'd1', agentId: 'ag-7' },
+      { listedGroupsOnly: true, agents: [], agentGroups: [] },
+    );
+    await expect(unassignTicket(ctx, 't1', agent)).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
+    expect(prisma.ticket.update).not.toHaveBeenCalled();
+  });
+
+  it('tira o atendente e grava UNASSIGNED com o anterior, sem o e-mail de atribuição', async () => {
+    const { ctx, prisma, emit } = setup({
+      id: 't1',
+      serviceDeskId: 'd1',
+      agentId: 'ag-7',
+    });
+    await expect(unassignTicket(ctx, 't1', admin)).resolves.toEqual({
+      id: 't1',
+      agentId: null,
+    });
+    expect(prisma.ticket.update).toHaveBeenCalledWith({
+      where: { id: 't1' },
+      data: { agentId: null },
+    });
+    expect(prisma.ticketAudit.create).toHaveBeenCalledWith({
+      data: {
+        action: 'UNASSIGNED',
+        prevVal: 'ag-7',
+        newVal: null,
+        ticketId: 't1',
+        userId: admin.id,
+      },
+    });
+    expect(emit).not.toHaveBeenCalled();
+  });
+
+  it('chamado já sem atendente: devolve o chamado sem gravar nem auditar', async () => {
+    const existing = { id: 't1', serviceDeskId: 'd1', agentId: null };
+    const { ctx, prisma } = setup(existing);
+    await expect(unassignTicket(ctx, 't1', admin)).resolves.toBe(existing);
+    expect(prisma.ticket.update).not.toHaveBeenCalled();
+    expect(prisma.ticketAudit.create).not.toHaveBeenCalled();
   });
 });
