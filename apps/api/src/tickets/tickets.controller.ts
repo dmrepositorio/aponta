@@ -104,6 +104,11 @@ export class TicketsController {
     return this.ticketsService.assign(id, assignTicketDto.agentId, req.user);
   }
 
+  // Stub neutro do RED (#708): rota, permissão e delegação vêm no commit seguinte.
+  unassign(_id: string, _req: AuthenticatedRequest) {
+    return undefined;
+  }
+
   @Patch(':id/stage')
   @UseGuards(PermissionsGuard)
   @RequirePermission('EDIT_TICKETS')

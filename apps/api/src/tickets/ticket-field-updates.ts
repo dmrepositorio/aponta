@@ -137,6 +137,15 @@ export async function assignTicket(
   }
 }
 
+/** Stub neutro do RED (#708): a implementação vem no commit seguinte. */
+export async function unassignTicket(
+  _ctx: TicketOperationContext,
+  _id: string,
+  _currentUser: CurrentUserPayload,
+): Promise<Ticket> {
+  return {} as Ticket;
+}
+
 /**
  * Moves a ticket to a different service desk (department). A no-op
  * (no DB write, no audit row) when the target desk is the same as the
