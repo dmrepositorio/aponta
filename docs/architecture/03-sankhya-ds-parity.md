@@ -177,7 +177,7 @@ O que a primeira captura mostrou em 390px: a barra lateral fixa de 240px ocupava
 - **Menu retrátil (AC-17):** abaixo de 768px o menu lateral some e o cabeçalho ganha o botão "Abrir menu" (44px, `aria-expanded`, `aria-controls`). O painel é um `role="dialog"` modal com foco que entra ao abrir e volta ao botão ao fechar, botão "Fechar menu" visível e fechamento por Esc, toque fora ou ao escolher um destino. Dentro dele o botão "Esconder" não existe (não faz sentido em tela pequena). Desde 768px o menu continua fixo, agora `sticky` com altura da tela, o que corrige a barra que terminava antes do fim.
 - **Cabeçalho e conteúdo:** margem do conteúdo de 12px no celular (24px desde 640px); título e busca do cabeçalho da aba quebram em linhas (busca ocupa a linha inteira no celular).
 - **Kanban:** cartões sem marcador de lista.
-- **Lista:** a tabela ganha largura mínima de 720px e rola na horizontal dentro de uma região focável e nomeada ("Tabela de chamados"), em vez de espremer as colunas; o número do chamado não quebra linha e o título tem largura mínima.
+- **Lista:** a tabela ganha largura mínima de 720px e rola na horizontal dentro da região focável do `EzGridWrapper` ("Chamados (rolagem horizontal)", com a tabela nomeada "Chamados", issue 706), em vez de espremer as colunas; o número do chamado não quebra linha e o título tem largura mínima.
 - **Detalhe:** título, seletores de status e de responsável se empilham no celular.
 - **Busca avançada e Criar ticket:** já cabiam em 390px, sem mudança.
 
