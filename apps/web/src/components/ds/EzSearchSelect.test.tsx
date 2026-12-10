@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { EzSearchSelect, EzSearchSelectOption } from './EzSearchSelect';
@@ -301,5 +301,83 @@ describe('EzSearchSelect: busca sem limpar o campo e lacunas do QA (#713)', () =
       .find((option) => option.textContent === 'Ana Souza');
     await user.click(ana as HTMLElement);
     expect(document.activeElement).toBe(combobox);
+  });
+});
+
+// Segunda devolução do QA no PR 714: com o foco já no campo, reabrir e digitar
+// ainda somava ao rótulo ("Ana Souzabru"), e faltavam formulário e leitor de tela.
+describe('EzSearchSelect: segunda rodada do QA (#713)', () => {
+  it('escolher, clicar de novo no campo e digitar busca só o texto digitado', async () => {
+    const { user, combobox, optionNames } = setup();
+    await user.click(combobox);
+    const ana = screen
+      .queryAllByRole('option')
+      .find((option) => option.textContent === 'Ana Souza');
+    await user.click(ana as HTMLElement);
+    expect(combobox).toHaveValue('Ana Souza');
+    await user.click(combobox);
+    await user.keyboard('bru');
+    expect(combobox).toHaveValue('bru');
+    expect(optionNames()).toEqual(['Bruno Lima']);
+  });
+
+  it('fechar com Esc e reabrir pelo teclado também começa a busca do zero', async () => {
+    const { user, combobox, optionNames } = setup();
+    await user.click(combobox);
+    await user.keyboard('{Escape}{ArrowDown}');
+    expect(combobox).toHaveValue('');
+    await user.keyboard('ana');
+    expect(optionNames()).toEqual(['Ana Souza']);
+  });
+
+  it('Enter com a lista aberta escolhe sem enviar o formulário em volta', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn((event: React.FormEvent) => event.preventDefault());
+    const onChange = vi.fn();
+    render(
+      <form onSubmit={onSubmit}>
+        <EzSearchSelect
+          aria-label="Atribuído a"
+          options={agents}
+          value="u2"
+          onChange={onChange}
+        />
+      </form>,
+    );
+    await user.click(screen.getByRole('combobox'));
+    await user.keyboard('{Enter}');
+    expect(onChange).toHaveBeenCalledWith('u2');
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it('o leitor de tela ouve a escolha atual pela descrição do campo', async () => {
+    const { user, combobox } = setup();
+    expect(combobox).toHaveAccessibleDescription('Escolhido: Bruno Lima');
+    await user.click(combobox);
+    expect(combobox).toHaveValue('');
+    expect(combobox).toHaveAccessibleDescription('Escolhido: Bruno Lima');
+  });
+
+  it('sem escolha não há descrição de escolha', () => {
+    render(
+      <EzSearchSelect
+        aria-label="Atribuído a"
+        options={agents}
+        value=""
+        onChange={() => undefined}
+      />,
+    );
+    expect(screen.getByRole('combobox')).not.toHaveAccessibleDescription(
+      /Escolhido/,
+    );
+  });
+
+  it('apertar o mouse na lista, fora de uma opção, não tira o foco do campo', async () => {
+    const { user, combobox } = setup();
+    await user.click(combobox);
+    const listbox = screen.getByRole('listbox');
+    // fireEvent devolve false quando o handler chamou preventDefault: o foco fica no
+    // campo e o onBlur não fecha a lista ao arrastar a barra de rolagem.
+    expect(fireEvent.mouseDown(listbox)).toBe(false);
   });
 });
