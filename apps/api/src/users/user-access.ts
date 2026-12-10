@@ -11,6 +11,17 @@ import { CurrentUserPayload } from '../tickets/decorators/current-user.decorator
  * desligada: por perfil (comportamento de hoje). Ligada: por permissao e por grupo
  * protegido, sem olhar `User.role`, que passa a ser so rotulo.
  */
+/**
+ * Perfis que veem a lista de atendentes de todas as mesas com a flag desligada. Ate a #711 era so o
+ * ADMIN (D8/T4); o dono decidiu na #498 que a equipe inteira ve todos no seletor de atribuicao.
+ * Clientes seguem pelo escopo de mesas.
+ */
+export const AGENT_DIRECTORY_ROLES: readonly Role[] = [
+  Role.ADMIN,
+  Role.AGENT_MASTER,
+  Role.AGENT,
+];
+
 /** O que o usuario que sai perde: o vinculo ao grupo Administrador e/ou o perfil ADMIN (lote 2h). */
 export interface AdminLoss {
   group: boolean;
@@ -26,11 +37,13 @@ export class UserAccess {
   ) {}
 
   /**
-   * Lote 2j (#592): lista de atendentes de todas as mesas (ramo ADMIN de findAgents). Desligada: ADMIN.
-   * Ligada: VIEW_AGENT_DIRECTORY; sem o servico de permissoes nega (fail-closed).
+   * Lote 2j (#592): lista de atendentes de todas as mesas (ramo sem mesa de findAgents). Desligada:
+   * perfis da equipe (AGENT_DIRECTORY_ROLES, #711). Ligada: VIEW_AGENT_DIRECTORY, que os grupos padrao
+   * da equipe tem; sem o servico de permissoes nega (fail-closed).
    */
   async canViewAgentDirectory(user: CurrentUserPayload): Promise<boolean> {
-    if (!this.isPermissionOnly()) return user.role === Role.ADMIN;
+    if (!this.isPermissionOnly())
+      return AGENT_DIRECTORY_ROLES.includes(user.role);
     return (
       (await this.permissions?.hasPermission(
         user.id,

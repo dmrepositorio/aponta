@@ -133,6 +133,8 @@ export const DEFAULT_PERMISSION_GROUPS: Record<
       'RELEASE_PENDING_APPROVAL_TICKETS',
       'VIEW_ALLOWED_STATUSES',
       'CREATE_APPOINTMENTS_ON_AGENDA',
+      // #711: a equipe inteira vê todos os atendentes no seletor (decisão do dono na #498).
+      'VIEW_AGENT_DIRECTORY',
     ],
   },
   [Role.AGENT]: {
@@ -167,6 +169,8 @@ export const DEFAULT_PERMISSION_GROUPS: Record<
       'VIEW_INTERNAL_ABSENCES',
       'VIEW_ALLOWED_STATUSES',
       'CREATE_APPOINTMENTS_ON_AGENDA',
+      // #711: a equipe inteira vê todos os atendentes no seletor (decisão do dono na #498).
+      'VIEW_AGENT_DIRECTORY',
     ],
   },
   [Role.CLIENT_MASTER]: {
