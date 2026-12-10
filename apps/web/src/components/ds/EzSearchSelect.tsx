@@ -72,6 +72,9 @@ function useSearchSelectList(
       (option) => option.value === value && !option.disabled,
     );
     setActive(chosen >= 0 ? chosen : firstEnabled(options));
+    // Com o foco já no campo (depois de uma escolha ou de Esc), reabrir também zera a
+    // busca; senão o texto digitado soma ao rótulo ("Ana Souzabru", 2ª devolução do QA).
+    setQuery('');
     setOpen(true);
   };
   const type = (text: string) => {
@@ -119,9 +122,7 @@ function useSearchSelectList(
         event.stopPropagation();
         close();
         break;
-      case 'Tab':
-        close();
-        break;
+      // Tab não precisa de caso: sair do campo dispara o onBlur, que fecha.
     }
   };
 
@@ -167,6 +168,9 @@ function SearchSelectListbox({
       id={listId}
       role="listbox"
       aria-label={name}
+      // Na lista inteira, e não só nas opções: apertar a barra de rolagem não tira o foco
+      // do campo, e o onBlur não fecha a lista no meio da rolagem.
+      onMouseDown={(event) => event.preventDefault()}
       className={cn(
         'absolute left-0 top-full z-30 mt-1 max-h-60 w-max min-w-full max-w-[24rem] overflow-auto border border-gray-200 bg-white py-1 shadow-popover',
         compact ? 'rounded-[8px]' : 'rounded-[12px]',
@@ -184,7 +188,6 @@ function SearchSelectListbox({
             role="option"
             aria-selected={option.value === value}
             aria-disabled={option.disabled || undefined}
-            onMouseDown={(event) => event.preventDefault()}
             onMouseEnter={() => !option.disabled && onActivate(index)}
             onClick={() => onChoose(index)}
             className={cn(
@@ -207,6 +210,24 @@ function SearchSelectListbox({
         ))
       )}
     </ul>
+  );
+}
+
+/**
+ * Ao focar, o campo esvazia e a escolha vira placeholder, que nem todo leitor de tela lê;
+ * a descrição garante que a escolha atual seja anunciada (2ª devolução do QA no PR 714).
+ */
+function ChosenDescription({
+  id,
+  chosenLabel,
+}: {
+  id: string;
+  chosenLabel?: string;
+}) {
+  return (
+    <span id={id} className="sr-only">
+      {chosenLabel ? `Escolhido: ${chosenLabel}` : ''}
+    </span>
   );
 }
 
@@ -312,6 +333,7 @@ export function EzSearchSelect({
               open && list.active >= 0 ? `${listId}-${list.active}` : undefined
             }
             aria-label={label ? undefined : ariaLabel}
+            aria-describedby={`${id}-chosen`}
             autoComplete="off"
             disabled={disabled}
             {...fieldText(list.query, selected?.label, placeholder)}
@@ -321,10 +343,14 @@ export function EzSearchSelect({
             onClick={() => !open && list.openList()}
             onKeyDown={list.onKeyDown}
             className={cn(
-              'h-full w-full bg-transparent text-gray-900 outline-none placeholder:text-gray-400',
+              'h-full w-full bg-transparent text-gray-900 outline-none placeholder:text-gray-500',
               compact ? 'pl-2 pr-7 text-[13px]' : 'pl-4 pr-9 text-[14px]',
               disabled && 'text-gray-400 cursor-not-allowed',
             )}
+          />
+          <ChosenDescription
+            id={`${id}-chosen`}
+            chosenLabel={selected?.label}
           />
           <ChevronDown
             className={cn(
