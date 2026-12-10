@@ -37,7 +37,9 @@ completa), `EzTimeInput`, `EzTree`, `EzUnderface`.
 
 ## Seletor de escolha única: `EzSelect` (DMTE-490)
 
-O `<select>` nativo não permite estilizar a lista aberta (é o navegador que a desenha). `EzSelect` é o único seletor de escolha única do Aponta: lista própria na paleta `brand-*`/`gray-*`, teclado (setas, Home, End, Enter, Esc) e padrão ARIA de listbox. Um `<select>` nativo escondido continua no DOM como controle de formulário (recebe `id`, `name`, `ref`, `data-testid` e dispara `onChange`). `EzComboBox` e `EzClassicComboBox` mantêm a API e renderizam por ele (`variant="classic"` no segundo). `<select>` cru fora do `EzSelect` é reprovado por `scripts/check_native_select.py` no CI.
+O `<select>` nativo não permite estilizar a lista aberta (é o navegador que a desenha). `EzSelect` é o seletor de escolha única padrão do Aponta: lista própria na paleta `brand-*`/`gray-*`, teclado (setas, Home, End, Enter, Esc) e padrão ARIA de listbox. Um `<select>` nativo escondido continua no DOM como controle de formulário (recebe `id`, `name`, `ref`, `data-testid` e dispara `onChange`). `EzComboBox` e `EzClassicComboBox` mantêm a API e renderizam por ele (`variant="classic"` no segundo). `<select>` cru fora do `EzSelect` é reprovado por `scripts/check_native_select.py` no CI.
+
+Para listas longas, em que a pessoa procura pelo nome (agentes, clientes), use o `EzSearchSelect` (#713): escolha única com um campo que filtra por trecho, sem diferenciar maiúsculas nem acentos ("souza" acha "Ana Souza"). O `EzSelect` só pula para o item que começa com as letras digitadas. O `EzSearchSelect` é controlado (`value` e `onChange(value)`), não tem `<select>` nativo escondido e segue o padrão ARIA de combobox com lista, como o `EzMultiSelect`. Esc e clique fora fecham e voltam à escolha anterior, sem chamar `onChange`.
 
 ## Como decidir no futuro
 
