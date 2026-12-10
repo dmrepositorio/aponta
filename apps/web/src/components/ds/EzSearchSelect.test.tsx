@@ -460,8 +460,8 @@ const continueTyping: [
   ],
   [
     'colar',
-    async (user) => user.paste('souza'),
-    'souza',
+    async (user) => user.paste('sou'),
+    'sou',
     ['Ana Souza', 'Márcia Souto'],
   ],
 ];

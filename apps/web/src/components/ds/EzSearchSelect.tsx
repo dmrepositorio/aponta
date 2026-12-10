@@ -62,7 +62,14 @@ function useSearchSelectList(
       )
     : options;
 
+  // Fechar (Esc, Enter, escolha, clique fora) deixa a busca vazia, e não nula: o foco pode
+  // continuar no campo, e com o rótulo no valor o que se digita depois somava a ele
+  // ("Ana Souzabru", 3ª devolução do QA no PR 714). Só sair do campo devolve o rótulo.
   const close = () => {
+    setOpen(false);
+    setQuery('');
+  };
+  const leave = () => {
     setOpen(false);
     setQuery(null);
   };
@@ -137,6 +144,7 @@ function useSearchSelectList(
     type,
     choose,
     beginSearch,
+    leave,
     onKeyDown,
   };
 }
@@ -339,7 +347,7 @@ export function EzSearchSelect({
             {...fieldText(list.query, selected?.label, placeholder)}
             onChange={(event) => list.type(event.target.value)}
             onFocus={list.beginSearch}
-            onBlur={close}
+            onBlur={list.leave}
             onClick={() => !open && list.openList()}
             onKeyDown={list.onKeyDown}
             className={cn(
