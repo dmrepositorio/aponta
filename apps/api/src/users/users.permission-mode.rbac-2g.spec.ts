@@ -186,13 +186,25 @@ describe('UsersService.findAgents: grupos padrao dao o mesmo resultado nos dois 
     ]);
   });
 
-  it('flag ligada: quem nao e ADMIN segue com o escopo por mesa e a lista por permissao', async () => {
+  // Ate a #711 o AGENT tambem caia no escopo por mesa; agora o grupo padrao dele tem
+  // VIEW_AGENT_DIRECTORY (decisao do dono na #498) e o exemplo de fora da equipe e o cliente.
+  it('flag ligada: quem nao e da equipe segue com o escopo por mesa e a lista por permissao', async () => {
     const { service, user } = build(true, everyRole());
-    await service.findAgents({ id: 'u-AGENT', role: Role.AGENT });
+    await service.findAgents({
+      id: 'u-CLIENT_MASTER',
+      role: Role.CLIENT_MASTER,
+      organizationId: 'org-1',
+    } as never);
     expect(user.findMany.mock.calls[0][0].where).toMatchObject({
       OR: expect.any(Array),
       id: { in: [] },
     });
+  });
+
+  it('flag ligada: AGENT com o grupo padrao ve todos, sem escopo por mesa (#711)', async () => {
+    const { service, user } = build(true, everyRole());
+    await service.findAgents({ id: 'u-AGENT', role: Role.AGENT });
+    expect(user.findMany.mock.calls[0][0].where).not.toHaveProperty('id');
   });
 });
 

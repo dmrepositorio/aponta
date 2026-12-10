@@ -156,6 +156,14 @@ const ADDED_1I: Record<Exclude<Role, 'ADMIN'>, string[]> = {
   [Role.CLIENT]: [],
 };
 
+/** #711 (decisão do dono na #498): a equipe inteira vê todos os atendentes (só acrescenta). */
+const ADDED_711: Record<Exclude<Role, 'ADMIN'>, string[]> = {
+  [Role.AGENT_MASTER]: ['VIEW_AGENT_DIRECTORY'],
+  [Role.AGENT]: ['VIEW_AGENT_DIRECTORY'],
+  [Role.CLIENT_MASTER]: [],
+  [Role.CLIENT]: [],
+};
+
 const sorted = (list: readonly string[]) => [...list].sort();
 
 describe('Fase 1a: catálogo (#532)', () => {
@@ -188,6 +196,7 @@ describe('Fase 1a: grupos padrão = conjunto anterior + novas chaves equivalente
         ...SCOPE_1E[role],
         ...ADDED_1G[role],
         ...ADDED_1I[role],
+        ...ADDED_711[role],
       ]),
     );
   });

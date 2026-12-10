@@ -14,13 +14,17 @@ import { PERMISSION_CATALOG, PERMISSION_KEYS } from './permission-catalog';
  * Administrador. MANAGE_SERVICE_DESKS não serve: o Gerente de Atendimento também a tem e é
  * escopado. Migração aditiva e idempotente. Comportamento efetivo inalterado: nenhum código de
  * decisão consulta a chave ainda.
+ *
+ * Depois, na #711 (decisão do dono na #498), a equipe inteira passou a ver todos os atendentes:
+ * Gerente de Atendimento e Atendente recebem a chave por outra migração. A migração do 1h
+ * continua só no Administrador; os grupos padrão do código refletem as duas.
  */
 
 const KEY = 'VIEW_AGENT_DIRECTORY';
 const ADDED_FOR_ROLE: Record<Role, string[]> = {
   [Role.ADMIN]: [KEY],
-  [Role.AGENT_MASTER]: [],
-  [Role.AGENT]: [],
+  [Role.AGENT_MASTER]: [KEY],
+  [Role.AGENT]: [KEY],
   [Role.CLIENT_MASTER]: [],
   [Role.CLIENT]: [],
 };
@@ -42,7 +46,7 @@ describe('Fase 1h: catálogo (#577)', () => {
 
 describe('Fase 1h: grupos padrão (#577)', () => {
   it.each(Object.values(Role))(
-    '%s tem VIEW_AGENT_DIRECTORY só se for o Administrador',
+    '%s tem VIEW_AGENT_DIRECTORY só se for da equipe (1h + #711)',
     (role) => {
       const has = DEFAULT_PERMISSION_GROUPS[role].permissions.includes(KEY);
       expect({ role, has }).toEqual({
@@ -52,13 +56,16 @@ describe('Fase 1h: grupos padrão (#577)', () => {
     },
   );
 
-  it('Gerente de Atendimento (que tem MANAGE_SERVICE_DESKS) não recebe a chave', () => {
+  it('Gerente de Atendimento recebe a chave pela #711, não por ter MANAGE_SERVICE_DESKS', () => {
     expect(DEFAULT_PERMISSION_GROUPS[Role.AGENT_MASTER].permissions).toContain(
       'MANAGE_SERVICE_DESKS',
     );
-    expect(
-      DEFAULT_PERMISSION_GROUPS[Role.AGENT_MASTER].permissions,
-    ).not.toContain(KEY);
+    expect(DEFAULT_PERMISSION_GROUPS[Role.AGENT_MASTER].permissions).toContain(
+      KEY,
+    );
+    expect(DEFAULT_PERMISSION_GROUPS[Role.AGENT].permissions).not.toContain(
+      'MANAGE_SERVICE_DESKS',
+    );
   });
 
   it('ADMIN continua com todo o catálogo exceto GROUP_ONLY_KEYS', () => {

@@ -347,11 +347,13 @@ describe.each(modes)(
         serviceDesk: { findMany: jest.fn().mockResolvedValue([]) },
         user: { findMany: jest.fn().mockResolvedValue([]) },
       };
-      const service = new UsersService(
-        prisma,
-        new UserAccess({ isRbacPermissionOnly: () => false } as any),
-        scopeOf(flagOn, grants),
-      );
+      // Desde a #711 o AGENT ve a lista inteira e nao passa pelas mesas; este bloco
+      // testa a ligacao do escopo no ramo das mesas, entao a lista inteira e negada aqui.
+      const access = new UserAccess({
+        isRbacPermissionOnly: () => false,
+      } as any);
+      jest.spyOn(access, 'canViewAgentDirectory').mockResolvedValue(false);
+      const service = new UsersService(prisma, access, scopeOf(flagOn, grants));
       await service.findAgents(user);
       return prisma.serviceDesk.findMany.mock.calls[0][0].where;
     };

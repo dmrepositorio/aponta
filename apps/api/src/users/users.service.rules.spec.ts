@@ -37,7 +37,24 @@ describe('Regras de serviço do cadastro de usuário (DMTE-550)', () => {
       ]);
     });
 
-    it('AC-13: atendente de mesa vê só colegas das suas mesas que estão ativos e com senha', async () => {
+    // Até a #711 o gestor caía no escopo de mesas (D8/T4). Pela decisão do dono na
+    // #498 a equipe vê a mesma lista do ADMIN; o escopo de mesas ficou para o cliente.
+    it('AC-13: gestor de atendimento vê a mesma lista do ADMIN (#711)', async () => {
+      const list = await users.findAgents({
+        id: ID.gestor,
+        role: Role.AGENT_MASTER,
+      } as never);
+
+      expect(agentNames(list)).toEqual([
+        'Admin Aponta',
+        'Ana Souza',
+        'Bruno Lima',
+        'Fábio Reis',
+        'Gestor Aponta',
+      ]);
+    });
+
+    it('AC-13: cliente vê só atendentes das suas mesas que estão ativos e com senha', async () => {
       prisma.serviceDesk.findMany = jest.fn().mockResolvedValue([
         {
           agents: [{ id: ID.bruno }, { id: ID.diego }, { id: ID.elisa }],
@@ -46,8 +63,9 @@ describe('Regras de serviço do cadastro de usuário (DMTE-550)', () => {
       ]);
 
       const list = await users.findAgents({
-        id: ID.gestor,
-        role: Role.AGENT_MASTER,
+        id: 'cliente-master-1',
+        role: Role.CLIENT_MASTER,
+        organizationId: 'org-1',
       } as never);
 
       expect(agentNames(list)).toEqual(['Ana Souza', 'Bruno Lima']);
