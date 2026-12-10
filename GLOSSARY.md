@@ -119,3 +119,15 @@ _Avoid_: Dependência, restrição
 **Exclusão de ticket**:
 Remoção definitiva de um ticket, restrita a quem tem a permissão do grupo e negada quando há apontamento, sub-tickets ou solicitante que seja usuário de um Cliente.
 _Avoid_: Cancelamento (cancelar fecha o ticket e o mantém)
+
+**Permissão**:
+Chave string do catálogo (`permission-catalog.ts`) que um grupo de permissões possui e que autoriza uma ação específica no sistema; a autorização de qualquer endpoint é decidida pela posse da chave exigida, não pelo perfil do usuário.
+_Avoid_: Privilégio, direito, capability
+
+**Grupo de permissões**:
+Conjunto nomeado de permissões vinculado a um ou mais usuários; a autorização é decidida pela união das permissões de todos os grupos do usuário. Cada perfil tem um grupo padrão criado automaticamente, identificado por uma chave estável (`defaultKey`), que o administrador pode renomear sem perder o vínculo.
+_Avoid_: Perfil de acesso, role group, grupo de papéis
+
+**Escopo de dados**:
+Filtro `WHERE` aplicado às consultas de um usuário, derivado das suas permissões via `ScopeResolver`, que define quais registros ele enxerga (tickets, mesas, contratos, apontamentos, credenciais); o candidato mais amplo que o usuário possui é aplicado; se nenhum se aplica, o resultado é fail-closed.
+_Avoid_: Filtro de tenant, isolamento por perfil, recorte por role

@@ -1,3 +1,5 @@
+> **Parcialmente superada pelo tracker issue 523 (Lote 5c):** a decisão D3 desta spec define a visibilidade do atalho "Autorizações" por perfil (ADMIN, AGENT_MASTER, CLIENT_MASTER). Com o modelo de autorização por permissão, a visibilidade passa a ser derivada da posse de `RELEASE_PENDING_APPROVAL_TICKETS` — que esses três grupos padrão já possuem (`default-permission-groups.ts`), então o comportamento observável não muda. Nenhuma alteração de código é necessária; a nota registra a base da decisão original para fins de rastreabilidade.
+
 ## Problem Statement
 
 Quem usa a lista de Tickets não tem atalhos para os recortes que mais consulta. A captura que o Alfredo enviou, tirada do TiFlux, mostra quatro: Pré-tickets, Autorizações (com contador), Tickets em revisão e Tickets fechados. Hoje, para ver só os fechados ou só os tickets esperando aprovação, é preciso abrir a Busca avançada e montar o filtro, e ninguém vê de relance quantas autorizações esperam por liberação.

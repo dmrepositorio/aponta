@@ -1,58 +1,81 @@
-# Matriz de Perfis e Workflows de Sistema (Aponta HD)
+# Autorização e Ciclo de Vida do Chamado (Aponta HD)
 
-Este documento define a espinha dorsal de permissões (Role-Based Access Control) e a Máquina de Estados (Ciclo de Vida do Chamado) do núcleo corporativo do Aponta. Toda nova funcionalidade deve respeitar estas premissas.
+Este documento descreve o modelo de autorização (RBAC por permissão de grupo) e a máquina de estados do chamado. Toda nova funcionalidade deve respeitar estas premissas.
 
-## 1. Matriz de Perfis (RBAC)
+## 1. Modelo de autorização
 
-O ecossistema divide-se em níveis administrativos e níveis de clientes:
+### 1.1 Princípio central
 
-| Perfil | Nível | Visibilidade de Tickets | Poderes Especiais |
-| --- | --- | --- | --- |
-| **ADMIN** | Interno | Completa (100% dos relatórios e tickets) | Criação de novos Departamentos (Service Desks), gestão global do Catálogo de Serviços, CRUD de todos os usuários. |
-| **AGENT_MASTER** | Interno | Restrita à sua área / escalonamentos | Fura-fila de atribuição, reinicia/dilata contagem de SLA, gere/modera a Base de Conhecimento e supervisiona técnicos. |
-| **AGENT** | Interno | Restrita à fila do seu Departamento | Atende tickets assinados a si próprio ou órfãos na sua fila. Gera subtickets e checklists. Resolve chamados. |
-| **CLIENT_MASTER** | Externo (Cliente) | Todos os chamados da sua própria Organização | Poder de veto e aprovação sobre gastos/chamados sensíveis abertos por seus funcionários (`CLIENT`). |
-| **CLIENT** | Externo (Cliente) | Apenas os próprios chamados que abriu | Abre chamados novos e responde pesquisas de satisfação (CSAT). Escopo altamente isolado. |
+A autorização é decidida pelas **permissões do grupo**, não pelo perfil (`role`) do usuário. O `role` é um rótulo de agrupamento e um critério de recorte de dados; ele nunca determina sozinho o que o usuário pode fazer.
 
-## 2. A Máquina de Estados (Ticket Statuses)
+Cada usuário pertence a um ou mais `PermissionGroup`. A autorização de uma ação é dada pela união das permissões de todos os grupos do usuário. O catálogo completo de chaves de permissão está em `permission-groups/permission-catalog.ts`; as categorias são: Administrativa, Cliente, Gestão, Relatório e Técnica.
 
-Atualmente no Schema: `OPEN`, `IN_PROGRESS`, `RESOLVED`, `CLOSED`.
-**Expansão Projetada (Versão 1.5):** `PENDING_CUSTOMER`, `ON_HOLD`, `PENDING_APPROVAL`, `ESCALATED`.
-**Status adicional (DMTE-490):** `PENDING_SANKHYA` ("Aguardando Sankhya"): ticket parado à espera de um chamado aberto na Sankhya. Entra a partir de `IN_PROGRESS`, volta para `IN_PROGRESS` ou vai a `RESOLVED`, pausa o SLA como `ON_HOLD` e conta em "Pausados".
+Decisão do dono registrada: o bypass automático de `ADMIN` no `PermissionsGuard` é removido na Fase 3 do tracker issue 523 — a partir dali, ADMIN só faz o que o seu grupo de permissões autoriza, como qualquer outro usuário.
 
-**Transições válidas no GET (GH-494):** `GET /tickets/:id` devolve `allowedStatuses` (aditivo; ausente para `CLIENT`), a lista de status que `PATCH /tickets/:id/status` aceita para quem lê, considerando papel, política da mesa (pausa do SLA, reabertura, mesa restrita) e a máquina de estados. A lista e o PATCH usam a mesma função (`apps/api/src/tickets/ticket-status-transitions.ts`); a API continua sendo a única que valida e a tela só reflete (sem `allowedStatuses`, a tela lista todos os status). O Status atual sempre aparece como opção selecionada.
+### 1.2 Perfis (role) como rótulo
 
-### Cenários de Fluxo (Workflows de Vida Real)
+Os cinco perfis existem no schema (`Role` enum do Prisma) e cumprem dois papéis restritos:
 
-#### C1. O Caminho Feliz (Happy Path)
-1. `CLIENT` cria originando status **OPEN**. Relógio do SLA (First Response e Resolution) é acionado.
-2. `AGENT` localiza na fila departamental e reivindica. Status **IN_PROGRESS**.
-3. `AGENT` realiza o reparo e finaliza seu trabalho alterando para **RESOLVED**.
-4. (Motor Invisível) O Relógio de SLA pausa. Um gatilho notifica o cliente final solicitando confirmação/CSAT.
-5. `CLIENT` atribui as estrelas aprovando a solução. Sistema marca ticket como **CLOSED** (imudável).
+- **Recorte de dados**: o `ScopeResolver` (`core/security/scope-resolver.ts`) usa as permissões do grupo para determinar o filtro `WHERE` Prisma que cada usuário enxerga (tickets, mesas, contratos, apontamentos, credenciais).
+- **Agrupamento visual e padrão**: cada perfil tem um grupo de permissões padrão com `defaultKey` estável (ver `permission-groups/default-permission-groups.ts`), criado automaticamente para todo usuário novo. O administrador pode renomear o grupo ou criar outros; a ligação do usuário usa o `defaultKey`, nunca o nome.
 
-#### C2. Gargalo e Tempo de SLA (Escalonamento)
-1. `AGENT` assume ticket e entende ser de Complexidade Avançada N3. SLA em risco.
-2. Adiciona anotação restrita e muda status para (Novo) **ESCALATED**. Reatribui à fila superior.
-3. Notificação soa no painel do `AGENT_MASTER`, que atua diretamente no ticket. Se provado que o problema original era diferente, o `AGENT_MASTER` recalcula o plano de SLA.
+| Perfil | defaultKey | Nível |
+|--------|-----------|-------|
+| ADMIN | `default-admin` | Interno |
+| AGENT_MASTER | `default-agent-master` | Interno |
+| AGENT | `default-agent` | Interno |
+| CLIENT_MASTER | `default-client-master` | Externo |
+| CLIENT | `default-client` | Externo |
 
-#### C3. Pêndulo do Cliente (Aguardando Retorno / Pending Customer)
-*Regra de Ouro da Controladoria de Tempo.*
-1. `AGENT` solicita uma evidência do problema à pessoa requisitante.
-2. Altera status para (Novo) **PENDING_CUSTOMER**. **SLA congela imediatamente.**
-3. `CLIENT` anexa a evidência via portal.
-4. Ao receber o comentário web/e-mail (Reply IMAP), o ticket re-acorda automaticamente retornando para **IN_PROGRESS** e o SLA volta a contar.
+`CLIENT_MASTER` é o usuário externo com visão da organização. Sem comentário interno nem nome de equipe no código — decisão do dono (tracker issue 523).
 
-#### C4. Quebra de Demanda (Pai e Filhos)
-1. Ticket requisita serviço multi-setorial (Ex: *Onboarding de novo colaborador* -> RH, T.I. e Infra).
-2. O `AGENT` isola a Issue primária alterando status para (Novo) **ON_HOLD**.
-3. Sistematicamente (ou manualmente) 3 *Sub-Tickets* autônomos são despachados para filas diferentes.
-4. Apenas quando a união dos fechamentos filhos totalizar 100%, a Issue Pai acende sinal verde para fechamento definitivo.
+### 1.3 Escopo de dados por permissão (ScopeResolver)
 
-#### C5. Hierarquia de Gestor (Auditoria Tática)
-1. Ticket exige autorização comercial ou custo adicional de licenciamento.
-2. `AGENT` estaciona sob status (Novo) **PENDING_APPROVAL**.
-3. Apenas perfis `CLIENT_MASTER` desta organização conseguem validar ou derrubar a proposta via painel. O `CLIENT` original assiste mas não interfere no poder de decisão da folha.
+`ScopeResolver` (`core/security/scope-resolver.ts`) é a única fonte de filtros de escopo de dados. Ele recebe o usuário e o conjunto de permissões e devolve um `WHERE` Prisma. Os candidatos são testados do mais amplo ao mais estreito; o primeiro que o usuário possui e é aplicável vence. Se nenhum candidato se aplica, o resultado é `fail-closed` (UUID impossível).
+
+| Recurso | Chaves de escopo (mais ampla → mais estreita) |
+|---------|----------------------------------------------|
+| Tickets | `VIEW_ALL_TICKETS` → `VIEW_ALL_CLIENT_TICKETS` → `VIEW_DESK_TICKETS` → `VIEW_OWN_TICKETS` |
+| Mesas | `VIEW_ALL_SERVICE_DESKS` → `VIEW_ASSIGNED_SERVICE_DESKS` → `VIEW_ORGANIZATION_SERVICE_DESKS` |
+| Contratos | `VIEW_ALL_CONTRACTS` → `VIEW_ORGANIZATION_CONTRACTS` → `VIEW_ASSIGNED_DESK_CONTRACTS` |
+| Apontamentos | `VIEW_ALL_APPOINTMENTS` → `VIEW_ORGANIZATION_APPOINTMENTS` → `VIEW_OWN_APPOINTMENTS` |
+| Credenciais | `VIEW_ALL_CREDENTIALS` |
+
+O `TenantHelper` legado (`core/security/tenant.helper.ts`) faz a mesma filtragem por `role`; ele coexiste com o `ScopeResolver` durante a migração, atrás da flag `rbac-permission-only` (ver 1.4).
+
+### 1.4 Flag de migração
+
+A flag `rbac-permission-only` (arquivo `feature-flags/feature-flags.ts`, env `FEATURE_RBAC_PERMISSION_ONLY`) controla a troca gradual:
+
+- **Desligada (padrão):** os callers usam `TenantHelper` (filtro por `role`) — comportamento de hoje.
+- **Ligada:** os callers usam `ScopeResolver` (filtro por permissão).
+
+Os testes dos módulos migrados rodam nos dois modos (parametrizados). A flag é removida quando todas as fases estiverem concluídas (data-limite: 2027-03-31).
 
 ---
-_Documento redigido aos 02/10/2026 como Design Base para as futuras engates de BI e Automação._
+
+## 2. Máquina de estados do chamado
+
+Status no schema: `OPEN`, `IN_PROGRESS`, `RESOLVED`, `CLOSED`.
+
+**Expansão projetada (versão 1.5):** `PENDING_CUSTOMER`, `ON_HOLD`, `PENDING_APPROVAL`, `ESCALATED`.
+
+**Status adicional (DMTE-490):** `PENDING_SANKHYA` ("Aguardando Sankhya"): chamado parado à espera de um chamado aberto na Sankhya. Entra a partir de `IN_PROGRESS`, volta para `IN_PROGRESS` ou vai a `RESOLVED`, pausa o SLA como `ON_HOLD` e conta em "Pausados".
+
+**Transições válidas no GET (issue 494):** `GET /tickets/:id` devolve `allowedStatuses` (aditivo; ausente para CLIENT), a lista de status que `PATCH /tickets/:id/status` aceita para quem lê, considerando permissão, política da mesa e a máquina de estados. A lista e o PATCH usam a mesma função (`apps/api/src/tickets/ticket-status-transitions.ts`); a API é a única que valida e a tela só reflete.
+
+### Fluxos de referência
+
+**C1 — Caminho feliz:** CLIENT cria (OPEN, SLA inicia) → AGENT assume (IN_PROGRESS) → AGENT resolve (RESOLVED, SLA pausa, CSAT notificado) → CLIENT confirma (CLOSED, imutável).
+
+**C2 — Escalonamento:** AGENT identifica complexidade N3 → ESCALATED → AGENT_MASTER atua, recalcula SLA se necessário.
+
+**C3 — Pêndulo do cliente:** AGENT aguarda evidência → PENDING_CUSTOMER (SLA congela) → CLIENT anexa resposta via portal ou IMAP reply → IN_PROGRESS (SLA retoma).
+
+**C4 — Quebra de demanda:** AGENT isola a demanda → ON_HOLD → 3 sub-tickets autônomos despachados para filas distintas → fechamento do pai só quando 100% dos filhos fecharem.
+
+**C5 — Hierarquia de aprovação:** demanda exige autorização comercial → PENDING_APPROVAL → CLIENT_MASTER da organização libera ou derruba → CLIENT assiste, sem poder de decisão.
+
+---
+
+_Documento atualizado em 2026-12-10 pelo Lote 5c do tracker issue 523 (tudo por regras). A versão anterior descrevia autorização por perfil, modelo substituído por autorização por permissão de grupo._

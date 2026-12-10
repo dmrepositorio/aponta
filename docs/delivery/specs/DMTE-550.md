@@ -1,3 +1,5 @@
+> **Parcialmente superada pelo tracker issue 523 (Lote 5c):** esta spec foi escrita quando o `PermissionsGuard` ainda tinha bypass automático para ADMIN. A Fase 3 do tracker issue 523 remove esse bypass: a partir dali, ADMIN só executa ações que o seu grupo de permissões autoriza. As permissões novas adicionadas por esta spec (`CREATE_USERS`, `CHANGE_USER_ROLE`, `ACTIVATE_DEACTIVATE_USERS`, `SEND_USER_INVITES_AND_RESETS`) estão nos grupos padrão de ADMIN e AGENT_MASTER (`default-permission-groups.ts`), então nenhum administrador perde acesso no deploy da Fase 3. O restante da spec (token, convite, redefinição, fluxo de tela) não é afetado pela mudança de modelo.
+
 ## Problem Statement
 
 Quem administra usuários no Aponta só consegue listar, buscar e abrir o perfil de um usuário em modo leitura. Falta quase tudo do dia a dia de um cadastro:

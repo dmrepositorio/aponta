@@ -1,5 +1,7 @@
 # Valor de tickets: VIEW_TICKET_VALUES nos relatórios e pendências da DMTE-464
 
+> **Parcialmente superada pelo tracker issue 523 (Lote 5c):** esta spec foi escrita quando `role` ainda co-decidia o acesso. As decisões de produto (checagem por `VIEW_TICKET_VALUES` em vez de `role`, recorte por organização do CLIENT_MASTER e relatório comercial só-ADMIN mantidos como recorte de dados) permanecem válidas e estão alinhadas com o modelo atual. O que muda com a conclusão do tracker issue 523: o guarda por `role` nos serviços de relatório será substituído pelo `ScopeResolver` (escopo de dados por permissão), mantendo o mesmo comportamento observável.
+
 Identidade: DMTE-479, Tier 2, ciclo 2026-11-09/2026-11-22, issue GitHub #188. Pendências da DMTE-464 (PR #173). Decisão humana (comentário do Alfredo na issue Multica): "o acesso por perfil está descontinuado, segue a configuração do sistema mesmo". Interpretação registrada e publicada no pai: acesso pela permissão do grupo; a role fica só como recorte de dados.
 
 ## Situação atual (código observado em d15fbcc)
