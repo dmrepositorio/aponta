@@ -68,6 +68,9 @@ describe('EzSearchSelect (#713)', () => {
     expect(optionNames()).toEqual(['Márcia Souto']);
   });
 
+  // Terceira devolução do QA no PR 714: com o foco no campo, a escolha aparece como dica e na
+  // descrição, nunca no valor, senão o que se digita depois soma ao rótulo. As três asserções
+  // de "mostra o rótulo" com o foco no campo mudaram para isso; fora do campo, o rótulo volta.
   it('clicar numa opção chama onChange, fecha a lista e mostra o rótulo escolhido', async () => {
     const { user, onChange, combobox, optionNames } = setup();
     await user.clear(combobox);
@@ -79,6 +82,10 @@ describe('EzSearchSelect (#713)', () => {
     await user.click(ana as HTMLElement);
     expect(onChange).toHaveBeenCalledWith('u1');
     expect(optionNames()).toEqual([]);
+    expect(combobox).toHaveValue('');
+    expect(combobox).toHaveAttribute('placeholder', 'Ana Souza');
+    expect(combobox).toHaveAccessibleDescription('Escolhido: Ana Souza');
+    await user.tab();
     expect(combobox).toHaveValue('Ana Souza');
   });
 
@@ -106,8 +113,11 @@ describe('EzSearchSelect (#713)', () => {
     await user.type(combobox, 'ana');
     await user.keyboard('{Escape}');
     expect(optionNames()).toEqual([]);
-    expect(combobox).toHaveValue('Bruno Lima');
+    expect(combobox).toHaveValue('');
+    expect(combobox).toHaveAttribute('placeholder', 'Bruno Lima');
     expect(onChange).not.toHaveBeenCalled();
+    await user.tab();
+    expect(combobox).toHaveValue('Bruno Lima');
   });
 
   it('clique fora fecha e volta ao rótulo escolhido', async () => {
@@ -314,7 +324,7 @@ describe('EzSearchSelect: segunda rodada do QA (#713)', () => {
       .queryAllByRole('option')
       .find((option) => option.textContent === 'Ana Souza');
     await user.click(ana as HTMLElement);
-    expect(combobox).toHaveValue('Ana Souza');
+    expect(combobox).toHaveAttribute('placeholder', 'Ana Souza');
     await user.click(combobox);
     await user.keyboard('bru');
     expect(combobox).toHaveValue('bru');
@@ -379,5 +389,109 @@ describe('EzSearchSelect: segunda rodada do QA (#713)', () => {
     // fireEvent devolve false quando o handler chamou preventDefault: o foco fica no
     // campo e o onBlur não fecha a lista ao arrastar a barra de rolagem.
     expect(fireEvent.mouseDown(listbox)).toBe(false);
+  });
+});
+
+// Terceira devolução do QA no PR 714: depois de fechar a lista com o foco no campo, digitar
+// direto (sem reabrir) somava ao rótulo. A regra testada aqui vale para toda combinação:
+// com o foco no campo, o valor é só o que a pessoa digitou.
+type UserEventApi = ReturnType<typeof userEvent.setup>;
+const optionByName = (name: string) =>
+  screen.queryAllByRole('option').find((option) => option.textContent === name);
+
+const closeWithFocusKept: [
+  string,
+  (user: UserEventApi, combobox: HTMLElement) => Promise<void>,
+][] = [
+  [
+    'Esc',
+    async (user, combobox) => {
+      await user.click(combobox);
+      await user.keyboard('{Escape}');
+    },
+  ],
+  [
+    'Enter na escolha atual',
+    async (user, combobox) => {
+      await user.click(combobox);
+      await user.keyboard('{Enter}');
+    },
+  ],
+  [
+    'seta para cima e Enter',
+    async (user, combobox) => {
+      await user.click(combobox);
+      await user.keyboard('{ArrowUp}{Enter}');
+    },
+  ],
+  [
+    'clique numa opção',
+    async (user, combobox) => {
+      await user.click(combobox);
+      await user.click(optionByName('Márcia Souto') as HTMLElement);
+    },
+  ],
+  [
+    'só teclado: foco, seta e Enter',
+    async (user, combobox) => {
+      act(() => combobox.focus());
+      await user.keyboard('{ArrowDown}{ArrowDown}{Enter}');
+    },
+  ],
+];
+
+const continueTyping: [
+  string,
+  (user: UserEventApi) => Promise<void>,
+  string,
+  string[],
+][] = [
+  [
+    'digitar direto',
+    async (user) => user.keyboard('ana'),
+    'ana',
+    ['Ana Souza'],
+  ],
+  [
+    'apagar e digitar',
+    async (user) => user.keyboard('{Backspace}li'),
+    'li',
+    ['Bruno Lima'],
+  ],
+  [
+    'colar',
+    async (user) => user.paste('souza'),
+    'souza',
+    ['Ana Souza', 'Márcia Souto'],
+  ],
+];
+
+describe('EzSearchSelect: terceira rodada do QA, o texto nunca soma ao rótulo (#713)', () => {
+  describe.each(closeWithFocusKept)(
+    'fechou com %s',
+    (_closeLabel, closeList) => {
+      it.each(continueTyping)(
+        'e depois %s: o campo tem só o texto novo e a busca acha',
+        async (_typingLabel, typeMore, expectedValue, expectedOptions) => {
+          const { user, combobox, optionNames } = setup('u1');
+          await closeList(user, combobox);
+          expect(combobox).toHaveAttribute('aria-expanded', 'false');
+          expect(document.activeElement).toBe(combobox);
+          expect(combobox).toHaveValue('');
+          await typeMore(user);
+          expect(combobox).toHaveValue(expectedValue);
+          expect(optionNames()).toEqual(expectedOptions);
+        },
+      );
+    },
+  );
+
+  it('escolher Bruno Lima e digitar sem clicar (linha 4 do parecer)', async () => {
+    const { user, combobox, optionNames } = setup();
+    await user.click(combobox);
+    await user.click(optionByName('Bruno Lima') as HTMLElement);
+    await user.keyboard('ana');
+    expect(combobox).toHaveValue('ana');
+    expect(optionNames()).toEqual(['Ana Souza']);
   });
 });
