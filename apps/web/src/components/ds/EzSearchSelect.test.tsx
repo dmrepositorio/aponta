@@ -176,3 +176,120 @@ describe('EzSearchSelect (#713)', () => {
     expect(screen.queryAllByRole('option')).toHaveLength(0);
   });
 });
+
+// Achados do QA no PR 714: o texto digitado entrava depois do rótulo escolhido
+// ("Bruno Limaana") e havia comportamentos sem teste que os pegasse.
+describe('EzSearchSelect: busca sem limpar o campo e lacunas do QA (#713)', () => {
+  it('clicar e digitar busca só o que foi digitado, mostrando a escolha como dica', async () => {
+    const { user, combobox, optionNames } = setup();
+    await user.click(combobox);
+    expect(combobox).toHaveValue('');
+    expect(combobox).toHaveAttribute('placeholder', 'Bruno Lima');
+    await user.keyboard('ana');
+    expect(combobox).toHaveValue('ana');
+    expect(optionNames()).toEqual(['Ana Souza']);
+  });
+
+  it('digitar com o foco vindo do teclado também abre e busca', async () => {
+    const { user, combobox, optionNames } = setup();
+    combobox.focus();
+    await user.keyboard('lima');
+    expect(combobox).toHaveAttribute('aria-expanded', 'true');
+    expect(combobox).toHaveValue('lima');
+    expect(optionNames()).toEqual(['Bruno Lima']);
+  });
+
+  it('clicar sem digitar abre a lista inteira, com a escolha marcada', async () => {
+    const { user, combobox, optionNames } = setup();
+    await user.click(combobox);
+    expect(optionNames()).toEqual([
+      'Ana Souza',
+      'Bruno Lima',
+      'João Pé',
+      'Márcia Souto',
+    ]);
+    const bruno = screen
+      .queryAllByRole('option')
+      .find((option) => option.textContent === 'Bruno Lima');
+    expect(bruno).toHaveAttribute('aria-selected', 'true');
+    expect(combobox.getAttribute('aria-controls')).toBe(
+      screen.queryByRole('listbox')?.id,
+    );
+  });
+
+  it('seta para cima sobe e pula a desabilitada', async () => {
+    const { user, combobox } = setup('u4');
+    combobox.focus();
+    await user.keyboard('{ArrowDown}');
+    const activeText = () =>
+      document.getElementById(
+        combobox.getAttribute('aria-activedescendant') ?? '',
+      )?.textContent;
+    expect(activeText()).toBe('Márcia Souto');
+    await user.keyboard('{ArrowUp}');
+    expect(activeText()).toBe('Bruno Lima');
+  });
+
+  it('Tab fecha a lista e volta à escolha anterior', async () => {
+    const { user, onChange, combobox, optionNames } = setup();
+    await user.click(combobox);
+    await user.keyboard('ana');
+    await user.tab();
+    expect(optionNames()).toEqual([]);
+    expect(combobox).toHaveValue('Bruno Lima');
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('Enter com a lista fechada não escolhe nada', async () => {
+    const { user, onChange, combobox } = setup();
+    combobox.focus();
+    await user.keyboard('{Enter}');
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('com a primeira opção desabilitada, abrir sem escolha ativa a primeira habilitada', async () => {
+    const user = userEvent.setup();
+    render(
+      <EzSearchSelect
+        aria-label="Atribuído a"
+        options={[
+          { value: 'x', label: 'Inativo', disabled: true },
+          { value: 'y', label: 'Ativo' },
+        ]}
+        value=""
+        onChange={() => undefined}
+      />,
+    );
+    const combobox = screen.getByRole('combobox');
+    combobox.focus();
+    await user.keyboard('{ArrowDown}');
+    expect(
+      document.getElementById(
+        combobox.getAttribute('aria-activedescendant') ?? '',
+      )?.textContent,
+    ).toBe('Ativo');
+  });
+
+  it('o rótulo visível vence o aria-label no nome acessível', () => {
+    render(
+      <EzSearchSelect
+        label="Responsável"
+        aria-label="Outro nome"
+        options={agents}
+        value="u1"
+        onChange={() => undefined}
+      />,
+    );
+    expect(screen.getByRole('combobox')).toHaveAccessibleName('Responsável');
+  });
+
+  it('clicar numa opção mantém o foco no campo', async () => {
+    const { user, combobox } = setup();
+    await user.click(combobox);
+    const ana = screen
+      .queryAllByRole('option')
+      .find((option) => option.textContent === 'Ana Souza');
+    await user.click(ana as HTMLElement);
+    expect(document.activeElement).toBe(combobox);
+  });
+});
