@@ -36,9 +36,23 @@ const ALL_ROLES = Object.values(Role);
  * O seed e DEFAULT_PERMISSION_GROUPS continuam com ela; o dono a concede por grupo na tela.
  */
 const NOT_GRANTED_BY_MIGRATION = ['DISABLE_USER_TWO_FACTOR'];
+/**
+ * Chaves que os grupos padrão do código ganharam depois da 3a0, por migração própria. A 3a0 é
+ * imutável: o que ela concede é DEFAULT_PERMISSION_GROUPS menos estas chaves.
+ * #711 (decisão do dono na #498): a equipe inteira vê todos os atendentes.
+ */
+const GRANTED_AFTER_3A0: Record<Role, string[]> = {
+  [Role.ADMIN]: [],
+  [Role.AGENT_MASTER]: ['VIEW_AGENT_DIRECTORY'],
+  [Role.AGENT]: ['VIEW_AGENT_DIRECTORY'],
+  [Role.CLIENT_MASTER]: [],
+  [Role.CLIENT]: [],
+};
 const migrationKeys = (role: Role) =>
   DEFAULT_PERMISSION_GROUPS[role].permissions.filter(
-    (k) => !NOT_GRANTED_BY_MIGRATION.includes(k),
+    (k) =>
+      !NOT_GRANTED_BY_MIGRATION.includes(k) &&
+      !GRANTED_AFTER_3A0[role].includes(k),
   );
 
 const sorted = (list: readonly string[]) => [...list].sort();
@@ -262,7 +276,9 @@ describe('Lote 3a0: exceção da chave de segundo fator (AC-13)', () => {
     expect(NOT_GRANTED_BY_MIGRATION).toEqual(['DISABLE_USER_TWO_FACTOR']);
     for (const role of ALL_ROLES) {
       const diff = DEFAULT_PERMISSION_GROUPS[role].permissions.filter(
-        (k) => !migrationKeys(role).includes(k),
+        (k) =>
+          !migrationKeys(role).includes(k) &&
+          !GRANTED_AFTER_3A0[role].includes(k),
       );
       expect(diff).toEqual(role === Role.ADMIN ? NOT_GRANTED_BY_MIGRATION : []);
     }

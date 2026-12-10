@@ -177,8 +177,9 @@ export const RBAC_TRACKER_523_PERMISSIONS: PermissionDefinition[] = [
     label: 'Visualizar ausências internas',
   },
 
-  // Fase 1h do tracker #523 (#577): lista de agentes sem escopo de mesa (hoje ADMIN em UsersService.findAgents).
-  // Nenhum caller a consulta ainda; só o Administrador a recebe (migração 20261128150000_rbac_1h_agent_directory_key). Não é GROUP_ONLY.
+  // Fase 1h do tracker #523 (#577): lista de agentes sem escopo de mesa (UsersService.findAgents).
+  // A migração 1h a deu ao Administrador; a #711 (decisão do dono na #498) a deu também a Gerente de Atendimento
+  // e Atendente, para a equipe inteira ver todos os atendentes no seletor. Clientes não a têm. Não é GROUP_ONLY.
   {
     key: 'VIEW_AGENT_DIRECTORY',
     category: PermissionCategory.TECHNICAL,

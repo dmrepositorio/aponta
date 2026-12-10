@@ -41,7 +41,7 @@ import {
 } from '../permission-groups/default-permission-groups';
 import { TenantHelper } from '../core/security/tenant.helper';
 import { CurrentUserPayload } from '../tickets/decorators/current-user.decorator';
-import { UserAccess } from './user-access';
+import { AGENT_DIRECTORY_ROLES, UserAccess } from './user-access';
 import { ScopeAccess } from '../core/security/scope-access';
 
 // Quem importa estes tipos de './users.service' continua funcionando.
@@ -439,10 +439,12 @@ export class UsersService {
 
   /**
    * "Atendente" picker for the ticket Busca avançada / assignment UI
-   * (SPEC DMTE-137 D8/T4). ADMIN sees every agent with no desk scoping;
-   * AGENT/AGENT_MASTER only see agents of the service desks they can
-   * themselves access, reusing the exact same scope
-   * `TenantHelper.getServiceDeskWhere` applies to ticket/desk visibility.
+   * (SPEC DMTE-137 D8/T4). The team (ADMIN, AGENT_MASTER, AGENT) sees every
+   * agent with no desk scoping: until #711 only ADMIN did, and the owner
+   * decided on #498 that the whole team sees everyone. Clients only see
+   * agents of the service desks they can themselves access, reusing the
+   * exact same scope `TenantHelper.getServiceDeskWhere` applies to
+   * ticket/desk visibility.
    */
   async findAgents(currentUser: CurrentUserPayload): Promise<SafeUser[]> {
     const roleFilter: Prisma.UserWhereInput = {
@@ -456,7 +458,7 @@ export class UsersService {
 
     const seesAllAgents = this.access
       ? await this.access.canViewAgentDirectory(currentUser)
-      : currentUser.role === Role.ADMIN;
+      : AGENT_DIRECTORY_ROLES.includes(currentUser.role);
     if (seesAllAgents) {
       const users = await this.prisma.user.findMany({
         where: roleFilter,

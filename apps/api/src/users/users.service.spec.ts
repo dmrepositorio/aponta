@@ -8,6 +8,7 @@ import * as bcrypt from 'bcryptjs';
 import { Prisma, Role } from '@prisma/client';
 import { UsersService, PaginatedUsers, UserWithGroups } from './users.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { TenantHelper } from '../core/security/tenant.helper';
 import {
   DEFAULT_PERMISSION_GROUPS,
   DEFAULT_GROUP_KEY,
@@ -383,7 +384,25 @@ describe('UsersService', () => {
       expect(result[1].name).toBe('Admin');
     });
 
-    it('AGENT/AGENT_MASTER only see agents of the service desks they can access (D8/T4 — Atendente lista agentes dessas mesas)', async () => {
+    // Até a #711 o AGENT também caía aqui (D8/T4). Pela decisão do dono na #498 a
+    // equipe vê todos os atendentes; o escopo por mesa vale só para o cliente.
+    it('AGENT sees every agent/agent_master/admin with no desk scoping (#711)', async () => {
+      prisma.serviceDesk.findMany.mockResolvedValueOnce([]);
+      prisma.user.findMany.mockResolvedValueOnce([]);
+      await service.findAgents({ id: 'agent-1', role: Role.AGENT });
+
+      expect(prisma.serviceDesk.findMany).not.toHaveBeenCalled();
+      expect(prisma.user.findMany).toHaveBeenCalledWith({
+        where: {
+          role: { in: ['AGENT', 'AGENT_MASTER', 'ADMIN'] },
+          active: true,
+          password: { not: null },
+        },
+        orderBy: { name: 'asc' },
+      });
+    });
+
+    it('CLIENT_MASTER only sees agents of the service desks it can access', async () => {
       prisma.serviceDesk.findMany.mockResolvedValueOnce([
         {
           agents: [{ id: 'agent-1' }],
@@ -402,16 +421,15 @@ describe('UsersService', () => {
         },
       ]);
 
-      await service.findAgents({ id: 'agent-1', role: Role.AGENT });
+      const clientMaster = {
+        id: 'client-master-1',
+        role: Role.CLIENT_MASTER,
+        organizationId: 'org-1',
+      };
+      await service.findAgents(clientMaster);
 
       expect(prisma.serviceDesk.findMany).toHaveBeenCalledWith({
-        where: {
-          OR: [
-            { agents: { some: { id: 'agent-1' } } },
-            { agentGroups: { some: { members: { some: { id: 'agent-1' } } } } },
-            { allowCrossDeskInteraction: true, active: true },
-          ],
-        },
+        where: TenantHelper.getServiceDeskWhere(clientMaster),
         select: {
           agents: { select: { id: true } },
           agentGroups: { select: { members: { select: { id: true } } } },

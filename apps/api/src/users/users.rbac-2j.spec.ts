@@ -5,8 +5,10 @@ import { UsersService } from './users.service';
 
 /**
  * Lote 2j (#592), tracker #523: o ramo "ve todos os atendentes" de findAgents (VIEW_AGENT_DIRECTORY)
- * nos dois modos da flag `rbac-permission-only`. Hoje so o ADMIN; os demais seguem pelas mesas que enxergam.
+ * nos dois modos da flag `rbac-permission-only`. Desde a #711 (decisao do dono na #498), a equipe inteira
+ * (ADMIN, AGENT_MASTER, AGENT) ve todos os atendentes; os clientes seguem pelas mesas que enxergam.
  */
+const team: Role[] = [Role.ADMIN, Role.AGENT_MASTER, Role.AGENT];
 const roles = [
   Role.ADMIN,
   Role.AGENT_MASTER,
@@ -48,15 +50,18 @@ const sawAllAgents = (prisma: any) =>
   prisma.serviceDesk.findMany.mock.calls.length === 0;
 
 describe.each(modes)('findAgents com grupos padrao: %s', (_label, flagOn) => {
-  it.each(roles)('%s: ve todos os atendentes so se for ADMIN', async (role) => {
-    const { service, prisma } = setup(flagOn);
-    await service.findAgents(actor(role));
-    expect(sawAllAgents(prisma)).toBe(role === Role.ADMIN);
-    if (role !== Role.ADMIN)
-      expect(prisma.user.findMany.mock.calls[0][0].where.id).toEqual({
-        in: ['a-1'],
-      });
-  });
+  it.each(roles)(
+    '%s: ve todos os atendentes so se for da equipe',
+    async (role) => {
+      const { service, prisma } = setup(flagOn);
+      await service.findAgents(actor(role));
+      expect(sawAllAgents(prisma)).toBe(team.includes(role));
+      if (!team.includes(role))
+        expect(prisma.user.findMany.mock.calls[0][0].where.id).toEqual({
+          in: ['a-1'],
+        });
+    },
+  );
 });
 
 describe('flag ligada: so VIEW_AGENT_DIRECTORY decide', () => {
@@ -89,24 +94,32 @@ describe('flag ligada sem o servico de permissoes (dependencia @Optional ausente
 });
 
 describe('UsersService sem o UserAccess (specs e modulos que o montam a mao): segue por perfil', () => {
-  it('ADMIN ve todos os atendentes e AGENT fica restrito as mesas', async () => {
+  it('ADMIN e AGENT veem todos os atendentes e CLIENT_MASTER fica restrito as mesas', async () => {
     const { prisma } = setup(true);
     const service = new UsersService(prisma);
     await service.findAgents(actor(Role.ADMIN));
     expect(sawAllAgents(prisma)).toBe(true);
     await service.findAgents(actor(Role.AGENT));
+    expect(sawAllAgents(prisma)).toBe(true);
+    await service.findAgents(actor(Role.CLIENT_MASTER));
     expect(sawAllAgents(prisma)).toBe(false);
   });
 });
 
 describe('flag desligada: so o perfil decide e a permissao nem e consultada', () => {
-  it('AGENT com a chave continua restrito as mesas', async () => {
+  it('CLIENT_MASTER com a chave continua restrito as mesas', async () => {
     const { service, prisma, hasPermission } = setup(false, {
-      'u-AGENT': ['VIEW_AGENT_DIRECTORY'],
+      'u-CLIENT_MASTER': ['VIEW_AGENT_DIRECTORY'],
     });
-    await service.findAgents(actor(Role.AGENT));
+    await service.findAgents(actor(Role.CLIENT_MASTER));
     expect(sawAllAgents(prisma)).toBe(false);
     expect(hasPermission).not.toHaveBeenCalled();
+  });
+
+  it('AGENT ve todos mesmo sem a chave (#711)', async () => {
+    const { service, prisma } = setup(false, { 'u-AGENT': [] });
+    await service.findAgents(actor(Role.AGENT));
+    expect(sawAllAgents(prisma)).toBe(true);
   });
 
   it('ADMIN ve todos mesmo sem a chave', async () => {

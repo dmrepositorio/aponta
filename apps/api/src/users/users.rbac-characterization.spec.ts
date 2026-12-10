@@ -78,11 +78,13 @@ describe('UsersService: caracterização por perfil', () => {
       expect(prisma.user.findMany.mock.calls[0][0].where).toEqual(roleFilter);
     });
 
+    // Até a #711 o atendente via só os colegas das mesas que acessa (D8/T4). O dono
+    // decidiu na #498 que a equipe inteira vê todos os atendentes no seletor.
     it.each([
       ['AGENT', actors.agent],
       ['AGENT_MASTER', actors.agentMaster],
     ])(
-      '%s: só colegas das mesas que acessa (escopo getServiceDeskWhere)',
+      '%s: todos os atendentes ativos com senha, como o ADMIN, sem consultar mesas (#711)',
       async (_label, user) => {
         prisma.serviceDesk.findMany.mockResolvedValue([
           {
@@ -93,24 +95,14 @@ describe('UsersService: caracterização por perfil', () => {
           },
         ]);
         await service.findAgents(user);
-        expect(prisma.serviceDesk.findMany.mock.calls[0][0].where).toEqual({
-          OR: [
-            { agents: { some: { id: user.id } } },
-            { agentGroups: { some: { members: { some: { id: user.id } } } } },
-            { allowCrossDeskInteraction: true, active: true },
-          ],
-        });
-        const where = prisma.user.findMany.mock.calls[0][0].where;
-        expect(where).toMatchObject(roleFilter);
-        expect([...where.id.in].sort()).toEqual(['colega-1', 'colega-2']);
+        expect(prisma.serviceDesk.findMany).not.toHaveBeenCalled();
+        expect(prisma.user.findMany.mock.calls[0][0].where).toEqual(roleFilter);
       },
     );
 
-    it('AGENT sem mesa alcançável: lista vazia (id in [])', async () => {
+    it('AGENT sem mesa alcançável: ainda vê todos os atendentes (#711)', async () => {
       await service.findAgents(actors.agent);
-      expect(prisma.user.findMany.mock.calls[0][0].where.id).toEqual({
-        in: [],
-      });
+      expect(prisma.user.findMany.mock.calls[0][0].where).toEqual(roleFilter);
     });
 
     it.each([
