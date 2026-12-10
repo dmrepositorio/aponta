@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { EzSearchSelect, EzSearchSelectOption } from './EzSearchSelect';
@@ -84,7 +84,7 @@ describe('EzSearchSelect (#713)', () => {
 
   it('teclado: seta abre e move, aria-activedescendant segue, Enter escolhe', async () => {
     const { user, onChange, combobox } = setup();
-    combobox.focus();
+    act(() => combobox.focus());
     await user.keyboard('{ArrowDown}');
     expect(combobox).toHaveAttribute('aria-expanded', 'true');
     const activeText = () =>
@@ -192,7 +192,7 @@ describe('EzSearchSelect: busca sem limpar o campo e lacunas do QA (#713)', () =
 
   it('digitar com o foco vindo do teclado também abre e busca', async () => {
     const { user, combobox, optionNames } = setup();
-    combobox.focus();
+    act(() => combobox.focus());
     await user.keyboard('lima');
     expect(combobox).toHaveAttribute('aria-expanded', 'true');
     expect(combobox).toHaveValue('lima');
@@ -219,7 +219,7 @@ describe('EzSearchSelect: busca sem limpar o campo e lacunas do QA (#713)', () =
 
   it('seta para cima sobe e pula a desabilitada', async () => {
     const { user, combobox } = setup('u4');
-    combobox.focus();
+    act(() => combobox.focus());
     await user.keyboard('{ArrowDown}');
     const activeText = () =>
       document.getElementById(
@@ -240,10 +240,20 @@ describe('EzSearchSelect: busca sem limpar o campo e lacunas do QA (#713)', () =
     expect(onChange).not.toHaveBeenCalled();
   });
 
-  it('Enter com a lista fechada não escolhe nada', async () => {
+  it('focar e sair sem abrir a lista volta a mostrar a escolha', async () => {
+    const { user, combobox } = setup();
+    act(() => combobox.focus());
+    expect(combobox).toHaveValue('');
+    await user.click(screen.getByText('fora'));
+    expect(combobox).toHaveValue('Bruno Lima');
+  });
+
+  it('Enter com a lista fechada não escolhe nada, nem a opção que estava ativa', async () => {
     const { user, onChange, combobox } = setup();
-    combobox.focus();
-    await user.keyboard('{Enter}');
+    act(() => combobox.focus());
+    // Abre, move para Márcia e fecha com Esc: a opção ativa continua guardada.
+    await user.keyboard('{ArrowDown}{ArrowDown}{Escape}{Enter}');
+    expect(combobox).toHaveAttribute('aria-expanded', 'false');
     expect(onChange).not.toHaveBeenCalled();
   });
 
@@ -261,7 +271,7 @@ describe('EzSearchSelect: busca sem limpar o campo e lacunas do QA (#713)', () =
       />,
     );
     const combobox = screen.getByRole('combobox');
-    combobox.focus();
+    act(() => combobox.focus());
     await user.keyboard('{ArrowDown}');
     expect(
       document.getElementById(

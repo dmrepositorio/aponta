@@ -28,13 +28,25 @@ export interface EzSearchSelectProps {
 const searchKey = (text: string) =>
   text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
+/** Buscando, o campo mostra o que foi digitado e a escolha vira a dica; fora disso, a escolha. */
+const fieldText = (
+  query: string | null,
+  chosenLabel: string | undefined,
+  placeholder: string,
+) =>
+  query === null
+    ? { value: chosenLabel ?? '', placeholder }
+    : { value: query, placeholder: chosenLabel ?? placeholder };
+
 const firstEnabled = (list: EzSearchSelectOption[]) =>
   list.findIndex((option) => !option.disabled);
 
 /**
  * Estado da lista: `query` é `null` enquanto ninguém digita, e aí o campo mostra o rótulo
  * escolhido. Fechar (Esc, Tab, clique fora ou escolha) volta a `null`, então o texto
- * digitado nunca fica no campo sem virar escolha.
+ * digitado nunca fica no campo sem virar escolha. Ao focar, `query` vira `''`: o campo
+ * esvazia e a escolha aparece como placeholder, senão o que se digita entra depois do
+ * rótulo ("Bruno Limaana") e a busca não acha nada (achado do QA no PR 714).
  */
 function useSearchSelectList(
   options: EzSearchSelectOption[],
@@ -54,6 +66,7 @@ function useSearchSelectList(
     setOpen(false);
     setQuery(null);
   };
+  const beginSearch = () => setQuery('');
   const openList = () => {
     const chosen = options.findIndex(
       (option) => option.value === value && !option.disabled,
@@ -122,6 +135,7 @@ function useSearchSelectList(
     close,
     type,
     choose,
+    beginSearch,
     onKeyDown,
   };
 }
@@ -300,9 +314,10 @@ export function EzSearchSelect({
             aria-label={label ? undefined : ariaLabel}
             autoComplete="off"
             disabled={disabled}
-            placeholder={placeholder}
-            value={list.query ?? selected?.label ?? ''}
+            {...fieldText(list.query, selected?.label, placeholder)}
             onChange={(event) => list.type(event.target.value)}
+            onFocus={list.beginSearch}
+            onBlur={close}
             onClick={() => !open && list.openList()}
             onKeyDown={list.onKeyDown}
             className={cn(
