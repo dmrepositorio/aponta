@@ -53,6 +53,7 @@ export * from './EzChart';
 export * from './EzLineChart';
 export * from './EzChip';
 export * from './EzClassicComboBox';
+export * from './EzSearchSelect';
 export * from './EzSelect';
 export * from './EzClassicInput';
 export * from './EzClassicTextArea';
