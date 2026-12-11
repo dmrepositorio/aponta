@@ -70,10 +70,14 @@ export class UsersController {
   // who tickets can be assigned to, so this rides VIEW_AND_OPEN_TICKETS
   // rather than MANAGE_USERS (which would wrongly require admin-grade
   // access just to populate an assignee picker).
+  // deskId filtra pelos agentes da mesa do ticket (DET-17).
   @Get('agents')
   @RequirePermission('VIEW_AND_OPEN_TICKETS')
-  async getAgents(@Req() req: AuthenticatedRequest) {
-    return this.usersService.findAgents(req.user);
+  async getAgents(
+    @Req() req: AuthenticatedRequest,
+    @Query() query: { deskId?: string },
+  ) {
+    return this.usersService.findAgents(req.user, query.deskId);
   }
 
   // Declarada antes de ':id' para "active" não ser lido como id.
