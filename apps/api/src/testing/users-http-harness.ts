@@ -359,6 +359,8 @@ export async function buildHarness(
               (key.startsWith('login-social-') &&
                 state.social[key.slice('login-social-'.length)] === true),
           ),
+          // Lote 3b (issue 553): flag desligada no harness → comportamento atual preservado
+          isRbacPermissionOnly: jest.fn(() => false),
         },
       },
       {
