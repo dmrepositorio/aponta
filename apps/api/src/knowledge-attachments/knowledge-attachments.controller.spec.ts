@@ -16,6 +16,7 @@ import { ApiTokenStrategy } from '../auth/api-token.strategy';
 import { UsersService } from '../users/users.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { PermissionsService } from '../permissions/permissions.service';
+import { FeatureFlagsService } from '../feature-flags/feature-flags.service';
 
 /**
  * Real HTTP-level integration test proving the multer pipeline on
@@ -109,6 +110,10 @@ describe('KnowledgeAttachmentsController multer pipeline (real HTTP)', () => {
         {
           provide: PermissionsService,
           useValue: { hasPermission: jest.fn().mockResolvedValue(true) },
+        },
+        {
+          provide: FeatureFlagsService,
+          useValue: { isRbacPermissionOnly: () => false },
         },
       ],
     }).compile();

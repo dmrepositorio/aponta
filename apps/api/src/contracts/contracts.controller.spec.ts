@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { ContractsController } from './contracts.controller';
 import { ContractsService } from './contracts.service';
 import { PermissionsService } from '../permissions/permissions.service';
+import { FeatureFlagsService } from '../feature-flags/feature-flags.service';
 
 const mockContractsService = {
   findAll: jest.fn(),
@@ -20,6 +21,10 @@ describe('ContractsController', () => {
       providers: [
         { provide: ContractsService, useValue: mockContractsService },
         { provide: PermissionsService, useValue: { hasPermission: jest.fn() } },
+        {
+          provide: FeatureFlagsService,
+          useValue: { isRbacPermissionOnly: () => false },
+        },
       ],
     }).compile();
 

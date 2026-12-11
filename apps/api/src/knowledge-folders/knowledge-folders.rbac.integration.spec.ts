@@ -14,6 +14,7 @@ import { UsersService } from '../users/users.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { PermissionsService } from '../permissions/permissions.service';
 import { PermissionsGuard } from '../auth/guards/permissions.guard';
+import { FeatureFlagsService } from '../feature-flags/feature-flags.service';
 
 /**
  * Real HTTP-level integration test proving RBAC is actually wired on
@@ -79,6 +80,10 @@ describe('KnowledgeFoldersController RBAC (real HTTP)', () => {
         ApiTokenStrategy,
         PermissionsGuard,
         PermissionsService,
+        {
+          provide: FeatureFlagsService,
+          useValue: { isRbacPermissionOnly: () => false },
+        },
         { provide: UsersService, useValue: usersService },
         { provide: KnowledgeFoldersService, useValue: knowledgeFoldersService },
         {
