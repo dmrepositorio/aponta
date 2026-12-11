@@ -52,7 +52,8 @@ const audits = [
 function mockGets() {
   vi.mocked(api.get).mockImplementation((url: string) => {
     // A query passa ?deskId=sd-1 (serviceDeskId do ticket fixtura) (DET-17).
-    if (url === '/users/agents?deskId=sd-1') return Promise.resolve({ data: agents });
+    if (url === '/users/agents?deskId=sd-1')
+      return Promise.resolve({ data: agents });
     if (url === '/tickets/t-1/audits') return Promise.resolve({ data: audits });
     return Promise.resolve({ data: [] });
   });
@@ -98,7 +99,9 @@ describe('TicketDetail', () => {
     const combo = await screen.findByLabelText('Atribuído a:');
     await user.click(combo);
     await user.type(combo, 'Jones');
-    await user.click(await screen.findByRole('option', { name: 'Agent Jones' }));
+    await user.click(
+      await screen.findByRole('option', { name: 'Agent Jones' }),
+    );
 
     expect(api.patch).toHaveBeenCalledWith('/tickets/t-1/assign', {
       agentId: 'agent-2',
@@ -116,7 +119,9 @@ describe('TicketDetail', () => {
     const combo = await screen.findByLabelText('Atribuído a:');
     await user.click(combo);
     await user.type(combo, 'Jones');
-    await user.click(await screen.findByRole('option', { name: 'Agent Jones' }));
+    await user.click(
+      await screen.findByRole('option', { name: 'Agent Jones' }),
+    );
 
     expect(
       await screen.findByText('Chamado atribuído a Agent Jones'),
@@ -134,8 +139,12 @@ describe('TicketDetail', () => {
     await user.click(combo);
     await user.type(combo, 'Smith');
 
-    expect(await screen.findByRole('option', { name: 'Agent Smith' })).toBeInTheDocument();
-    expect(screen.queryByRole('option', { name: 'Agent Jones' })).not.toBeInTheDocument();
+    expect(
+      await screen.findByRole('option', { name: 'Agent Smith' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('option', { name: 'Agent Jones' }),
+    ).not.toBeInTheDocument();
   });
 
   it('DET-17: query de agentes passa deskId da mesa do ticket', async () => {
@@ -148,12 +157,16 @@ describe('TicketDetail', () => {
   });
 
   it('DET-17: botão Desatribuir chama PATCH unassign e exibe toast de confirmação', async () => {
-    vi.mocked(api.patch).mockResolvedValue({ data: { ...ticket, agentId: null } });
+    vi.mocked(api.patch).mockResolvedValue({
+      data: { ...ticket, agentId: null },
+    });
     const user = userEvent.setup();
     renderDetail();
 
     await screen.findByLabelText('Atribuído a:');
-    await user.click(screen.getByRole('button', { name: 'Desatribuir chamado' }));
+    await user.click(
+      screen.getByRole('button', { name: 'Desatribuir chamado' }),
+    );
 
     expect(api.patch).toHaveBeenCalledWith('/tickets/t-1/unassign');
     expect(await screen.findByText('Chamado desatribuído')).toBeInTheDocument();

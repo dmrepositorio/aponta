@@ -505,7 +505,9 @@ export class UsersService {
       );
     }
 
-    const idFilter: Prisma.UserWhereInput = { id: { in: Array.from(agentIds) } };
+    const idFilter: Prisma.UserWhereInput = {
+      id: { in: Array.from(agentIds) },
+    };
     const users = await this.prisma.user.findMany({
       where: {
         AND: [roleFilter, idFilter, ...(deskFilter ? [deskFilter] : [])],

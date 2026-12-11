@@ -59,10 +59,9 @@ describe('UsersController', () => {
       service.findAgents.mockResolvedValueOnce(deskAgents);
 
       const fakeUser = { id: 'admin-1', role: Role.ADMIN };
-      const result = await controller.getAgents(
-        { user: fakeUser } as any,
-        { deskId: 'desk-uuid-1' },
-      );
+      const result = await controller.getAgents({ user: fakeUser } as any, {
+        deskId: 'desk-uuid-1',
+      });
 
       expect(service.findAgents).toHaveBeenCalledWith(fakeUser, 'desk-uuid-1');
       expect(result).toEqual(deskAgents);

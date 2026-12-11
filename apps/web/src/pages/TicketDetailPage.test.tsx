@@ -525,9 +525,7 @@ describe('TicketDetailPage', () => {
       renderPage();
       await screen.findByText('Printer not working');
       // EzSearchSelect renderiza combobox, não select nativo (DET-17).
-      expect(
-        screen.queryByLabelText(/atribuído a:/i),
-      ).not.toBeInTheDocument();
+      expect(screen.queryByLabelText(/atribuído a:/i)).not.toBeInTheDocument();
     });
 
     it('shows the assignment dropdown to agents and allows assigning a ticket', async () => {
@@ -541,7 +539,9 @@ describe('TicketDetailPage', () => {
 
       await user.click(combo);
       await user.type(combo, 'Jones');
-      await user.click(await screen.findByRole('option', { name: 'Agent Jones' }));
+      await user.click(
+        await screen.findByRole('option', { name: 'Agent Jones' }),
+      );
 
       await waitFor(() => {
         expect(api.patch).toHaveBeenCalledWith('/tickets/t-1/assign', {
@@ -781,7 +781,9 @@ describe('TicketDetailPage', () => {
       const combo = await screen.findByLabelText(/atribuído a:/i);
       await user.click(combo);
       await user.type(combo, 'Jones');
-      await user.click(await screen.findByRole('option', { name: 'Agent Jones' }));
+      await user.click(
+        await screen.findByRole('option', { name: 'Agent Jones' }),
+      );
 
       await waitFor(() => {
         expect(
