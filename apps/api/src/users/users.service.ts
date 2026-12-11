@@ -481,7 +481,8 @@ export class UsersService {
       : AGENT_DIRECTORY_ROLES.includes(currentUser.role);
     if (seesAllAgents) {
       const users = await this.prisma.user.findMany({
-        where: { ...roleFilter, ...deskFilter },
+        // AND evita colisão de chave entre roleFilter e deskFilter (security review).
+        where: { AND: [roleFilter, ...(deskFilter ? [deskFilter] : [])] },
         orderBy: { name: 'asc' },
       });
       return users.map((user) => this.toSafeUser(user));
@@ -504,8 +505,11 @@ export class UsersService {
       );
     }
 
+    const idFilter: Prisma.UserWhereInput = { id: { in: Array.from(agentIds) } };
     const users = await this.prisma.user.findMany({
-      where: { ...roleFilter, ...deskFilter, id: { in: Array.from(agentIds) } },
+      where: {
+        AND: [roleFilter, idFilter, ...(deskFilter ? [deskFilter] : [])],
+      },
       orderBy: { name: 'asc' },
     });
     return users.map((user) => this.toSafeUser(user));
