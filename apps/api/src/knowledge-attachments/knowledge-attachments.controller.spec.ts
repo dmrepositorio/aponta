@@ -111,7 +111,10 @@ describe('KnowledgeAttachmentsController multer pipeline (real HTTP)', () => {
           provide: PermissionsService,
           useValue: { hasPermission: jest.fn().mockResolvedValue(true) },
         },
-          { provide: FeatureFlagsService, useValue: { isRbacPermissionOnly: () => false } },
+        {
+          provide: FeatureFlagsService,
+          useValue: { isRbacPermissionOnly: () => false },
+        },
       ],
     }).compile();
 

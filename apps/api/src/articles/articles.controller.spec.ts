@@ -24,7 +24,10 @@ describe('ArticlesController', () => {
       providers: [
         { provide: ArticlesService, useValue: mockArticlesService },
         { provide: PermissionsService, useValue: { hasPermission: jest.fn() } },
-        { provide: FeatureFlagsService, useValue: { isRbacPermissionOnly: () => false } },
+        {
+          provide: FeatureFlagsService,
+          useValue: { isRbacPermissionOnly: () => false },
+        },
         Reflector,
       ],
     }).compile();

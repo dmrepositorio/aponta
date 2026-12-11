@@ -22,7 +22,10 @@ describe('ChecklistsController', () => {
       providers: [
         { provide: ChecklistsService, useValue: mockChecklistsService },
         { provide: PermissionsService, useValue: { hasPermission: jest.fn() } },
-        { provide: FeatureFlagsService, useValue: { isRbacPermissionOnly: () => false } },
+        {
+          provide: FeatureFlagsService,
+          useValue: { isRbacPermissionOnly: () => false },
+        },
       ],
     }).compile();
 

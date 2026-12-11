@@ -23,7 +23,10 @@ describe('CommentsController', () => {
       providers: [
         { provide: CommentsService, useValue: mockCommentsService },
         { provide: PermissionsService, useValue: { hasPermission: jest.fn() } },
-        { provide: FeatureFlagsService, useValue: { isRbacPermissionOnly: () => false } },
+        {
+          provide: FeatureFlagsService,
+          useValue: { isRbacPermissionOnly: () => false },
+        },
       ],
     }).compile();
 

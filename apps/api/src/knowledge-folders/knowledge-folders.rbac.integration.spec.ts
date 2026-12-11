@@ -80,7 +80,10 @@ describe('KnowledgeFoldersController RBAC (real HTTP)', () => {
         ApiTokenStrategy,
         PermissionsGuard,
         PermissionsService,
-        { provide: FeatureFlagsService, useValue: { isRbacPermissionOnly: () => false } },
+        {
+          provide: FeatureFlagsService,
+          useValue: { isRbacPermissionOnly: () => false },
+        },
         { provide: UsersService, useValue: usersService },
         { provide: KnowledgeFoldersService, useValue: knowledgeFoldersService },
         {

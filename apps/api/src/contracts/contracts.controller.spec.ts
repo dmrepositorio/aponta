@@ -21,7 +21,10 @@ describe('ContractsController', () => {
       providers: [
         { provide: ContractsService, useValue: mockContractsService },
         { provide: PermissionsService, useValue: { hasPermission: jest.fn() } },
-        { provide: FeatureFlagsService, useValue: { isRbacPermissionOnly: () => false } },
+        {
+          provide: FeatureFlagsService,
+          useValue: { isRbacPermissionOnly: () => false },
+        },
       ],
     }).compile();
 

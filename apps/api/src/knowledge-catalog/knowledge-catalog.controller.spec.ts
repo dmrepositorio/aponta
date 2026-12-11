@@ -26,7 +26,10 @@ describe('KnowledgeCatalogController', () => {
           useValue: mockKnowledgeCatalogService,
         },
         { provide: PermissionsService, useValue: { hasPermission: jest.fn() } },
-        { provide: FeatureFlagsService, useValue: { isRbacPermissionOnly: () => false } },
+        {
+          provide: FeatureFlagsService,
+          useValue: { isRbacPermissionOnly: () => false },
+        },
         Reflector,
       ],
     }).compile();

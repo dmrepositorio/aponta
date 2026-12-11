@@ -26,7 +26,10 @@ describe('CatalogController', () => {
       providers: [
         { provide: CatalogService, useValue: mockCatalogService },
         { provide: PermissionsService, useValue: { hasPermission: jest.fn() } },
-        { provide: FeatureFlagsService, useValue: { isRbacPermissionOnly: () => false } },
+        {
+          provide: FeatureFlagsService,
+          useValue: { isRbacPermissionOnly: () => false },
+        },
         Reflector,
       ],
     }).compile();

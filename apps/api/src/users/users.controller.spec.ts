@@ -28,7 +28,10 @@ describe('UsersController', () => {
       providers: [
         { provide: UsersService, useValue: service },
         { provide: PermissionsService, useValue: { hasPermission: jest.fn() } },
-        { provide: FeatureFlagsService, useValue: { isRbacPermissionOnly: () => false } },
+        {
+          provide: FeatureFlagsService,
+          useValue: { isRbacPermissionOnly: () => false },
+        },
         { provide: PasswordFlowService, useValue: {} },
         { provide: TwoFactorService, useValue: {} },
       ],
