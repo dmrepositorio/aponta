@@ -65,6 +65,54 @@ function describeAudit(audit: TicketAudit): string {
 /** Status finais: escolher um deles pede confirmação. */
 const CONFIRMED_STATUSES: TicketStatus[] = ['RESOLVED', 'CLOSED'];
 
+interface AssigneePickerProps {
+  options: { value: string; label: string }[];
+  value: string;
+  disabled: boolean;
+  hasAssignee: boolean;
+  onAssign: (agentId: string) => void;
+  onUnassign: () => void;
+}
+
+function AssigneePicker({
+  options,
+  value,
+  disabled,
+  hasAssignee,
+  onAssign,
+  onUnassign,
+}: AssigneePickerProps) {
+  return (
+    <div className="mt-2 flex items-center gap-2 text-sm">
+      <label htmlFor="assignee" className="text-gray-500">
+        Atribuído a:
+      </label>
+      <EzSearchSelect
+        id="assignee"
+        aria-label="Atribuído a:"
+        variant="compact"
+        className="min-w-[10rem]"
+        placeholder="Buscar atendente…"
+        value={value}
+        disabled={disabled}
+        options={options}
+        onChange={onAssign}
+      />
+      {hasAssignee && (
+        <button
+          type="button"
+          aria-label="Desatribuir chamado"
+          className="text-xs text-gray-400 hover:text-gray-700 disabled:opacity-40"
+          disabled={disabled}
+          onClick={onUnassign}
+        >
+          Desatribuir
+        </button>
+      )}
+    </div>
+  );
+}
+
 interface TicketDetailProps {
   ticket: Ticket;
 }
@@ -199,43 +247,18 @@ export function TicketDetail({ ticket }: TicketDetailProps) {
             <TicketPriorityTag priority={ticket.priority} />
           </div>
 
-          {['AGENT', 'AGENT_MASTER', 'ADMIN'].includes(
-            user?.role as string,
-          ) && (
-            <div className="mt-2 flex items-center gap-2 text-sm">
-              <label htmlFor="assignee" className="text-gray-500">
-                Atribuído a:
-              </label>
-              <EzSearchSelect
-                id="assignee"
-                aria-label="Atribuído a:"
-                variant="compact"
-                className="min-w-[10rem]"
-                placeholder="Buscar atendente…"
-                value={ticket.agentId || ''}
-                disabled={
-                  assignMutation.isPending || unassignMutation.isPending
-                }
-                options={agents.map((agent) => ({
-                  value: agent.id,
-                  label: agent.name,
-                }))}
-                onChange={(agentId) => {
-                  if (agentId) assignMutation.mutate(agentId);
-                }}
-              />
-              {ticket.agentId && (
-                <button
-                  type="button"
-                  aria-label="Desatribuir chamado"
-                  className="text-xs text-gray-400 hover:text-gray-700 disabled:opacity-40"
-                  disabled={unassignMutation.isPending}
-                  onClick={() => unassignMutation.mutate()}
-                >
-                  Desatribuir
-                </button>
-              )}
-            </div>
+          {isAgentOrAdmin && (
+            <AssigneePicker
+              options={agents.map((agent) => ({
+                value: agent.id,
+                label: agent.name,
+              }))}
+              value={ticket.agentId || ''}
+              disabled={assignMutation.isPending || unassignMutation.isPending}
+              hasAssignee={!!ticket.agentId}
+              onAssign={(agentId) => assignMutation.mutate(agentId)}
+              onUnassign={() => unassignMutation.mutate()}
+            />
           )}
         </div>
       </div>
