@@ -7,6 +7,6 @@ import { FeatureFlagsModule } from '../feature-flags/feature-flags.module';
 @Module({
   imports: [PrismaModule, FeatureFlagsModule],
   providers: [PermissionsService, PermissionsGuard],
-  exports: [PermissionsService, PermissionsGuard],
+  exports: [PermissionsService, PermissionsGuard, FeatureFlagsModule],
 })
 export class PermissionsModule {}

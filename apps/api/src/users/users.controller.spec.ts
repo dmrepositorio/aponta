@@ -5,6 +5,7 @@ import { UsersService } from './users.service';
 import { Role } from '@prisma/client';
 import { PermissionsService } from '../permissions/permissions.service';
 import { PasswordFlowService } from './password-flow.service';
+import { FeatureFlagsService } from '../feature-flags/feature-flags.service';
 
 describe('UsersController', () => {
   let controller: UsersController;
@@ -27,6 +28,7 @@ describe('UsersController', () => {
       providers: [
         { provide: UsersService, useValue: service },
         { provide: PermissionsService, useValue: { hasPermission: jest.fn() } },
+        { provide: FeatureFlagsService, useValue: { isRbacPermissionOnly: () => false } },
         { provide: PasswordFlowService, useValue: {} },
         { provide: TwoFactorService, useValue: {} },
       ],

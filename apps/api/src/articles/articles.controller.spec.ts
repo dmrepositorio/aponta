@@ -5,6 +5,7 @@ import { ArticlesController } from './articles.controller';
 import { ArticlesService } from './articles.service';
 import { PERMISSIONS_KEY } from '../auth/decorators/require-permission.decorator';
 import { PermissionsService } from '../permissions/permissions.service';
+import { FeatureFlagsService } from '../feature-flags/feature-flags.service';
 
 const mockArticlesService = {
   findAll: jest.fn(),
@@ -23,6 +24,7 @@ describe('ArticlesController', () => {
       providers: [
         { provide: ArticlesService, useValue: mockArticlesService },
         { provide: PermissionsService, useValue: { hasPermission: jest.fn() } },
+        { provide: FeatureFlagsService, useValue: { isRbacPermissionOnly: () => false } },
         Reflector,
       ],
     }).compile();

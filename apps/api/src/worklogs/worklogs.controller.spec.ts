@@ -4,6 +4,7 @@ import { WorklogsController } from './worklogs.controller';
 import { WorklogsService } from './worklogs.service';
 import { CurrentUserPayload } from '../tickets/decorators/current-user.decorator';
 import { PermissionsService } from '../permissions/permissions.service';
+import { FeatureFlagsService } from '../feature-flags/feature-flags.service';
 
 describe('WorklogsController', () => {
   let controller: WorklogsController;
@@ -39,6 +40,7 @@ describe('WorklogsController', () => {
       providers: [
         { provide: WorklogsService, useValue: service },
         { provide: PermissionsService, useValue: { hasPermission: jest.fn() } },
+        { provide: FeatureFlagsService, useValue: { isRbacPermissionOnly: () => false } },
       ],
     }).compile();
 

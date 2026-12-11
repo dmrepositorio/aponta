@@ -4,6 +4,7 @@ import { KnowledgeCatalogController } from './knowledge-catalog.controller';
 import { KnowledgeCatalogService } from './knowledge-catalog.service';
 import { PERMISSIONS_KEY } from '../auth/decorators/require-permission.decorator';
 import { PermissionsService } from '../permissions/permissions.service';
+import { FeatureFlagsService } from '../feature-flags/feature-flags.service';
 
 const mockKnowledgeCatalogService = {
   findAll: jest.fn(),
@@ -25,6 +26,7 @@ describe('KnowledgeCatalogController', () => {
           useValue: mockKnowledgeCatalogService,
         },
         { provide: PermissionsService, useValue: { hasPermission: jest.fn() } },
+        { provide: FeatureFlagsService, useValue: { isRbacPermissionOnly: () => false } },
         Reflector,
       ],
     }).compile();

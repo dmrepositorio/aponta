@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { ChecklistsController } from './checklists.controller';
 import { ChecklistsService } from './checklists.service';
 import { PermissionsService } from '../permissions/permissions.service';
+import { FeatureFlagsService } from '../feature-flags/feature-flags.service';
 
 const mockChecklistsService = {
   getChecklists: jest.fn(),
@@ -21,6 +22,7 @@ describe('ChecklistsController', () => {
       providers: [
         { provide: ChecklistsService, useValue: mockChecklistsService },
         { provide: PermissionsService, useValue: { hasPermission: jest.fn() } },
+        { provide: FeatureFlagsService, useValue: { isRbacPermissionOnly: () => false } },
       ],
     }).compile();
 

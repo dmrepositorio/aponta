@@ -7,6 +7,7 @@ import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { PermissionsGuard } from '../auth/guards/permissions.guard';
 import { PERMISSIONS_KEY } from '../auth/decorators/require-permission.decorator';
 import { PermissionsService } from '../permissions/permissions.service';
+import { FeatureFlagsService } from '../feature-flags/feature-flags.service';
 
 const mockCommentsService = {
   create: jest.fn(),
@@ -22,6 +23,7 @@ describe('CommentsController', () => {
       providers: [
         { provide: CommentsService, useValue: mockCommentsService },
         { provide: PermissionsService, useValue: { hasPermission: jest.fn() } },
+        { provide: FeatureFlagsService, useValue: { isRbacPermissionOnly: () => false } },
       ],
     }).compile();
 

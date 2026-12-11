@@ -6,6 +6,7 @@ import { AgendaService } from './agenda.service';
 import { PERMISSIONS_KEY } from '../auth/decorators/require-permission.decorator';
 import { PermissionsService } from '../permissions/permissions.service';
 import { CurrentUserPayload } from '../tickets/decorators/current-user.decorator';
+import { FeatureFlagsService } from '../feature-flags/feature-flags.service';
 
 const mockAgendaService = {
   findAll: jest.fn(),
@@ -26,6 +27,7 @@ describe('AgendaController', () => {
       providers: [
         { provide: AgendaService, useValue: mockAgendaService },
         { provide: PermissionsService, useValue: { hasPermission: jest.fn() } },
+        { provide: FeatureFlagsService, useValue: { isRbacPermissionOnly: () => false } },
         Reflector,
       ],
     }).compile();
