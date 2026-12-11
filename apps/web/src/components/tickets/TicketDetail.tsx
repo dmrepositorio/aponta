@@ -11,7 +11,7 @@ import { SlaProgress } from './SlaProgress';
 import { TicketChecklist } from './TicketChecklist';
 import { TicketParentChild } from './TicketParent';
 import { RichContentView } from './RichContentView';
-import { EzAlert, EzDialog, EzSelect, EzToast } from '../ds';
+import { EzAlert, EzDialog, EzSearchSelect, EzSelect, EzToast } from '../ds';
 
 interface TicketAudit {
   id: string;
@@ -65,6 +65,54 @@ function describeAudit(audit: TicketAudit): string {
 /** Status finais: escolher um deles pede confirmação. */
 const CONFIRMED_STATUSES: TicketStatus[] = ['RESOLVED', 'CLOSED'];
 
+interface AssigneePickerProps {
+  options: { value: string; label: string }[];
+  value: string;
+  disabled: boolean;
+  hasAssignee: boolean;
+  onAssign: (agentId: string) => void;
+  onUnassign: () => void;
+}
+
+function AssigneePicker({
+  options,
+  value,
+  disabled,
+  hasAssignee,
+  onAssign,
+  onUnassign,
+}: AssigneePickerProps) {
+  return (
+    <div className="mt-2 flex items-center gap-2 text-sm">
+      <label htmlFor="assignee" className="text-gray-500">
+        Atribuído a:
+      </label>
+      <EzSearchSelect
+        id="assignee"
+        aria-label="Atribuído a:"
+        variant="compact"
+        className="min-w-[10rem]"
+        placeholder="Buscar atendente…"
+        value={value}
+        disabled={disabled}
+        options={options}
+        onChange={onAssign}
+      />
+      {hasAssignee && (
+        <button
+          type="button"
+          aria-label="Desatribuir chamado"
+          className="text-xs text-gray-400 hover:text-gray-700 disabled:opacity-40"
+          disabled={disabled}
+          onClick={onUnassign}
+        >
+          Desatribuir
+        </button>
+      )}
+    </div>
+  );
+}
+
 interface TicketDetailProps {
   ticket: Ticket;
 }
@@ -77,10 +125,11 @@ export function TicketDetail({ ticket }: TicketDetailProps) {
   );
 
   const { data: agents = [] } = useQuery({
-    queryKey: ['agents'],
+    queryKey: ['agents', ticket.serviceDeskId],
     queryFn: async () => {
-      const res =
-        await api.get<{ id: string; name: string }[]>('/users/agents');
+      const res = await api.get<{ id: string; name: string }[]>(
+        `/users/agents?deskId=${ticket.serviceDeskId}`,
+      );
       return res.data;
     },
     enabled: isAgentOrAdmin,
@@ -109,6 +158,15 @@ export function TicketDetail({ ticket }: TicketDetailProps) {
       queryClient.invalidateQueries({ queryKey: ['tickets', ticket.id] });
       const agentName = agents.find((agent) => agent.id === agentId)?.name;
       if (agentName) setNotice(`Chamado atribuído a ${agentName}`);
+    },
+  });
+
+  // Desatribuição é ação explícita; agentId vazio não é aceito pelo DTO (DET-17 / issue 708).
+  const unassignMutation = useMutation({
+    mutationFn: () => api.patch(`/tickets/${ticket.id}/unassign`),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['tickets', ticket.id] });
+      setNotice('Chamado desatribuído');
     },
   });
 
@@ -189,30 +247,18 @@ export function TicketDetail({ ticket }: TicketDetailProps) {
             <TicketPriorityTag priority={ticket.priority} />
           </div>
 
-          {['AGENT', 'AGENT_MASTER', 'ADMIN'].includes(
-            user?.role as string,
-          ) && (
-            <div className="mt-2 flex items-center gap-2 text-sm">
-              <label htmlFor="assignee" className="text-gray-500">
-                Atribuído a:
-              </label>
-              <EzSelect
-                id="assignee"
-                aria-label="Atribuído a:"
-                variant="compact"
-                className="w-auto min-w-[10rem]"
-                value={ticket.agentId || ''}
-                disabled={assignMutation.isPending}
-                onChange={(e) => assignMutation.mutate(e.target.value)}
-              >
-                <option value="">Não atribuído</option>
-                {agents.map((agent) => (
-                  <option key={agent.id} value={agent.id}>
-                    {agent.name}
-                  </option>
-                ))}
-              </EzSelect>
-            </div>
+          {isAgentOrAdmin && (
+            <AssigneePicker
+              options={agents.map((agent) => ({
+                value: agent.id,
+                label: agent.name,
+              }))}
+              value={ticket.agentId || ''}
+              disabled={assignMutation.isPending || unassignMutation.isPending}
+              hasAssignee={!!ticket.agentId}
+              onAssign={(agentId) => assignMutation.mutate(agentId)}
+              onUnassign={() => unassignMutation.mutate()}
+            />
           )}
         </div>
       </div>

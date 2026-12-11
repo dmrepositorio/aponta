@@ -48,10 +48,23 @@ describe('UsersController', () => {
       service.findAgents.mockResolvedValueOnce(mockAgents);
 
       const fakeUser = { id: 'admin-1', role: Role.ADMIN };
-      const result = await controller.getAgents({ user: fakeUser } as any);
+      const result = await controller.getAgents({ user: fakeUser } as any, {});
 
-      expect(service.findAgents).toHaveBeenCalledWith(fakeUser);
+      expect(service.findAgents).toHaveBeenCalledWith(fakeUser, undefined);
       expect(result).toEqual(mockAgents);
+    });
+
+    it('passa deskId para o service quando fornecido como query param (DET-17)', async () => {
+      const deskAgents = [{ id: 'a1', name: 'Desk Agent', role: Role.AGENT }];
+      service.findAgents.mockResolvedValueOnce(deskAgents);
+
+      const fakeUser = { id: 'admin-1', role: Role.ADMIN };
+      const result = await controller.getAgents({ user: fakeUser } as any, {
+        deskId: 'desk-uuid-1',
+      });
+
+      expect(service.findAgents).toHaveBeenCalledWith(fakeUser, 'desk-uuid-1');
+      expect(result).toEqual(deskAgents);
     });
   });
 
@@ -60,9 +73,9 @@ describe('UsersController', () => {
     const permittedAgents = [{ id: 'same-desk-agent', role: Role.AGENT }];
     service.findAgents.mockResolvedValueOnce(permittedAgents);
 
-    const result = await controller.getAgents({ user: currentUser } as any);
+    const result = await controller.getAgents({ user: currentUser } as any, {});
 
-    expect(service.findAgents).toHaveBeenCalledWith(currentUser);
+    expect(service.findAgents).toHaveBeenCalledWith(currentUser, undefined);
     expect(result).toEqual(permittedAgents);
   });
 

@@ -446,7 +446,11 @@ export class UsersService {
    * exact same scope `TenantHelper.getServiceDeskWhere` applies to
    * ticket/desk visibility.
    */
-  async findAgents(currentUser: CurrentUserPayload): Promise<SafeUser[]> {
+  async findAgents(
+    currentUser: CurrentUserPayload,
+    // deskId restringe a lista à mesa do ticket no seletor de atribuição (DET-17).
+    deskId?: string,
+  ): Promise<SafeUser[]> {
     const roleFilter: Prisma.UserWhereInput = {
       ...(this.access?.agentsWhere() ?? {
         role: { in: [Role.AGENT, Role.AGENT_MASTER, Role.ADMIN] },
@@ -456,12 +460,30 @@ export class UsersService {
       password: { not: null },
     };
 
+    // Filtra pelos agentes diretamente vinculados à mesa ou via grupo de atendentes.
+    // As relações do schema: User.serviceDesks (@relation AgentServiceDesks) e
+    // User.agentGroups (@relation AgentGroupMembers) → AgentGroup.serviceDesks.
+    const deskFilter: Prisma.UserWhereInput | undefined = deskId
+      ? {
+          OR: [
+            { serviceDesks: { some: { id: deskId } } },
+            {
+              agentGroups: {
+                some: { serviceDesks: { some: { id: deskId } } },
+              },
+            },
+          ],
+        }
+      : undefined;
+
     const seesAllAgents = this.access
       ? await this.access.canViewAgentDirectory(currentUser)
       : AGENT_DIRECTORY_ROLES.includes(currentUser.role);
     if (seesAllAgents) {
+      // AND só quando há deskFilter: evita colisão de chave (security review DET-17).
+      // Sem deskFilter mantém o where flat para compatibilidade com os testes de caracterização.
       const users = await this.prisma.user.findMany({
-        where: roleFilter,
+        where: deskFilter ? { AND: [roleFilter, deskFilter] } : roleFilter,
         orderBy: { name: 'asc' },
       });
       return users.map((user) => this.toSafeUser(user));
@@ -484,8 +506,14 @@ export class UsersService {
       );
     }
 
+    const idFilter: Prisma.UserWhereInput = {
+      id: { in: Array.from(agentIds) },
+    };
+    // AND só quando há deskFilter: evita colisão de chave (security review DET-17).
     const users = await this.prisma.user.findMany({
-      where: { ...roleFilter, id: { in: Array.from(agentIds) } },
+      where: deskFilter
+        ? { AND: [roleFilter, idFilter, deskFilter] }
+        : { ...roleFilter, ...idFilter },
       orderBy: { name: 'asc' },
     });
     return users.map((user) => this.toSafeUser(user));

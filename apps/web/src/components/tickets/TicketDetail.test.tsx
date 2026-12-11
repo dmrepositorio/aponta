@@ -51,7 +51,9 @@ const audits = [
 
 function mockGets() {
   vi.mocked(api.get).mockImplementation((url: string) => {
-    if (url === '/users/agents') return Promise.resolve({ data: agents });
+    // A query passa ?deskId=sd-1 (serviceDeskId do ticket fixtura) (DET-17).
+    if (url === '/users/agents?deskId=sd-1')
+      return Promise.resolve({ data: agents });
     if (url === '/tickets/t-1/audits') return Promise.resolve({ data: audits });
     return Promise.resolve({ data: [] });
   });
@@ -88,15 +90,17 @@ describe('TicketDetail', () => {
     });
   });
 
+  // DET-08/DET-17: seletor de agente é agora EzSearchSelect (combobox) com busca.
   it('GH-446 DET-08: falha ao atribuir mostra alerta de erro', async () => {
     vi.mocked(api.patch).mockRejectedValue(new Error('Request failed'));
     const user = userEvent.setup();
     renderDetail();
 
-    await screen.findByRole('option', { name: 'Agent Jones', hidden: true });
-    await user.selectOptions(
-      screen.getByLabelText('Atribuído a:', { selector: 'select' }),
-      'agent-2',
+    const combo = await screen.findByLabelText('Atribuído a:');
+    await user.click(combo);
+    await user.type(combo, 'Jones');
+    await user.click(
+      await screen.findByRole('option', { name: 'Agent Jones' }),
     );
 
     expect(api.patch).toHaveBeenCalledWith('/tickets/t-1/assign', {
@@ -112,10 +116,11 @@ describe('TicketDetail', () => {
     const user = userEvent.setup();
     renderDetail();
 
-    await screen.findByRole('option', { name: 'Agent Jones', hidden: true });
-    await user.selectOptions(
-      screen.getByLabelText('Atribuído a:', { selector: 'select' }),
-      'agent-2',
+    const combo = await screen.findByLabelText('Atribuído a:');
+    await user.click(combo);
+    await user.type(combo, 'Jones');
+    await user.click(
+      await screen.findByRole('option', { name: 'Agent Jones' }),
     );
 
     expect(
@@ -123,6 +128,56 @@ describe('TicketDetail', () => {
     ).toBeInTheDocument();
     expect(
       screen.queryByText(/não foi possível atribuir/i),
+    ).not.toBeInTheDocument();
+  });
+
+  it('DET-17: busca no combo filtra a lista pelo texto digitado', async () => {
+    const user = userEvent.setup();
+    renderDetail();
+
+    const combo = await screen.findByLabelText('Atribuído a:');
+    await user.click(combo);
+    await user.type(combo, 'Smith');
+
+    expect(
+      await screen.findByRole('option', { name: 'Agent Smith' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('option', { name: 'Agent Jones' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('DET-17: query de agentes passa deskId da mesa do ticket', async () => {
+    renderDetail();
+    await screen.findByLabelText('Atribuído a:');
+
+    expect(vi.mocked(api.get)).toHaveBeenCalledWith(
+      '/users/agents?deskId=sd-1',
+    );
+  });
+
+  it('DET-17: botão Desatribuir chama PATCH unassign e exibe toast de confirmação', async () => {
+    vi.mocked(api.patch).mockResolvedValue({
+      data: { ...ticket, agentId: null },
+    });
+    const user = userEvent.setup();
+    renderDetail();
+
+    await screen.findByLabelText('Atribuído a:');
+    await user.click(
+      screen.getByRole('button', { name: 'Desatribuir chamado' }),
+    );
+
+    expect(api.patch).toHaveBeenCalledWith('/tickets/t-1/unassign');
+    expect(await screen.findByText('Chamado desatribuído')).toBeInTheDocument();
+  });
+
+  it('DET-17: botão Desatribuir não aparece quando o chamado não tem agente', async () => {
+    renderDetail({ ...ticket, agentId: null } as unknown as Ticket);
+
+    await screen.findByLabelText('Atribuído a:');
+    expect(
+      screen.queryByRole('button', { name: 'Desatribuir chamado' }),
     ).not.toBeInTheDocument();
   });
 

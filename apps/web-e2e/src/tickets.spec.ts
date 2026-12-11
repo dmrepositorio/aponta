@@ -158,21 +158,18 @@ test.describe('ticket creation and detail view', () => {
       timeout: 10000,
     });
 
-    // 3. Look for the assignment dropdown (seeded agent is already logged
-    // in, so this ticket's requester IS the agent — assignment doesn't
-    // require a second CLIENT identity like the old spec simulated).
-    const assignSelect = page
-      .getByLabel(/atribuído a:/i)
-      .and(page.locator('select'));
-    await expect(assignSelect).toBeVisible();
+    // 3. DET-17: seletor virou EzSearchSelect (combobox), não mais <select>.
+    const assignCombo = page.getByRole('combobox', { name: /atribuído a:/i });
+    await expect(assignCombo).toBeVisible();
 
-    // 4. Assign it to the seeded agent itself.
-    await assignSelect.selectOption({ label: 'Seed Agent' });
+    // 4. Assign it to the seeded agent itself via combobox search.
+    await assignCombo.fill('Seed');
+    await page.getByRole('option', { name: 'Seed Agent' }).click();
 
-    // 5. Verify the selection persisted after a full reload
+    // 5. Verify the selection persisted after a full reload.
     await page.reload();
     await expect(
-      page.getByLabel(/atribuído a:/i).and(page.locator('select')),
-    ).toHaveValue(/^[0-9a-fA-F-]+$/); // It should have the UUID of the Agent
+      page.getByRole('combobox', { name: /atribuído a:/i }),
+    ).toHaveValue('Seed Agent');
   });
 });
