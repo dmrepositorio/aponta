@@ -105,7 +105,7 @@ function mockApi() {
     if (url === '/tickets/t-1/comments') {
       return Promise.resolve({ data: [...comments] });
     }
-    if (url === '/users/agents') {
+    if (url === '/users/agents?deskId=sd-1') {
       return Promise.resolve({ data: mockAgents });
     }
     if (url === '/tickets/t-1/audits') {
@@ -524,8 +524,9 @@ describe('TicketDetailPage', () => {
       setRole('CLIENT');
       renderPage();
       await screen.findByText('Printer not working');
+      // EzSearchSelect renderiza combobox, não select nativo (DET-17).
       expect(
-        screen.queryByLabelText(/atribuído a:/i, { selector: 'select' }),
+        screen.queryByLabelText(/atribuído a:/i),
       ).not.toBeInTheDocument();
     });
 
@@ -534,16 +535,13 @@ describe('TicketDetailPage', () => {
       const user = userEvent.setup();
       renderPage();
 
-      const select = await screen.findByLabelText(/atribuído a:/i, {
-        selector: 'select',
-      });
-      expect(select).toBeInTheDocument();
+      // EzSearchSelect renderiza combobox com busca, não <select> nativo (DET-17).
+      const combo = await screen.findByLabelText(/atribuído a:/i);
+      expect(combo).toBeInTheDocument();
 
-      // Need to wait for the agents query to render options
-      await screen.findByRole('option', { name: 'Agent Jones', hidden: true });
-
-      // Select the new agent (Agent Jones)
-      await user.selectOptions(select, 'agent-2');
+      await user.click(combo);
+      await user.type(combo, 'Jones');
+      await user.click(await screen.findByRole('option', { name: 'Agent Jones' }));
 
       await waitFor(() => {
         expect(api.patch).toHaveBeenCalledWith('/tickets/t-1/assign', {
@@ -676,7 +674,7 @@ describe('TicketDetailPage', () => {
         if (url === '/tickets/t-1/comments') {
           return Promise.resolve({ data: [...comments] });
         }
-        if (url === '/users/agents') {
+        if (url === '/users/agents?deskId=sd-1') {
           return Promise.resolve({ data: mockAgents });
         }
         if (url === '/tickets/t-1/audits') {
@@ -720,7 +718,7 @@ describe('TicketDetailPage', () => {
         if (url === '/tickets/t-1/comments') {
           return Promise.resolve({ data: [] });
         }
-        if (url === '/users/agents') {
+        if (url === '/users/agents?deskId=sd-1') {
           return Promise.resolve({ data: mockAgents });
         }
         if (url === '/tickets/t-1/audits') {
@@ -742,7 +740,7 @@ describe('TicketDetailPage', () => {
         if (url === '/tickets/t-1') return Promise.resolve({ data: ticket });
         if (url === '/tickets/t-1/comments')
           return Promise.resolve({ data: [] });
-        if (url === '/users/agents')
+        if (url === '/users/agents?deskId=sd-1')
           return Promise.resolve({ data: mockAgents });
         if (url === '/tickets/t-1/audits') return Promise.resolve({ data: [] });
         return Promise.reject(new Error(`Unexpected GET ${url}`));
@@ -759,7 +757,7 @@ describe('TicketDetailPage', () => {
         if (url === '/tickets/t-1') return Promise.resolve({ data: ticket });
         if (url === '/tickets/t-1/comments')
           return Promise.resolve({ data: [] });
-        if (url === '/users/agents')
+        if (url === '/users/agents?deskId=sd-1')
           return Promise.resolve({ data: mockAgents });
         if (url === '/tickets/t-1/audits') {
           return Promise.resolve({
@@ -779,11 +777,11 @@ describe('TicketDetailPage', () => {
       });
       vi.mocked(api.patch).mockResolvedValue({ data: { id: 't-1' } });
 
-      const select = await screen.findByLabelText(/atribuído a:/i, {
-        selector: 'select',
-      });
-      await screen.findByRole('option', { name: 'Agent Jones', hidden: true });
-      await user.selectOptions(select, 'agent-2');
+      // EzSearchSelect (DET-17): interagir com o combobox de busca.
+      const combo = await screen.findByLabelText(/atribuído a:/i);
+      await user.click(combo);
+      await user.type(combo, 'Jones');
+      await user.click(await screen.findByRole('option', { name: 'Agent Jones' }));
 
       await waitFor(() => {
         expect(
