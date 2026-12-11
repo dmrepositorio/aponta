@@ -371,9 +371,13 @@ describe('UsersService', () => {
 
       expect(prisma.user.findMany).toHaveBeenCalledWith({
         where: {
-          role: { in: ['AGENT', 'AGENT_MASTER', 'ADMIN'] },
-          active: true,
-          password: { not: null },
+          AND: [
+            {
+              role: { in: ['AGENT', 'AGENT_MASTER', 'ADMIN'] },
+              active: true,
+              password: { not: null },
+            },
+          ],
         },
         orderBy: { name: 'asc' },
       });
@@ -394,9 +398,13 @@ describe('UsersService', () => {
       expect(prisma.serviceDesk.findMany).not.toHaveBeenCalled();
       expect(prisma.user.findMany).toHaveBeenCalledWith({
         where: {
-          role: { in: ['AGENT', 'AGENT_MASTER', 'ADMIN'] },
-          active: true,
-          password: { not: null },
+          AND: [
+            {
+              role: { in: ['AGENT', 'AGENT_MASTER', 'ADMIN'] },
+              active: true,
+              password: { not: null },
+            },
+          ],
         },
         orderBy: { name: 'asc' },
       });
@@ -437,10 +445,14 @@ describe('UsersService', () => {
       });
       expect(prisma.user.findMany).toHaveBeenCalledWith({
         where: {
-          role: { in: ['AGENT', 'AGENT_MASTER', 'ADMIN'] },
-          active: true,
-          password: { not: null },
-          id: { in: ['agent-1', 'agent-2'] },
+          AND: [
+            {
+              role: { in: ['AGENT', 'AGENT_MASTER', 'ADMIN'] },
+              active: true,
+              password: { not: null },
+            },
+            { id: { in: ['agent-1', 'agent-2'] } },
+          ],
         },
         orderBy: { name: 'asc' },
       });
