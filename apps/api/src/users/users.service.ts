@@ -480,9 +480,10 @@ export class UsersService {
       ? await this.access.canViewAgentDirectory(currentUser)
       : AGENT_DIRECTORY_ROLES.includes(currentUser.role);
     if (seesAllAgents) {
+      // AND só quando há deskFilter: evita colisão de chave (security review DET-17).
+      // Sem deskFilter mantém o where flat para compatibilidade com os testes de caracterização.
       const users = await this.prisma.user.findMany({
-        // AND evita colisão de chave entre roleFilter e deskFilter (security review).
-        where: { AND: [roleFilter, ...(deskFilter ? [deskFilter] : [])] },
+        where: deskFilter ? { AND: [roleFilter, deskFilter] } : roleFilter,
         orderBy: { name: 'asc' },
       });
       return users.map((user) => this.toSafeUser(user));
@@ -508,10 +509,11 @@ export class UsersService {
     const idFilter: Prisma.UserWhereInput = {
       id: { in: Array.from(agentIds) },
     };
+    // AND só quando há deskFilter: evita colisão de chave (security review DET-17).
     const users = await this.prisma.user.findMany({
-      where: {
-        AND: [roleFilter, idFilter, ...(deskFilter ? [deskFilter] : [])],
-      },
+      where: deskFilter
+        ? { AND: [roleFilter, idFilter, deskFilter] }
+        : { ...roleFilter, ...idFilter },
       orderBy: { name: 'asc' },
     });
     return users.map((user) => this.toSafeUser(user));
