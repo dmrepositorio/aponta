@@ -20,18 +20,6 @@ describe('PermissionsGuard', () => {
   let mockPermissionsService: { hasPermission: jest.Mock };
   let mockFeatureFlags: { isRbacPermissionOnly: jest.Mock };
 
-  function buildGuard(flagOn = false) {
-    mockFeatureFlags = {
-      isRbacPermissionOnly: jest.fn().mockReturnValue(flagOn),
-    };
-    return (reflector: unknown) =>
-      new PermissionsGuard(
-        reflector as any,
-        mockPermissionsService as any,
-        mockFeatureFlags as unknown as FeatureFlagsService,
-      );
-  }
-
   beforeEach(() => {
     mockPermissionsService = { hasPermission: jest.fn() };
     mockFeatureFlags = {
