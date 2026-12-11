@@ -113,7 +113,7 @@ export function TicketDetail({ ticket }: TicketDetailProps) {
     },
   });
 
-  // Desatribuição é ação explícita; agentId vazio não é aceito pelo DTO (DET-17 / #708).
+  // Desatribuição é ação explícita; agentId vazio não é aceito pelo DTO (DET-17 / issue 708).
   const unassignMutation = useMutation({
     mutationFn: () => api.patch(`/tickets/${ticket.id}/unassign`),
     onSuccess: () => {
