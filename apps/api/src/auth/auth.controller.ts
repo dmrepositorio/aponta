@@ -25,6 +25,7 @@ import { ChangePasswordDto } from '../users/dto/change-password.dto';
 import { UpdateProfileDto } from '../users/dto/update-profile.dto';
 import { PasswordFlowService } from '../users/password-flow.service';
 import { PasswordFlowFlagGuard } from '../users/password-flow-flag.guard';
+import { FeatureFlagsService } from '../feature-flags/feature-flags.service';
 import {
   ForgotPasswordDto,
   SetPasswordDto,
@@ -62,6 +63,8 @@ export class AuthController {
     private readonly twoFactor: TwoFactorService,
     // @Optional: os testes que montam só o AuthController (sem e-mail nem flag) seguem construindo; em produção o UsersModule sempre o provê.
     @Optional() private readonly passwordFlow?: PasswordFlowService,
+    // @Optional: testes que não injetam o módulo de feature flags recebem false (flag desligada = comportamento atual).
+    @Optional() private readonly featureFlags?: FeatureFlagsService,
   ) {}
 
   @UseGuards(LocalAuthGuard)
@@ -165,9 +168,14 @@ export class AuthController {
     const canDeleteTickets = await this.permissionsService.canDeleteTickets(
       user.id,
     );
+    // Lote 4a (#554): expõe o estado da flag ao front para que o bypass de ADMIN
+    // possa ser removido condicionalmente sem quebrar o comportamento atual.
+    const isRbacPermissionOnly =
+      this.featureFlags?.isRbacPermissionOnly() ?? false;
     return {
       ...safeUser,
       isAdmin,
+      isRbacPermissionOnly,
       permissions,
       canViewTicketValues,
       canEditWorklogStartTime,

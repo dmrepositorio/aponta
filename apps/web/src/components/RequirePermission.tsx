@@ -26,7 +26,7 @@ export function RequirePermission({
   title,
   children,
 }: RequirePermissionProps) {
-  const { data, isError, refetch } = useEffectivePermissions();
+  const { data: perms, isError, refetch } = useEffectivePermissions();
   if (isError) {
     return (
       <EzPageLayout header={<EzPageHeader title={title} />}>
@@ -44,7 +44,7 @@ export function RequirePermission({
       </EzPageLayout>
     );
   }
-  if (!data) {
+  if (!perms) {
     return (
       <EzPageLayout header={<EzPageHeader title={title} />}>
         <div className="p-8">
@@ -53,7 +53,11 @@ export function RequirePermission({
       </EzPageLayout>
     );
   }
-  if (!data.isAdmin && !data.permissions.includes(permission)) {
+  // Lote 4a (#554): com flag ligada, só permissão; desligada, bypass de ADMIN preservado.
+  const hasAccess = perms.isRbacPermissionOnly
+    ? perms.permissions.includes(permission)
+    : perms.isAdmin || perms.permissions.includes(permission);
+  if (!hasAccess) {
     return (
       <EzPageLayout header={<EzPageHeader title={title} />}>
         <EzEmptyCard
