@@ -7,6 +7,7 @@ import { PERMISSIONS_KEY } from '../auth/decorators/require-permission.decorator
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { PermissionsGuard } from '../auth/guards/permissions.guard';
 import { PermissionsService } from '../permissions/permissions.service';
+import { FeatureFlagsService } from '../feature-flags/feature-flags.service';
 
 const mockService = {
   findAll: jest.fn(),
@@ -30,6 +31,10 @@ describe('PermissionGroupsController', () => {
       providers: [
         { provide: PermissionGroupsService, useValue: mockService },
         { provide: PermissionsService, useValue: { hasPermission: jest.fn() } },
+        {
+          provide: FeatureFlagsService,
+          useValue: { isRbacPermissionOnly: () => false },
+        },
         Reflector,
       ],
     }).compile();

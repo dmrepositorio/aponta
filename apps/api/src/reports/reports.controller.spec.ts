@@ -3,6 +3,7 @@ import { ReportsController } from './reports.controller';
 import { ReportsService } from './reports.service';
 import { PermissionsService } from '../permissions/permissions.service';
 import { PERMISSIONS_KEY } from '../auth/decorators/require-permission.decorator';
+import { FeatureFlagsService } from '../feature-flags/feature-flags.service';
 
 const mockReportsService = {
   getWorkload: jest.fn(),
@@ -19,6 +20,10 @@ describe('ReportsController', () => {
       providers: [
         { provide: ReportsService, useValue: mockReportsService },
         { provide: PermissionsService, useValue: { hasPermission: jest.fn() } },
+        {
+          provide: FeatureFlagsService,
+          useValue: { isRbacPermissionOnly: () => false },
+        },
       ],
     }).compile();
 

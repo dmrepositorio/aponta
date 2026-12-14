@@ -10,6 +10,7 @@ import { PERMISSIONS_KEY } from '../auth/decorators/require-permission.decorator
 import { PermissionsGuard } from '../auth/guards/permissions.guard';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { PermissionsService } from '../permissions/permissions.service';
+import { FeatureFlagsService } from '../feature-flags/feature-flags.service';
 
 const mockTicketStagesService = {
   list: jest.fn(),
@@ -40,6 +41,10 @@ describe('ServiceDesksController', () => {
         { provide: ServiceDesksService, useValue: mockServiceDesksService },
         { provide: TicketStagesService, useValue: mockTicketStagesService },
         { provide: PermissionsService, useValue: { hasPermission: jest.fn() } },
+        {
+          provide: FeatureFlagsService,
+          useValue: { isRbacPermissionOnly: () => false },
+        },
       ],
     }).compile();
 
@@ -130,7 +135,11 @@ describe('ServiceDesksController', () => {
     beforeEach(() => {
       reflector = new Reflector();
       mockPermissionsService = { hasPermission: jest.fn() };
-      guard = new PermissionsGuard(reflector, mockPermissionsService as any);
+      guard = new PermissionsGuard(
+        reflector,
+        mockPermissionsService as any,
+        { isRbacPermissionOnly: () => false } as any,
+      );
     });
 
     function contextFor(

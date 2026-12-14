@@ -11,7 +11,11 @@ describe('JobsController (DMTE-462 T3)', () => {
   };
   const controller = new JobsController(service as any);
   const permissions = { hasPermission: jest.fn() };
-  const guard = new PermissionsGuard(new Reflector(), permissions as any);
+  const guard = new PermissionsGuard(
+    new Reflector(),
+    permissions as any,
+    { isRbacPermissionOnly: () => false } as any,
+  );
   const contextFor = (
     handler: (...args: any[]) => unknown,
     user?: { id: string; role: Role },
