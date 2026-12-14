@@ -268,7 +268,10 @@ export function SchedulePage() {
   };
 
   const canCreate = user?.role !== 'CLIENT';
-  const isAdmin = user?.role === 'ADMIN';
+  // #556 Lote 4c: isAdmin controla o seletor de atendente no card (acesso de escrita/filtro),
+  // então usa canManageServiceDesks: com a flag ligada, só quem tem MANAGE_SERVICE_DESKS vê o filtro;
+  // com a flag desligada, useHasPermission retorna true para ADMIN (bypass preservado).
+  const isAdmin = canManageServiceDesks;
 
   // Current time line calculation
   const now = new Date();

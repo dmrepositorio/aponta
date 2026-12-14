@@ -264,6 +264,87 @@ describe('KnowledgePage — Lote 4c RBAC', () => {
       ).toBeInTheDocument(),
     );
   });
+
+  // AC-08: canAuthor também deve seguir a flag
+  it('KNOW-RBAC-03: com flag ON e sem MANAGE_KNOWLEDGE_BASE, ADMIN não vê botão Novo artigo', async () => {
+    loginAsAdmin();
+    mockKnowledgeApiGet(mockMeFlagOnSemPermissao());
+    renderPage();
+
+    await waitFor(() =>
+      expect(screen.getByText('Suporte')).toBeInTheDocument(),
+    );
+    await userEvent.setup().click(screen.getByText('Suporte'));
+
+    await waitFor(() =>
+      expect(screen.getByText('Como abrir chamado')).toBeInTheDocument(),
+    );
+
+    expect(
+      screen.queryByRole('button', { name: /novo artigo/i }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('KNOW-RBAC-04: com flag ON e COM MANAGE_KNOWLEDGE_BASE, ADMIN vê botão Novo artigo', async () => {
+    loginAsAdmin();
+    mockKnowledgeApiGet(
+      mockMeFlagOnSemPermissao({ permissions: ['MANAGE_KNOWLEDGE_BASE'] }),
+    );
+    renderPage();
+
+    await waitFor(() =>
+      expect(screen.getByText('Suporte')).toBeInTheDocument(),
+    );
+    await userEvent.setup().click(screen.getByText('Suporte'));
+
+    await waitFor(() =>
+      expect(
+        screen.getByRole('button', { name: /novo artigo/i }),
+      ).toBeInTheDocument(),
+    );
+  });
+
+  it('KNOW-RBAC-05: com flag OFF e role AGENT, usuário vê botão Novo artigo (retrocompatibilidade)', async () => {
+    useAuthStore.setState({
+      token: 'fake-token',
+      user: { sub: 'u-2', email: 'agent@aponta.com', role: 'AGENT' },
+    });
+    mockKnowledgeApiGet(mockMeFlagOff());
+    renderPage();
+
+    await waitFor(() =>
+      expect(screen.getByText('Suporte')).toBeInTheDocument(),
+    );
+    await userEvent.setup().click(screen.getByText('Suporte'));
+
+    await waitFor(() =>
+      expect(
+        screen.getByRole('button', { name: /novo artigo/i }),
+      ).toBeInTheDocument(),
+    );
+  });
+
+  it('KNOW-RBAC-06: com flag OFF e role CLIENT, usuário não vê botão Novo artigo (retrocompatibilidade)', async () => {
+    useAuthStore.setState({
+      token: 'fake-token',
+      user: { sub: 'u-3', email: 'client@aponta.com', role: 'CLIENT' },
+    });
+    mockKnowledgeApiGet(mockMeFlagOff());
+    renderPage();
+
+    await waitFor(() =>
+      expect(screen.getByText('Suporte')).toBeInTheDocument(),
+    );
+    await userEvent.setup().click(screen.getByText('Suporte'));
+
+    await waitFor(() =>
+      expect(screen.getByText('Como abrir chamado')).toBeInTheDocument(),
+    );
+
+    expect(
+      screen.queryByRole('button', { name: /novo artigo/i }),
+    ).not.toBeInTheDocument();
+  });
 });
 
 // ---------------------------------------------------------------------------
@@ -524,6 +605,36 @@ describe('SchedulePage — Lote 4c RBAC (query agentes)', () => {
     await waitFor(() =>
       expect(vi.mocked(api.get)).toHaveBeenCalledWith('/users/agents'),
     );
+  });
+
+  // isAdmin controla visibilidade do seletor de atendente no ScheduleAttendantsCard
+  it('SCHED-RBAC-03: com flag ON e sem MANAGE_SERVICE_DESKS, ADMIN não vê seletor de atendente', async () => {
+    loginAsAdmin();
+    mockScheduleApiGet(mockMeFlagOnSemPermissao());
+    renderPage();
+
+    await waitFor(() =>
+      expect(vi.mocked(api.get)).toHaveBeenCalledWith('/auth/me'),
+    );
+    await new Promise((r) => setTimeout(r, 50));
+
+    expect(
+      screen.queryByRole('combobox', { name: /atendente/i }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('SCHED-RBAC-04: com flag OFF, ADMIN vê seletor de atendente (retrocompatibilidade)', async () => {
+    loginAsAdmin();
+    mockScheduleApiGet(mockMeFlagOff());
+    renderPage();
+
+    await waitFor(() =>
+      expect(vi.mocked(api.get)).toHaveBeenCalledWith('/users/agents'),
+    );
+
+    expect(
+      screen.getByRole('combobox', { name: /atendente/i }),
+    ).toBeInTheDocument();
   });
 });
 
