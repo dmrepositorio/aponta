@@ -91,7 +91,7 @@ export function useOrganizationDetailPanel({
 
   const clientUsers = useMemo(() => {
     const query = userSearch.trim().toLowerCase();
-    return (usersList ?? [])
+    return (Array.isArray(usersList) ? usersList : [])
       .filter((u) => u.role.includes('CLIENT'))
       .filter(
         (u) =>
