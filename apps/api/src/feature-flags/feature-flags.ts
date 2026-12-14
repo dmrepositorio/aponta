@@ -22,7 +22,7 @@ export const FEATURE_FLAGS: readonly FeatureFlag[] = [
       'Fechamento automático do cronômetro (limite da agenda, pausa de 2 dias, janela fechada) e o e-mail de aviso',
     owner: 'alfredo',
     defaultValue: true,
-    removeBy: '2026-12-12',
+    removeBy: '2027-03-31',
   },
   {
     key: 'liberacoes-apontamento',
@@ -30,7 +30,7 @@ export const FEATURE_FLAGS: readonly FeatureFlag[] = [
       'Liberações de apontamento: lançamento fora da regra e cronômetro encerrado viram pendentes de aprovação',
     owner: 'alfredo',
     defaultValue: true,
-    removeBy: '2026-12-14',
+    removeBy: '2027-03-31',
   },
   {
     key: 'sino-notificacoes',
@@ -38,7 +38,7 @@ export const FEATURE_FLAGS: readonly FeatureFlag[] = [
       'Sino de notificação: avisos dentro do sistema para o fechamento automático e as liberações',
     owner: 'alfredo',
     defaultValue: true,
-    removeBy: '2026-12-13',
+    removeBy: '2027-03-31',
   },
   {
     key: 'convite-e-redefinicao-usuario',
