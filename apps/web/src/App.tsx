@@ -59,17 +59,7 @@ export function App() {
               />
               <Route path="/tickets/new" element={<CreateTicketPage />} />
               <Route path="/tickets/:id" element={<TicketDetailPage />} />
-              <Route
-                path="/service-desks"
-                element={
-                  <RequirePermission
-                    permission="MANAGE_SERVICE_DESKS"
-                    title="Mesa de atendimento"
-                  >
-                    <ServiceDesksPage />
-                  </RequirePermission>
-                }
-              />
+              <Route path="/service-desks" element={<ServiceDesksPage />} />
               <Route
                 path="/organizations"
                 element={

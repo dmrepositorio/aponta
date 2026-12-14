@@ -279,12 +279,11 @@ describe('Sidebar: flag rbac-permission-only ON (#555)', () => {
     );
   });
 
-  it('ADMIN sem MANAGE_SERVICE_DESKS não vê Mesa com flag ON', async () => {
+  it('ADMIN sem MANAGE_SERVICE_DESKS ainda vê Mesa (Mesa usa ROLE_VISIBILITY, não permissão)', async () => {
+    // Mesa não tem campo `permissions` — cai no allowList (ROLE_VISIBILITY), ADMIN sempre vê.
     loginAsWithPerms('ADMIN', []);
     renderSidebar();
-    await waitFor(() =>
-      expect(screen.queryByText('Mesa')).not.toBeInTheDocument(),
-    );
+    expect(await screen.findByText('Mesa')).toBeInTheDocument();
   });
 
   it('AGENT com MANAGE_CLIENTS_AND_RESOURCE_GROUPS vê Clientes com flag ON', async () => {

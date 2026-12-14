@@ -216,7 +216,6 @@ describe('App: guardas de rota Lote 4b (#555)', () => {
     ['/vault', 'VIEW_PASSWORD_VAULT'],
     ['/vault/audit', 'VIEW_PASSWORD_VAULT_AUDIT'],
     ['/organizations', 'MANAGE_CLIENTS_AND_RESOURCE_GROUPS'],
-    ['/service-desks', 'MANAGE_SERVICE_DESKS'],
     ['/settings/users', 'MANAGE_USERS'],
   ] as const)(
     '%s sem %s mostra "Sem acesso a esta área"',
@@ -234,7 +233,6 @@ describe('App: guardas de rota Lote 4b (#555)', () => {
     ['/vault', 'VIEW_PASSWORD_VAULT'],
     ['/vault/audit', 'VIEW_PASSWORD_VAULT_AUDIT'],
     ['/organizations', 'MANAGE_CLIENTS_AND_RESOURCE_GROUPS'],
-    ['/service-desks', 'MANAGE_SERVICE_DESKS'],
     ['/settings/users', 'MANAGE_USERS'],
   ] as const)('%s com %s abre sem bloqueio', async (url, permission) => {
     mockMe({ isAdmin: false, permissions: [permission] });

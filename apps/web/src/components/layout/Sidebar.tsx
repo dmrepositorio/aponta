@@ -41,12 +41,7 @@ export const NAV_ITEMS = [
     // Lote 4b (#555): permissão que habilita este item quando rbac-permission-only está ligado.
     permissions: ['MANAGE_CLIENTS_AND_RESOURCE_GROUPS'],
   },
-  {
-    to: '/service-desks',
-    label: 'Mesa',
-    icon: <Box />,
-    permissions: ['MANAGE_SERVICE_DESKS'],
-  },
+  { to: '/service-desks', label: 'Mesa', icon: <Box /> },
   {
     to: '/contracts',
     label: 'Contratos',
