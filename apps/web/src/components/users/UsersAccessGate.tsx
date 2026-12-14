@@ -14,7 +14,7 @@ import { useEffectivePermissions } from '../../hooks/usePermissions';
  * em vez de piscar "restrito".
  */
 export function UsersAccessGate({ children }: { children: ReactNode }) {
-  const { data, isError, refetch } = useEffectivePermissions();
+  const { data: perms, isError, refetch } = useEffectivePermissions();
   if (isError) {
     return (
       <EzPageLayout header={<EzPageHeader title="Usuários" />}>
@@ -32,7 +32,7 @@ export function UsersAccessGate({ children }: { children: ReactNode }) {
       </EzPageLayout>
     );
   }
-  if (!data) {
+  if (!perms) {
     return (
       <EzPageLayout header={<EzPageHeader title="Usuários" />}>
         <div className="p-8">
@@ -41,7 +41,11 @@ export function UsersAccessGate({ children }: { children: ReactNode }) {
       </EzPageLayout>
     );
   }
-  if (!data.isAdmin && !data.permissions.includes('MANAGE_USERS')) {
+  // Lote 4a (#554): com flag ligada, só permissão decide; desligada, bypass de ADMIN preservado.
+  const hasAccess = perms.isRbacPermissionOnly
+    ? perms.permissions.includes('MANAGE_USERS')
+    : perms.isAdmin || perms.permissions.includes('MANAGE_USERS');
+  if (!hasAccess) {
     return (
       <EzPageLayout header={<EzPageHeader title="Usuários" />}>
         <EzEmptyCard

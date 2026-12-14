@@ -4,6 +4,8 @@ import { useAuthStore } from '../stores/authStore';
 
 interface EffectivePermissions {
   isAdmin: boolean;
+  /** Lote 4a (#554): true quando rbac-permission-only está ligado no backend; false = comportamento atual com bypass de ADMIN. */
+  isRbacPermissionOnly: boolean;
   permissions: string[];
   /** DMTE-464: sem bypass de ADMIN; só o grupo de permissões decide. */
   canViewTicketValues: boolean;
@@ -31,16 +33,17 @@ export function useEffectivePermissions() {
   return useQuery<EffectivePermissions>({
     queryKey: ['auth', 'me', 'permissions'],
     queryFn: async () => {
-      const { data } = await api.get<MeResponse>('/auth/me');
+      const { data: me } = await api.get<MeResponse>('/auth/me');
       return {
-        isAdmin: data.isAdmin,
-        permissions: data.permissions ?? [],
-        canViewTicketValues: data.canViewTicketValues === true,
-        canEditWorklogStartTime: data.canEditWorklogStartTime === true,
+        isAdmin: me.isAdmin,
+        isRbacPermissionOnly: me.isRbacPermissionOnly === true,
+        permissions: me.permissions ?? [],
+        canViewTicketValues: me.canViewTicketValues === true,
+        canEditWorklogStartTime: me.canEditWorklogStartTime === true,
         canReleaseWorklogWithoutSchedule:
-          data.canReleaseWorklogWithoutSchedule === true,
-        canReleaseWorklogs: data.canReleaseWorklogs === true,
-        canDeleteTickets: data.canDeleteTickets === true,
+          me.canReleaseWorklogWithoutSchedule === true,
+        canReleaseWorklogs: me.canReleaseWorklogs === true,
+        canDeleteTickets: me.canDeleteTickets === true,
       };
     },
     enabled: !!token,
@@ -48,9 +51,11 @@ export function useEffectivePermissions() {
 }
 
 export function useHasPermission(key: string): boolean {
-  const { data } = useEffectivePermissions();
-  if (!data) return false;
-  return data.isAdmin || data.permissions.includes(key);
+  const { data: perms } = useEffectivePermissions();
+  if (!perms) return false;
+  // Lote 4a (#554): com a flag ligada, só a lista de permissões decide; sem bypass de ADMIN.
+  if (!perms.isRbacPermissionOnly && perms.isAdmin) return true;
+  return perms.permissions.includes(key);
 }
 
 export function useCanViewTicketValues(): boolean {

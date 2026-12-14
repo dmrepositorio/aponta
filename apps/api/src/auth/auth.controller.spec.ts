@@ -161,6 +161,7 @@ describe('AuthController', () => {
       expect(result).toEqual({
         ...mockSafeUser,
         isAdmin: false,
+        isRbacPermissionOnly: false,
         permissions: ['MANAGE_USERS'],
         canViewTicketValues: false,
         canEditWorklogStartTime: false,
@@ -186,6 +187,7 @@ describe('AuthController', () => {
       expect(result).toEqual({
         ...adminUser,
         isAdmin: true,
+        isRbacPermissionOnly: false,
         permissions: ['MANAGE_USERS', 'MANAGE_PERMISSION_GROUPS'],
         canViewTicketValues: false,
         canEditWorklogStartTime: false,
