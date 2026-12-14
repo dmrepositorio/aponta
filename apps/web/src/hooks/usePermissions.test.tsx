@@ -58,3 +58,47 @@ describe('useHasPermission', () => {
     await waitFor(() => expect(result.current).toBe(true));
   });
 });
+
+describe('useHasPermission — rbac-permission-only ligado', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    useAuthStore.setState({
+      token: 'fake-token',
+      user: { sub: 'admin-1', email: 'admin@aponta.com', role: 'ADMIN' },
+    });
+  });
+
+  it('ADMIN sem a permissão no grupo retorna false quando a flag está ligada', async () => {
+    vi.mocked(api.get).mockResolvedValue({
+      data: {
+        id: 'admin-1',
+        isAdmin: true,
+        isRbacPermissionOnly: true,
+        permissions: [],
+      },
+    });
+
+    const { result } = renderWithQuery(() =>
+      useHasPermission('MANAGE_PERMISSION_GROUPS'),
+    );
+    // Aguarda o /auth/me retornar; após o carregamento o valor deve ser false (sem bypass).
+    await waitFor(() => expect(vi.mocked(api.get)).toHaveBeenCalled());
+    expect(result.current).toBe(false);
+  });
+
+  it('ADMIN com a permissão no grupo retorna true quando a flag está ligada', async () => {
+    vi.mocked(api.get).mockResolvedValue({
+      data: {
+        id: 'admin-1',
+        isAdmin: true,
+        isRbacPermissionOnly: true,
+        permissions: ['MANAGE_PERMISSION_GROUPS'],
+      },
+    });
+
+    const { result } = renderWithQuery(() =>
+      useHasPermission('MANAGE_PERMISSION_GROUPS'),
+    );
+    await waitFor(() => expect(result.current).toBe(true));
+  });
+});

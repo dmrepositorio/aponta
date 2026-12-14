@@ -35,7 +35,11 @@ function renderGuard() {
   );
 }
 
-function mockMe(overrides: { isAdmin?: boolean; permissions?: string[] }) {
+function mockMe(overrides: {
+  isAdmin?: boolean;
+  permissions?: string[];
+  isRbacPermissionOnly?: boolean;
+}) {
   vi.mocked(api.get).mockResolvedValue({
     data: { id: 'u-1', isAdmin: false, permissions: [], ...overrides },
   });
@@ -107,6 +111,32 @@ describe('RequirePermission (F3-22 SET-01)', () => {
     ).not.toBeInTheDocument();
     expect(screen.queryByText('Conteúdo restrito')).not.toBeInTheDocument();
     expect(mounted).not.toHaveBeenCalled();
+  });
+
+  it('com rbac-permission-only ligado, ADMIN sem a permissão vê "Sem acesso a esta área"', async () => {
+    signIn('ADMIN');
+    mockMe({ isAdmin: true, isRbacPermissionOnly: true, permissions: [] });
+    renderGuard();
+
+    expect(
+      await screen.findByText('Sem acesso a esta área'),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('Conteúdo restrito')).not.toBeInTheDocument();
+    expect(mounted).not.toHaveBeenCalled();
+  });
+
+  it('com rbac-permission-only ligado, ADMIN com a permissão no grupo entra', async () => {
+    signIn('ADMIN');
+    mockMe({
+      isAdmin: true,
+      isRbacPermissionOnly: true,
+      permissions: ['MANAGE_USERS'],
+    });
+    renderGuard();
+    expect(await screen.findByText('Conteúdo restrito')).toBeInTheDocument();
+    expect(
+      screen.queryByText('Sem acesso a esta área'),
+    ).not.toBeInTheDocument();
   });
 
   it('com /auth/me em erro não pisca "Sem acesso", não mostra o conteúdo e Tentar de novo refaz o GET', async () => {
