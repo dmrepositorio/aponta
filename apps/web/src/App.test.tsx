@@ -123,7 +123,7 @@ describe('App: rotas /settings/* (F3-22 SET-01)', () => {
     },
   );
 
-  it('/settings/users sem MANAGE_USERS mostra o acesso restrito da própria página e não lista usuários', async () => {
+  it('/settings/users sem MANAGE_USERS mostra "Sem acesso a esta área" e não lista usuários', async () => {
     useAuthStore.setState({
       token: 'fake.jwt.token',
       user: { sub: 'u-1', email: 'u@example.com', role: 'CLIENT' },
@@ -133,7 +133,9 @@ describe('App: rotas /settings/* (F3-22 SET-01)', () => {
 
     render(<App />);
 
-    expect(await screen.findByText('Acesso restrito')).toBeInTheDocument();
+    expect(
+      await screen.findByText('Sem acesso a esta área'),
+    ).toBeInTheDocument();
     expect(api.get).not.toHaveBeenCalledWith('/users', expect.anything());
     expect(api.get).not.toHaveBeenCalledWith('/users');
   });
@@ -181,5 +183,115 @@ describe('App: rotas /settings/* (F3-22 SET-01)', () => {
     expect(
       screen.queryByText('Sem acesso a esta área'),
     ).not.toBeInTheDocument();
+  });
+});
+
+describe('App: guardas de rota Lote 4b (#555)', () => {
+  function mockMe(me: {
+    isAdmin: boolean;
+    isRbacPermissionOnly?: boolean;
+    permissions: string[];
+  }) {
+    vi.mocked(api.get).mockImplementation((url: string) => {
+      if (url === '/auth/me')
+        return Promise.resolve({
+          data: { id: 'u-1', canReleaseWorklogs: false, ...me },
+        });
+      // /users espera paginação; demais páginas aceitam lista vazia.
+      if (url === '/users')
+        return Promise.resolve({ data: { data: [], totalCount: 0 } });
+      return Promise.resolve({ data: [] });
+    });
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    useAuthStore.setState({
+      token: 'fake.jwt.token',
+      user: { sub: 'u-1', email: 'u@example.com', role: 'AGENT' },
+    });
+  });
+
+  it.each([
+    ['/vault', 'VIEW_PASSWORD_VAULT'],
+    ['/vault/audit', 'VIEW_PASSWORD_VAULT_AUDIT'],
+    ['/organizations', 'MANAGE_CLIENTS_AND_RESOURCE_GROUPS'],
+    ['/settings/users', 'MANAGE_USERS'],
+  ] as const)(
+    '%s sem %s mostra "Sem acesso a esta área"',
+    async (url, _permission) => {
+      mockMe({ isAdmin: false, permissions: [] });
+      window.history.pushState({}, '', url);
+      render(<App />);
+      expect(
+        await screen.findByText('Sem acesso a esta área'),
+      ).toBeInTheDocument();
+    },
+  );
+
+  it.each([
+    ['/vault', 'VIEW_PASSWORD_VAULT'],
+    ['/vault/audit', 'VIEW_PASSWORD_VAULT_AUDIT'],
+    ['/organizations', 'MANAGE_CLIENTS_AND_RESOURCE_GROUPS'],
+    ['/settings/users', 'MANAGE_USERS'],
+  ] as const)('%s com %s abre sem bloqueio', async (url, permission) => {
+    mockMe({ isAdmin: false, permissions: [permission] });
+    window.history.pushState({}, '', url);
+    render(<App />);
+    // O QueryClient do App é singleton — aguarda o refetch carregar a mock atualizada.
+    await waitFor(
+      () =>
+        expect(
+          screen.queryByText('Sem acesso a esta área'),
+        ).not.toBeInTheDocument(),
+      { timeout: 5000 },
+    );
+  });
+
+  it('/contracts sem nenhuma permissão de contrato mostra "Sem acesso a esta área"', async () => {
+    mockMe({ isAdmin: false, permissions: [] });
+    window.history.pushState({}, '', '/contracts');
+    render(<App />);
+    expect(
+      await screen.findByText('Sem acesso a esta área'),
+    ).toBeInTheDocument();
+  });
+
+  it('/contracts com VIEW_CONTRACTS_CLIENT abre sem bloqueio', async () => {
+    mockMe({ isAdmin: false, permissions: ['VIEW_CONTRACTS_CLIENT'] });
+    window.history.pushState({}, '', '/contracts');
+    render(<App />);
+    await waitFor(
+      () =>
+        expect(
+          screen.queryByText('Sem acesso a esta área'),
+        ).not.toBeInTheDocument(),
+      { timeout: 5000 },
+    );
+  });
+
+  it('/reports sem nenhuma permissão de relatório mostra "Sem acesso a esta área"', async () => {
+    mockMe({ isAdmin: false, permissions: [] });
+    window.history.pushState({}, '', '/reports');
+    render(<App />);
+    expect(
+      await screen.findByText('Sem acesso a esta área'),
+    ).toBeInTheDocument();
+  });
+
+  it('/reports com VIEW_CLIENT_CONSUMPTION_STATEMENT_REPORT abre sem bloqueio', async () => {
+    mockMe({
+      isAdmin: false,
+      permissions: ['VIEW_CLIENT_CONSUMPTION_STATEMENT_REPORT'],
+    });
+    window.history.pushState({}, '', '/reports');
+    render(<App />);
+    await waitFor(
+      () =>
+        expect(
+          screen.queryByText('Sem acesso a esta área'),
+        ).not.toBeInTheDocument(),
+      { timeout: 5000 },
+    );
   });
 });

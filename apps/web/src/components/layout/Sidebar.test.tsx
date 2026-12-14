@@ -249,6 +249,112 @@ describe('Sidebar', () => {
   });
 });
 
+describe('Sidebar: flag rbac-permission-only ON (#555)', () => {
+  function loginAsWithPerms(
+    role: 'ADMIN' | 'AGENT' | 'AGENT_MASTER' | 'CLIENT' | 'CLIENT_MASTER',
+    permissions: string[],
+    isRbacPermissionOnly = true,
+  ) {
+    useAuthStore.setState({
+      token: 'fake-token',
+      user: { sub: 'u-1', email: 'user@aponta.com', role },
+    });
+    vi.mocked(api.get).mockResolvedValue({
+      data: {
+        id: 'u-1',
+        isAdmin: role === 'ADMIN',
+        isRbacPermissionOnly,
+        permissions,
+        canReleaseWorklogs: false,
+      },
+    });
+  }
+
+  it('ADMIN sem MANAGE_CLIENTS_AND_RESOURCE_GROUPS não vê Clientes com flag ON', async () => {
+    loginAsWithPerms('ADMIN', []);
+    renderSidebar();
+    // Aguarda perms carregar (a guarda muda o filtro após o fetch) antes de afirmar ausência.
+    await waitFor(() =>
+      expect(screen.queryByText('Clientes')).not.toBeInTheDocument(),
+    );
+  });
+
+  it('ADMIN sem MANAGE_SERVICE_DESKS ainda vê Mesa (Mesa usa ROLE_VISIBILITY, não permissão)', async () => {
+    // Mesa não tem campo `permissions` — cai no allowList (ROLE_VISIBILITY), ADMIN sempre vê.
+    loginAsWithPerms('ADMIN', []);
+    renderSidebar();
+    expect(await screen.findByText('Mesa')).toBeInTheDocument();
+  });
+
+  it('AGENT com MANAGE_CLIENTS_AND_RESOURCE_GROUPS vê Clientes com flag ON', async () => {
+    loginAsWithPerms('AGENT', ['MANAGE_CLIENTS_AND_RESOURCE_GROUPS']);
+    renderSidebar();
+    expect(await screen.findByText('Clientes')).toBeInTheDocument();
+  });
+
+  it('AGENT com VIEW_CONTRACTS_ADMIN vê Contratos com flag ON', async () => {
+    loginAsWithPerms('AGENT', ['VIEW_CONTRACTS_ADMIN']);
+    renderSidebar();
+    expect(await screen.findByText('Contratos')).toBeInTheDocument();
+  });
+
+  it('CLIENT_MASTER com VIEW_CONTRACTS_CLIENT vê Contratos com flag ON', async () => {
+    loginAsWithPerms('CLIENT_MASTER', ['VIEW_CONTRACTS_CLIENT']);
+    renderSidebar();
+    expect(await screen.findByText('Contratos')).toBeInTheDocument();
+  });
+
+  it('AGENT sem nenhuma permissão de contrato não vê Contratos com flag ON', async () => {
+    loginAsWithPerms('AGENT', []);
+    renderSidebar();
+    await waitFor(() =>
+      expect(screen.queryByText('Contratos')).not.toBeInTheDocument(),
+    );
+  });
+
+  it('AGENT com VIEW_PASSWORD_VAULT vê Cofre de Senhas com flag ON', async () => {
+    loginAsWithPerms('AGENT', ['VIEW_PASSWORD_VAULT']);
+    renderSidebar();
+    expect(await screen.findByText('Cofre de Senhas')).toBeInTheDocument();
+  });
+
+  it('AGENT sem VIEW_PASSWORD_VAULT não vê Cofre de Senhas com flag ON', async () => {
+    loginAsWithPerms('AGENT', []);
+    renderSidebar();
+    await waitFor(() =>
+      expect(screen.queryByText('Cofre de Senhas')).not.toBeInTheDocument(),
+    );
+  });
+
+  it('ADMIN com VIEW_PASSWORD_VAULT_AUDIT vê Auditoria com flag ON', async () => {
+    loginAsWithPerms('ADMIN', ['VIEW_PASSWORD_VAULT_AUDIT']);
+    renderSidebar();
+    expect(await screen.findByText('Auditoria')).toBeInTheDocument();
+  });
+
+  it('ADMIN sem VIEW_PASSWORD_VAULT_AUDIT não vê Auditoria com flag ON', async () => {
+    loginAsWithPerms('ADMIN', []);
+    renderSidebar();
+    await waitFor(() =>
+      expect(screen.queryByText('Auditoria')).not.toBeInTheDocument(),
+    );
+  });
+
+  it('flag OFF: role ADMIN vê Clientes e Mesa (comportamento atual preservado)', () => {
+    loginAsWithPerms('ADMIN', [], false);
+    renderSidebar();
+    expect(screen.getByText('Clientes')).toBeInTheDocument();
+    expect(screen.getByText('Mesa')).toBeInTheDocument();
+  });
+
+  it('flag OFF: role AGENT não vê Clientes nem Mesa (comportamento atual preservado)', () => {
+    loginAsWithPerms('AGENT', [], false);
+    renderSidebar();
+    expect(screen.queryByText('Clientes')).not.toBeInTheDocument();
+    expect(screen.queryByText('Mesa')).not.toBeInTheDocument();
+  });
+});
+
 describe('Sidebar: Liberações (DMTE-462 T5)', () => {
   beforeEach(() => {
     vi.mocked(api.get).mockResolvedValue({
