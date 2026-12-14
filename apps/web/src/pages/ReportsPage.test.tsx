@@ -44,18 +44,30 @@ let meResolved = false;
 
 function mockApiGet() {
   vi.mocked(api.get).mockImplementation((url: string) => {
-    if (url === '/auth/me')
+    if (url === '/auth/me') {
+      // #556 Lote 4c: isAdmin e permissions derivados do role do authStore no momento da chamada.
+      const role = useAuthStore.getState().user?.role;
       return Promise.resolve({
         data: {
           id: 'u-1',
-          isAdmin: false,
-          permissions: [],
+          isAdmin: role === 'ADMIN',
+          isRbacPermissionOnly: false,
+          permissions:
+            role === 'ADMIN'
+              ? [
+                  'VIEW_ADMIN_REPORTS',
+                  'VIEW_CLIENT_CONSUMPTION_STATEMENT_REPORT',
+                ]
+              : role === 'CLIENT_MASTER'
+                ? ['VIEW_CLIENT_CONSUMPTION_STATEMENT_REPORT']
+                : [],
           canViewTicketValues,
         },
       }).then((response) => {
         meResolved = true;
         return response;
       });
+    }
     if (url === '/reports/workload') return Promise.resolve({ data: workload });
     if (url === '/reports/billing') return Promise.resolve({ data: billing });
     if (url === '/contracts')
@@ -152,13 +164,15 @@ describe('ReportsPage', () => {
   });
 
   it('REP-09: the empty billing state tells the user how to widen the period', async () => {
+    // #556 Lote 4c: ADMIN precisa de VIEW_ADMIN_REPORTS para ver a aba Faturamento.
     vi.mocked(api.get).mockImplementation((url: string) => {
       if (url === '/auth/me')
         return Promise.resolve({
           data: {
             id: 'u-1',
-            isAdmin: false,
-            permissions: [],
+            isAdmin: true,
+            isRbacPermissionOnly: false,
+            permissions: ['VIEW_ADMIN_REPORTS'],
             canViewTicketValues,
           },
         });
@@ -345,15 +359,25 @@ describe('ReportsPage', () => {
 
 function rejectBilling(status: number) {
   vi.mocked(api.get).mockImplementation((url: string) => {
-    if (url === '/auth/me')
+    if (url === '/auth/me') {
+      // #556 Lote 4c: isAdmin derivado do authStore para retrocompatibilidade.
+      const role = useAuthStore.getState().user?.role;
       return Promise.resolve({
         data: {
           id: 'u-1',
-          isAdmin: false,
-          permissions: [],
+          isAdmin: role === 'ADMIN',
+          isRbacPermissionOnly: false,
+          permissions:
+            role === 'ADMIN'
+              ? [
+                  'VIEW_ADMIN_REPORTS',
+                  'VIEW_CLIENT_CONSUMPTION_STATEMENT_REPORT',
+                ]
+              : [],
           canViewTicketValues,
         },
       });
+    }
     if (url === '/reports/workload') return Promise.resolve({ data: workload });
     if (url === '/contracts')
       return Promise.resolve({ data: [{ id: 'c1', name: 'Suporte' }] });
@@ -544,15 +568,19 @@ describe('ReportsPage F3-17 (#454)', () => {
 
     it('Faturamento: scope col, ordenação por coluna e linha de total', async () => {
       vi.mocked(api.get).mockImplementation((url: string) => {
-        if (url === '/auth/me')
+        if (url === '/auth/me') {
+          // #556 Lote 4c: ADMIN precisa de VIEW_ADMIN_REPORTS para ver a aba Faturamento.
+          const role = useAuthStore.getState().user?.role;
           return Promise.resolve({
             data: {
               id: 'u-1',
-              isAdmin: false,
-              permissions: [],
+              isAdmin: role === 'ADMIN',
+              isRbacPermissionOnly: false,
+              permissions: role === 'ADMIN' ? ['VIEW_ADMIN_REPORTS'] : [],
               canViewTicketValues,
             },
           });
+        }
         if (url === '/reports/workload')
           return Promise.resolve({ data: workload });
         if (url === '/contracts') return Promise.resolve({ data: [] });

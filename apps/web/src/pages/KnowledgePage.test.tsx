@@ -82,6 +82,24 @@ const catalogItems = [{ id: 'cat-1', name: 'Treinamento', description: null }];
 
 function mockApiGet() {
   vi.mocked(api.get).mockImplementation((url: string) => {
+    // #556 Lote 4c: KnowledgePage agora chama /auth/me via useHasPermission.
+    // isAdmin é derivado do role do authStore no momento da chamada (flag OFF = retrocompatível).
+    if (url === '/auth/me') {
+      const role = useAuthStore.getState().user?.role;
+      return Promise.resolve({
+        data: {
+          id: 'u-1',
+          isAdmin: role === 'ADMIN',
+          isRbacPermissionOnly: false,
+          permissions: role === 'ADMIN' ? ['MANAGE_KNOWLEDGE_BASE'] : [],
+          canViewTicketValues: false,
+          canEditWorklogStartTime: false,
+          canReleaseWorklogWithoutSchedule: false,
+          canReleaseWorklogs: false,
+          canDeleteTickets: false,
+        },
+      });
+    }
     if (url.startsWith('/knowledge-folders')) {
       return Promise.resolve({ data: folders });
     }
@@ -866,6 +884,23 @@ describe('KnowledgePage', () => {
       list: unknown[] | ((url: string) => unknown[] | Promise<never>),
     ) {
       vi.mocked(api.get).mockImplementation((url: string) => {
+        // #556 Lote 4c: inclui /auth/me para que useHasPermission funcione.
+        if (url === '/auth/me') {
+          const role = useAuthStore.getState().user?.role;
+          return Promise.resolve({
+            data: {
+              id: 'u-1',
+              isAdmin: role === 'ADMIN',
+              isRbacPermissionOnly: false,
+              permissions: role === 'ADMIN' ? ['MANAGE_KNOWLEDGE_BASE'] : [],
+              canViewTicketValues: false,
+              canEditWorklogStartTime: false,
+              canReleaseWorklogWithoutSchedule: false,
+              canReleaseWorklogs: false,
+              canDeleteTickets: false,
+            },
+          });
+        }
         if (url.startsWith('/knowledge-folders'))
           return Promise.resolve({ data: folders });
         if (url.startsWith('/articles')) {

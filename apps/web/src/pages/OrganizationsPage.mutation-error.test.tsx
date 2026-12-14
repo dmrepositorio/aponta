@@ -117,6 +117,21 @@ describe('OrganizationsPage: falha das mutações do detalhe do cliente (ORG-02)
       user: { sub: 'u-1', email: 'u@aponta.com', role: 'ADMIN' },
     });
     vi.mocked(api.get).mockImplementation((url: string) => {
+      // #556 Lote 4c: OrganizationsPage agora chama /auth/me via useHasPermission; flag OFF preserva comportamento.
+      if (url === '/auth/me')
+        return Promise.resolve({
+          data: {
+            id: 'u-1',
+            isAdmin: true,
+            isRbacPermissionOnly: false,
+            permissions: ['MANAGE_CLIENTS_AND_RESOURCE_GROUPS'],
+            canViewTicketValues: false,
+            canEditWorklogStartTime: false,
+            canReleaseWorklogWithoutSchedule: false,
+            canReleaseWorklogs: false,
+            canDeleteTickets: false,
+          },
+        });
       if (url === '/me/screen-preferences/organizations')
         return Promise.resolve({ data: {} });
       if (url === '/organizations')

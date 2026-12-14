@@ -1,5 +1,4 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useAuthStore } from '../stores/authStore';
 import { useState, useMemo, useEffect } from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
 import {
@@ -33,6 +32,7 @@ import { OrganizationsGridArea } from '../components/organizations/Organizations
 import { OrganizationCreateForm } from '../components/organizations/OrganizationCreateForm';
 import { useOrganizationsScreenConfig } from '../components/organizations/useOrganizationsScreenConfig';
 import { useOrganizationListFilters } from '../components/organizations/useOrganizationListFilters';
+import { useHasPermission } from '../hooks/usePermissions';
 import { useOrganizationDetailPanel } from '../components/organizations/useOrganizationDetailPanel';
 import { useOrganizationCnpjModal } from '../components/organizations/useOrganizationCnpjModal';
 import { buildOrganizationToolbarActions } from '../components/organizations/buildOrganizationToolbarActions';
@@ -43,9 +43,9 @@ import { OrganizationCnpjModal } from '../components/organizations/OrganizationC
 import { OrganizationConfirmDialog } from '../components/organizations/OrganizationConfirmDialog';
 
 export function OrganizationsPage() {
-  const user = useAuthStore((state) => state.user);
   const queryClient = useQueryClient();
-  const isAdmin = user?.role === 'ADMIN';
+  // #556 Lote 4c: com a flag ligada, usa permissão; sem flag usa role (retrocompatível).
+  const isAdmin = useHasPermission('MANAGE_CLIENTS_AND_RESOURCE_GROUPS');
 
   // Tiflux-parity (#57): padrão Sankhya de alternância Modo Lista / Modo
   // Formulário (EzEntityToolbar), substituindo o antigo modal único.

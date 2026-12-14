@@ -11,7 +11,7 @@ import {
   VaultFolder,
   CredentialInput,
 } from '../hooks/useVault';
-import { useAuthStore } from '../stores/authStore';
+import { useHasPermission } from '../hooks/usePermissions';
 import {
   EzButton,
   EzCardItem,
@@ -41,8 +41,8 @@ import { VaultFolderPanel } from '../components/vault/VaultFolderPanel';
 // para os efeitos ficarem na mesma ordem; as partes visuais só recebem props.
 export function VaultPage() {
   const navigate = useNavigate();
-  const user = useAuthStore((s) => s.user);
-  const canEdit = user?.role === 'ADMIN';
+  // #556 Lote 4c: com a flag ligada, usa MANAGE_PASSWORD_VAULT; sem flag usa role (retrocompatível).
+  const canEdit = useHasPermission('MANAGE_PASSWORD_VAULT');
 
   const [selectedFolderId, setSelectedFolderId] =
     useState<string>(ROOT_FOLDER_ID);

@@ -4,7 +4,6 @@ import axios from 'axios';
 import { useForm } from 'react-hook-form';
 import { useMemo, useState } from 'react';
 import { api } from '../lib/api';
-import { useAuthStore } from '../stores/authStore';
 import { MesaSaveProvider, useMesaPending } from '../components/mesaSave';
 import {
   EzEmptyCard,
@@ -17,6 +16,7 @@ import {
 import { applyDynamicFilters } from '../components/ds/EzDynamicFilter';
 import type { EzDynamicFilterRule } from '../components/ds/EzDynamicFilter';
 import { useUserScreenConfig } from '../hooks/useUserScreenConfig';
+import { useHasPermission } from '../hooks/usePermissions';
 import { apiErrorMessage } from '../hooks/useUsers';
 import { ServiceDeskCreateForm } from '../components/service-desks/ServiceDeskCreateForm';
 import { ServiceDeskDetail } from '../components/service-desks/ServiceDeskDetail';
@@ -47,9 +47,9 @@ import {
  * editors are untouched.
  */
 function ServiceDesksPageContent() {
-  const user = useAuthStore((state) => state.user);
   const queryClient = useQueryClient();
-  const isAdmin = user?.role === 'ADMIN';
+  // #556 Lote 4c: com a flag ligada, usa permissão; sem flag usa role (retrocompatível).
+  const isAdmin = useHasPermission('MANAGE_SERVICE_DESKS');
 
   // Sankhya parity: Modo Grade (lista) / Modo Formulário (criação ou
   // detalhe), controlado pela EzEntityToolbar — mesmo padrão de

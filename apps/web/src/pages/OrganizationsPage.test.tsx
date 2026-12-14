@@ -104,6 +104,25 @@ const PREF_URL = '/me/screen-preferences/organizations';
 /** `screenPreference` é o que o servidor devolve em GET /me/screen-preferences/organizations ({} = sem linha). */
 function mockApiGet(screenPreference: Record<string, unknown> = {}) {
   vi.mocked(api.get).mockImplementation((url: string) => {
+    // #556 Lote 4c: OrganizationsPage agora chama /auth/me via useHasPermission.
+    // isAdmin é derivado do role do authStore no momento da chamada (flag OFF = retrocompatível).
+    if (url === '/auth/me') {
+      const role = useAuthStore.getState().user?.role;
+      return Promise.resolve({
+        data: {
+          id: 'u-1',
+          isAdmin: role === 'ADMIN',
+          isRbacPermissionOnly: false,
+          permissions:
+            role === 'ADMIN' ? ['MANAGE_CLIENTS_AND_RESOURCE_GROUPS'] : [],
+          canViewTicketValues: false,
+          canEditWorklogStartTime: false,
+          canReleaseWorklogWithoutSchedule: false,
+          canReleaseWorklogs: false,
+          canDeleteTickets: false,
+        },
+      });
+    }
     if (url === PREF_URL) return Promise.resolve({ data: screenPreference });
     if (url === '/organizations') return Promise.resolve({ data: orgs });
     if (url === '/users') return Promise.resolve({ data: users });
@@ -114,6 +133,19 @@ function mockApiGet(screenPreference: Record<string, unknown> = {}) {
     return Promise.reject(new Error(`Unexpected GET ${url}`));
   });
 }
+
+// #556 Lote 4c: constante para testes locais que substituem mockApiGet com mockImplementation.
+const ME_ORG_ADMIN = {
+  id: 'u-1',
+  isAdmin: true,
+  isRbacPermissionOnly: false,
+  permissions: ['MANAGE_CLIENTS_AND_RESOURCE_GROUPS'],
+  canViewTicketValues: false,
+  canEditWorklogStartTime: false,
+  canReleaseWorklogWithoutSchedule: false,
+  canReleaseWorklogs: false,
+  canDeleteTickets: false,
+};
 
 function renderPage() {
   const queryClient = new QueryClient({
@@ -180,9 +212,12 @@ describe('OrganizationsPage', { timeout: 15000 }, () => {
     expect(
       screen.getByText(/somente administradores podem gerenciar empresas/i),
     ).toBeInTheDocument();
-    // Só a preferência de tela do próprio usuário é lida (DMTE-527 T2); nenhum dado de empresa.
+    // Só a preferência de tela e /auth/me são consultados; nenhum dado de empresa é buscado.
+    // #556 Lote 4c: /auth/me é consultado por useHasPermission mesmo para não-admins.
     expect(
-      vi.mocked(api.get).mock.calls.every(([url]) => url === PREF_URL),
+      vi
+        .mocked(api.get)
+        .mock.calls.every(([url]) => url === PREF_URL || url === '/auth/me'),
     ).toBe(true);
   });
 
@@ -429,6 +464,7 @@ describe('OrganizationsPage', { timeout: 15000 }, () => {
   describe('cadastro por CNPJ: falha na consulta (DMTE-556)', () => {
     async function consult(lookupError: unknown) {
       vi.mocked(api.get).mockImplementation((url: string) => {
+        if (url === '/auth/me') return Promise.resolve({ data: ME_ORG_ADMIN });
         if (url === '/organizations') return Promise.resolve({ data: orgs });
         if (url === '/organizations/cnpj-lookup')
           return Promise.reject(lookupError);
@@ -502,6 +538,7 @@ describe('OrganizationsPage', { timeout: 15000 }, () => {
 
   it('looks up a CNPJ and autofills legal name / trade name', async () => {
     vi.mocked(api.get).mockImplementation((url: string, config?: any) => {
+      if (url === '/auth/me') return Promise.resolve({ data: ME_ORG_ADMIN });
       if (url === '/organizations') return Promise.resolve({ data: orgs });
       if (url === '/organizations/cnpj-lookup') {
         expect(config?.params?.cnpj).toBe('19131243000197');
@@ -554,6 +591,7 @@ describe('OrganizationsPage', { timeout: 15000 }, () => {
 
   it('locks CNPJ and Razão Social after a Receita lookup, standardizing form-mode editability (Sankhya parity)', async () => {
     vi.mocked(api.get).mockImplementation((url: string) => {
+      if (url === '/auth/me') return Promise.resolve({ data: ME_ORG_ADMIN });
       if (url === '/organizations') return Promise.resolve({ data: orgs });
       if (url === '/organizations/cnpj-lookup') {
         return Promise.resolve({
@@ -649,6 +687,7 @@ describe('OrganizationsPage', { timeout: 15000 }, () => {
 
   it('shows the empty state when there are no organizations', async () => {
     vi.mocked(api.get).mockImplementation((url: string) => {
+      if (url === '/auth/me') return Promise.resolve({ data: ME_ORG_ADMIN });
       if (url === '/organizations') return Promise.resolve({ data: [] });
       return Promise.reject(new Error(`Unexpected GET ${url}`));
     });
@@ -747,6 +786,7 @@ describe('OrganizationsPage', { timeout: 15000 }, () => {
 
   it('ORG-01: reativar um cliente inativo segue direto, sem diálogo', async () => {
     vi.mocked(api.get).mockImplementation((url: string) => {
+      if (url === '/auth/me') return Promise.resolve({ data: ME_ORG_ADMIN });
       if (url === '/organizations/org-1')
         return Promise.resolve({ data: { ...orgDetail, active: false } });
       if (url === PREF_URL) return Promise.resolve({ data: {} });
@@ -931,6 +971,7 @@ describe('OrganizationsPage', { timeout: 15000 }, () => {
     expect(await screen.findByText('Salvando…')).toBeInTheDocument();
     // O servidor devolve o cadastro já alterado na releitura.
     vi.mocked(api.get).mockImplementation((url: string) => {
+      if (url === '/auth/me') return Promise.resolve({ data: ME_ORG_ADMIN });
       if (url === '/organizations/org-1')
         return Promise.resolve({
           data: { ...orgDetail, name: 'Empresa A Novo Nome' },
@@ -1285,6 +1326,7 @@ describe('OrganizationsPage', { timeout: 15000 }, () => {
       data: { id: 'org-1', active: false },
     });
     vi.mocked(api.get).mockImplementation((url: string, config?: any) => {
+      if (url === '/auth/me') return Promise.resolve({ data: ME_ORG_ADMIN });
       if (url === '/organizations') return Promise.resolve({ data: orgs });
       if (url === '/organizations/cnpj-lookup') {
         return Promise.resolve({
@@ -1414,6 +1456,7 @@ describe('OrganizationsPage', { timeout: 15000 }, () => {
       },
     ];
     vi.mocked(api.get).mockImplementation((url: string) => {
+      if (url === '/auth/me') return Promise.resolve({ data: ME_ORG_ADMIN });
       if (url === '/organizations')
         return Promise.resolve({ data: filterableOrgs });
       if (url === '/users') return Promise.resolve({ data: users });
@@ -1524,6 +1567,7 @@ describe('OrganizationsPage', { timeout: 15000 }, () => {
       contacts: [],
     };
     vi.mocked(api.get).mockImplementation((url: string) => {
+      if (url === '/auth/me') return Promise.resolve({ data: ME_ORG_ADMIN });
       if (url === '/organizations') return Promise.resolve({ data: orgs });
       if (url === '/users') return Promise.resolve({ data: users });
       if (url === '/service-desks')
@@ -1800,11 +1844,13 @@ describe('OrganizationsPage', { timeout: 15000 }, () => {
       });
       vi.mocked(api.delete).mockImplementation(async () => {
         vi.mocked(api.get).mockImplementation((url: string) =>
-          url === '/organizations'
-            ? Promise.resolve({ data: [orgs[1]] })
-            : url === PREF_URL
-              ? Promise.resolve({ data: {} })
-              : Promise.reject(new Error(`Unexpected GET ${url}`)),
+          url === '/auth/me'
+            ? Promise.resolve({ data: ME_ORG_ADMIN })
+            : url === '/organizations'
+              ? Promise.resolve({ data: [orgs[1]] })
+              : url === PREF_URL
+                ? Promise.resolve({ data: {} })
+                : Promise.reject(new Error(`Unexpected GET ${url}`)),
         );
         return { data: { id: 'org-1' } };
       });
@@ -2288,6 +2334,7 @@ describe('OrganizationsPage DMTE-541', { timeout: 15000 }, () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(api.get).mockImplementation((url: string) => {
+      if (url === '/auth/me') return Promise.resolve({ data: ME_ORG_ADMIN });
       if (url === '/organizations') return Promise.resolve({ data: richOrgs });
       if (url === '/users') return Promise.resolve({ data: users });
       if (url === '/service-desks')

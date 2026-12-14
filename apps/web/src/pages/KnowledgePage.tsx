@@ -1,6 +1,10 @@
 import { useMemo, useRef, useState } from 'react';
 import { useQueryClient, useMutation } from '@tanstack/react-query';
 import { useAuthStore } from '../stores/authStore';
+import {
+  useEffectivePermissions,
+  useHasPermission,
+} from '../hooks/usePermissions';
 import { api } from '../lib/api';
 import { EzPageLayout, EzPagination } from '../components/ds';
 import { KnowledgeFoldersGrid } from '../components/knowledge/KnowledgeFoldersGrid';
@@ -24,17 +28,27 @@ import { useKnowledgeArticleQueries } from '../components/knowledge/useKnowledge
 import { useKnowledgeSharingSources } from '../components/knowledge/useKnowledgeSharingSources';
 import { useKnowledgeUrlState } from '../components/knowledge/useKnowledgeUrlState';
 
+// #556 Lote 4c: com a flag ligada, MANAGE_KNOWLEDGE_BASE libera autoria;
+// com a flag desligada, AGENT/AGENT_MASTER/ADMIN podem criar/editar (retrocompatibilidade).
+function useKnowledgeCanAuthor(): boolean {
+  const user = useAuthStore((state) => state.user);
+  const { data: perms } = useEffectivePermissions();
+  if (perms?.isRbacPermissionOnly)
+    return perms.permissions.includes('MANAGE_KNOWLEDGE_BASE');
+  return (
+    user?.role === 'AGENT' ||
+    user?.role === 'AGENT_MASTER' ||
+    user?.role === 'ADMIN'
+  );
+}
+
 // Issue 662: a página monta as partes. O estado saiu em hooks chamados na mesma ordem de antes
 // (URL e busca, consultas, fontes do compartilhamento, formulário), para os efeitos e as
 // consultas rodarem na mesma sequência; as partes visuais só recebem props.
 export function KnowledgePage() {
   const user = useAuthStore((state) => state.user);
-  const canAuthor =
-    user?.role === 'AGENT' ||
-    user?.role === 'AGENT_MASTER' ||
-    user?.role === 'ADMIN';
-
-  const canDelete = user?.role === 'ADMIN';
+  const canAuthor = useKnowledgeCanAuthor();
+  const canDelete = useHasPermission('MANAGE_KNOWLEDGE_BASE');
 
   const queryClient = useQueryClient();
   const searchRef = useRef<HTMLInputElement>(null);

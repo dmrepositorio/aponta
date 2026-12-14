@@ -3,6 +3,7 @@ import { useMediaQuery } from '../hooks/useMediaQuery';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../lib/api';
 import { useAuthStore } from '../stores/authStore';
+import { useHasPermission } from '../hooks/usePermissions';
 import {
   Appointment,
   AppointmentType,
@@ -32,6 +33,8 @@ import { useSchedulePeriod } from '../components/schedule/useSchedulePeriod';
 // barra, cards, grade e vistas estão em apps/web/src/components/schedule/.
 export function SchedulePage() {
   const user = useAuthStore((state) => state.user);
+  // #556 Lote 4c: com a flag ligada, usa MANAGE_SERVICE_DESKS para habilitar a query de atendentes.
+  const canManageServiceDesks = useHasPermission('MANAGE_SERVICE_DESKS');
 
   // Selected date anchor (defaults to current date)
   const [currentDate, setCurrentDate] = useState(() => new Date());
@@ -136,7 +139,7 @@ export function SchedulePage() {
     queryKey: ['agents', 'schedule-filter'],
     queryFn: async () =>
       (await api.get<{ id: string; name: string }[]>('/users/agents')).data,
-    enabled: user?.role === 'ADMIN',
+    enabled: canManageServiceDesks,
   });
   const agentSelectOptions = Array.isArray(agentOptions) ? agentOptions : [];
 
@@ -265,7 +268,10 @@ export function SchedulePage() {
   };
 
   const canCreate = user?.role !== 'CLIENT';
-  const isAdmin = user?.role === 'ADMIN';
+  // #556 Lote 4c: isAdmin controla o seletor de atendente no card (acesso de escrita/filtro),
+  // então usa canManageServiceDesks: com a flag ligada, só quem tem MANAGE_SERVICE_DESKS vê o filtro;
+  // com a flag desligada, useHasPermission retorna true para ADMIN (bypass preservado).
+  const isAdmin = canManageServiceDesks;
 
   // Current time line calculation
   const now = new Date();

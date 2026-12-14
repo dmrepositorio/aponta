@@ -8,7 +8,7 @@ import {
   useDeleteContract,
   useSaveContract,
 } from '../hooks/useContracts';
-import { useAuthStore } from '../stores/authStore';
+import { useHasPermission } from '../hooks/usePermissions';
 import {
   EzDialog,
   EzButton,
@@ -35,9 +35,10 @@ import {
 } from '../components/contracts/ContractsDeleteDialog';
 
 export function ContractsPage() {
-  const role = useAuthStore((state) => state.user?.role);
-  const canManage = role === 'ADMIN';
-  const showFinancial = canManage || role === 'CLIENT_MASTER';
+  // #556 Lote 4c: com a flag ligada, usa permissões; sem flag usa role (retrocompatível).
+  const canManage = useHasPermission('VIEW_CONTRACTS_ADMIN');
+  const canSeeClientContracts = useHasPermission('VIEW_CONTRACTS_CLIENT');
+  const showFinancial = canManage || canSeeClientContracts;
   const queryClient = useQueryClient();
   // Sankhya parity (mesmo padrão de OrganizationsPage/ServiceDesksPage):
   // alternância Modo Grade (lista) / Modo Formulário (página cheia), sem
