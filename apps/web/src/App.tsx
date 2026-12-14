@@ -3,6 +3,7 @@ import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { AppLayout } from './components/layout/AppLayout';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { RequirePermission } from './components/RequirePermission';
+import { RequireAnyPermission } from './components/RequireAnyPermission';
 import { CreateTicketPage } from './pages/CreateTicketPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { TicketsPage } from './pages/TicketsPage';
@@ -58,17 +59,91 @@ export function App() {
               />
               <Route path="/tickets/new" element={<CreateTicketPage />} />
               <Route path="/tickets/:id" element={<TicketDetailPage />} />
-              <Route path="/service-desks" element={<ServiceDesksPage />} />
-              <Route path="/organizations" element={<OrganizationsPage />} />
-              <Route path="/reports" element={<ReportsPage />} />
+              <Route
+                path="/service-desks"
+                element={
+                  <RequirePermission
+                    permission="MANAGE_SERVICE_DESKS"
+                    title="Mesa de atendimento"
+                  >
+                    <ServiceDesksPage />
+                  </RequirePermission>
+                }
+              />
+              <Route
+                path="/organizations"
+                element={
+                  <RequirePermission
+                    permission="MANAGE_CLIENTS_AND_RESOURCE_GROUPS"
+                    title="Clientes"
+                  >
+                    <OrganizationsPage />
+                  </RequirePermission>
+                }
+              />
+              <Route
+                path="/reports"
+                element={
+                  <RequireAnyPermission
+                    permissions={[
+                      'VIEW_AGENT_REPORTS',
+                      'VIEW_CLIENT_CONSUMPTION_STATEMENT_REPORT',
+                      'VIEW_ADMIN_REPORTS',
+                    ]}
+                    title="Relatórios"
+                  >
+                    <ReportsPage />
+                  </RequireAnyPermission>
+                }
+              />
               <Route path="/knowledge" element={<KnowledgePage />} />
-              <Route path="/vault" element={<VaultPage />} />
-              <Route path="/vault/audit" element={<VaultAuditPage />} />
-              <Route path="/contracts" element={<ContractsPage />} />
+              <Route
+                path="/vault"
+                element={
+                  <RequirePermission
+                    permission="VIEW_PASSWORD_VAULT"
+                    title="Cofre de Senhas"
+                  >
+                    <VaultPage />
+                  </RequirePermission>
+                }
+              />
+              <Route
+                path="/vault/audit"
+                element={
+                  <RequirePermission
+                    permission="VIEW_PASSWORD_VAULT_AUDIT"
+                    title="Auditoria do Cofre"
+                  >
+                    <VaultAuditPage />
+                  </RequirePermission>
+                }
+              />
+              <Route
+                path="/contracts"
+                element={
+                  <RequireAnyPermission
+                    permissions={[
+                      'VIEW_CONTRACTS_ADMIN',
+                      'VIEW_CONTRACTS_CLIENT',
+                    ]}
+                    title="Contratos"
+                  >
+                    <ContractsPage />
+                  </RequireAnyPermission>
+                }
+              />
               <Route path="/my-account" element={<MyAccountPage />} />
               <Route path="/docs" element={<DocsPage />} />
               <Route path="/settings" element={<SettingsPage />} />
-              <Route path="/settings/users" element={<UsersPage />} />
+              <Route
+                path="/settings/users"
+                element={
+                  <RequirePermission permission="MANAGE_USERS" title="Usuários">
+                    <UsersPage />
+                  </RequirePermission>
+                }
+              />
               <Route
                 path="/settings/technical-groups"
                 element={

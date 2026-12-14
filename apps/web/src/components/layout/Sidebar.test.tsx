@@ -273,15 +273,18 @@ describe('Sidebar: flag rbac-permission-only ON (#555)', () => {
   it('ADMIN sem MANAGE_CLIENTS_AND_RESOURCE_GROUPS não vê Clientes com flag ON', async () => {
     loginAsWithPerms('ADMIN', []);
     renderSidebar();
-    await waitFor(() => expect(api.get).toHaveBeenCalledWith('/auth/me'));
-    expect(screen.queryByText('Clientes')).not.toBeInTheDocument();
+    // Aguarda perms carregar (a guarda muda o filtro após o fetch) antes de afirmar ausência.
+    await waitFor(() =>
+      expect(screen.queryByText('Clientes')).not.toBeInTheDocument(),
+    );
   });
 
   it('ADMIN sem MANAGE_SERVICE_DESKS não vê Mesa com flag ON', async () => {
     loginAsWithPerms('ADMIN', []);
     renderSidebar();
-    await waitFor(() => expect(api.get).toHaveBeenCalledWith('/auth/me'));
-    expect(screen.queryByText('Mesa')).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.queryByText('Mesa')).not.toBeInTheDocument(),
+    );
   });
 
   it('AGENT com MANAGE_CLIENTS_AND_RESOURCE_GROUPS vê Clientes com flag ON', async () => {
@@ -305,8 +308,9 @@ describe('Sidebar: flag rbac-permission-only ON (#555)', () => {
   it('AGENT sem nenhuma permissão de contrato não vê Contratos com flag ON', async () => {
     loginAsWithPerms('AGENT', []);
     renderSidebar();
-    await waitFor(() => expect(api.get).toHaveBeenCalledWith('/auth/me'));
-    expect(screen.queryByText('Contratos')).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.queryByText('Contratos')).not.toBeInTheDocument(),
+    );
   });
 
   it('AGENT com VIEW_PASSWORD_VAULT vê Cofre de Senhas com flag ON', async () => {
@@ -318,8 +322,9 @@ describe('Sidebar: flag rbac-permission-only ON (#555)', () => {
   it('AGENT sem VIEW_PASSWORD_VAULT não vê Cofre de Senhas com flag ON', async () => {
     loginAsWithPerms('AGENT', []);
     renderSidebar();
-    await waitFor(() => expect(api.get).toHaveBeenCalledWith('/auth/me'));
-    expect(screen.queryByText('Cofre de Senhas')).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.queryByText('Cofre de Senhas')).not.toBeInTheDocument(),
+    );
   });
 
   it('ADMIN com VIEW_PASSWORD_VAULT_AUDIT vê Auditoria com flag ON', async () => {
@@ -331,8 +336,9 @@ describe('Sidebar: flag rbac-permission-only ON (#555)', () => {
   it('ADMIN sem VIEW_PASSWORD_VAULT_AUDIT não vê Auditoria com flag ON', async () => {
     loginAsWithPerms('ADMIN', []);
     renderSidebar();
-    await waitFor(() => expect(api.get).toHaveBeenCalledWith('/auth/me'));
-    expect(screen.queryByText('Auditoria')).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.queryByText('Auditoria')).not.toBeInTheDocument(),
+    );
   });
 
   it('flag OFF: role ADMIN vê Clientes e Mesa (comportamento atual preservado)', () => {

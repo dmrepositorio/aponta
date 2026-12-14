@@ -2,7 +2,10 @@ import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../../stores/authStore';
 import { useOpenInTab } from '../../contexts/TabsContext';
-import { useCanReleaseWorklogs } from '../../hooks/usePermissions';
+import {
+  useCanReleaseWorklogs,
+  useEffectivePermissions,
+} from '../../hooks/usePermissions';
 import { EzSidebarNavigator, EzSidebarButton, EzButton } from '../ds';
 import {
   Plus,
@@ -31,10 +34,35 @@ export const NAV_ITEMS = [
   { to: '/dashboard', label: 'Dashboard', icon: <LayoutDashboard /> },
   { to: '/', label: 'Tickets', icon: <Ticket /> },
   { to: '/chats', label: 'Chats', icon: <MessageSquare />, disabled: true },
-  { to: '/organizations', label: 'Clientes', icon: <Users /> },
-  { to: '/service-desks', label: 'Mesa', icon: <Box /> },
-  { to: '/contracts', label: 'Contratos', icon: <FileSignature /> },
-  { to: '/reports', label: 'Relatórios', icon: <BarChart3 /> },
+  {
+    to: '/organizations',
+    label: 'Clientes',
+    icon: <Users />,
+    // Lote 4b (#555): permissão que habilita este item quando rbac-permission-only está ligado.
+    permissions: ['MANAGE_CLIENTS_AND_RESOURCE_GROUPS'],
+  },
+  {
+    to: '/service-desks',
+    label: 'Mesa',
+    icon: <Box />,
+    permissions: ['MANAGE_SERVICE_DESKS'],
+  },
+  {
+    to: '/contracts',
+    label: 'Contratos',
+    icon: <FileSignature />,
+    permissions: ['VIEW_CONTRACTS_ADMIN', 'VIEW_CONTRACTS_CLIENT'],
+  },
+  {
+    to: '/reports',
+    label: 'Relatórios',
+    icon: <BarChart3 />,
+    permissions: [
+      'VIEW_AGENT_REPORTS',
+      'VIEW_CLIENT_CONSUMPTION_STATEMENT_REPORT',
+      'VIEW_ADMIN_REPORTS',
+    ],
+  },
   { to: '/schedule', label: 'Agenda', icon: <CalendarDays /> },
   // DMTE-462 T5: aparece só para quem tem uma permissão de liberar apontamento (sem desvio por role).
   {
@@ -44,7 +72,12 @@ export const NAV_ITEMS = [
     byPermission: true,
   },
   { to: '/knowledge', label: 'Conhecimentos', icon: <BookOpen /> },
-  { to: '/vault', label: 'Cofre de Senhas', icon: <Key /> },
+  {
+    to: '/vault',
+    label: 'Cofre de Senhas',
+    icon: <Key />,
+    permissions: ['VIEW_PASSWORD_VAULT'],
+  },
   // Submenu item of "Cofre de Senhas" (DMTE-80): sensitive access log over
   // every reveal/copy, so it is ADMIN-only — never added to the other
   // roles' ROLE_VISIBILITY lists below, unlike its parent.
@@ -53,6 +86,7 @@ export const NAV_ITEMS = [
     label: 'Auditoria',
     icon: <ShieldCheck />,
     submenu: true,
+    permissions: ['VIEW_PASSWORD_VAULT_AUDIT'],
   },
   { to: '/settings', label: 'Configurações', icon: <Settings /> },
 ];
@@ -127,9 +161,17 @@ export function Sidebar({ inDrawer = false, onNavigate }: SidebarProps = {}) {
     : DEFAULT_VISIBILITY;
 
   const canRelease = useCanReleaseWorklogs();
-  const filteredItems = NAV_ITEMS.filter((item) =>
-    item.byPermission ? canRelease : allowList.includes(item.label),
-  );
+  const { data: perms } = useEffectivePermissions();
+
+  const filteredItems = NAV_ITEMS.filter((item) => {
+    if (item.byPermission) return canRelease;
+    // Lote 4b (#555): com flag ligada, itens com `permissions` são filtrados por
+    // permissão (OR); sem o campo, o item sempre aparece.
+    if (perms?.isRbacPermissionOnly && item.permissions) {
+      return item.permissions.some((p) => perms.permissions.includes(p));
+    }
+    return allowList.includes(item.label);
+  });
 
   return (
     <EzSidebarNavigator collapsed={collapsed}>

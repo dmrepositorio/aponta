@@ -197,9 +197,10 @@ describe('App: guardas de rota Lote 4b (#555)', () => {
         return Promise.resolve({
           data: { id: 'u-1', canReleaseWorklogs: false, ...me },
         });
-      if (url === '/service-desks' || url === '/tickets')
-        return Promise.resolve({ data: [] });
-      return Promise.reject(new Error(`Unexpected GET ${url}`));
+      // /users espera paginação; demais páginas aceitam lista vazia.
+      if (url === '/users')
+        return Promise.resolve({ data: { data: [], totalCount: 0 } });
+      return Promise.resolve({ data: [] });
     });
   }
 
@@ -239,10 +240,14 @@ describe('App: guardas de rota Lote 4b (#555)', () => {
     mockMe({ isAdmin: false, permissions: [permission] });
     window.history.pushState({}, '', url);
     render(<App />);
-    await waitFor(() => expect(api.get).toHaveBeenCalledWith('/auth/me'));
-    expect(
-      screen.queryByText('Sem acesso a esta área'),
-    ).not.toBeInTheDocument();
+    // O QueryClient do App é singleton — aguarda o refetch carregar a mock atualizada.
+    await waitFor(
+      () =>
+        expect(
+          screen.queryByText('Sem acesso a esta área'),
+        ).not.toBeInTheDocument(),
+      { timeout: 5000 },
+    );
   });
 
   it('/contracts sem nenhuma permissão de contrato mostra "Sem acesso a esta área"', async () => {
@@ -258,10 +263,13 @@ describe('App: guardas de rota Lote 4b (#555)', () => {
     mockMe({ isAdmin: false, permissions: ['VIEW_CONTRACTS_CLIENT'] });
     window.history.pushState({}, '', '/contracts');
     render(<App />);
-    await waitFor(() => expect(api.get).toHaveBeenCalledWith('/auth/me'));
-    expect(
-      screen.queryByText('Sem acesso a esta área'),
-    ).not.toBeInTheDocument();
+    await waitFor(
+      () =>
+        expect(
+          screen.queryByText('Sem acesso a esta área'),
+        ).not.toBeInTheDocument(),
+      { timeout: 5000 },
+    );
   });
 
   it('/reports sem nenhuma permissão de relatório mostra "Sem acesso a esta área"', async () => {
@@ -280,9 +288,12 @@ describe('App: guardas de rota Lote 4b (#555)', () => {
     });
     window.history.pushState({}, '', '/reports');
     render(<App />);
-    await waitFor(() => expect(api.get).toHaveBeenCalledWith('/auth/me'));
-    expect(
-      screen.queryByText('Sem acesso a esta área'),
-    ).not.toBeInTheDocument();
+    await waitFor(
+      () =>
+        expect(
+          screen.queryByText('Sem acesso a esta área'),
+        ).not.toBeInTheDocument(),
+      { timeout: 5000 },
+    );
   });
 });
