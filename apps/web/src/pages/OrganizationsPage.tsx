@@ -1,5 +1,4 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useAuthStore } from '../stores/authStore';
 import { useState, useMemo, useEffect } from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
 import {
@@ -44,7 +43,6 @@ import { OrganizationCnpjModal } from '../components/organizations/OrganizationC
 import { OrganizationConfirmDialog } from '../components/organizations/OrganizationConfirmDialog';
 
 export function OrganizationsPage() {
-  const user = useAuthStore((state) => state.user);
   const queryClient = useQueryClient();
   // #556 Lote 4c: com a flag ligada, usa permissão; sem flag usa role (retrocompatível).
   const isAdmin = useHasPermission('MANAGE_CLIENTS_AND_RESOURCE_GROUPS');
