@@ -33,6 +33,7 @@ import { OrganizationsGridArea } from '../components/organizations/Organizations
 import { OrganizationCreateForm } from '../components/organizations/OrganizationCreateForm';
 import { useOrganizationsScreenConfig } from '../components/organizations/useOrganizationsScreenConfig';
 import { useOrganizationListFilters } from '../components/organizations/useOrganizationListFilters';
+import { useHasPermission } from '../hooks/usePermissions';
 import { useOrganizationDetailPanel } from '../components/organizations/useOrganizationDetailPanel';
 import { useOrganizationCnpjModal } from '../components/organizations/useOrganizationCnpjModal';
 import { buildOrganizationToolbarActions } from '../components/organizations/buildOrganizationToolbarActions';
@@ -45,7 +46,8 @@ import { OrganizationConfirmDialog } from '../components/organizations/Organizat
 export function OrganizationsPage() {
   const user = useAuthStore((state) => state.user);
   const queryClient = useQueryClient();
-  const isAdmin = user?.role === 'ADMIN';
+  // #556 Lote 4c: com a flag ligada, usa permissão; sem flag usa role (retrocompatível).
+  const isAdmin = useHasPermission('MANAGE_CLIENTS_AND_RESOURCE_GROUPS');
 
   // Tiflux-parity (#57): padrão Sankhya de alternância Modo Lista / Modo
   // Formulário (EzEntityToolbar), substituindo o antigo modal único.

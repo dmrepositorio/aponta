@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useReportWorkload, useReportBilling } from '../hooks/useReports';
-import { useAuthStore } from '../stores/authStore';
-import { useCanViewTicketValues } from '../hooks/usePermissions';
+import {
+  useCanViewTicketValues,
+  useHasPermission,
+} from '../hooks/usePermissions';
 import {
   EzPageHeader,
   EzPageLayout,
@@ -23,7 +25,6 @@ const TABS_ID_PREFIX = 'reports';
 const MONTH_PATTERN = /^\d{4}-(0[1-9]|1[0-2])$/;
 
 export function ReportsPage() {
-  const user = useAuthStore((s) => s.user);
   const [workloadSort, setWorkloadSort] = useState<SortState>(null);
   const [billingSort, setBillingSort] = useState<SortState>(null);
   // REP-07: aba e filtros de faturamento vivem na query string (?aba=&contrato=&de=&ate=).
@@ -47,10 +48,14 @@ export function ReportsPage() {
 
   // DMTE-479: valor só com VIEW_TICKET_VALUES; o role continua como recorte.
   const canViewValues = useCanViewTicketValues();
+  // #556 Lote 4c: com a flag ligada, usa permissões granulares; sem flag usa role (retrocompatível).
+  const canSeeAdminReports = useHasPermission('VIEW_ADMIN_REPORTS');
+  const canSeeClientStatement = useHasPermission(
+    'VIEW_CLIENT_CONSUMPTION_STATEMENT_REPORT',
+  );
+  // canViewValues é pré-requisito para ver valores financeiros (faturamento e comercial).
   const canSeeBilling =
-    canViewValues && user
-      ? ['ADMIN', 'CLIENT_MASTER'].includes(user.role)
-      : false;
+    canViewValues && (canSeeAdminReports || canSeeClientStatement);
   const contractId = searchParams.get('contrato') ?? '';
   const startMonth = monthParam('de');
   const endMonth = monthParam('ate');
@@ -70,7 +75,8 @@ export function ReportsPage() {
     ...(canSeeBilling
       ? [{ id: 'BILLING' as const, label: 'Faturamento Base' }]
       : []),
-    ...(canViewValues && user?.role === 'ADMIN'
+    // #556 Lote 4c: Resultado gerencial usa VIEW_ADMIN_REPORTS.
+    ...(canViewValues && canSeeAdminReports
       ? [{ id: 'COMMERCIAL' as const, label: 'Resultado gerencial' }]
       : []),
   ];
@@ -95,7 +101,7 @@ export function ReportsPage() {
         >
           {activeTab === 'COMMERCIAL' &&
             canViewValues &&
-            user?.role === 'ADMIN' && (
+            canSeeAdminReports && (
               <CommercialReport contracts={contractsQ.data || []} />
             )}
 

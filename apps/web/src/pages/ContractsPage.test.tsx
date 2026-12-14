@@ -44,6 +44,50 @@ const contracts = [
   },
 ];
 
+// #556 Lote 4c: ContractsPage agora chama /auth/me via useHasPermission.
+// Helpers para garantir que todos os mocks incluam uma resposta de /auth/me válida.
+const ME_ADMIN = {
+  id: 'u-1',
+  isAdmin: true,
+  isRbacPermissionOnly: false,
+  permissions: ['VIEW_CONTRACTS_ADMIN', 'VIEW_CONTRACTS_CLIENT'],
+  canViewTicketValues: false,
+  canEditWorklogStartTime: false,
+  canReleaseWorklogWithoutSchedule: false,
+  canReleaseWorklogs: false,
+  canDeleteTickets: false,
+};
+const ME_CLIENT_MASTER = {
+  ...ME_ADMIN,
+  isAdmin: false,
+  permissions: ['VIEW_CONTRACTS_CLIENT'],
+};
+const ME_AGENT = {
+  ...ME_ADMIN,
+  isAdmin: false,
+  permissions: [],
+};
+
+/** Substitui mockResolvedValue para incluir /auth/me no mock. */
+function mockGetAsAdmin(fallback: unknown = contracts) {
+  vi.mocked(api.get).mockImplementation(async (url: string) => {
+    if (url === '/auth/me') return { data: ME_ADMIN };
+    return { data: fallback };
+  });
+}
+function mockGetAsClientMaster(fallback: unknown = contracts) {
+  vi.mocked(api.get).mockImplementation(async (url: string) => {
+    if (url === '/auth/me') return { data: ME_CLIENT_MASTER };
+    return { data: fallback };
+  });
+}
+function mockGetAsAgent(fallback: unknown = contracts) {
+  vi.mocked(api.get).mockImplementation(async (url: string) => {
+    if (url === '/auth/me') return { data: ME_AGENT };
+    return { data: fallback };
+  });
+}
+
 function renderPage() {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
@@ -75,6 +119,7 @@ describe('ContractsPage', () => {
   });
 
   it('shows a loading state while contracts are being fetched', () => {
+    // /auth/me também nunca resolve — mantém tudo em loading para o snapshot do estado.
     vi.mocked(api.get).mockReturnValue(
       new Promise(() => {
         // Never resolves, keeping the query in its loading state.
@@ -87,6 +132,7 @@ describe('ContractsPage', () => {
   });
 
   it('shows an error state when the contracts request fails', async () => {
+    // /auth/me também rejeita — garante que o erro de rede aplica a tudo.
     vi.mocked(api.get).mockRejectedValue(new Error('network error'));
     loginAs('ADMIN');
     renderPage();
@@ -99,7 +145,7 @@ describe('ContractsPage', () => {
   });
 
   it('shows the empty state when there are no contracts', async () => {
-    vi.mocked(api.get).mockResolvedValue({ data: [] });
+    mockGetAsAdmin([]);
     loginAs('ADMIN');
     renderPage();
 
@@ -111,7 +157,7 @@ describe('ContractsPage', () => {
   });
 
   it('shows financial columns (valor mensal / reajuste) for ADMIN', async () => {
-    vi.mocked(api.get).mockResolvedValue({ data: contracts });
+    mockGetAsAdmin();
     loginAs('ADMIN');
     renderPage();
 
@@ -125,7 +171,7 @@ describe('ContractsPage', () => {
   });
 
   it('shows financial columns for CLIENT_MASTER as well', async () => {
-    vi.mocked(api.get).mockResolvedValue({ data: contracts });
+    mockGetAsClientMaster();
     loginAs('CLIENT_MASTER');
     renderPage();
 
@@ -135,7 +181,7 @@ describe('ContractsPage', () => {
   });
 
   it('hides financial columns for AGENT (masked by the backend, but double-check the UI gate too)', async () => {
-    vi.mocked(api.get).mockResolvedValue({ data: contracts });
+    mockGetAsAgent();
     loginAs('AGENT');
     renderPage();
 
@@ -149,9 +195,7 @@ describe('ContractsPage', () => {
   });
 
   it('displays inactive contracts and zero money honestly', async () => {
-    vi.mocked(api.get).mockResolvedValue({
-      data: [{ ...contracts[0], active: false, monthlyValue: 0 }],
-    });
+    mockGetAsAdmin([{ ...contracts[0], active: false, monthlyValue: 0 }]);
     loginAs('ADMIN');
     renderPage();
     expect(await screen.findByText('Inativo')).toBeInTheDocument();
@@ -159,9 +203,13 @@ describe('ContractsPage', () => {
   });
 
   it('lets admins create with explicit excess rate and minute allowance', async () => {
-    vi.mocked(api.get).mockImplementation(async (url) => ({
+    vi.mocked(api.get).mockImplementation(async (url: string) => ({
       data:
-        url === '/organizations' ? [{ id: 'org-1', name: 'Empresa A' }] : [],
+        url === '/auth/me'
+          ? ME_ADMIN
+          : url === '/organizations'
+            ? [{ id: 'org-1', name: 'Empresa A' }]
+            : [],
     }));
     vi.mocked(api.post).mockResolvedValue({
       data: { ...contracts[0], name: 'Suporte' },
@@ -208,7 +256,7 @@ describe('ContractsPage', () => {
   });
 
   it('prevents non-admin management and hides detail financial data', async () => {
-    vi.mocked(api.get).mockResolvedValue({ data: contracts });
+    mockGetAsAgent();
     loginAs('AGENT');
     renderPage();
     expect(await screen.findByText('Empresa A')).toBeInTheDocument();
@@ -216,7 +264,7 @@ describe('ContractsPage', () => {
       screen.queryByRole('button', { name: 'Novo contrato' }),
     ).not.toBeInTheDocument();
 
-    vi.mocked(api.get).mockResolvedValue({ data: contracts[0] });
+    mockGetAsAgent(contracts[0]);
     fireEvent.click(screen.getAllByRole('button', { name: /Ver detalhes/ })[0]);
     expect(await screen.findByText('Mesas cobertas')).toBeInTheDocument();
     expect(screen.queryByText(/R\$/)).not.toBeInTheDocument();
@@ -226,8 +274,13 @@ describe('ContractsPage', () => {
   });
 
   it("opens a contract's detail as a full page (no dialog) and returns to the list via the back button", async () => {
-    vi.mocked(api.get).mockImplementation(async (url) => ({
-      data: url === '/contracts/c1' ? contracts[0] : contracts,
+    vi.mocked(api.get).mockImplementation(async (url: string) => ({
+      data:
+        url === '/auth/me'
+          ? ME_ADMIN
+          : url === '/contracts/c1'
+            ? contracts[0]
+            : contracts,
     }));
     loginAs('ADMIN');
     renderPage();
@@ -251,7 +304,8 @@ describe('ContractsPage', () => {
   });
 
   it('navigates between contracts using the toolbar Anterior/Próximo buttons', async () => {
-    vi.mocked(api.get).mockImplementation(async (url) => {
+    vi.mocked(api.get).mockImplementation(async (url: string) => {
+      if (url === '/auth/me') return { data: ME_ADMIN };
       if (url === '/contracts/c1') return { data: contracts[0] };
       if (url === '/contracts/c2') return { data: contracts[1] };
       return { data: contracts };
@@ -289,8 +343,13 @@ describe('ContractsPage', () => {
   });
 
   it('shows a dedicated "Novo contrato" button directly on the toolbar for ADMIN, opening the full-page form', async () => {
-    vi.mocked(api.get).mockImplementation(async (url) => ({
-      data: url === '/organizations' ? [] : contracts,
+    vi.mocked(api.get).mockImplementation(async (url: string) => ({
+      data:
+        url === '/auth/me'
+          ? ME_ADMIN
+          : url === '/organizations'
+            ? []
+            : contracts,
     }));
     loginAs('ADMIN');
     renderPage();
@@ -346,7 +405,7 @@ describe('ContractsPage', () => {
   };
 
   it('asks for confirmation in a DS dialog that names the contract before deleting', async () => {
-    vi.mocked(api.get).mockResolvedValue({ data: namedContracts(2) });
+    mockGetAsAdmin(namedContracts(2));
     vi.mocked(api.delete).mockResolvedValue({ data: {} });
     const confirmSpy = vi.spyOn(window, 'confirm');
     loginAs('ADMIN');
@@ -373,7 +432,7 @@ describe('ContractsPage', () => {
   });
 
   it('lists up to five contract names and counts the rest', async () => {
-    vi.mocked(api.get).mockResolvedValue({ data: namedContracts(7) });
+    mockGetAsAdmin(namedContracts(7));
     loginAs('ADMIN');
     const user = userEvent.setup();
     renderPage();
@@ -386,7 +445,7 @@ describe('ContractsPage', () => {
   });
 
   it('cancels the deletion without calling the API', async () => {
-    vi.mocked(api.get).mockResolvedValue({ data: namedContracts(2) });
+    mockGetAsAdmin(namedContracts(2));
     loginAs('ADMIN');
     const user = userEvent.setup();
     renderPage();
@@ -404,7 +463,7 @@ describe('ContractsPage', () => {
   });
 
   it('lists each failed contract with its own message and keeps only the failed ones selected', async () => {
-    vi.mocked(api.get).mockResolvedValue({ data: namedContracts(3) });
+    mockGetAsAdmin(namedContracts(3));
     vi.mocked(api.delete).mockImplementation(async (url: string) => {
       if (url === '/contracts/c1') return { data: {} };
       throw {
@@ -435,7 +494,7 @@ describe('ContractsPage', () => {
   });
 
   it('retries only the contracts that failed', async () => {
-    vi.mocked(api.get).mockResolvedValue({ data: namedContracts(3) });
+    mockGetAsAdmin(namedContracts(3));
     vi.mocked(api.delete).mockImplementation(async (url: string) => {
       if (url === '/contracts/c1') return { data: {} };
       throw {
@@ -475,7 +534,7 @@ describe('ContractsPage', () => {
   });
 
   it('disables Excluir while the deletion is running', async () => {
-    vi.mocked(api.get).mockResolvedValue({ data: namedContracts(2) });
+    mockGetAsAdmin(namedContracts(2));
     let finish: (value: unknown) => void = () => undefined;
     vi.mocked(api.delete).mockImplementation(
       () =>
@@ -508,11 +567,13 @@ describe('ContractsPage', () => {
     const list = namedContracts(2);
     vi.mocked(api.get).mockImplementation(async (url: string) => ({
       data:
-        url === '/contracts/c1'
-          ? list[0]
-          : url === '/contracts/c2'
-            ? list[1]
-            : list,
+        url === '/auth/me'
+          ? ME_ADMIN
+          : url === '/contracts/c1'
+            ? list[0]
+            : url === '/contracts/c2'
+              ? list[1]
+              : list,
     }));
     loginAs('ADMIN');
     const user = userEvent.setup();
@@ -534,7 +595,7 @@ describe('ContractsPage', () => {
   });
 
   it('does not show the delete button for AGENT, who cannot manage contracts', async () => {
-    vi.mocked(api.get).mockResolvedValue({ data: contracts });
+    mockGetAsAgent();
     loginAs('AGENT');
     renderPage();
 
@@ -545,7 +606,7 @@ describe('ContractsPage', () => {
   });
 
   it('renders the Sankhya standard filter drawer and screen config modal (parity with Clientes)', async () => {
-    vi.mocked(api.get).mockResolvedValue({ data: contracts });
+    mockGetAsAdmin();
     loginAs('ADMIN');
     const user = userEvent.setup();
     renderPage();
@@ -578,7 +639,7 @@ describe('ContractsPage', () => {
   });
 
   it('filters contracts by name or company on the client side via the filter drawer', async () => {
-    vi.mocked(api.get).mockResolvedValue({ data: contracts });
+    mockGetAsAdmin();
     loginAs('ADMIN');
     const user = userEvent.setup();
     renderPage();
@@ -613,7 +674,7 @@ describe('ContractsPage', () => {
       { ...contracts[0], active: true },
       { ...contracts[1], active: false },
     ];
-    vi.mocked(api.get).mockResolvedValue({ data: statusContracts });
+    mockGetAsAdmin(statusContracts);
     loginAs('ADMIN');
     const user = userEvent.setup();
     renderPage();
@@ -637,7 +698,7 @@ describe('ContractsPage', () => {
   });
 
   it('filters dynamically by modality using the rule builder (Sankhya Filtros parity)', async () => {
-    vi.mocked(api.get).mockResolvedValue({ data: contracts });
+    mockGetAsAdmin();
     loginAs('ADMIN');
     const user = userEvent.setup();
     renderPage();
@@ -667,7 +728,7 @@ describe('ContractsPage', () => {
   });
 
   it('saves, applies, and deletes a saved filter from the drawer (Sankhya saved filters parity)', async () => {
-    vi.mocked(api.get).mockResolvedValue({ data: contracts });
+    mockGetAsAdmin();
     loginAs('ADMIN');
     const user = userEvent.setup();
     renderPage();
@@ -721,13 +782,15 @@ describe('ContractsPage', () => {
       monthlyValue: 0,
       excessHourlyRateCents: 0,
     };
-    vi.mocked(api.get).mockImplementation(async (url) => ({
+    vi.mocked(api.get).mockImplementation(async (url: string) => ({
       data:
-        url === '/organizations'
-          ? [{ id: 'org-1', name: 'Empresa A' }]
-          : url === '/contracts/c1'
-            ? zero
-            : [zero],
+        url === '/auth/me'
+          ? ME_ADMIN
+          : url === '/organizations'
+            ? [{ id: 'org-1', name: 'Empresa A' }]
+            : url === '/contracts/c1'
+              ? zero
+              : [zero],
     }));
     vi.mocked(api.post).mockResolvedValue({ data: zero });
     loginAs('ADMIN');
@@ -761,9 +824,13 @@ describe('ContractsPage', () => {
   });
 
   it('validates reversed dates before saving', async () => {
-    vi.mocked(api.get).mockImplementation(async (url) => ({
+    vi.mocked(api.get).mockImplementation(async (url: string) => ({
       data:
-        url === '/organizations' ? [{ id: 'org-1', name: 'Empresa A' }] : [],
+        url === '/auth/me'
+          ? ME_ADMIN
+          : url === '/organizations'
+            ? [{ id: 'org-1', name: 'Empresa A' }]
+            : [],
     }));
     loginAs('ADMIN');
     renderPage();
@@ -833,7 +900,8 @@ describe('ContractsPage grid (DMTE-536)', () => {
   ];
 
   function mockGrid() {
-    vi.mocked(api.get).mockImplementation(async (url) => {
+    vi.mocked(api.get).mockImplementation(async (url: string) => {
+      if (url === '/auth/me') return { data: ME_ADMIN };
       const detail = gridContracts.find((c) => url === `/contracts/${c.id}`);
       return { data: detail ?? gridContracts };
     });
@@ -879,7 +947,7 @@ describe('ContractsPage grid (DMTE-536)', () => {
       },
       { ...gridContracts[1], id: 'u3', name: '', organization: undefined },
     ];
-    vi.mocked(api.get).mockResolvedValue({ data: unnamed });
+    mockGetAsAdmin(unnamed);
     loginAs('ADMIN');
     renderPage();
 
@@ -1078,7 +1146,7 @@ describe('ContractsPage grid (DMTE-536)', () => {
   });
 
   it('DMTE-541 AC-08: the filter panel sits in a positioned container so it can overlay the grid below xl', async () => {
-    vi.mocked(api.get).mockResolvedValue({ data: contracts });
+    mockGetAsAdmin();
     loginAs('ADMIN');
     const user = userEvent.setup();
     renderPage();
@@ -1103,9 +1171,13 @@ describe('ContractsPage form errors (DMTE-539)', () => {
   });
 
   async function openNewForm() {
-    vi.mocked(api.get).mockImplementation(async (url) => ({
+    vi.mocked(api.get).mockImplementation(async (url: string) => ({
       data:
-        url === '/organizations' ? [{ id: 'org-1', name: 'Empresa A' }] : [],
+        url === '/auth/me'
+          ? ME_ADMIN
+          : url === '/organizations'
+            ? [{ id: 'org-1', name: 'Empresa A' }]
+            : [],
     }));
     loginAs('ADMIN');
     const user = userEvent.setup();
@@ -1177,12 +1249,14 @@ describe('ContractsPage F3-34', () => {
   const mockList = (list: ReturnType<typeof named>) => {
     vi.mocked(api.get).mockImplementation(async (url: string) => ({
       data:
-        url === '/organizations'
-          ? list.map((c) => ({
-              id: c.organizationId,
-              name: c.organization.name,
-            }))
-          : (list.find((c) => url === `/contracts/${c.id}`) ?? list),
+        url === '/auth/me'
+          ? ME_ADMIN
+          : url === '/organizations'
+            ? list.map((c) => ({
+                id: c.organizationId,
+                name: c.organization.name,
+              }))
+            : (list.find((c) => url === `/contracts/${c.id}`) ?? list),
     }));
   };
 
@@ -1668,8 +1742,13 @@ describe('ContractsPage — auditoria de design P3-I (CTR-05, CTR-10, CTR-11)', 
     vi.clearAllMocks();
     useAuthStore.setState({ token: null, user: null });
     localStorage.clear();
-    vi.mocked(api.get).mockImplementation(async (url) => ({
-      data: url === '/contracts/c1' ? contracts[0] : contracts,
+    vi.mocked(api.get).mockImplementation(async (url: string) => ({
+      data:
+        url === '/auth/me'
+          ? ME_ADMIN
+          : url === '/contracts/c1'
+            ? contracts[0]
+            : contracts,
     }));
   });
 
@@ -1720,6 +1799,15 @@ describe('ContractsPage — auditoria de design P3-I (CTR-05, CTR-10, CTR-11)', 
   });
 
   it('CTR-10: o grupo Financeiro não existe para quem não vê valores', async () => {
+    // #556 Lote 4c: sobrescreve o beforeEach (ME_ADMIN) com ME_AGENT para o caso sem permissões.
+    vi.mocked(api.get).mockImplementation(async (url: string) => ({
+      data:
+        url === '/auth/me'
+          ? ME_AGENT
+          : url === '/contracts/c1'
+            ? contracts[0]
+            : contracts,
+    }));
     loginAs('AGENT');
     renderPage();
     await openFirstDetail();
@@ -1761,6 +1849,15 @@ describe('ContractsPage — auditoria de design P3-I (CTR-05, CTR-10, CTR-11)', 
   });
 
   it('CTR-11: AGENT não vê "Editar contrato" no cabeçalho', async () => {
+    // #556 Lote 4c: sobrescreve o beforeEach (ME_ADMIN) com ME_AGENT para o caso sem permissões.
+    vi.mocked(api.get).mockImplementation(async (url: string) => ({
+      data:
+        url === '/auth/me'
+          ? ME_AGENT
+          : url === '/contracts/c1'
+            ? contracts[0]
+            : contracts,
+    }));
     loginAs('AGENT');
     renderPage();
     await openFirstDetail();

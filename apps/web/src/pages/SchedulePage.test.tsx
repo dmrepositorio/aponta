@@ -153,7 +153,22 @@ describe('SchedulePage', () => {
 
   it('SCH-03: filtro de atendente do ADMIN é um select rotulado, sem campo de UUID', async () => {
     const user = userEvent.setup();
+    // #556 Lote 4c: /auth/me precisa indicar ADMIN com flag OFF para a query de agentes ser habilitada.
     vi.mocked(api.get).mockImplementation(async (url: string) => {
+      if (url === '/auth/me')
+        return {
+          data: {
+            id: 'u-1',
+            isAdmin: true,
+            isRbacPermissionOnly: false,
+            permissions: ['MANAGE_SERVICE_DESKS'],
+            canViewTicketValues: false,
+            canEditWorklogStartTime: false,
+            canReleaseWorklogWithoutSchedule: false,
+            canReleaseWorklogs: false,
+            canDeleteTickets: false,
+          },
+        };
       if (url === '/users/agents') {
         return {
           data: [
@@ -526,7 +541,24 @@ describe('SchedulePage', () => {
     );
 
     it('ADMIN consulta /users/agents para o filtro de atendente', async () => {
-      vi.mocked(api.get).mockResolvedValue({ data: [] });
+      // #556 Lote 4c: /auth/me precisa indicar ADMIN com flag OFF para a query de agentes ser habilitada.
+      vi.mocked(api.get).mockImplementation(async (url: string) => {
+        if (url === '/auth/me')
+          return {
+            data: {
+              id: 'u-1',
+              isAdmin: true,
+              isRbacPermissionOnly: false,
+              permissions: ['MANAGE_SERVICE_DESKS'],
+              canViewTicketValues: false,
+              canEditWorklogStartTime: false,
+              canReleaseWorklogWithoutSchedule: false,
+              canReleaseWorklogs: false,
+              canDeleteTickets: false,
+            },
+          };
+        return { data: [] };
+      });
       loginAs('ADMIN');
       renderPage();
 

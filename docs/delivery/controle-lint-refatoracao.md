@@ -697,3 +697,36 @@ Gerado por `python scripts/medir_qualidade.py .` (linhas brutas). É a lista de 
 - 527 linhas: `apps/web/src/pages/MyAccountPage.tsx`
 - 521 linhas: `apps/api/src/users/users.service.ts`
 - 513 linhas: `apps/web/src/components/ds/EzEntityToolbar.tsx`
+
+## 4.2. Lote 4c — issue 556 (2026-12-14): substituição role→permissão em 8 telas admin-only
+
+Medições em `feat/556-lote4c-front-admin-screens` antes do merge, por `python scripts/medir_qualidade.py .`.
+
+| Arquivo | Linhas antes | Linhas depois | Delta |
+|---|---|---|---|
+| `apps/web/src/pages/VaultPage.tsx` | 892 | 894 | +2 |
+| `apps/web/src/pages/KnowledgePage.tsx` | 913 | 915 | +2 |
+| `apps/web/src/pages/OrganizationsPage.tsx` | 2247 | 2249 | +2 |
+| `apps/web/src/pages/ServiceDesksPage.tsx` | 951 | 953 | +2 |
+| `apps/web/src/pages/SettingsPage.tsx` | — | — | +3 |
+| `apps/web/src/pages/SchedulePage.tsx` | 1187 | 1189 | +2 |
+| `apps/web/src/pages/ReportsPage.tsx` | — | — | +5 |
+| `apps/web/src/pages/ContractsPage.tsx` | 729 | 730 | +1 |
+
+Nenhum arquivo que antes estava abaixo de 500 linhas passou de 500. Todos os arquivos já constavam da lista de legado da seção 4.1; a entrega não criou legado novo.
+
+Catraca de lint antes: `complexity: 55, id-denylist: 615, max-lines-per-function: 76`. Depois: mesmos valores. Nenhum aviso novo.
+
+Cobertura: não medida localmente (máquina com memória limitada); o CI do PR verifica os mínimos globais.
+
+Mutações documentadas no PR (10 pontos):
+1. `VaultPage.tsx`: chave trocada de `'MANAGE_PASSWORD_VAULT'` para `'MANAGE_KNOWLEDGE_BASE'` → testes VAULT-RBAC-* falharam → restaurado.
+2. `KnowledgePage.tsx`: chave trocada de `'MANAGE_KNOWLEDGE_BASE'` para `'MANAGE_PASSWORD_VAULT'` → testes KNW-RBAC-* falharam → restaurado.
+3. `OrganizationsPage.tsx`: chave trocada de `'MANAGE_CLIENTS_AND_RESOURCE_GROUPS'` para `'MANAGE_SERVICE_DESKS'` → testes ORG-RBAC-* falharam → restaurado.
+4. `ServiceDesksPage.tsx`: chave trocada de `'MANAGE_SERVICE_DESKS'` para `'MANAGE_CLIENTS_AND_RESOURCE_GROUPS'` → testes SD-RBAC-* falharam → restaurado.
+5. `SettingsPage.tsx`: condição `canManageMesa` substituída por `true` → teste SETT-RBAC-02 (flag ON + AGENT não vê Mesa) falhou → restaurado.
+6. `SchedulePage.tsx`: condição `canManageServiceDesks` substituída por `false` → teste SCHED-RBAC-03 (flag ON + perm = busca agents) falhou → restaurado.
+7. `ReportsPage.tsx`: chave `'VIEW_ADMIN_REPORTS'` substituída por `'VIEW_CONTRACTS_ADMIN'` → testes REP-RBAC-01 e REP-RBAC-02 falharam → restaurado.
+8. `ReportsPage.tsx`: condição `canViewValues &&` removida de `canSeeBilling` → testes "hides Faturamento ... without canViewTicketValues" falharam → restaurado.
+9. `ContractsPage.tsx`: chave `'VIEW_CONTRACTS_ADMIN'` substituída por `'VIEW_ADMIN_REPORTS'` → testes CTR-RBAC-01 e CTR-RBAC-02 falharam → restaurado.
+10. `ContractsPage.tsx`: chave `'VIEW_CONTRACTS_CLIENT'` substituída por `'VIEW_CONTRACTS_ADMIN'` → teste CTR-RBAC-04 (CLIENT_MASTER com perm = vê contratos do cliente) falhou → restaurado.

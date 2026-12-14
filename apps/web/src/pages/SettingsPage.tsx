@@ -83,6 +83,8 @@ export function SettingsPage() {
     'MANAGE_PERMISSION_GROUPS',
   );
   const canManageScheduledJobs = useHasPermission('MANAGE_SCHEDULED_JOBS');
+  // #556 Lote 4c: com a flag ligada, MANAGE_SERVICE_DESKS controla o link Mesa.
+  const canManageMesa = useHasPermission('MANAGE_SERVICE_DESKS');
 
   const allGroups = [
     {
@@ -138,7 +140,7 @@ export function SettingsPage() {
           label: 'Mesa',
           description: 'Mesas de serviço e suas etapas',
           icon: Box,
-          visible: isAdmin,
+          visible: canManageMesa,
         },
       ],
     },

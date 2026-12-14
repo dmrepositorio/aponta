@@ -38,6 +38,24 @@ const organizations = [{ id: 'org-1', name: 'Acme Ltda' }];
 
 function mockApiGet() {
   vi.mocked(api.get).mockImplementation((url: string) => {
+    // #556 Lote 4c: ServiceDesksPage agora chama /auth/me via useHasPermission.
+    // isAdmin é derivado do role do authStore no momento da chamada (flag OFF = retrocompatível).
+    if (url === '/auth/me') {
+      const role = useAuthStore.getState().user?.role;
+      return Promise.resolve({
+        data: {
+          id: 'u-1',
+          isAdmin: role === 'ADMIN',
+          isRbacPermissionOnly: false,
+          permissions: role === 'ADMIN' ? ['MANAGE_SERVICE_DESKS'] : [],
+          canViewTicketValues: false,
+          canEditWorklogStartTime: false,
+          canReleaseWorklogWithoutSchedule: false,
+          canReleaseWorklogs: false,
+          canDeleteTickets: false,
+        },
+      });
+    }
     if (url === '/service-desks') {
       return Promise.resolve({ data: serviceDesks });
     }
@@ -228,11 +246,14 @@ describe('ServiceDesksPage', () => {
     expect(screen.getByText('Acesso restrito')).toBeInTheDocument();
     expect(screen.getByText(/procure um administrador/i)).toBeInTheDocument();
     // Só a preferência de tela do próprio usuário é lida (DMTE-527 T2); nenhum dado de Mesa.
+    // #556 Lote 4c: /auth/me também é consultado por useHasPermission; nenhum dado de mesa é buscado.
     expect(
       vi
         .mocked(api.get)
         .mock.calls.every(
-          ([url]) => url === '/me/screen-preferences/service-desks',
+          ([url]) =>
+            url === '/me/screen-preferences/service-desks' ||
+            url === '/auth/me',
         ),
     ).toBe(true);
   });
@@ -469,6 +490,22 @@ describe('ServiceDesksPage', () => {
       },
     ];
     vi.mocked(api.get).mockImplementation((url: string) => {
+      if (url === '/auth/me') {
+        const role = useAuthStore.getState().user?.role;
+        return Promise.resolve({
+          data: {
+            id: 'u-1',
+            isAdmin: role === 'ADMIN',
+            isRbacPermissionOnly: false,
+            permissions: role === 'ADMIN' ? ['MANAGE_SERVICE_DESKS'] : [],
+            canViewTicketValues: false,
+            canEditWorklogStartTime: false,
+            canReleaseWorklogWithoutSchedule: false,
+            canReleaseWorklogs: false,
+            canDeleteTickets: false,
+          },
+        });
+      }
       if (url === '/service-desks')
         return Promise.resolve({ data: filterableDesks });
       if (url === '/organizations')
@@ -1277,6 +1314,22 @@ describe('F3-23: ServiceDesksPage (MSA-01 a MSA-09)', () => {
 
   function mockDesks(desks: unknown[]) {
     vi.mocked(api.get).mockImplementation((url: string) => {
+      if (url === '/auth/me') {
+        const role = useAuthStore.getState().user?.role;
+        return Promise.resolve({
+          data: {
+            id: 'u-1',
+            isAdmin: role === 'ADMIN',
+            isRbacPermissionOnly: false,
+            permissions: role === 'ADMIN' ? ['MANAGE_SERVICE_DESKS'] : [],
+            canViewTicketValues: false,
+            canEditWorklogStartTime: false,
+            canReleaseWorklogWithoutSchedule: false,
+            canReleaseWorklogs: false,
+            canDeleteTickets: false,
+          },
+        });
+      }
       if (url === '/service-desks') return Promise.resolve({ data: desks });
       if (url === '/organizations')
         return Promise.resolve({ data: organizations });
@@ -1300,11 +1353,14 @@ describe('F3-23: ServiceDesksPage (MSA-01 a MSA-09)', () => {
     expect(screen.getByText('Acesso restrito')).toBeInTheDocument();
     expect(screen.queryByTestId('ez-entity-toolbar')).not.toBeInTheDocument();
     await Promise.resolve();
+    // #556 Lote 4c: /auth/me também é consultado por useHasPermission; nenhum dado de mesa é buscado.
     expect(
       vi
         .mocked(api.get)
         .mock.calls.every(
-          ([url]) => url === '/me/screen-preferences/service-desks',
+          ([url]) =>
+            url === '/me/screen-preferences/service-desks' ||
+            url === '/auth/me',
         ),
     ).toBe(true);
   });
@@ -1389,6 +1445,20 @@ describe('F3-23: ServiceDesksPage (MSA-01 a MSA-09)', () => {
     loginAs('ADMIN');
     const user = userEvent.setup();
     vi.mocked(api.get).mockImplementation((url: string) => {
+      if (url === '/auth/me')
+        return Promise.resolve({
+          data: {
+            id: 'u-1',
+            isAdmin: true,
+            isRbacPermissionOnly: false,
+            permissions: ['MANAGE_SERVICE_DESKS'],
+            canViewTicketValues: false,
+            canEditWorklogStartTime: false,
+            canReleaseWorklogWithoutSchedule: false,
+            canReleaseWorklogs: false,
+            canDeleteTickets: false,
+          },
+        });
       if (url === '/service-desks')
         return Promise.reject(axiosLikeError(500, 'boom'));
       if (url === '/users/agents') return Promise.resolve({ data: [] });

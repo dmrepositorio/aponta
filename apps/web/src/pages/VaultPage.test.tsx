@@ -75,6 +75,24 @@ const credentials = [
 
 function mockDefaultGets() {
   vi.mocked(api.get).mockImplementation(async (url: string) => {
+    // #556 Lote 4c: VaultPage agora chama /auth/me via useHasPermission.
+    // isAdmin é derivado do role do authStore no momento da chamada (flag OFF = retrocompatível).
+    if (url === '/auth/me') {
+      const role = useAuthStore.getState().user?.role;
+      return {
+        data: {
+          id: 'u-1',
+          isAdmin: role === 'ADMIN',
+          isRbacPermissionOnly: false,
+          permissions: role === 'ADMIN' ? ['MANAGE_PASSWORD_VAULT'] : [],
+          canViewTicketValues: false,
+          canEditWorklogStartTime: false,
+          canReleaseWorklogWithoutSchedule: false,
+          canReleaseWorklogs: false,
+          canDeleteTickets: false,
+        },
+      };
+    }
     if (url === '/vault/folders') return { data: folders };
     if (url === '/vault/credentials') {
       return {
@@ -1789,6 +1807,22 @@ const deferredPromise = () => {
 
 function mockGetsWithFolders(folderList: typeof folders) {
   vi.mocked(api.get).mockImplementation(async (url: string) => {
+    if (url === '/auth/me') {
+      const role = useAuthStore.getState().user?.role;
+      return {
+        data: {
+          id: 'u-1',
+          isAdmin: role === 'ADMIN',
+          isRbacPermissionOnly: false,
+          permissions: role === 'ADMIN' ? ['MANAGE_PASSWORD_VAULT'] : [],
+          canViewTicketValues: false,
+          canEditWorklogStartTime: false,
+          canReleaseWorklogWithoutSchedule: false,
+          canReleaseWorklogs: false,
+          canDeleteTickets: false,
+        },
+      };
+    }
     if (url === '/vault/folders') return { data: folderList };
     if (url === '/vault/credentials') {
       return {
@@ -2229,6 +2263,22 @@ describe('VaultPage — estados vazios e erro de carga por região (VLT-09, VLT-
     credentials?: (params: any) => unknown;
   }) {
     vi.mocked(api.get).mockImplementation(async (url: string, config?: any) => {
+      if (url === '/auth/me') {
+        const role = useAuthStore.getState().user?.role;
+        return {
+          data: {
+            id: 'u-1',
+            isAdmin: role === 'ADMIN',
+            isRbacPermissionOnly: false,
+            permissions: role === 'ADMIN' ? ['MANAGE_PASSWORD_VAULT'] : [],
+            canViewTicketValues: false,
+            canEditWorklogStartTime: false,
+            canReleaseWorklogWithoutSchedule: false,
+            canReleaseWorklogs: false,
+            canDeleteTickets: false,
+          },
+        };
+      }
       if (url === '/vault/folders') {
         if (options.folders instanceof Error) throw options.folders;
         return { data: options.folders ?? folders };
@@ -2252,6 +2302,20 @@ describe('VaultPage — estados vazios e erro de carga por região (VLT-09, VLT-
   describe('carregamento', () => {
     it('keeps the header, the tree and the search while the credentials load', async () => {
       vi.mocked(api.get).mockImplementation(async (url: string) => {
+        if (url === '/auth/me')
+          return {
+            data: {
+              id: 'u-1',
+              isAdmin: true,
+              isRbacPermissionOnly: false,
+              permissions: ['MANAGE_PASSWORD_VAULT'],
+              canViewTicketValues: false,
+              canEditWorklogStartTime: false,
+              canReleaseWorklogWithoutSchedule: false,
+              canReleaseWorklogs: false,
+              canDeleteTickets: false,
+            },
+          };
         if (url === '/vault/folders') return { data: folders };
         return new Promise(() => undefined);
       });
@@ -2261,8 +2325,9 @@ describe('VaultPage — estados vazios e erro de carga por região (VLT-09, VLT-
       expect(
         screen.getByRole('heading', { name: 'Cofre de Senhas' }),
       ).toBeInTheDocument();
+      // #556 Lote 4c: Auditoria só aparece após /auth/me resolver (useHasPermission é async).
       expect(
-        screen.getByRole('button', { name: 'Auditoria' }),
+        await screen.findByRole('button', { name: 'Auditoria' }),
       ).toBeInTheDocument();
       expect(screen.getByTestId('tree-node-root')).toBeInTheDocument();
       expect(
@@ -2274,6 +2339,20 @@ describe('VaultPage — estados vazios e erro de carga por região (VLT-09, VLT-
 
     it('lists the credentials while the folders are still loading, without one query blocking the other', async () => {
       vi.mocked(api.get).mockImplementation(async (url: string) => {
+        if (url === '/auth/me')
+          return {
+            data: {
+              id: 'u-1',
+              isAdmin: true,
+              isRbacPermissionOnly: false,
+              permissions: ['MANAGE_PASSWORD_VAULT'],
+              canViewTicketValues: false,
+              canEditWorklogStartTime: false,
+              canReleaseWorklogWithoutSchedule: false,
+              canReleaseWorklogs: false,
+              canDeleteTickets: false,
+            },
+          };
         if (url === '/vault/credentials') {
           return {
             data: {

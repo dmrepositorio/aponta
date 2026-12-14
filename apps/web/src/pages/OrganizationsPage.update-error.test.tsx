@@ -43,7 +43,22 @@ describe('OrganizationsPage: falha ao salvar a edição de um cliente (DMTE-554)
       token: 'fake-token',
       user: { sub: 'u-1', email: 'u@aponta.com', role: 'ADMIN' },
     });
+    // #556 Lote 4c: OrganizationsPage agora chama /auth/me via useHasPermission; flag OFF preserva comportamento.
     vi.mocked(api.get).mockImplementation((url: string) => {
+      if (url === '/auth/me')
+        return Promise.resolve({
+          data: {
+            id: 'u-1',
+            isAdmin: true,
+            isRbacPermissionOnly: false,
+            permissions: ['MANAGE_CLIENTS_AND_RESOURCE_GROUPS'],
+            canViewTicketValues: false,
+            canEditWorklogStartTime: false,
+            canReleaseWorklogWithoutSchedule: false,
+            canReleaseWorklogs: false,
+            canDeleteTickets: false,
+          },
+        });
       if (url === '/me/screen-preferences/organizations')
         return Promise.resolve({ data: {} });
       if (url === '/organizations')
@@ -140,6 +155,20 @@ describe('OrganizationsPage: mensagem do cadastro e documento no payload (DMTE-5
       user: { sub: 'u-1', email: 'u@aponta.com', role: 'ADMIN' },
     });
     vi.mocked(api.get).mockImplementation((url: string) => {
+      if (url === '/auth/me')
+        return Promise.resolve({
+          data: {
+            id: 'u-1',
+            isAdmin: true,
+            isRbacPermissionOnly: false,
+            permissions: ['MANAGE_CLIENTS_AND_RESOURCE_GROUPS'],
+            canViewTicketValues: false,
+            canEditWorklogStartTime: false,
+            canReleaseWorklogWithoutSchedule: false,
+            canReleaseWorklogs: false,
+            canDeleteTickets: false,
+          },
+        });
       if (url === '/me/screen-preferences/organizations')
         return Promise.resolve({ data: {} });
       if (url === '/organizations')
@@ -224,6 +253,20 @@ describe('OrganizationsPage: CNPJ obrigatório e repetido (DMTE-559)', () => {
       user: { sub: 'u-1', email: 'u@aponta.com', role: 'ADMIN' },
     });
     vi.mocked(api.get).mockImplementation((url: string) => {
+      if (url === '/auth/me')
+        return Promise.resolve({
+          data: {
+            id: 'u-1',
+            isAdmin: true,
+            isRbacPermissionOnly: false,
+            permissions: ['MANAGE_CLIENTS_AND_RESOURCE_GROUPS'],
+            canViewTicketValues: false,
+            canEditWorklogStartTime: false,
+            canReleaseWorklogWithoutSchedule: false,
+            canReleaseWorklogs: false,
+            canDeleteTickets: false,
+          },
+        });
       if (url === '/me/screen-preferences/organizations')
         return Promise.resolve({ data: {} });
       if (url === '/organizations') {

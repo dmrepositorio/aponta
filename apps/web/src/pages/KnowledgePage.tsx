@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { useQueryClient, useMutation } from '@tanstack/react-query';
 import { useAuthStore } from '../stores/authStore';
+import { useHasPermission } from '../hooks/usePermissions';
 import { api } from '../lib/api';
 import { EzPageLayout, EzPagination } from '../components/ds';
 import { KnowledgeFoldersGrid } from '../components/knowledge/KnowledgeFoldersGrid';
@@ -34,7 +35,8 @@ export function KnowledgePage() {
     user?.role === 'AGENT_MASTER' ||
     user?.role === 'ADMIN';
 
-  const canDelete = user?.role === 'ADMIN';
+  // #556 Lote 4c: com a flag ligada, MANAGE_KNOWLEDGE_BASE libera edição e exclusão.
+  const canDelete = useHasPermission('MANAGE_KNOWLEDGE_BASE');
 
   const queryClient = useQueryClient();
   const searchRef = useRef<HTMLInputElement>(null);

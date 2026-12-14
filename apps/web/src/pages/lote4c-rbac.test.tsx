@@ -501,10 +501,13 @@ describe('SchedulePage — Lote 4c RBAC (query agentes)', () => {
     mockScheduleApiGet(mockMeFlagOnSemPermissao());
     renderPage();
 
-    // Aguarda a página carregar (appointments)
+    // Aguarda /auth/me ser consultado (prova que a query rodou)
     await waitFor(() =>
-      expect(screen.getByText(/agenda/i)).toBeInTheDocument(),
+      expect(vi.mocked(api.get)).toHaveBeenCalledWith('/auth/me'),
     );
+
+    // Dá mais um tick para a query de agentes não aparecer
+    await new Promise((r) => setTimeout(r, 50));
 
     expect(vi.mocked(api.get)).not.toHaveBeenCalledWith(
       '/users/agents',
