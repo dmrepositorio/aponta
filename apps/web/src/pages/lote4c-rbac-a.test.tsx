@@ -351,6 +351,7 @@ describe('OrganizationsPage — Lote 4c RBAC', () => {
       if (url === '/organizations') return Promise.resolve({ data: [] });
       if (url === '/users') return Promise.resolve({ data: [] });
       if (url === '/service-desks') return Promise.resolve({ data: [] });
+      if (url.startsWith('/me/screen-preferences')) return Promise.resolve({ data: {} });
       return Promise.reject(new Error(`Unexpected GET ${url}`));
     });
   }

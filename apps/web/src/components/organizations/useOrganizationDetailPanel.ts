@@ -84,7 +84,7 @@ export function useOrganizationDetailPanel({
     (d) => !linkedDeskIds.has(d.id),
   );
 
-  const userOptions = (usersList ?? []).map((u) => ({
+  const userOptions = (Array.isArray(usersList) ? usersList : []).map((u) => ({
     label: `${u.name} (${u.email})`,
     value: u.id,
   }));
