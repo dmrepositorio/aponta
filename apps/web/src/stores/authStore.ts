@@ -8,7 +8,12 @@ export type Role =
 export interface AuthUser {
   sub: string;
   email: string;
-  role: Role;
+  /**
+   * @deprecated Lote 5b (issue 560): role tornou-se opcional no JWT.
+   * Use useEffectivePermissions() ou authorKind para decisões de acesso.
+   * Presente enquanto a API ainda emite o claim; ausente após a remoção futura.
+   */
+  role?: Role;
   organizationId?: string | null;
   /** Display name, only when the token carries a `name` claim. */
   name?: string;
@@ -36,14 +41,15 @@ function decodeJwtPayload(token: string): AuthUser | null {
     const normalized = payload.replace(/-/g, '+').replace(/_/g, '/');
     const decoded = atob(normalized);
     const parsed = JSON.parse(decoded) as Partial<AuthUser>;
-    if (!parsed.sub || !parsed.email || !parsed.role) {
+    // role tornou-se opcional (issue 560); só sub e email são obrigatórios.
+    if (!parsed.sub || !parsed.email) {
       return null;
     }
     const name = typeof parsed.name === 'string' ? parsed.name.trim() : '';
     return {
       sub: parsed.sub,
       email: parsed.email,
-      role: parsed.role,
+      ...(parsed.role && { role: parsed.role }),
       organizationId: parsed.organizationId ?? null,
       ...(name && { name }),
     };

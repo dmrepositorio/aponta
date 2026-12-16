@@ -38,6 +38,7 @@ export class AuthService {
     const payload = {
       sub: user.id,
       email: user.email,
+      // @deprecated issue 560: role será removido do JWT após o lote 5b estar em produção.
       role: user.role,
       organizationId: user.organizationId,
       pv: user.passwordVersion,
