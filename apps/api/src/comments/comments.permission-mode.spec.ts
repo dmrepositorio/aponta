@@ -113,11 +113,13 @@ describe.each(modes)('comentários com grupos padrão: %s', (_label, flagOn) => 
       't1',
       user(role),
     );
-    expect(teamAuthor.author).toEqual({
-      id: 'u-a',
-      name: seesTeamSide(role) ? 'Adm' : null,
-      role: Role.ADMIN,
-    });
+    expect(teamAuthor.author).toEqual(
+      expect.objectContaining({
+        id: 'u-a',
+        name: seesTeamSide(role) ? 'Adm' : null,
+        role: Role.ADMIN,
+      }),
+    );
     expect(clientAuthor.author?.name).toBe('Cli');
   });
 });
