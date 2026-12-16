@@ -9,10 +9,10 @@ import {
 } from 'lucide-react';
 import { api } from '../../lib/api';
 import type { TicketFiltersInput } from '../../hooks/useTickets';
+import { useTicketCapabilities } from '../../hooks/useTicketCapabilities';
 import { EzBadge } from '../ds';
 
-/** Perfis que podem liberar um ticket em Aguardando Aprovação (`changeStatus` na API). */
-const AUTHORIZER_ROLES = ['ADMIN', 'AGENT_MASTER', 'CLIENT_MASTER'];
+// Lote 4d (issue 557): AUTHORIZER_ROLES substituído por canReleaseTickets no hook.
 
 type ShortcutPatch = Pick<
   TicketFiltersInput,
@@ -90,8 +90,9 @@ export function TicketShortcuts({
   onSelect,
 }: TicketShortcutsProps) {
   const active = { mine, unassigned, overdue, paused };
-  const canAuthorize = AUTHORIZER_ROLES.includes(role ?? '');
-  const isClient = role === 'CLIENT';
+  // Lote 4d (issue 557): role é passado como hint para manter retrocompat com testes isolados.
+  const { canReleaseTickets: canAuthorize, isClientUser: isClient } =
+    useTicketCapabilities(role);
   const closedActive = Boolean(closedOnly);
   const authorizationActive = status === 'PENDING_APPROVAL';
 

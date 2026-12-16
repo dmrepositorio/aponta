@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../lib/api';
 import { useAuthStore } from '../../stores/authStore';
+import { useTicketCapabilities } from '../../hooks/useTicketCapabilities';
 import {
   FileArchive,
   FileText,
@@ -40,6 +41,51 @@ interface TicketAttachmentsProps {
   ticketId: string;
 }
 
+interface AttachmentItemProps {
+  attachment: TicketAttachment;
+  canDeleteAny: boolean;
+  currentUserId: string | undefined;
+  onRemove: (a: TicketAttachment) => void;
+}
+
+function AttachmentItem({
+  attachment,
+  canDeleteAny,
+  currentUserId,
+  onRemove,
+}: AttachmentItemProps) {
+  const Icon = attachmentIcon(attachment.mimeType);
+  return (
+    <li className="flex items-center justify-between gap-2 rounded-lg border border-gray-200 px-3 py-2 text-sm">
+      <div className="min-w-0">
+        <a
+          href={attachment.fileUrl}
+          target="_blank"
+          rel="noreferrer"
+          className="flex min-w-0 items-center gap-2 truncate text-brand-600 hover:underline"
+        >
+          <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span className="truncate">{attachment.originalName}</span>
+        </a>
+        <p className="mt-0.5 text-xs text-gray-500">
+          {attachment.uploader?.name ? `${attachment.uploader.name} · ` : ''}
+          {formatDateTime(attachment.createdAt)}
+        </p>
+      </div>
+      {(canDeleteAny || attachment.uploaderId === currentUserId) && (
+        <EzButton
+          type="button"
+          variant="danger"
+          size="small"
+          onClick={() => onRemove(attachment)}
+        >
+          Remover
+        </EzButton>
+      )}
+    </li>
+  );
+}
+
 /**
  * Attachment panel for a ticket: lists uploaded files and lets any
  * authenticated participant (client/agent) upload new ones via a plain
@@ -54,9 +100,8 @@ export function TicketAttachments({ ticketId }: TicketAttachmentsProps) {
     null,
   );
   const userId = useAuthStore((state) => state.user?.sub);
-  const role = useAuthStore((state) => state.user?.role);
-  const canDeleteAny =
-    role === 'ADMIN' || role === 'AGENT_MASTER' || role === 'AGENT';
+  // Lote 4d (issue 557): flag OFF preserva role-based via hook; flag ON usa REMOVE_TICKET_ATTACHMENTS.
+  const { canRemoveOthersAttachments: canDeleteAny } = useTicketCapabilities();
 
   const { data: attachments, isLoading } = useQuery<TicketAttachment[]>({
     queryKey: attachmentsQueryKey(ticketId),
@@ -122,43 +167,15 @@ export function TicketAttachments({ ticketId }: TicketAttachmentsProps) {
 
       {attachments && attachments.length > 0 && (
         <ul className="space-y-2">
-          {attachments.map((attachment) => {
-            const Icon = attachmentIcon(attachment.mimeType);
-            return (
-              <li
-                key={attachment.id}
-                className="flex items-center justify-between gap-2 rounded-lg border border-gray-200 px-3 py-2 text-sm"
-              >
-                <div className="min-w-0">
-                  <a
-                    href={attachment.fileUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="flex min-w-0 items-center gap-2 truncate text-brand-600 hover:underline"
-                  >
-                    <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    <span className="truncate">{attachment.originalName}</span>
-                  </a>
-                  <p className="mt-0.5 text-xs text-gray-500">
-                    {attachment.uploader?.name
-                      ? `${attachment.uploader.name} · `
-                      : ''}
-                    {formatDateTime(attachment.createdAt)}
-                  </p>
-                </div>
-                {(canDeleteAny || attachment.uploaderId === userId) && (
-                  <EzButton
-                    type="button"
-                    variant="danger"
-                    size="small"
-                    onClick={() => setPendingRemoval(attachment)}
-                  >
-                    Remover
-                  </EzButton>
-                )}
-              </li>
-            );
-          })}
+          {attachments.map((attachment) => (
+            <AttachmentItem
+              key={attachment.id}
+              attachment={attachment}
+              canDeleteAny={canDeleteAny}
+              currentUserId={userId}
+              onRemove={setPendingRemoval}
+            />
+          ))}
         </ul>
       )}
 
