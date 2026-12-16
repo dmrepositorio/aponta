@@ -12,7 +12,7 @@ import type { TicketFiltersInput } from '../../hooks/useTickets';
 import { useTicketCapabilities } from '../../hooks/useTicketCapabilities';
 import { EzBadge } from '../ds';
 
-// Lote 4d (#557): AUTHORIZER_ROLES substituído por canReleaseTickets no hook.
+// Lote 4d (issue 557): AUTHORIZER_ROLES substituído por canReleaseTickets no hook.
 
 type ShortcutPatch = Pick<
   TicketFiltersInput,
@@ -90,7 +90,7 @@ export function TicketShortcuts({
   onSelect,
 }: TicketShortcutsProps) {
   const active = { mine, unassigned, overdue, paused };
-  // Lote 4d (#557): role é passado como hint para manter retrocompat com testes isolados.
+  // Lote 4d (issue 557): role é passado como hint para manter retrocompat com testes isolados.
   const { canReleaseTickets: canAuthorize, isClientUser: isClient } =
     useTicketCapabilities(role);
   const closedActive = Boolean(closedOnly);

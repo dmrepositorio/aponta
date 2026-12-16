@@ -32,7 +32,7 @@ interface CommentFormProps {
  */
 export function CommentForm({ ticketId }: CommentFormProps) {
   const userId = useAuthStore((state) => state.user?.sub);
-  // Lote 4d (#557): flag OFF preserva role-based via hook; flag ON usa POST_INTERNAL_NOTES.
+  // Lote 4d (issue 557): flag OFF preserva role-based via hook; flag ON usa POST_INTERNAL_NOTES.
   const { canPostInternalNotes: canMarkInternal } = useTicketCapabilities();
   const queryClient = useQueryClient();
 

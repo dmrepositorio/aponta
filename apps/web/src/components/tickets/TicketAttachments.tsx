@@ -100,7 +100,7 @@ export function TicketAttachments({ ticketId }: TicketAttachmentsProps) {
     null,
   );
   const userId = useAuthStore((state) => state.user?.sub);
-  // Lote 4d (#557): flag OFF preserva role-based via hook; flag ON usa REMOVE_TICKET_ATTACHMENTS.
+  // Lote 4d (issue 557): flag OFF preserva role-based via hook; flag ON usa REMOVE_TICKET_ATTACHMENTS.
   const { canRemoveOthersAttachments: canDeleteAny } = useTicketCapabilities();
 
   const { data: attachments, isLoading } = useQuery<TicketAttachment[]>({
