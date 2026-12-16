@@ -130,7 +130,7 @@ describe('updateTicketParent (#605)', () => {
 
 describe('changeTicketServiceDesk (#605)', () => {
   function setup(existing: unknown, target: unknown, initialStage: unknown) {
-    return fakeTicketOperationContext({
+    const result = fakeTicketOperationContext({
       ticket: {
         findUnique: jest.fn().mockResolvedValue(existing),
         update: jest.fn().mockImplementation(async (args) => args.data),
@@ -138,10 +138,15 @@ describe('changeTicketServiceDesk (#605)', () => {
       serviceDesk: { findUnique: jest.fn().mockResolvedValue(target) },
       ticketStage: { findFirst: jest.fn().mockResolvedValue(initialStage) },
     });
+    // GH-710: findOne agora é o ponto de entrada; reflete o existing.
+    if (existing) result.findOne.mockResolvedValue(existing);
+    return result;
   }
 
   it('chamado inexistente: 404', async () => {
-    const { ctx } = setup(null, null, null);
+    // GH-710: 404 agora vem de findOne, não de findUnique.
+    const { ctx, findOne } = setup(null, null, null);
+    findOne.mockRejectedValue(new NotFoundException('not found'));
     await expect(
       changeTicketServiceDesk(ctx, 't1', 'd2', admin),
     ).rejects.toBeInstanceOf(NotFoundException);
@@ -193,9 +198,11 @@ describe('changeTicketServiceDesk (#605)', () => {
 
 describe('updateTicket (#605)', () => {
   it('chamado inexistente: 404', async () => {
-    const { ctx } = fakeTicketOperationContext({
+    // GH-710: 404 agora vem de findOne, não de findUnique.
+    const { ctx, findOne } = fakeTicketOperationContext({
       ticket: { findUnique: jest.fn().mockResolvedValue(null) },
     });
+    findOne.mockRejectedValue(new NotFoundException('not found'));
     await expect(updateTicket(ctx, 't1', {}, admin)).rejects.toBeInstanceOf(
       NotFoundException,
     );
@@ -203,18 +210,21 @@ describe('updateTicket (#605)', () => {
 
   it('prioridade nova sem a mesa no banco recalcula pelos prazos globais', async () => {
     const createdAt = new Date('2026-01-05T12:00:00.000Z');
-    const { ctx, prisma } = fakeTicketOperationContext({
+    const ticket = {
+      id: 't1',
+      serviceDeskId: 'd1',
+      priority: TicketPriority.LOW,
+      createdAt,
+    };
+    const { ctx, prisma, findOne } = fakeTicketOperationContext({
       ticket: {
-        findUnique: jest.fn().mockResolvedValue({
-          id: 't1',
-          serviceDeskId: 'd1',
-          priority: TicketPriority.LOW,
-          createdAt,
-        }),
+        findUnique: jest.fn().mockResolvedValue(ticket),
         update: jest.fn().mockImplementation(async (args) => args.data),
       },
       serviceDesk: { findUnique: jest.fn().mockResolvedValue(null) },
     });
+    // GH-710: findOne é o ponto de entrada.
+    findOne.mockResolvedValue(ticket);
     const data = (await updateTicket(
       ctx,
       't1',
@@ -236,15 +246,17 @@ describe('updateTicket (#605)', () => {
 
 describe('assignTicket (#605)', () => {
   function setup(updateError: Error) {
-    return fakeTicketOperationContext({
+    const ticket = { id: 't1', serviceDeskId: 'd1' };
+    const result = fakeTicketOperationContext({
       ticket: {
-        findUnique: jest
-          .fn()
-          .mockResolvedValue({ id: 't1', serviceDeskId: 'd1' }),
+        findUnique: jest.fn().mockResolvedValue(ticket),
         update: jest.fn().mockRejectedValue(updateError),
       },
       serviceDesk: { findUnique: jest.fn().mockResolvedValue(null) },
     });
+    // GH-710: findOne é o ponto de entrada.
+    result.findOne.mockResolvedValue(ticket);
+    return result;
   }
 
   it('responsável inexistente (chave estrangeira): 400 com o id', async () => {
@@ -289,7 +301,7 @@ describe('findTicketAudits (#605)', () => {
 
 describe('unassignTicket (#708)', () => {
   function setup(existing: unknown, desk: unknown = null) {
-    return fakeTicketOperationContext({
+    const result = fakeTicketOperationContext({
       ticket: {
         findUnique: jest.fn().mockResolvedValue(existing),
         update: jest
@@ -298,10 +310,15 @@ describe('unassignTicket (#708)', () => {
       },
       serviceDesk: { findUnique: jest.fn().mockResolvedValue(desk) },
     });
+    // GH-710: findOne é o ponto de entrada; reflete o existing.
+    if (existing) result.findOne.mockResolvedValue(existing);
+    return result;
   }
 
   it('chamado inexistente: 404 sem gravar', async () => {
-    const { ctx, prisma } = setup(null);
+    // GH-710: 404 agora vem de findOne, não de findUnique.
+    const { ctx, prisma, findOne } = setup(null);
+    findOne.mockRejectedValue(new NotFoundException('not found'));
     await expect(unassignTicket(ctx, 't1', admin)).rejects.toBeInstanceOf(
       NotFoundException,
     );
