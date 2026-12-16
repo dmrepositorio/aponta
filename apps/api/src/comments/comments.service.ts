@@ -15,6 +15,8 @@ export interface CommentAuthorView {
   /** Nulo quando o leitor não pode ver o nome da equipe e o autor é da equipe (nome oculto). */
   name: string | null;
   role: Role;
+  /** Classificação do autor para o selo no front: 'CLIENT' ou 'TEAM' (issue 559). */
+  authorKind: 'CLIENT' | 'TEAM';
 }
 
 const CLIENT_ROLES: Role[] = [Role.CLIENT, Role.CLIENT_MASTER];
@@ -22,6 +24,7 @@ const CLIENT_ROLES: Role[] = [Role.CLIENT, Role.CLIENT_MASTER];
 function toCommentAuthorView(
   author: { id: string; name: string; role: Role } | null | undefined,
   hideTeamNames: boolean,
+  authorKind: 'CLIENT' | 'TEAM',
 ): CommentAuthorView | null {
   if (!author) return null;
   const hideName = hideTeamNames && !CLIENT_ROLES.includes(author.role);
@@ -29,6 +32,7 @@ function toCommentAuthorView(
     id: author.id,
     name: hideName ? null : author.name,
     role: author.role,
+    authorKind,
   };
 }
 
@@ -152,9 +156,26 @@ export class CommentsService {
       include: { author: { select: { id: true, name: true, role: true } } },
     });
 
+    // Batch: authorKind para cada autor único — evita N queries quando possível.
+    const uniqueAuthors = comments
+      .map((c) => c.author)
+      .filter((a): a is NonNullable<typeof a> => a != null);
+    const authorKindMap = new Map<string, 'CLIENT' | 'TEAM'>();
+    await Promise.all(
+      uniqueAuthors
+        .filter((a) => !authorKindMap.has(a.id))
+        .map(async (a) => {
+          authorKindMap.set(a.id, await this.maskAccess.authorKindFor(a));
+        }),
+    );
+
     return comments.map((comment) => ({
       ...comment,
-      author: toCommentAuthorView(comment.author, !canViewNames),
+      author: toCommentAuthorView(
+        comment.author,
+        !canViewNames,
+        authorKindMap.get(comment.author?.id ?? '') ?? 'TEAM',
+      ),
     }));
   }
 

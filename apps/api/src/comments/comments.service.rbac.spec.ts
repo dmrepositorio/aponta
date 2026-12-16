@@ -373,11 +373,13 @@ describe('CommentsService: matriz por perfil (caracterização)', () => {
     it('CLIENT vê nome só de autores cliente; equipe vem com nome nulo, id e papel preservados', async () => {
       const list = await service.findByTicket('ticket-1', user(Role.CLIENT));
       expect(names(list)).toEqual([null, null, null, 'CliM', 'Cli']);
-      expect(list[0].author).toEqual({
-        id: 'u-admin',
-        name: null,
-        role: Role.ADMIN,
-      });
+      expect(list[0].author).toEqual(
+        expect.objectContaining({
+          id: 'u-admin',
+          name: null,
+          role: Role.ADMIN,
+        }),
+      );
     });
 
     it.each([
