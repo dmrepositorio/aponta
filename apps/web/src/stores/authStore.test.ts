@@ -60,8 +60,33 @@ describe('authStore', () => {
     });
   });
 
-  it('sets user to null when a required claim (role) is missing from the payload', () => {
-    const token = makeJwt({ sub: 'u3', email: 'broken@aponta.com' });
+  // Lote 5b (issue 560): role tornou-se opcional no JWT; tokens sem role devem ser aceitos.
+  it('5b-01: token sem role → user decodificado com role undefined (não nulo)', () => {
+    const token = makeJwt({ sub: 'u3', email: 'norole@aponta.com' });
+
+    useAuthStore.getState().login(token);
+
+    const user = useAuthStore.getState().user;
+    expect(user).not.toBeNull();
+    expect(user?.sub).toBe('u3');
+    expect(user?.email).toBe('norole@aponta.com');
+    expect(user?.role).toBeUndefined();
+  });
+
+  it('5b-02: token com role → retrocompat (role ainda decodificado)', () => {
+    const token = makeJwt({
+      sub: 'u4',
+      email: 'agent@aponta.com',
+      role: 'AGENT',
+    });
+
+    useAuthStore.getState().login(token);
+
+    expect(useAuthStore.getState().user?.role).toBe('AGENT');
+  });
+
+  it('sets user to null when truly required claims (sub or email) are missing', () => {
+    const token = makeJwt({ sub: 'u3' });
 
     useAuthStore.getState().login(token);
 
