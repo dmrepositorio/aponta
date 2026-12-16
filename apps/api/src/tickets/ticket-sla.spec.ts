@@ -116,17 +116,22 @@ describe('addTicketSlaHours (#605)', () => {
   };
 
   function setup(ticket: unknown, deskRow: unknown = desk) {
-    return fakeTicketOperationContext({
+    const result = fakeTicketOperationContext({
       ticket: {
         findUnique: jest.fn().mockResolvedValue(ticket),
         update: jest.fn().mockImplementation(async (args) => args.data),
       },
       serviceDesk: { findUnique: jest.fn().mockResolvedValue(deskRow) },
     });
+    // GH-710: findOne é o ponto de entrada; reflete o ticket.
+    if (ticket) result.findOne.mockResolvedValue(ticket);
+    return result;
   }
 
   it('chamado inexistente: 404', async () => {
-    const { ctx } = setup(null);
+    // GH-710: 404 agora vem de findOne, não de findUnique.
+    const { ctx, findOne } = setup(null);
+    findOne.mockRejectedValue(new NotFoundException('not found'));
     await expect(
       addTicketSlaHours(ctx, 't1', 2, ticketOperationAdmin),
     ).rejects.toBeInstanceOf(NotFoundException);

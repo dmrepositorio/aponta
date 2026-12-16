@@ -60,6 +60,8 @@ function setupWithTicket(overrides: Partial<typeof baseTicket> = {}) {
       }),
     },
   });
+  // GH-710: findOne deve retornar o ticket para as operações que usam ctx.findOne.
+  findOne.mockResolvedValue(ticket);
   return { ctx, prisma, emit, findOne, ticket };
 }
 
@@ -87,7 +89,10 @@ describe('GH-710 updateTicket', () => {
   });
 
   it('TX: se ticketAudit.create falhar, ticket.update é desfeito', async () => {
+    // Muda prioridade para acionar o audit; serviceDesk retorna null → calculateSla sem overrides.
     const { ctx, prisma, emit } = setupWithTicket();
+    (prisma.serviceDesk.findUnique as jest.Mock).mockResolvedValueOnce(null);
+    (prisma.ticket.update as jest.Mock).mockResolvedValueOnce(baseTicket);
     (prisma.ticketAudit.create as jest.Mock).mockRejectedValueOnce(
       new Error('audit down'),
     );
@@ -247,17 +252,18 @@ describe('GH-710 changeTicketStatus', () => {
   });
 
   it('TX: se ticketAudit.create falhar, o evento ticket.status_changed não sai', async () => {
+    // OPEN → IN_PROGRESS é transição válida; evita falha em assertStatusChangeAllowed.
     const { ctx, prisma, emit } = setupWithTicket();
     (prisma.ticket.update as jest.Mock).mockResolvedValueOnce({
       ...baseTicket,
-      status: TicketStatus.RESOLVED,
+      status: TicketStatus.IN_PROGRESS,
       requester: { email: 'r@test.com' },
     });
     (prisma.ticketAudit.create as jest.Mock).mockRejectedValueOnce(
       new Error('audit down'),
     );
     await expect(
-      changeTicketStatus(ctx, 't1', TicketStatus.RESOLVED, admin),
+      changeTicketStatus(ctx, 't1', TicketStatus.IN_PROGRESS, admin),
     ).rejects.toThrow('audit down');
     expect(emit).not.toHaveBeenCalledWith(
       'ticket.status_changed',

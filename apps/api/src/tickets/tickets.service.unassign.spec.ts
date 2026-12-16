@@ -8,17 +8,18 @@ import { legacyTransitionAccess } from './ticket-transition-access.testing';
 /** A fachada liga `unassign` ao `unassignTicket` com o contexto do construtor (#708). */
 describe('TicketsService.unassign (#708)', () => {
   it('tira o atendente do chamado pelo prisma do service', async () => {
+    const ticket = { id: 't1', serviceDeskId: 'd1', agentId: 'ag-7' };
     const prisma = {
       ticket: {
-        findUnique: jest.fn().mockResolvedValue({
-          id: 't1',
-          serviceDeskId: 'd1',
-          agentId: 'ag-7',
-        }),
+        findUnique: jest.fn().mockResolvedValue(ticket),
         update: jest.fn().mockResolvedValue({ id: 't1', agentId: null }),
       },
       serviceDesk: { findUnique: jest.fn().mockResolvedValue(null) },
       ticketAudit: { create: jest.fn().mockResolvedValue({}) },
+      // GH-710: unassignTicket envolve a gravação numa $transaction.
+      $transaction: jest.fn((cb: (tx: unknown) => Promise<unknown>) =>
+        cb(prisma),
+      ),
     };
     const service = new TicketsService(
       prisma as unknown as PrismaService,
