@@ -74,7 +74,10 @@ export async function updateTicket(
 
   // GH-710: update e audit numa transação; sem audit o update é desfeito.
   const ticket = await ctx.prisma.$transaction(async (tx) => {
-    const updated = await tx.ticket.update({ where: { id }, data: ticketChanges });
+    const updated = await tx.ticket.update({
+      where: { id },
+      data: ticketChanges,
+    });
     if (priorityChanged) {
       await tx.ticketAudit.create({
         data: {
@@ -162,7 +165,10 @@ export async function unassignTicket(
 
   // GH-710: update e audit numa transação; sem audit o update é desfeito.
   return ctx.prisma.$transaction(async (tx) => {
-    const ticket = await tx.ticket.update({ where: { id }, data: { agentId: null } });
+    const ticket = await tx.ticket.update({
+      where: { id },
+      data: { agentId: null },
+    });
     await tx.ticketAudit.create({
       data: {
         action: 'UNASSIGNED',
