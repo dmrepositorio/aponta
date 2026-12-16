@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { api } from '../../lib/api';
 import { readCommentDraft, writeCommentDraft } from '../../lib/commentDraft';
 import { useAuthStore } from '../../stores/authStore';
+import { useTicketCapabilities } from '../../hooks/useTicketCapabilities';
 import type { TicketComment } from './TicketComments';
 import { commentsQueryKey } from './TicketComments';
 import { cn } from '../ds/utils';
@@ -30,11 +31,9 @@ interface CommentFormProps {
  * invalidated so the timeline refetches and shows the new comment.
  */
 export function CommentForm({ ticketId }: CommentFormProps) {
-  const role = useAuthStore((state) => state.user?.role);
   const userId = useAuthStore((state) => state.user?.sub);
-  const canMarkInternal = ['AGENT', 'AGENT_MASTER', 'ADMIN'].includes(
-    role as string,
-  );
+  // Lote 4d (#557): flag OFF preserva role-based via hook; flag ON usa POST_INTERNAL_NOTES.
+  const { canPostInternalNotes: canMarkInternal } = useTicketCapabilities();
   const queryClient = useQueryClient();
 
   const {

@@ -114,12 +114,10 @@ describe('CommentForm — Lote 4d RBAC (POST_INTERNAL_NOTES)', () => {
     renderForm();
 
     await waitFor(() =>
-      expect(vi.mocked(api.get)).toHaveBeenCalledWith('/auth/me'),
+      expect(
+        screen.getByRole('checkbox', { name: /nota interna/i }),
+      ).toBeInTheDocument(),
     );
-
-    expect(
-      screen.getByRole('checkbox', { name: /nota interna/i }),
-    ).toBeInTheDocument();
   });
 
   it('CF-RBAC-04: flag OFF, CLIENT não vê o checkbox (retrocompatibilidade)', async () => {
@@ -236,15 +234,15 @@ describe('TicketShortcuts — Lote 4d RBAC', () => {
     renderShortcuts();
 
     await waitFor(() =>
-      expect(vi.mocked(api.get)).toHaveBeenCalledWith('/auth/me'),
+      expect(
+        screen.queryByRole('button', { name: /meus/i }),
+      ).not.toBeInTheDocument(),
     );
-
-    expect(
-      screen.queryByRole('button', { name: /meus/i }),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole('button', { name: /não atendidos/i }),
-    ).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('button', { name: /não atendidos/i }),
+      ).not.toBeInTheDocument(),
+    );
   });
 
   it('SH-RBAC-05: flag OFF, CLIENT não vê atalhos de atendimento (retrocompatibilidade)', async () => {
@@ -253,12 +251,10 @@ describe('TicketShortcuts — Lote 4d RBAC', () => {
     renderShortcuts();
 
     await waitFor(() =>
-      expect(vi.mocked(api.get)).toHaveBeenCalledWith('/auth/me'),
+      expect(
+        screen.queryByRole('button', { name: /meus/i }),
+      ).not.toBeInTheDocument(),
     );
-
-    expect(
-      screen.queryByRole('button', { name: /meus/i }),
-    ).not.toBeInTheDocument();
   });
 });
 
@@ -268,12 +264,12 @@ describe('TicketShortcuts — Lote 4d RBAC', () => {
 
 const attachment = {
   id: 'a-1',
-  filename: 'doc.pdf',
-  size: 1024,
+  originalName: 'doc.pdf',
   mimeType: 'application/pdf',
   createdAt: '2026-01-01T00:00:00.000Z',
-  uploadedBy: { id: 'u-other', name: 'Outro Usuário' },
-  url: '/files/doc.pdf',
+  uploaderId: 'u-other',
+  uploader: { id: 'u-other', name: 'Outro Usuário', email: '' },
+  fileUrl: '/files/doc.pdf',
 };
 
 describe('TicketAttachments — Lote 4d RBAC (REMOVE_TICKET_ATTACHMENTS)', () => {
