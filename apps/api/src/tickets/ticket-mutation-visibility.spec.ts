@@ -6,7 +6,7 @@
  *  TX:  se a auditoria falhar, o update do chamado não fica e o evento não sai.
  */
 import { NotFoundException } from '@nestjs/common';
-import { Role, TicketPriority, TicketStatus } from '@prisma/client';
+import { TicketPriority, TicketStatus } from '@prisma/client';
 import {
   fakeTicketOperationContext,
   ticketOperationAdmin,
