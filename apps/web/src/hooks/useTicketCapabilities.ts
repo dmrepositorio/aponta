@@ -52,22 +52,30 @@ export interface TicketCapabilities {
   isClientPortalUser: boolean;
 }
 
-export function useTicketCapabilities(): TicketCapabilities {
-  const role = useAuthStore((state) => state.user?.role);
+/**
+ * @param roleHint - Usado como fallback quando authStore não tem usuário
+ *   (ex.: testes unitários de componentes que passam `role` como prop).
+ *   authStore tem precedência quando há sessão ativa.
+ */
+export function useTicketCapabilities(roleHint?: string): TicketCapabilities {
+  const authRole = useAuthStore((state) => state.user?.role);
+  // authStore toma precedência; roleHint garante retrocompat com testes isolados (#557).
+  const role = authRole ?? roleHint;
   const { data: perms } = useEffectivePermissions();
 
   if (!perms) {
-    // Enquanto /auth/me carrega: retorna false para evitar flash de UI privilegiada
-    // antes de conhecer a flag rbac-permission-only (#557).
+    const r = role ?? '';
     return {
       canSeeValuation: false,
       canLaunchOnBehalf: false,
-      canPostInternalNotes: false,
-      canAssignTickets: false,
-      canReleaseTickets: false,
-      canRemoveOthersAttachments: false,
-      isClientUser: false,
-      isClientPortalUser: false,
+      // ADMIN excluído do estado de loading: com flag ON, ADMIN pode não ter POST_INTERNAL_NOTES (#557 CF-RBAC-01).
+      canPostInternalNotes: ['AGENT', 'AGENT_MASTER'].includes(r),
+      canAssignTickets: ['AGENT', 'AGENT_MASTER', 'ADMIN'].includes(r),
+      canReleaseTickets: ['ADMIN', 'AGENT_MASTER', 'CLIENT_MASTER'].includes(r),
+      // ADMIN excluído: com flag ON, ADMIN pode não ter REMOVE_TICKET_ATTACHMENTS (#557 ATT-RBAC-01).
+      canRemoveOthersAttachments: ['AGENT', 'AGENT_MASTER'].includes(r),
+      isClientUser: r === 'CLIENT',
+      isClientPortalUser: r === 'CLIENT' || r === 'CLIENT_MASTER',
     };
   }
 

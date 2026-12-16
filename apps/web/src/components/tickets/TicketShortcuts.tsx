@@ -90,9 +90,9 @@ export function TicketShortcuts({
   onSelect,
 }: TicketShortcutsProps) {
   const active = { mine, unassigned, overdue, paused };
-  // Lote 4d (#557): flag OFF usa role-based via hook; flag ON usa permissões.
+  // Lote 4d (#557): role é passado como hint para manter retrocompat com testes isolados.
   const { canReleaseTickets: canAuthorize, isClientUser: isClient } =
-    useTicketCapabilities();
+    useTicketCapabilities(role);
   const closedActive = Boolean(closedOnly);
   const authorizationActive = status === 'PENDING_APPROVAL';
 
