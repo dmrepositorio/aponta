@@ -8,8 +8,8 @@ import {
   UpdateAppointmentInput,
 } from '../../hooks/useAppointments';
 import { Ticket } from '../../hooks/useTickets';
-import { useAuthStore } from '../../stores/authStore';
 import { useCanReleaseWorklogWithoutSchedule } from '../../hooks/usePermissions';
+import { useTicketCapabilities } from '../../hooks/useTicketCapabilities';
 import { TicketSearchModal } from './TicketSearchModal';
 import { richTextToPlainText } from '../tickets/richTextToPlainText';
 import {
@@ -79,7 +79,7 @@ export function AppointmentModal({
   const [isTicketSearchOpen, setIsTicketSearchOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const userRole = useAuthStore((state) => state.user?.role);
+  const { isClientPortalUser } = useTicketCapabilities();
   const canRelease = useCanReleaseWorklogWithoutSchedule();
   const [ignoresWorklogRule, setIgnoresWorklogRule] = useState(false);
 
@@ -447,7 +447,7 @@ export function AppointmentModal({
         isOpen={isTicketSearchOpen}
         onClose={() => setIsTicketSearchOpen(false)}
         onSelect={handleSelectTicket}
-        showOrganizationFilter={userRole !== 'CLIENT_MASTER'}
+        showOrganizationFilter={!isClientPortalUser}
       />
     </EzModal>
   );
