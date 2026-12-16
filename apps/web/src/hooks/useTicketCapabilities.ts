@@ -5,13 +5,13 @@ export interface TicketCapabilities {
   /**
    * Pode ver o tipo de valorização no formulário de apontamento.
    * Flag OFF: bypass de ADMIN ou LAUNCH_WORKLOG_GUARANTEE no grupo.
-   * Flag ON (#554): apenas LAUNCH_WORKLOG_GUARANTEE decide.
+   * Flag ON (issue 554): apenas LAUNCH_WORKLOG_GUARANTEE decide.
    */
   canSeeValuation: boolean;
   /**
    * Pode lançar apontamento em nome de outro técnico (seletor de autor).
    * Flag OFF: bypass de ADMIN ou LAUNCH_WORKLOG_ON_BEHALF no grupo.
-   * Flag ON (#554): apenas LAUNCH_WORKLOG_ON_BEHALF decide.
+   * Flag ON (issue 554): apenas LAUNCH_WORKLOG_ON_BEHALF decide.
    */
   canLaunchOnBehalf: boolean;
   /**
@@ -47,7 +47,8 @@ export interface TicketCapabilities {
   /**
    * Usuário acessa pelo portal do cliente (CLIENT ou CLIENT_MASTER).
    * Flag OFF: role === 'CLIENT' || role === 'CLIENT_MASTER'.
-   * Flag ON (issue 557): ACCESS_CLIENT_PORTAL.
+   * Flag ON (issue 558): ACCESS_CLIENT_PORTAL.
+   * Usado para ocultar listas de diretórios (organizations, agents).
    */
   isClientPortalUser: boolean;
 }

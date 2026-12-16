@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../lib/api';
-import { useAuthStore } from '../stores/authStore';
 import type { TicketFiltersInput } from './useTickets';
+import { useTicketCapabilities } from './useTicketCapabilities';
 
 interface NamedOption {
   id: string;
@@ -26,8 +26,8 @@ export interface TicketFilterNames {
 export function useTicketFilterNames(
   filters: TicketFiltersInput,
 ): TicketFilterNames {
-  const role = useAuthStore((state) => state.user?.role);
-  const canListDirectories = role !== 'CLIENT' && role !== 'CLIENT_MASTER';
+  const { isClientPortalUser } = useTicketCapabilities();
+  const canListDirectories = !isClientPortalUser;
   const { serviceDeskId, organizationId, agentId, stageId } = filters;
 
   const { data: serviceDesks } = useQuery({
