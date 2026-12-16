@@ -273,29 +273,6 @@ const attachment = {
 };
 
 describe('TicketAttachments — Lote 4d RBAC (REMOVE_TICKET_ATTACHMENTS)', () => {
-  function renderAttachments() {
-    vi.mocked(api.get).mockImplementation((url: string) => {
-      if (url === '/auth/me')
-        return Promise.resolve({
-          data: (api.get as unknown as { _meData: object })._meData ?? {},
-        });
-      if (url.includes('/attachments'))
-        return Promise.resolve({ data: [attachment] });
-      return Promise.resolve({ data: [] });
-    });
-    return render(
-      <QueryClientProvider client={makeQC()}>
-        <MemoryRouter>
-          <TicketAttachments ticketId="t-1" />
-        </MemoryRouter>
-      </QueryClientProvider>,
-    );
-  }
-
-  function withMe(data: object) {
-    (vi.mocked(api.get) as unknown as { _meData: object })._meData = data;
-  }
-
   beforeEach(() => {
     vi.clearAllMocks();
     useAuthStore.setState({ token: null, user: null });
