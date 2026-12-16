@@ -10,7 +10,8 @@ describe('TicketsService.unassign (#708)', () => {
   it('tira o atendente do chamado pelo prisma do service', async () => {
     const ticket = { id: 't1', serviceDeskId: 'd1', agentId: 'ag-7' };
     // GH-710: unassignTicket envolve a gravação numa $transaction.
-    const prisma: Record<string, unknown> = {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const prisma: any = {
       ticket: {
         findUnique: jest.fn().mockResolvedValue(ticket),
         update: jest.fn().mockResolvedValue({ id: 't1', agentId: null }),
