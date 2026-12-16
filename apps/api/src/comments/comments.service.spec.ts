@@ -186,11 +186,17 @@ describe('CommentsService', () => {
 
   describe('findByTicket', () => {
     const authorSelect = { select: { id: true, name: true, role: true } };
-    const agentAuthor = { id: 'agent-1', name: 'Ana Agente', role: Role.AGENT };
+    const agentAuthor = {
+      id: 'agent-1',
+      name: 'Ana Agente',
+      role: Role.AGENT,
+      authorKind: 'TEAM' as const,
+    };
     const clientAuthor = {
       id: 'client-1',
       name: 'Carla Cliente',
       role: Role.CLIENT,
+      authorKind: 'CLIENT' as const,
     };
 
     it('should return all comments (including internal) for AGENT, with the author resolved', async () => {
@@ -261,6 +267,7 @@ describe('CommentsService', () => {
       const result = await service.findByTicket('ticket-1', agentUser);
 
       expect(Object.keys(result[0].author!).sort()).toEqual([
+        'authorKind',
         'id',
         'name',
         'role',
@@ -292,11 +299,16 @@ describe('CommentsService', () => {
       const result = await service.findByTicket('ticket-1', clientUser);
 
       expect(result.map((c) => c.author)).toEqual([
-        { id: 'agent-1', name: null, role: Role.AGENT },
-        { id: 'm-1', name: null, role: Role.AGENT_MASTER },
-        { id: 'a-1', name: null, role: Role.ADMIN },
+        { id: 'agent-1', name: null, role: Role.AGENT, authorKind: 'TEAM' },
+        { id: 'm-1', name: null, role: Role.AGENT_MASTER, authorKind: 'TEAM' },
+        { id: 'a-1', name: null, role: Role.ADMIN, authorKind: 'TEAM' },
         clientAuthor,
-        { id: 'cm-1', name: 'Cleo Master', role: Role.CLIENT_MASTER },
+        {
+          id: 'cm-1',
+          name: 'Cleo Master',
+          role: Role.CLIENT_MASTER,
+          authorKind: 'CLIENT',
+        },
       ]);
     });
 

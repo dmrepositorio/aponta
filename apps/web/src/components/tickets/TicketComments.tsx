@@ -20,13 +20,13 @@ export interface TicketCommentAuthor {
   /** Nulo quando a API oculta o nome da equipe para o leitor CLIENT. */
   name: string | null;
   role: 'ADMIN' | 'AGENT_MASTER' | 'AGENT' | 'CLIENT_MASTER' | 'CLIENT';
+  /** Classificação para o selo: 'CLIENT' ou 'TEAM' (issue 559). Derivado do role pelo servidor. */
+  authorKind: 'CLIENT' | 'TEAM';
 }
 
 function authorRoleLabel(author: TicketCommentAuthor | null | undefined) {
   if (!author) return 'Sistema';
-  return author.role === 'CLIENT' || author.role === 'CLIENT_MASTER'
-    ? 'Cliente'
-    : 'Equipe';
+  return author.authorKind === 'CLIENT' ? 'Cliente' : 'Equipe';
 }
 
 export const commentsQueryKey = (ticketId: string) =>

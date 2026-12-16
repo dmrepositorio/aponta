@@ -54,6 +54,23 @@ export class MaskAccess {
     );
   }
 
+  /**
+   * Classifica o autor de um comentário como 'CLIENT' ou 'TEAM' para o campo
+   * authorKind da resposta (issue 559).
+   * Flag OFF: CLIENT||CLIENT_MASTER → 'CLIENT', demais → 'TEAM'.
+   * Flag ON: ACCESS_CLIENT_PORTAL → 'CLIENT', senão → 'TEAM'.
+   */
+  async authorKindFor(
+    author: Pick<CurrentUserPayload, 'id' | 'role'>,
+  ): Promise<'CLIENT' | 'TEAM'> {
+    const isClient = await this.decide(
+      author as CurrentUserPayload,
+      'ACCESS_CLIENT_PORTAL',
+      () => author.role === Role.CLIENT || author.role === Role.CLIENT_MASTER,
+    );
+    return isClient ? 'CLIENT' : 'TEAM';
+  }
+
   private async decide(
     user: CurrentUserPayload,
     key: string,

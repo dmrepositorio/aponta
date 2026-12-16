@@ -87,19 +87,34 @@ describe('TicketComments', () => {
             ...base,
             id: 'c-a',
             authorId: 'u-1',
-            author: { id: 'u-1', name: 'Maria', role: 'AGENT' },
+            author: {
+              id: 'u-1',
+              name: 'Maria',
+              role: 'AGENT',
+              authorKind: 'TEAM' as const,
+            },
           },
           {
             ...base,
             id: 'c-b',
             authorId: 'u-2',
-            author: { id: 'u-2', name: 'Admin Teste', role: 'ADMIN' },
+            author: {
+              id: 'u-2',
+              name: 'Admin Teste',
+              role: 'ADMIN',
+              authorKind: 'TEAM' as const,
+            },
           },
           {
             ...base,
             id: 'c-c',
             authorId: 'u-3',
-            author: { id: 'u-3', name: 'Chefe Teste', role: 'AGENT_MASTER' },
+            author: {
+              id: 'u-3',
+              name: 'Chefe Teste',
+              role: 'AGENT_MASTER',
+              authorKind: 'TEAM' as const,
+            },
           },
         ],
       });
@@ -120,13 +135,23 @@ describe('TicketComments', () => {
             ...base,
             id: 'c-a',
             authorId: 'u-1',
-            author: { id: 'u-1', name: 'Carla', role: 'CLIENT' },
+            author: {
+              id: 'u-1',
+              name: 'Carla',
+              role: 'CLIENT',
+              authorKind: 'CLIENT' as const,
+            },
           },
           {
             ...base,
             id: 'c-b',
             authorId: 'u-2',
-            author: { id: 'u-2', name: 'Cleo', role: 'CLIENT_MASTER' },
+            author: {
+              id: 'u-2',
+              name: 'Cleo',
+              role: 'CLIENT_MASTER',
+              authorKind: 'CLIENT' as const,
+            },
           },
         ],
       });
@@ -146,7 +171,12 @@ describe('TicketComments', () => {
             ...base,
             id: 'c-a',
             authorId: 'u-1',
-            author: { id: 'u-1', name: null, role: 'AGENT' },
+            author: {
+              id: 'u-1',
+              name: null,
+              role: 'AGENT',
+              authorKind: 'TEAM' as const,
+            },
           },
         ],
       });
