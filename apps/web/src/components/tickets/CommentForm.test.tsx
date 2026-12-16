@@ -36,7 +36,23 @@ describe('CommentForm (GH-448 DET-14)', () => {
     vi.clearAllMocks();
     window.sessionStorage.clear();
     setRole('AGENT');
-    vi.mocked(api.get).mockResolvedValue({ data: [] });
+    vi.mocked(api.get).mockImplementation((url: string) => {
+      if (url === '/auth/me')
+        return Promise.resolve({
+          data: {
+            id: 'u-1',
+            isAdmin: false,
+            isRbacPermissionOnly: false,
+            permissions: [],
+            canReleaseWorklogs: false,
+            canViewTicketValues: false,
+            canEditWorklogStartTime: false,
+            canReleaseWorklogWithoutSchedule: false,
+            canDeleteTickets: false,
+          },
+        });
+      return Promise.resolve({ data: [] });
+    });
     vi.mocked(api.post).mockResolvedValue({ data: { id: 'c-9' } });
   });
 
@@ -75,7 +91,10 @@ describe('CommentForm (GH-448 DET-14)', () => {
     expect(screen.queryByText(/cliente não vê/i)).not.toBeInTheDocument();
     expect(textarea.closest('form')).not.toHaveAttribute('data-internal');
 
-    await user.click(screen.getByRole('checkbox', { name: /nota interna/i }));
+    // Checkbox aparece após /auth/me carregar (useTicketCapabilities — #557).
+    await user.click(
+      await screen.findByRole('checkbox', { name: /nota interna/i }),
+    );
 
     expect(screen.queryByText(/cliente não vê/i)).toBeInTheDocument();
     expect(textarea.closest('form')).toHaveAttribute('data-internal', 'true');
@@ -163,7 +182,10 @@ describe('CommentForm (GH-448 DET-14)', () => {
   it('rascunho de nota interna não é guardado (o flag não é restaurado, então não pode virar comentário público)', async () => {
     const user = userEvent.setup();
     const first = renderForm('t-1');
-    await user.click(screen.getByRole('checkbox', { name: /nota interna/i }));
+    // Checkbox aparece após /auth/me carregar (useTicketCapabilities — #557).
+    await user.click(
+      await screen.findByRole('checkbox', { name: /nota interna/i }),
+    );
     await user.type(
       screen.getByLabelText(/adicionar um comentário/i),
       'segredo interno',
