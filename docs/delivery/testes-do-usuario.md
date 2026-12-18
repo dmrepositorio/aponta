@@ -32,7 +32,7 @@ Parte do sistema fica desligada por padrão e só aparece com a flag ligada no a
 
 O seed cria só dois usuários, ambos com a senha `Password123!`: `admin@aponta.com` (Administrador) e `agent@aponta.com` (Atendente). Ele também cria as mesas "General Support" e "IT Infrastructure" e o ticket `AP-2026-0001`. Os outros perfis você cria assim:
 
-1. Em `/register`, crie quatro contas: Gerente UAT, Cliente Master UAT, Cliente UAT e Cliente Outro UAT. Toda conta criada ali nasce com o tipo Cliente.
+1. Em `/register`, crie quatro contas: Gerente UAT (`gerente.uat@teste.local`), Cliente Master UAT (`master.uat@teste.local`), Cliente UAT (`cliente.uat@teste.local`) e Cliente Outro UAT (`outro.uat@teste.local`). Toda conta criada ali nasce com o tipo Cliente. Para os casos de e-mail, troque esses endereços por caixas que você consiga ler.
 2. Como administrador, em Clientes, cadastre dois clientes: "Cliente UAT" e "Cliente Outro UAT".
 3. Em Configurações > Usuários, ajuste cada conta: o Tipo e também o grupo de permissões, porque trocar o tipo não troca o grupo. Gerente UAT vira Gerente de Atendimento. Cliente Master UAT vira Cliente Master do "Cliente UAT". Cliente UAT fica Cliente do "Cliente UAT". Cliente Outro UAT fica Cliente do "Cliente Outro UAT".
 4. Em Mesa, vincule a mesa "General Support" aos dois clientes e ao grupo de atendentes do Atendente.
