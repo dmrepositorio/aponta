@@ -16,7 +16,7 @@ Identidade: DMTE-556, issue dmrepositorio/aponta#321, Tier 1, pai Multica `01a1e
    - 400 de qualquer provedor (número inválido): para e lança `BadRequestException`, sem consultar os seguintes;
    - 404 ou falha (5xx, 429, rede) de um provedor: segue para o próximo; ReceitaWS 200 com `status: "ERROR"` conta como 404;
    - nenhum achou: `NotFoundException` só se todos responderam 404; se algum falhou, `BadGatewayException`, porque não dá para afirmar que o CNPJ não existe.
-4. **Feature flag** `consulta-cnpj-alternativa` (owner `alfredo`, padrão `true`, remoção até 2026-12-18), porque os provedores reserva são chamadas externas novas (AGENTS.md). Desligada, o serviço consulta só a BrasilAPI, como hoje.
+4. **Feature flag** `consulta-cnpj-alternativa` (owner `alfredo`, padrão `true`, prazo de remoção prorrogado de 2026-12-18 para 2027-01-31), porque os provedores reserva são chamadas externas novas (AGENTS.md). Desligada, o serviço consulta só a BrasilAPI, como hoje.
 5. **Web.** O `catch` da consulta separa: 400 ou 404 mostram a frase atual; qualquer outro caso mostra "Não foi possível consultar a Receita Federal agora. Tente novamente em instantes." O modal continua aberto e mantém o CNPJ digitado.
 6. **Fora do escopo:** API oficial do Serpro (item 2), validação local de dígitos verificadores, cache de consultas, troca do provedor principal, qualquer escrita em dados de cliente.
 
