@@ -7,6 +7,7 @@ import { NotificationBell } from './NotificationBell';
 import { TabBar } from './TabBar';
 import { TabsProvider } from '../../contexts/TabsContext';
 import { useEscapeLayer } from '../../hooks/useEscapeLayer';
+import { useThemeSync } from '../../hooks/useThemeSync';
 
 /**
  * Shell do app. Desde 768px o menu lateral é fixo; abaixo disso ele vira um
@@ -19,6 +20,8 @@ export function AppLayout() {
   const toggleRef = useRef<HTMLButtonElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   const wasOpen = useRef(false);
+
+  useThemeSync();
 
   useEffect(() => {
     setMenuOpen(false);
