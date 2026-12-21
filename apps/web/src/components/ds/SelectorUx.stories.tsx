@@ -37,7 +37,7 @@ function TicketFilters() {
         <p className="mt-1 text-sm text-gray-600">
           Procure por “sao jose” e escolha a filial pelo final do nome.
         </p>
-        <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-4">
+        <div className="mt-6 grid grid-cols-1 items-start gap-6 md:grid-cols-2 xl:grid-cols-4">
           <EzSearch
             label="Cliente"
             placeholder="Buscar cliente..."

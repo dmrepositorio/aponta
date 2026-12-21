@@ -46,9 +46,14 @@ Use `fieldHeight` de `components/ds/utils.ts` nos controles de formulário. A al
 
 A história Novo Chamado usa o mesmo `TicketFormClassificationFields` da aplicação com dados fictícios. Cliente e Solicitante usam `EzSearch`. Mesa usa `EzComboBox` com `searchPlaceholder` para permitir busca por nome. Reserve o seletor simples para listas curtas, como Prioridade.
 
+Nos seletores, aplique Fitts também às opções e aos botões de limpar e remover. Em telas de toque, reserve pelo menos 44 px para cada alvo. Para manter a semelhança visual, alinhe os rótulos e permita que nomes longos quebrem linha na lista. O hook `useSelectorList` reposiciona a lista quando o teclado reduz a área visível.
+
+Pela lei de Jakob, reabrir Cliente mostra as alternativas e Escape mantém a escolha anterior. Pelo princípio de Postel, a busca aceita texto sem acentos e preserva a grafia dos resultados.
+
 ## Roteiro de verificação
 
 1. Em 320 e 390 px, abra Modelos com toque. Confira as duas bordas, os alvos e a ausência de rolagem horizontal. Repita no desktop com teclado.
 2. Envie sem assunto. O foco deve voltar ao campo e a orientação dar lugar ao erro. Selecione um modelo e altere o texto. Busque uma mesa pelo nome e confirme com Enter antes de enviar.
 3. Em Recuperação, observe o estado de envio, o texto preservado na falha, a segunda tentativa e o foco na confirmação. Nenhum dado deve sair da demonstração.
-4. Em `apps/web`, execute `pnpm exec vitest run src/components/ds/LeisUI.test.tsx`. Para verificar os consumidores, rode também a suíte web. Automação não substitui o teste com leitor de tela, o uso em aparelho físico ou o aceite visual do usuário.
+4. Em **DS → Leis de UI → Seletores → Nomes parecidos**, use 320 px de largura e busque `sao jose`. Confira se dá para distinguir as unidades Norte e Sul, selecione Norte e limpe Cliente. O foco deve voltar à busca. Abra Situação perto da borda inferior e confira se todas as opções ficam acessíveis. Em 1440 px, compare o alinhamento dos quatro campos.
+5. Em `apps/web`, execute `pnpm exec vitest run src/components/ds/{LeisUI,SelectorUx}.test.tsx`. Para verificar os consumidores, rode também a suíte web. Automação não substitui o teste com leitor de tela, o uso em aparelho físico ou o aceite visual do usuário.

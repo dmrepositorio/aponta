@@ -266,8 +266,8 @@ function SearchSelectLabel({
     <label
       htmlFor={htmlFor}
       className={cn(
-        'font-medium leading-none mb-0.5',
         compact ? 'text-[13px]' : 'text-[14px]',
+        'font-medium leading-none mb-0.5',
         disabled ? 'text-gray-400' : 'text-gray-900',
       )}
     >
