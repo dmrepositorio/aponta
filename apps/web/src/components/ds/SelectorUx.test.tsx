@@ -135,3 +135,20 @@ it('reposiciona a lista quando a área visível diminui e restaura a posição a
   expect(list.style.top).toBe('100%');
   rect.mockRestore();
 });
+
+it('mantém a mesma altura de linha nos rótulos de Cliente e Mesa', () => {
+  render(
+    <>
+      <ClientSearch />
+      <EzSearchSelect
+        label="Mesa"
+        options={options}
+        value=""
+        onChange={vi.fn()}
+      />
+    </>,
+  );
+  for (const label of ['Cliente', 'Mesa']) {
+    expect(screen.getByText(label)).toHaveClass('leading-none', 'mb-0.5');
+  }
+});
