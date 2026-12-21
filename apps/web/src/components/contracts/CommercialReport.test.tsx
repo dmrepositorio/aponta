@@ -362,6 +362,34 @@ describe('CommercialReport', () => {
     expect(api.post).not.toHaveBeenCalled();
   });
 
+  // #908: clicar no botão passa pela validação nativa do navegador (step="0.01"), que barrava
+  // 100,123 com a mensagem do Chrome antes do aviso do roteiro. O teste acima usa submit e não vê isso.
+  it('#908: clicar em Registrar custo com 100,123 mostra o aviso da tela, não o do navegador', async () => {
+    stubApiGet({ agents: [{ id: 'agent-1', name: 'Agente Um' }] });
+    renderReport();
+    await waitFor(() =>
+      expect(
+        screen.getByRole('option', { name: 'Agente Um', hidden: true }),
+      ).toBeInTheDocument(),
+    );
+    fireEvent.change(screen.getByLabelText('Técnico', { selector: 'select' }), {
+      target: { value: 'agent-1' },
+    });
+    fireEvent.change(screen.getByLabelText(/Custo vigente desde/), {
+      target: { value: '2026-10-15T10:30' },
+    });
+    fireEvent.change(screen.getByLabelText('Custo por hora (R$)'), {
+      target: { value: '100.123' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Registrar custo' }));
+    expect(
+      screen.getByText(
+        'Informe técnico, vigência e custo válido com até duas casas decimais.',
+      ),
+    ).toBeInTheDocument();
+    expect(api.post).not.toHaveBeenCalled();
+  });
+
   it('saves a valid hourly cost rate and resets the form on success', async () => {
     stubApiGet({ agents: [{ id: 'agent-1', name: 'Agente Um' }] });
     vi.mocked(api.post).mockResolvedValue({ data: {} });
