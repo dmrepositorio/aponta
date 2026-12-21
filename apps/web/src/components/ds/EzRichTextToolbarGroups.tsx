@@ -129,7 +129,7 @@ export function EzRichTextColorPicker({
           disabled={formattingDisabled}
         />
         {isColorPickerOpen && (
-          <div className="absolute z-10 top-full left-0 mt-1 flex flex-wrap gap-1 p-2 bg-white border border-gray-200 rounded-lg shadow-lg w-[140px]">
+          <div className="absolute z-10 top-full left-0 mt-1 flex flex-wrap gap-1 p-2 bg-surface border border-gray-200 rounded-lg shadow-lg w-[140px]">
             {TEXT_COLORS.map((color) => (
               <button
                 key={color.value}

@@ -73,7 +73,7 @@ export function ApiTokensTab() {
     iso ? formatDate(iso) : 'Nunca usado';
 
   return (
-    <div className="space-y-6 rounded-lg border border-gray-200 bg-white p-6">
+    <div className="space-y-6 rounded-lg border border-gray-200 bg-surface p-6">
       <div>
         <h2 className="text-lg font-semibold text-gray-900">Tokens de API</h2>
         <p className="mt-1 text-sm text-gray-500">
@@ -190,7 +190,7 @@ function CreatedTokenNotice({
         Copie seu token agora — ele não será exibido novamente!
       </p>
       <div className="flex items-center gap-2">
-        <code className="flex-1 overflow-x-auto rounded border border-gray-200 bg-white px-2 py-1 text-xs">
+        <code className="flex-1 overflow-x-auto rounded border border-gray-200 bg-surface px-2 py-1 text-xs">
           {token}
         </code>
         <EzButton type="button" size="small" onClick={onCopy}>

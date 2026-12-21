@@ -28,7 +28,7 @@ const listaChamados = (
     ].map(([numero, assunto]) => (
       <div
         key={numero}
-        className="flex flex-col rounded-[8px] border border-gray-200 bg-white p-2"
+        className="flex flex-col rounded-[8px] border border-gray-200 bg-surface p-2"
       >
         <span className="font-medium text-gray-900">Chamado {numero}</span>
         <span className="text-gray-500">{assunto}</span>

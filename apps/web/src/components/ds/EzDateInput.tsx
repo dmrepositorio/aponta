@@ -59,7 +59,7 @@ export const EzDateInput = forwardRef<HTMLInputElement, EzDateInputProps>(
 
     const wrapperClasses = cn(
       'relative flex items-center w-full overflow-hidden transition-colors border',
-      'rounded-[12px] bg-white group h-[42px]',
+      'rounded-[12px] bg-surface group h-[42px]',
       'ez-focus-within',
       hasError
         ? 'border-red-600 [--color-focus:var(--color-red-600)]'

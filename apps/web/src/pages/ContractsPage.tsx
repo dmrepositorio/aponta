@@ -327,7 +327,7 @@ export function ContractsPage() {
       }
     >
       <div className="space-y-6">
-        <div className="bg-white rounded-[10px] border border-gray-200 overflow-hidden shadow-xs flex flex-col">
+        <div className="bg-surface rounded-[10px] border border-gray-200 overflow-hidden shadow-xs flex flex-col">
           <EzEntityToolbar
             viewMode={mode === 'list' ? 'GRID' : 'FORM'}
             onToggleViewMode={(nextMode) => {

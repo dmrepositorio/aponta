@@ -1,0 +1,107 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+// #721 AC-04: texto com contraste mínimo de 4,5:1 no tema escuro. Lê os valores do próprio
+// styles.css, então um token alterado sem conferir o contraste reprova aqui.
+const css = readFileSync(path.resolve(__dirname, '../styles.css'), 'utf-8');
+
+const darkVars = (() => {
+  const block = css.match(/:root\[data-theme='dark'\]\s*\{([\s\S]*?)\n\}/)?.[1];
+  if (!block) throw new Error('bloco :root[data-theme="dark"] não encontrado');
+  return Object.fromEntries(
+    [...block.matchAll(/--([\w-]+):\s*(#[0-9a-f]{6})\s*;/gi)].map((m) => [
+      m[1],
+      m[2],
+    ]),
+  );
+})();
+
+const textOverride = (family: string): string => {
+  const rule = css.match(
+    new RegExp(
+      `:root\\[data-theme='dark'\\]\\s+:is\\(\\s*\\.text-${family}-[^{]*\\{\\s*color:\\s*(#[0-9a-f]{6})`,
+      'i',
+    ),
+  );
+  if (!rule) throw new Error(`override de texto ${family} não encontrado`);
+  return rule[1];
+};
+
+const channel = (v: number) => {
+  const c = v / 255;
+  return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+};
+const luminance = (hex: string) => {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
+};
+const contrast = (a: string, b: string) => {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+};
+
+const surfaces = {
+  superfície: darkVars['color-surface'],
+  'fundo da página': darkVars['color-gray-80'],
+  'linha em destaque': darkVars['color-gray-90'],
+};
+
+describe('tema escuro: contraste de texto (#721 AC-04)', () => {
+  describe.each(Object.entries(surfaces))('sobre %s', (_name, background) => {
+    it.each([400, 500, 600, 700, 800, 900])(
+      'text-gray-%i tem 4,5:1 ou mais',
+      (tone) => {
+        expect(
+          contrast(darkVars[`color-gray-${tone}`], background),
+        ).toBeGreaterThanOrEqual(4.5);
+      },
+    );
+
+    it.each(['brand', 'red', 'green', 'yellow', 'amber', 'petroleum'])(
+      'texto %s tem 4,5:1 ou mais',
+      (family) => {
+        expect(
+          contrast(textOverride(family), background),
+        ).toBeGreaterThanOrEqual(4.5);
+      },
+    );
+  });
+
+  it.each([
+    ['brand', 'color-brand-100'],
+    ['red', 'color-red-100'],
+    ['green', 'color-green-100'],
+    ['yellow', 'color-yellow-100'],
+    ['amber', 'color-amber-100'],
+    ['petroleum', 'color-petroleum-100'],
+  ])('texto %s sobre o próprio fundo de aviso (%s)', (family, token) => {
+    expect(
+      contrast(textOverride(family), darkVars[token]),
+    ).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('o texto principal sobre cartão e página passa de 12:1', () => {
+    expect(
+      contrast(darkVars['color-gray-900'], darkVars['color-surface']),
+    ).toBeGreaterThan(12);
+  });
+});
+
+describe('tema escuro: gráfico de pizza (#721 AC-04)', () => {
+  it('o texto escuro das fatias claras mantém 4,5:1', () => {
+    const rule = css.match(
+      /:root\[data-theme='dark'\] \.fill-gray-900 \{\s*fill:\s*(#[0-9a-f]{6})/i,
+    );
+    expect(rule).not.toBeNull();
+    const text = (rule as RegExpMatchArray)[1];
+    // brand-300, petroleum-300 e green-500 (claros nos dois temas) e gray-300 já no escuro.
+    for (const slice of [
+      '#6bb8a3',
+      '#848d9c',
+      '#449533',
+      darkVars['color-gray-300'],
+    ])
+      expect(contrast(text, slice)).toBeGreaterThanOrEqual(4.5);
+  });
+});

@@ -343,7 +343,7 @@ export function TicketDetail({ ticket }: TicketDetailProps) {
                 {audits.map((audit) => (
                   <li
                     key={audit.id}
-                    className="flex items-start justify-between gap-4 rounded-lg border border-gray-200 bg-white px-3 py-2"
+                    className="flex items-start justify-between gap-4 rounded-lg border border-gray-200 bg-surface px-3 py-2"
                   >
                     <span className="text-gray-900">
                       {describeAudit(audit)}

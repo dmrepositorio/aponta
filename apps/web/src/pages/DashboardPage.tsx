@@ -141,7 +141,7 @@ export function DashboardPage() {
       )}
 
       {isLoading && (
-        <div className="flex justify-center p-12 bg-white rounded-xl border border-gray-200">
+        <div className="flex justify-center p-12 bg-surface rounded-xl border border-gray-200">
           <EzSpinner label="Carregando métricas..." />
         </div>
       )}

@@ -67,7 +67,7 @@ export const EzSimpleBar = forwardRef<HTMLDivElement, EzSimpleBarProps>(
       <div
         ref={ref}
         className={cn(
-          'flex flex-col w-full bg-white border-b border-gray-200 px-6 py-4 gap-2',
+          'flex flex-col w-full bg-surface border-b border-gray-200 px-6 py-4 gap-2',
           sticky && 'sticky top-0 z-10',
           className,
         )}

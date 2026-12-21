@@ -83,7 +83,7 @@ export function CompromissoDetailModal({
       className="max-w-md"
     >
       <div className="flex flex-col gap-4 py-2">
-        <div className="border border-gray-200 rounded-[12px] p-5 bg-white space-y-4 shadow-sm">
+        <div className="border border-gray-200 rounded-[12px] p-5 bg-surface space-y-4 shadow-sm">
           {/* Ticket / Subject in Teal */}
           <div>
             <h3 className="text-[#00a884] font-bold text-sm tracking-wide leading-tight hover:underline cursor-pointer">

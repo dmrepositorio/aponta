@@ -54,7 +54,7 @@ export function EzEntityScreenConfigModal({
       aria-label="Configuração da tela por usuário"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4"
     >
-      <div className="flex flex-col bg-white rounded-[12px] shadow-2xl border border-gray-200 w-full max-w-lg overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+      <div className="flex flex-col bg-surface rounded-[12px] shadow-2xl border border-gray-200 w-full max-w-lg overflow-hidden animate-in fade-in zoom-in-95 duration-150">
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-3.5 border-b border-gray-200 bg-gray-50/70">
           <div className="flex items-center gap-2">
@@ -99,7 +99,7 @@ export function EzEntityScreenConfigModal({
                     Compacto (~25px, padrão Sankhya) ou Confortável (~40px)
                   </span>
                 </div>
-                <div className="flex items-center gap-1 bg-white border border-gray-200 rounded-[6px] p-0.5">
+                <div className="flex items-center gap-1 bg-surface border border-gray-200 rounded-[6px] p-0.5">
                   <button
                     type="button"
                     data-testid="ez-config-density-compact"

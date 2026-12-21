@@ -48,7 +48,7 @@ export function TicketParentChild({ ticket }: { ticket: Ticket }) {
       {isChild && ticket.parentTicket && (
         <div className="flex items-center justify-between rounded-lg border border-brand-200 bg-brand-100/40 p-3">
           <div className="flex items-center gap-3">
-            <span className="rounded border border-gray-200 bg-white px-2 py-1 font-mono text-xs font-bold text-brand-600">
+            <span className="rounded border border-gray-200 bg-surface px-2 py-1 font-mono text-xs font-bold text-brand-600">
               {ticket.parentTicket.protocol}
             </span>
             <a
@@ -124,7 +124,7 @@ export function TicketParentChild({ ticket }: { ticket: Ticket }) {
                 {ticket.subTickets?.map((sub) => (
                   <li
                     key={sub.id}
-                    className="flex flex-col gap-1 rounded-lg border border-gray-200 bg-white p-2 text-sm"
+                    className="flex flex-col gap-1 rounded-lg border border-gray-200 bg-surface p-2 text-sm"
                   >
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">

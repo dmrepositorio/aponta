@@ -134,7 +134,7 @@ export const EzActionsButton = forwardRef<
           <div
             role="menu"
             className={cn(
-              'absolute z-50 mt-2 w-56 rounded-[12px] bg-white shadow-lg border border-gray-100 py-1 focus:outline-none',
+              'absolute z-50 mt-2 w-56 rounded-[12px] bg-surface shadow-lg border border-gray-100 py-1 focus:outline-none',
               align === 'right'
                 ? 'right-0 origin-top-right'
                 : 'left-0 origin-top-left',

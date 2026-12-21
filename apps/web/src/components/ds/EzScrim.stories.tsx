@@ -43,7 +43,7 @@ export const Interactive: Story = {
           />
           <EzScrim visible={visible} onClick={() => setVisible(false)} />
           {visible && (
-            <div className="fixed left-1/2 top-1/2 z-50 w-[360px] -translate-x-1/2 -translate-y-1/2 rounded-[16px] bg-white p-6 shadow-[0_4px_24px_rgba(0,0,0,0.12)]">
+            <div className="fixed left-1/2 top-1/2 z-50 w-[360px] -translate-x-1/2 -translate-y-1/2 rounded-[16px] bg-surface p-6 shadow-[0_4px_24px_rgba(0,0,0,0.12)]">
               <p className="text-[16px] font-semibold text-gray-900">
                 Encerrar chamado #4830?
               </p>

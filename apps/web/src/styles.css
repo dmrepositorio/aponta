@@ -91,15 +91,20 @@
 
   --color-primary: var(--color-brand-600);
   --color-primary-foreground: var(--color-gray-70);
-  
-  --color-secondary: var(--color-gray-70);
+
+  --color-secondary: var(--color-surface);
   --color-secondary-foreground: var(--color-brand-600);
-  
+
   --color-muted: var(--color-gray-90);
   --color-muted-foreground: var(--color-gray-500);
-  
-  --color-card: var(--color-gray-70);
+
+  --color-card: var(--color-surface);
   --color-card-foreground: var(--color-gray-900);
+
+  /* #721: superfície de painéis, cartões, modais e campos (era `bg-white` fixo em 133 arquivos).
+     No claro é o branco de sempre; o tema escuro redefine. `gray-70` segue branco nos dois temas
+     porque é o texto sobre botão de marca (`text-gray-70`), não superfície. */
+  --color-surface: #ffffff;
 
   /* Grid tokens (Sankhya DS parity) */
   --color-grid-row-hover: #e4eaf1;
@@ -292,4 +297,113 @@
   .article-content hr {
     border-top: 1px solid var(--color-gray-200);
   }
+}
+
+/* #721: tema escuro. Redefine as variáveis (e só elas) quando <html data-theme="dark">, posto por
+   public/theme-init.js antes do primeiro desenho e por src/lib/theme.ts nas trocas.
+   Cinzas: a escala é invertida (900 vira quase branco), então todo `text-gray-*`, `bg-gray-*` e
+   `border-gray-*` das telas segue valendo sem reescrever classe. `gray-70` e `gray-1000` ficam
+   como estão (texto branco sobre botão e véu de modal). Contrastes medidos por
+   `themeContrast.test.ts`. */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --color-surface: #1c1d22;
+  --color-gray-50: #202127;
+  --color-gray-80: #131417;
+  --color-gray-90: #272830;
+  --color-gray-100: #34353d;
+  --color-gray-200: #43444d;
+  --color-gray-300: #8a8b93;
+  --color-gray-400: #a2a3aa;
+  --color-gray-500: #b9bac0;
+  --color-gray-600: #cdced3;
+  --color-gray-700: #dcdde1;
+  --color-gray-800: #e8e9ec;
+  --color-gray-900: #f3f3f5;
+
+  /* Fundos claros de aviso e seleção viram tons escuros da mesma cor. */
+  --color-brand-50: #0d2b23;
+  --color-brand-100: #123b30;
+  --color-brand-200: #1a5242;
+  --color-red-50: #331519;
+  --color-red-100: #3d1a21;
+  --color-red-200: #5a2430;
+  --color-green-100: #14301a;
+  --color-green-200: #1f4a28;
+  --color-yellow-50: #2e2610;
+  --color-yellow-100: #3a2f10;
+  --color-yellow-200: #54421a;
+  --color-amber-50: #2e2410;
+  --color-amber-100: #3d2e0e;
+  --color-petroleum-100: #263043;
+  --color-grid-row-hover: #2a3140;
+  --shadow-card: 0 1px 2px 0 rgb(0 0 0 / 0.5), 0 1px 3px 0 rgb(0 0 0 / 0.4);
+  --shadow-popover: 0 4px 24px rgb(0 0 0 / 0.6);
+}
+
+/* AC-05: o fundo escuro vale já no CSS, antes de o React desenhar. */
+:root[data-theme='dark'],
+:root[data-theme='dark'] body {
+  background-color: var(--color-gray-80);
+  color: var(--color-gray-900);
+}
+
+/* Texto colorido: as mesmas classes (`text-red-700`...) servem de texto e, nos tons 600/700,
+   de fundo sólido com letra branca (botões). Por isso o escuro troca só a COR DO TEXTO por
+   classe, e não a variável, para não clarear o botão. */
+:root[data-theme='dark']
+  :is(
+    .text-brand-500,
+    .text-brand-600,
+    .text-brand-700,
+    .text-brand-800,
+    .text-brand-900,
+    .hover\:text-brand-700:hover,
+    .hover\:text-brand-800:hover,
+    .hover\:text-brand-900:hover
+  ) {
+  color: #5dd0ae;
+}
+:root[data-theme='dark']
+  :is(
+    .text-red-500,
+    .text-red-600,
+    .text-red-700,
+    .text-red-800,
+    .hover\:text-red-700:hover,
+    .hover\:text-red-800:hover
+  ) {
+  color: #ff8fa3;
+}
+:root[data-theme='dark']
+  :is(.text-green-600, .text-green-700, .text-green-800) {
+  color: #7bd88a;
+}
+:root[data-theme='dark']
+  :is(.text-yellow-600, .text-yellow-700, .text-yellow-800) {
+  color: #f5d068;
+}
+:root[data-theme='dark']
+  :is(.text-amber-500, .text-amber-700, .text-amber-800) {
+  color: #fbbf24;
+}
+:root[data-theme='dark']
+  :is(.text-petroleum-600, .text-petroleum-700, .text-petroleum-800) {
+  color: #a6b4cc;
+}
+:root[data-theme='dark'] .article-content a {
+  color: #5dd0ae;
+}
+
+/* Gráficos: o texto sobre as fatias claras da pizza (`fill-gray-900`) tem de continuar escuro, senão
+   a escala invertida o deixa quase branco sobre verde-claro. Os contornos brancos de fatia e de
+   ponto passam a ser da cor do cartão, para não desenhar um aro branco no fundo escuro. */
+:root[data-theme='dark'] .fill-gray-900 {
+  fill: #0b0c0e;
+}
+:root[data-theme='dark'] .stroke-white {
+  stroke: var(--color-surface);
+}
+:root[data-theme='dark'] circle[fill='white'] {
+  fill: var(--color-surface);
 }

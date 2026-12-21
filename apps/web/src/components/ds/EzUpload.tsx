@@ -117,7 +117,7 @@ export const EzFileItem = forwardRef<HTMLDivElement, EzFileItemProps>(
       <div
         ref={ref}
         className={cn(
-          'flex items-center justify-between p-3 bg-white border border-gray-200 rounded-[8px] transition-colors hover:border-gray-300',
+          'flex items-center justify-between p-3 bg-surface border border-gray-200 rounded-[8px] transition-colors hover:border-gray-300',
           className,
         )}
         {...props}

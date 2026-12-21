@@ -270,7 +270,7 @@ export function TicketForm({
     <form
       onSubmit={handleSubmit((data) => submitValues(data))}
       noValidate
-      className="w-full space-y-6 bg-white p-6 md:p-8 rounded-card border border-gray-100 shadow-card"
+      className="w-full space-y-6 bg-surface p-6 md:p-8 rounded-card border border-gray-100 shadow-card"
     >
       <TicketFormClassificationFields
         control={control}

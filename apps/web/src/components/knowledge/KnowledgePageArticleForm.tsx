@@ -136,7 +136,7 @@ export function KnowledgePageArticleForm({
             })()}
           </EzAlert>
         )}
-        <div className="sticky bottom-0 z-10 -mx-4 -mb-4 flex gap-2 rounded-b-[inherit] border-t border-gray-200 bg-white px-4 py-3">
+        <div className="sticky bottom-0 z-10 -mx-4 -mb-4 flex gap-2 rounded-b-[inherit] border-t border-gray-200 bg-surface px-4 py-3">
           <EzButton type="submit" disabled={saveMutation.isPending}>
             {editingId ? 'Atualizar' : 'Salvar'}
           </EzButton>

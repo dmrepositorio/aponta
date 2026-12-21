@@ -56,7 +56,7 @@ export interface EzTileMediumProps extends Omit<
 }
 
 const COLOR_CLASSES: Record<NonNullable<EzTileMediumProps['color']>, string> = {
-  default: 'bg-white border-gray-200',
+  default: 'bg-surface border-gray-200',
   gray: 'bg-gray-50 border-gray-200',
   green: 'bg-green-50 border-green-200',
   red: 'bg-red-50 border-red-200',

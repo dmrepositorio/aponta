@@ -110,7 +110,7 @@ export function EzColumnMenuPopover({
             }
           : { position: 'fixed', top: '100px', left: '100px' }
       }
-      className="w-52 bg-white rounded-[10px] shadow-2xl border border-gray-200 z-[9999] p-1 flex flex-col gap-0.5 text-left font-normal select-none"
+      className="w-52 bg-surface rounded-[10px] shadow-2xl border border-gray-200 z-[9999] p-1 flex flex-col gap-0.5 text-left font-normal select-none"
       onClick={(e) => e.stopPropagation()}
     >
       <div className="px-2.5 py-1 text-[11px] font-semibold text-gray-500 uppercase tracking-wider border-b border-gray-100">

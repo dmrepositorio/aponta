@@ -15,6 +15,8 @@ const SCREENS = [
   'service-desks',
   'tickets-list',
   'tickets-kanban',
+  // #721: tema do usuário (claro, escuro, sistema); vale em qualquer computador.
+  'appearance',
 ];
 const MAX_BODY_BYTES = 64 * 1024;
 

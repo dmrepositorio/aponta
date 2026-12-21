@@ -111,7 +111,7 @@ export const EzSearch = forwardRef<HTMLInputElement, EzSearchProps>(
 
     const wrapperClasses = cn(
       'relative flex items-center w-full overflow-hidden transition-colors border',
-      'rounded-[12px] bg-white group h-[42px]',
+      'rounded-[12px] bg-surface group h-[42px]',
       isOpen || hasError
         ? 'border-brand-600 ring-1 ring-brand-600'
         : 'border-gray-200 hover:border-gray-300',
@@ -187,7 +187,7 @@ export const EzSearch = forwardRef<HTMLInputElement, EzSearchProps>(
 
         {/* Dropdown Options */}
         {isOpen && (
-          <div className="absolute top-[calc(100%-4px)] left-0 w-full z-50 mt-1 max-h-60 overflow-y-auto bg-white border border-gray-200 rounded-[8px] shadow-lg py-1">
+          <div className="absolute top-[calc(100%-4px)] left-0 w-full z-50 mt-1 max-h-60 overflow-y-auto bg-surface border border-gray-200 rounded-[8px] shadow-lg py-1">
             {visibleOptions.length === 0 ? (
               <div className="px-4 py-3 text-sm text-gray-500 text-center">
                 Nenhum resultado encontrado

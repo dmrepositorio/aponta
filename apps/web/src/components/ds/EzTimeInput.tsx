@@ -43,7 +43,7 @@ export const EzTimeInput = forwardRef<HTMLInputElement, EzTimeInputProps>(
 
     const wrapperClasses = cn(
       'relative flex items-center w-full overflow-hidden transition-colors border',
-      'rounded-[12px] bg-white group h-[42px]',
+      'rounded-[12px] bg-surface group h-[42px]',
       'focus-within:border-brand-600 focus-within:ring-1 focus-within:ring-brand-600',
       hasError
         ? 'border-red-600 ring-red-600'

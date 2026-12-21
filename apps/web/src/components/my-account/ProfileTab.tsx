@@ -88,7 +88,7 @@ export function ProfileTab() {
     <form
       onSubmit={handleSubmit(onSubmit)}
       noValidate
-      className="space-y-4 rounded-lg border border-gray-200 bg-white p-6"
+      className="space-y-4 rounded-lg border border-gray-200 bg-surface p-6"
     >
       {loadState === 'error' && (
         <EzAlert variant="error" role="alert">

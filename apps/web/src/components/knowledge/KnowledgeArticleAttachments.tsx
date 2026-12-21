@@ -85,7 +85,7 @@ export function KnowledgeArticleAttachments({
   if (!canManage && attachments.length === 0) return null;
 
   return (
-    <section className="space-y-3 rounded-lg border border-gray-200 bg-white p-4">
+    <section className="space-y-3 rounded-lg border border-gray-200 bg-surface p-4">
       <h3 className="text-sm font-semibold text-gray-900">
         Anexos ({attachments.length})
       </h3>
@@ -141,7 +141,7 @@ export function KnowledgeArticleAttachments({
           />
           <label
             htmlFor={inputId}
-            className="cursor-pointer rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-80"
+            className="cursor-pointer rounded-lg border border-gray-300 bg-surface px-3 py-1.5 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-80"
           >
             Selecionar arquivo
           </label>

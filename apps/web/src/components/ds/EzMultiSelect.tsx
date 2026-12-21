@@ -188,7 +188,7 @@ export const EzMultiSelect = forwardRef<HTMLInputElement, EzMultiSelectProps>(
 
     const wrapperClasses = cn(
       'relative flex items-start flex-wrap w-full transition-colors border ez-focus-within',
-      'rounded-[12px] bg-white group min-h-[42px] py-1.5',
+      'rounded-[12px] bg-surface group min-h-[42px] py-1.5',
       isOpen || hasError
         ? 'border-brand-600 ring-1 ring-brand-600'
         : 'border-gray-200 hover:border-gray-300',
@@ -232,7 +232,7 @@ export const EzMultiSelect = forwardRef<HTMLInputElement, EzMultiSelectProps>(
                 key={opt.value}
                 label={opt.label}
                 variant="outline"
-                className="bg-white"
+                className="bg-surface"
                 rightIcon={
                   !disabled && (
                     <button
@@ -278,7 +278,7 @@ export const EzMultiSelect = forwardRef<HTMLInputElement, EzMultiSelectProps>(
             />
           </div>
 
-          <div className="absolute right-2 top-0 h-[42px] flex items-center justify-center shrink-0 text-gray-500 gap-1 opacity-70 bg-white/80">
+          <div className="absolute right-2 top-0 h-[42px] flex items-center justify-center shrink-0 text-gray-500 gap-1 opacity-70 bg-surface/80">
             {value.length > 0 && !disabled && (
               <button
                 type="button"
@@ -307,7 +307,7 @@ export const EzMultiSelect = forwardRef<HTMLInputElement, EzMultiSelectProps>(
             role="listbox"
             aria-multiselectable="true"
             aria-label={label ?? props['aria-label']}
-            className="absolute top-[calc(100%-4px)] left-0 w-full z-50 mt-1 max-h-60 overflow-y-auto bg-white border border-gray-200 rounded-[8px] shadow-lg py-1"
+            className="absolute top-[calc(100%-4px)] left-0 w-full z-50 mt-1 max-h-60 overflow-y-auto bg-surface border border-gray-200 rounded-[8px] shadow-lg py-1"
           >
             {visibleOptions.length === 0 ? (
               <li

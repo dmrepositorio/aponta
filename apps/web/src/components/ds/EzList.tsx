@@ -11,7 +11,7 @@ export const EzList = forwardRef<HTMLUListElement, EzListProps>(
       <ul
         ref={ref}
         className={cn(
-          'flex flex-col w-full bg-white rounded-[12px]',
+          'flex flex-col w-full bg-surface rounded-[12px]',
           !flush && 'border border-gray-200 divide-y divide-gray-100',
           className,
         )}

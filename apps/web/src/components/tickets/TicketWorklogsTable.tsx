@@ -66,7 +66,7 @@ export function TicketWorklogsTable({
           <th className="py-2.5 px-3 text-right">Ações</th>
         </tr>
       </thead>
-      <tbody className="divide-y divide-gray-100 bg-white">
+      <tbody className="divide-y divide-gray-100 bg-surface">
         {visibleWorklogs.length === 0 && (
           <tr>
             <td

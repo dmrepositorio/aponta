@@ -97,7 +97,7 @@ export const EzSplitButton = forwardRef<HTMLButtonElement, EzSplitButtonProps>(
         {open && (
           <div
             role="menu"
-            className="absolute top-[calc(100%+4px)] right-0 min-w-[160px] z-50 bg-white border border-gray-200 rounded-[8px] shadow-lg py-1"
+            className="absolute top-[calc(100%+4px)] right-0 min-w-[160px] z-50 bg-surface border border-gray-200 rounded-[8px] shadow-lg py-1"
           >
             {actions.map((action, index) => (
               <button

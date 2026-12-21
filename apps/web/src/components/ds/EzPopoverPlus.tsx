@@ -66,7 +66,7 @@ export const EzPopoverPlus = forwardRef<HTMLDivElement, EzPopoverPlusProps>(
             ref={ref}
             role="dialog"
             className={cn(
-              'absolute z-50 min-w-[240px] rounded-[16px] bg-white shadow-[0_4px_24px_rgba(0,0,0,0.12)] border border-gray-100 animate-in fade-in zoom-in-95 duration-100',
+              'absolute z-50 min-w-[240px] rounded-[16px] bg-surface shadow-[0_4px_24px_rgba(0,0,0,0.12)] border border-gray-100 animate-in fade-in zoom-in-95 duration-100',
               position === 'bottom' ? 'top-full mt-2' : 'bottom-full mb-2',
               align === 'left' && 'left-0 origin-top-left',
               align === 'right' && 'right-0 origin-top-right',

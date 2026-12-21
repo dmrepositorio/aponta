@@ -282,7 +282,7 @@ export const EzSelect = forwardRef<HTMLSelectElement, EzSelectProps>(
         <div ref={anchorRef} className="relative">
           <div
             className={cn(
-              'relative flex items-center w-full overflow-hidden transition-colors border bg-white',
+              'relative flex items-center w-full overflow-hidden transition-colors border bg-surface',
               classic
                 ? 'rounded-none h-[34px]'
                 : compact
@@ -362,7 +362,7 @@ export const EzSelect = forwardRef<HTMLSelectElement, EzSelectProps>(
               role="listbox"
               aria-label={accessibleName}
               className={cn(
-                'absolute left-0 top-full z-30 mt-1 max-h-60 w-max min-w-full max-w-[24rem] overflow-auto border border-gray-200 bg-white py-1 shadow-popover',
+                'absolute left-0 top-full z-30 mt-1 max-h-60 w-max min-w-full max-w-[24rem] overflow-auto border border-gray-200 bg-surface py-1 shadow-popover',
                 classic
                   ? 'rounded-none'
                   : compact

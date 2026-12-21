@@ -162,7 +162,7 @@ export function TicketWorklogsRow({
       {isRowExpanded && (
         <tr data-testid={`worklog-detail-${wl.id}`} className="bg-gray-80/70">
           <td colSpan={canViewValues ? 8 : 7} className="px-4 py-3">
-            <div className="text-[12px] bg-white p-3 rounded-[6px] border border-gray-200 text-gray-800">
+            <div className="text-[12px] bg-surface p-3 rounded-[6px] border border-gray-200 text-gray-800">
               <span className="text-[11px] font-semibold text-gray-500 uppercase tracking-wider block mb-2">
                 Detalhamento das atividades
               </span>

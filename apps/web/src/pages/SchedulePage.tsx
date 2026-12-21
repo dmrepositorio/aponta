@@ -337,7 +337,7 @@ export function SchedulePage() {
         {/* ============================================================== */}
         {/* MAIN CALENDAR AREA: TiFlux Weekly Time-Grid */}
         {/* ============================================================== */}
-        <main className="w-full lg:w-auto flex-1 min-w-0 bg-white border border-gray-200 rounded-[12px] shadow-2xs overflow-hidden flex flex-col">
+        <main className="w-full lg:w-auto flex-1 min-w-0 bg-surface border border-gray-200 rounded-[12px] shadow-2xs overflow-hidden flex flex-col">
           {/* Calendar Navigation Toolbar */}
           <ScheduleCalendarToolbar
             currentDate={currentDate}

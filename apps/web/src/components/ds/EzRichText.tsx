@@ -164,7 +164,7 @@ export const EzRichText = forwardRef<HTMLDivElement, EzRichTextProps>(
 
         <div
           className={cn(
-            'flex flex-col w-full border rounded-[12px] bg-white overflow-hidden transition-colors',
+            'flex flex-col w-full border rounded-[12px] bg-surface overflow-hidden transition-colors',
             hasError
               ? 'border-red-600'
               : 'border-gray-200 focus-within:border-brand-600 focus-within:ring-1 focus-within:ring-brand-600',

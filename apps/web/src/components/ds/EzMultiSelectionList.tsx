@@ -48,7 +48,7 @@ export const EzMultiSelectionList = forwardRef<
       role="listbox"
       aria-multiselectable="true"
       className={cn(
-        'flex flex-col w-full bg-white rounded-[12px] border border-gray-200 divide-y divide-gray-100',
+        'flex flex-col w-full bg-surface rounded-[12px] border border-gray-200 divide-y divide-gray-100',
         className,
       )}
       {...props}

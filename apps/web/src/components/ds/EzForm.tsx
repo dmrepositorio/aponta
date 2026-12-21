@@ -9,7 +9,7 @@ export const EzForm = forwardRef<HTMLFormElement, EzFormProps>(
       <form
         ref={ref}
         className={cn(
-          'flex flex-col gap-4 rounded-[24px] border border-gray-200 bg-white p-6',
+          'flex flex-col gap-4 rounded-[24px] border border-gray-200 bg-surface p-6',
           className,
         )}
         {...props}

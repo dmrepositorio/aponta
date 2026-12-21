@@ -288,7 +288,7 @@ describe('SettingsPage: auditoria de interface (DMTE-524)', () => {
       level: 1,
       name: 'Configurações',
     });
-    expect(title.closest('.bg-white.border-b')).not.toBeNull();
+    expect(title.closest('.bg-surface.border-b')).not.toBeNull();
     expect(container.querySelector('.mx-auto, [class*="max-w-"]')).toBeNull();
   });
 

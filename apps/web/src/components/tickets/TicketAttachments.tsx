@@ -150,7 +150,7 @@ export function TicketAttachments({ ticketId }: TicketAttachmentsProps) {
   };
 
   return (
-    <section className="space-y-3 rounded-lg border border-gray-200 bg-white p-4">
+    <section className="space-y-3 rounded-lg border border-gray-200 bg-surface p-4">
       <h2 className="text-lg font-semibold text-gray-900">Anexos</h2>
 
       {isLoading && (
@@ -189,7 +189,7 @@ export function TicketAttachments({ ticketId }: TicketAttachmentsProps) {
         />
         <label
           htmlFor="attachment-file"
-          className="cursor-pointer rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-80"
+          className="cursor-pointer rounded-lg border border-gray-300 bg-surface px-3 py-1.5 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-80"
         >
           Selecionar arquivo
         </label>
