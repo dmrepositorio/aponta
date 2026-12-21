@@ -154,6 +154,61 @@ describe('ReportsService', () => {
       });
     });
 
+    // #905 (UT-REL-05): o Cliente Master só pode somar apontamentos de chamados da própria empresa.
+    it('#905: CLIENT_MASTER soma só os apontamentos dos chamados da própria empresa', async () => {
+      mockPrisma.worklog.findMany.mockResolvedValue([
+        { authorId: 'a1', minutes: 90, author: { id: 'a1', name: 'Ana' } },
+        { authorId: 'a1', minutes: 30, author: { id: 'a1', name: 'Ana' } },
+      ]);
+      const res = await service.getWorkload({
+        id: 'master-uat',
+        role: Role.CLIENT_MASTER,
+        organizationId: 'org-uat',
+      });
+      expect(mockPrisma.worklog.findMany).toHaveBeenCalledWith({
+        where: {
+          ticket: { requester: { organizationId: 'org-uat' } },
+          voidedAt: null,
+        },
+        include: expect.any(Object),
+      });
+      expect(res).toEqual([
+        { agentId: 'a1', agentName: 'Ana', totalMinutes: 120 },
+      ]);
+    });
+
+    it('#905: targetAgentId do CLIENT_MASTER restringe o atendente, nunca alarga a empresa', async () => {
+      mockPrisma.worklog.findMany.mockResolvedValue([]);
+      await service.getWorkload(
+        {
+          id: 'master-uat',
+          role: Role.CLIENT_MASTER,
+          organizationId: 'org-uat',
+        },
+        'a2',
+      );
+      expect(mockPrisma.worklog.findMany).toHaveBeenCalledWith({
+        where: {
+          ticket: { requester: { organizationId: 'org-uat' } },
+          voidedAt: null,
+          authorId: 'a2',
+        },
+        include: expect.any(Object),
+      });
+    });
+
+    it('#905: CLIENT_MASTER sem empresa vê só os próprios chamados, não os de todas', async () => {
+      mockPrisma.worklog.findMany.mockResolvedValue([]);
+      await service.getWorkload({
+        id: 'master-solto',
+        role: Role.CLIENT_MASTER,
+      });
+      expect(mockPrisma.worklog.findMany).toHaveBeenCalledWith({
+        where: { ticket: { requesterId: 'master-solto' }, voidedAt: null },
+        include: expect.any(Object),
+      });
+    });
+
     it('does not filter by authorId when no targetAgentId is given for non-AGENT roles', async () => {
       mockPrisma.worklog.findMany.mockResolvedValue([]);
       await service.getWorkload({ id: 'admin', role: Role.ADMIN });
