@@ -1,5 +1,5 @@
 import { forwardRef } from 'react';
-import { cn } from './utils';
+import { fieldHeight, cn } from './utils';
 import { Minus, Plus } from 'lucide-react';
 
 export interface EzNumberInputProps {
@@ -81,7 +81,8 @@ export const EzNumberInput = forwardRef<HTMLInputElement, EzNumberInputProps>(
         )}
         <div
           className={cn(
-            'flex items-center w-fit h-[42px] border rounded-[12px] bg-white overflow-hidden',
+            fieldHeight.standard,
+            'flex items-center w-fit border rounded-[12px] bg-white overflow-hidden',
             'focus-within:border-brand-600 focus-within:ring-1 focus-within:ring-brand-600',
             disabled
               ? 'bg-gray-80 border-gray-100 cursor-not-allowed'

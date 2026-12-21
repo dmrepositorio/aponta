@@ -741,7 +741,6 @@ describe('UsersPage', () => {
         /^tipo/i,
         /^telefone/i,
         /^ramal/i,
-        /^cliente/i,
         /^grupo de atendentes/i,
       ]) {
         expect(
@@ -751,6 +750,9 @@ describe('UsersPage', () => {
       expect(
         screen.getByRole('group', { name: /grupos de permissões/i }),
       ).toBeInTheDocument();
+      expect(screen.getByRole('combobox', { name: /^cliente/i })).toHaveValue(
+        'Nenhum',
+      );
       expect(screen.queryByLabelText(/senha/i)).not.toBeInTheDocument();
     });
 
@@ -814,7 +816,11 @@ describe('UsersPage', () => {
       await user.type(screen.getByLabelText(/^telefone/i), '11999990000');
       await user.type(screen.getByLabelText(/^ramal/i), '123');
       await screen.findByRole('option', { name: 'Acme Ltda', hidden: true });
-      await user.selectOptions(screen.getByLabelText(/^cliente/i), 'org-1');
+      await user.type(
+        screen.getByRole('combobox', { name: /^cliente/i }),
+        'acm',
+      );
+      await user.click(screen.getByRole('option', { name: 'Acme Ltda' }));
       await user.selectOptions(
         screen.getByLabelText(/^grupo de atendentes/i),
         'tg-1',

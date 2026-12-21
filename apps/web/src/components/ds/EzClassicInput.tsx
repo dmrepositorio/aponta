@@ -1,5 +1,5 @@
 import { forwardRef, InputHTMLAttributes, ReactNode, useId } from 'react';
-import { cn, fieldDescriptionIds } from './utils';
+import { fieldHeight, cn, fieldDescriptionIds } from './utils';
 import { AlertCircle } from 'lucide-react';
 
 export interface EzClassicInputProps extends Omit<
@@ -59,8 +59,9 @@ export const EzClassicInput = forwardRef<HTMLInputElement, EzClassicInputProps>(
     );
     const wrapperClasses = cn(
       'relative flex items-center w-full overflow-hidden transition-colors border',
-      'rounded-none bg-white group h-[32px]',
-      'ez-focus-within ez-touch-target',
+      'rounded-none bg-white group',
+      fieldHeight.classic,
+      'ez-focus-within',
       hasError
         ? 'border-red-600 [--color-focus:var(--color-red-600)]'
         : 'border-gray-300 hover:border-gray-400 focus-within:border-brand-600',

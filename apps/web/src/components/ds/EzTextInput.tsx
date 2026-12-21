@@ -5,7 +5,7 @@ import {
   useState,
   useId,
 } from 'react';
-import { cn, fieldDescriptionIds } from './utils';
+import { fieldHeight, cn, fieldDescriptionIds } from './utils';
 import { AlertCircle, Eye, EyeOff } from 'lucide-react';
 
 export interface EzTextInputProps extends Omit<
@@ -84,7 +84,7 @@ export const EzTextInput = forwardRef<HTMLInputElement, EzTextInputProps>(
       'relative flex items-center w-full overflow-hidden transition-colors border',
       'rounded-[12px] bg-white group',
       // Focus within handles the active border outline
-      'ez-focus-within ez-touch-target',
+      'ez-focus-within',
       // Base vs Error border
       hasError
         ? 'border-red-600 [--color-focus:var(--color-red-600)]'
@@ -92,7 +92,7 @@ export const EzTextInput = forwardRef<HTMLInputElement, EzTextInputProps>(
       // Disabled state
       disabled && 'bg-gray-80 border-gray-100 cursor-not-allowed',
       // Sizing
-      isSlim ? 'h-[32px]' : 'h-[42px]',
+      isSlim ? fieldHeight.classic : fieldHeight.standard,
     );
 
     return (

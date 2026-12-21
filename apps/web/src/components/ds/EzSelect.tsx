@@ -13,11 +13,14 @@ import {
   useState,
 } from 'react';
 import { AlertCircle, Check, ChevronDown } from 'lucide-react';
-import { cn } from './utils';
+import { fieldHeight, cn, fieldDescriptionIds } from './utils';
+import { EzSearchSelect } from './EzSearchSelect';
 
 export interface EzSelectProps extends SelectHTMLAttributes<HTMLSelectElement> {
   /** Visible label, associated to the field (clicking it focuses the control). */
   label?: string;
+  /** Ativa a busca por trecho preservando o select que integra o formulário. */
+  searchPlaceholder?: string;
   /** Help or error text shown under the field. */
   message?: string;
   /** Error state: red border and label, `aria-invalid` on the control. */
@@ -77,6 +80,7 @@ export const EzSelect = forwardRef<HTMLSelectElement, EzSelectProps>(
   (
     {
       label,
+      searchPlaceholder,
       message,
       hasError,
       variant = 'default',
@@ -236,6 +240,42 @@ export const EzSelect = forwardRef<HTMLSelectElement, EzSelectProps>(
       }
     };
 
+    const searchId = `${fieldId}-search`;
+    const focusControl = () => {
+      if (searchPlaceholder) document.getElementById(searchId)?.focus();
+      else controlRef.current?.focus();
+    };
+    const messageId = `${fieldId}-message`;
+    const description = fieldDescriptionIds(
+      describedBy,
+      message ? messageId : undefined,
+    );
+    const nativeSelect = (
+      <select
+        ref={nativeRef}
+        id={fieldId}
+        aria-hidden="true"
+        tabIndex={-1}
+        className="sr-only"
+        disabled={disabled}
+        required={required}
+        {...(value !== undefined ? { value } : { defaultValue })}
+        onInvalid={(event) => {
+          // A mensagem nativa apontaria para um controle inalcançável: o foco vai para o visível.
+          event.preventDefault();
+          setInvalid(true);
+          focusControl();
+        }}
+        onChange={(event) => {
+          setInvalid(false);
+          setUncontrolled(event.target.value);
+          onChange?.(event);
+        }}
+        {...props}
+      >
+        {children}
+      </select>
+    );
     const accessibleName = label ?? props['aria-label'];
     const labelSize = dense ? 'text-[13px]' : 'text-[14px]';
 
@@ -254,7 +294,7 @@ export const EzSelect = forwardRef<HTMLSelectElement, EzSelectProps>(
               onClick={(event) => {
                 // O padrão do rótulo foca o select escondido; o foco vai para o controle visível.
                 event.preventDefault();
-                controlRef.current?.focus();
+                focusControl();
               }}
               className={cn(
                 'font-medium select-none',
@@ -271,7 +311,7 @@ export const EzSelect = forwardRef<HTMLSelectElement, EzSelectProps>(
             {required && (
               <span
                 aria-hidden="true"
-                className={cn('ml-1 text-red-600', labelSize)}
+                className={cn('ml-1 text-red-600', labelSize, 'leading-none')}
               >
                 *
               </span>
@@ -280,82 +320,81 @@ export const EzSelect = forwardRef<HTMLSelectElement, EzSelectProps>(
         )}
 
         <div ref={anchorRef} className="relative">
-          <div
-            className={cn(
-              'relative flex items-center w-full overflow-hidden transition-colors border bg-white',
-              classic
-                ? 'rounded-none h-[34px]'
-                : compact
-                  ? 'rounded-[8px] h-11 sm:h-[32px]'
-                  : 'rounded-[12px] h-[42px]',
-              'focus-within:border-brand-600 focus-within:ring-1 focus-within:ring-brand-600',
-              showError
-                ? 'border-red-600 ring-red-600'
-                : classic
-                  ? 'border-gray-300 hover:border-gray-400'
-                  : 'border-gray-200 hover:border-gray-300',
-              disabled &&
-                (dense
-                  ? 'bg-gray-80 border-gray-200 cursor-not-allowed'
-                  : 'bg-gray-80 border-gray-100 cursor-not-allowed'),
-            )}
-          >
-            <select
-              ref={nativeRef}
-              id={fieldId}
-              aria-hidden="true"
-              tabIndex={-1}
-              className="sr-only"
-              disabled={disabled}
-              required={required}
-              {...(value !== undefined ? { value } : { defaultValue })}
-              onInvalid={(event) => {
-                // A mensagem nativa apontaria para um controle inalcançável: o foco vai para o visível.
-                event.preventDefault();
-                setInvalid(true);
-                controlRef.current?.focus();
-              }}
-              onChange={(event) => {
-                setInvalid(false);
-                setUncontrolled(event.target.value);
-                onChange?.(event);
-              }}
-              {...props}
-            >
-              {children}
-            </select>
-            <button
-              ref={controlRef}
-              type="button"
-              role="combobox"
-              aria-haspopup="listbox"
-              aria-expanded={open}
-              aria-controls={open ? listId : undefined}
-              aria-activedescendant={open ? `${listId}-${active}` : undefined}
-              aria-invalid={showError || undefined}
-              aria-required={required || undefined}
-              aria-describedby={describedBy}
-              aria-label={accessibleName}
-              disabled={disabled}
-              onClick={() => (open ? setOpen(false) : openList())}
-              onKeyDown={onKeyDown}
+          {searchPlaceholder ? (
+            <>
+              {nativeSelect}
+              <EzSearchSelect
+                id={searchId}
+                variant={variant}
+                aria-label={accessibleName}
+                placeholder={searchPlaceholder}
+                disabled={disabled}
+                required={required}
+                hasError={showError}
+                describedBy={description}
+                value={current}
+                options={options.filter(
+                  (option) => option.value !== '' || !required,
+                )}
+                onChange={(next) =>
+                  choose(options.findIndex((option) => option.value === next))
+                }
+              />
+            </>
+          ) : (
+            <div
               className={cn(
-                'flex h-full w-full items-center justify-between gap-2 bg-transparent text-left text-gray-900 outline-none',
-                dense ? 'pl-2 pr-2 text-[13px]' : 'pl-4 pr-3 text-[14px]',
-                disabled && 'text-gray-400 cursor-not-allowed',
+                'relative flex items-center w-full overflow-hidden transition-colors border bg-white',
+                classic
+                  ? cn('rounded-none', fieldHeight.classic)
+                  : compact
+                    ? cn('rounded-[8px]', fieldHeight.compact)
+                    : cn('rounded-[12px]', fieldHeight.standard),
+                'focus-within:border-brand-600 focus-within:ring-1 focus-within:ring-brand-600',
+                showError
+                  ? 'border-red-600 ring-red-600'
+                  : classic
+                    ? 'border-gray-300 hover:border-gray-400'
+                    : 'border-gray-200 hover:border-gray-300',
+                disabled &&
+                  (dense
+                    ? 'bg-gray-80 border-gray-200 cursor-not-allowed'
+                    : 'bg-gray-80 border-gray-100 cursor-not-allowed'),
               )}
             >
-              <span className="truncate">{selected?.label}</span>
-              <ChevronDown
+              {nativeSelect}
+              <button
+                ref={controlRef}
+                type="button"
+                role="combobox"
+                aria-haspopup="listbox"
+                aria-expanded={open}
+                aria-controls={open ? listId : undefined}
+                aria-activedescendant={open ? `${listId}-${active}` : undefined}
+                aria-invalid={showError || undefined}
+                aria-required={required || undefined}
+                aria-describedby={description}
+                aria-label={accessibleName}
+                disabled={disabled}
+                onClick={() => (open ? setOpen(false) : openList())}
+                onKeyDown={onKeyDown}
                 className={cn(
-                  'shrink-0 text-gray-500',
-                  dense ? 'w-3.5 h-3.5' : 'w-4 h-4',
+                  'flex h-full w-full items-center justify-between gap-2 bg-transparent text-left text-gray-900 outline-none',
+                  dense ? 'pl-2 pr-2 text-[13px]' : 'pl-4 pr-3 text-[14px]',
+                  disabled && 'text-gray-400 cursor-not-allowed',
                 )}
-                aria-hidden="true"
-              />
-            </button>
-          </div>
-
+              >
+                <span className="truncate">{selected?.label}</span>
+                <ChevronDown
+                  className={cn(
+                    'shrink-0 text-gray-500',
+                    dense ? 'w-3.5 h-3.5' : 'w-4 h-4',
+                  )}
+                  aria-hidden="true"
+                />
+              </button>
+            </div>
+          )}
           {open && (
             <ul
               id={listId}
@@ -404,6 +443,8 @@ export const EzSelect = forwardRef<HTMLSelectElement, EzSelectProps>(
 
         {message && (
           <div
+            id={messageId}
+            role={showError ? 'alert' : undefined}
             className={cn(
               'flex items-center gap-1.5 font-medium leading-none mt-0.5',
               dense ? 'text-[11px]' : 'text-[12px]',

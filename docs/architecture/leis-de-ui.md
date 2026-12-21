@@ -40,9 +40,15 @@ As regras abaixo orientam o uso dos componentes. O fluxo de negócio, a persist�
 | UX-022 | Privacidade | Explique quem usa o dado e para qual fim no ponto da coleta. Não exiba segredos em exemplos ou erros. |
 | UX-023 | Segurança | Antes de excluir, identifique o recurso e o efeito em `EzModal`, ofereça cancelar e confira a autorização no servidor. |
 
+## Dimensões e busca nos formulários
+
+Use `fieldHeight` de `components/ds/utils.ts` nos controles de formulário. A altura padrão é 42 px. A variante clássica usa 32 px e a compacta usa 32 px a partir de `sm`. Em dispositivos com ponteiro impreciso, mantenha o alvo de toque de pelo menos 44 px. A largura acompanha a coluna do formulário. Campos de várias linhas podem crescer.
+
+A história Novo Chamado usa o mesmo `TicketFormClassificationFields` da aplicação com dados fictícios. Cliente e Solicitante usam `EzSearch`. Mesa usa `EzComboBox` com `searchPlaceholder` para permitir busca por nome. Reserve o seletor simples para listas curtas, como Prioridade.
+
 ## Roteiro de verificação
 
 1. Em 320 e 390 px, abra Modelos com toque. Confira as duas bordas, os alvos e a ausência de rolagem horizontal. Repita no desktop com teclado.
-2. Envie sem assunto. O foco deve voltar ao campo e a orientação dar lugar ao erro. Selecione um modelo e altere o texto.
+2. Envie sem assunto. O foco deve voltar ao campo e a orientação dar lugar ao erro. Selecione um modelo e altere o texto. Busque uma mesa pelo nome e confirme com Enter antes de enviar.
 3. Em Recuperação, observe o estado de envio, o texto preservado na falha, a segunda tentativa e o foco na confirmação. Nenhum dado deve sair da demonstração.
 4. Em `apps/web`, execute `pnpm exec vitest run src/components/ds/LeisUI.test.tsx`. Para verificar os consumidores, rode também a suíte web. Automação não substitui o teste com leitor de tela, o uso em aparelho físico ou o aceite visual do usuário.

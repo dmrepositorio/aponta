@@ -5,7 +5,7 @@ import {
   useRef,
   useId,
 } from 'react';
-import { cn, fieldDescriptionIds } from './utils';
+import { fieldHeight, cn, fieldDescriptionIds } from './utils';
 import { AlertCircle, Calendar } from 'lucide-react';
 
 export interface EzDateInputProps extends Omit<
@@ -59,8 +59,9 @@ export const EzDateInput = forwardRef<HTMLInputElement, EzDateInputProps>(
 
     const wrapperClasses = cn(
       'relative flex items-center w-full overflow-hidden transition-colors border',
-      'rounded-[12px] bg-white group h-[42px]',
-      'ez-focus-within ez-touch-target',
+      'rounded-[12px] bg-white group',
+      fieldHeight.standard,
+      'ez-focus-within',
       hasError
         ? 'border-red-600 [--color-focus:var(--color-red-600)]'
         : 'border-gray-200 hover:border-gray-300 focus-within:border-brand-600',

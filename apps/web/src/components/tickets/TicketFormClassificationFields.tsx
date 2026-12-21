@@ -4,7 +4,8 @@ import type { TicketPriority } from '../../hooks/useTickets';
 import { priorityLabels } from './TicketCard';
 import type { CatalogItem } from '../../pages/CreateTicketPage';
 import type { TicketFormValues } from './TicketForm';
-import { EzSearch, EzComboBox } from '../ds';
+import { EzSearch } from '../ds/EzSearch';
+import { EzComboBox } from '../ds/EzComboBox';
 
 // Primeira faixa do formulário de chamado (Cliente, Mesa, Solicitante, Prioridade), separada do
 // TicketForm para o arquivo caber numa leitura (issue 637). Só desenha: as opções já chegam filtradas
@@ -19,6 +20,7 @@ interface TicketFormClassificationFieldsProps {
   availablePriorities: { ticketPriority: TicketPriority; label?: string }[];
   /** Usuário com papel CLIENT: Cliente e Solicitante ficam travados nele. */
   isClientRole: boolean;
+  disabled?: boolean;
   catalogOverride?: CatalogItem | null;
   lockedOrganizationId?: string;
 }
@@ -31,6 +33,7 @@ export function TicketFormClassificationFields({
   availableDesks,
   availablePriorities,
   isClientRole,
+  disabled = false,
   catalogOverride,
   lockedOrganizationId,
 }: TicketFormClassificationFieldsProps) {
@@ -49,7 +52,7 @@ export function TicketFormClassificationFields({
             onChange={field.onChange}
             hasError={!!errors.organizationId}
             message={errors.organizationId?.message}
-            disabled={isClientRole || !!lockedOrganizationId}
+            disabled={disabled || isClientRole || !!lockedOrganizationId}
           />
         )}
       />
@@ -61,12 +64,13 @@ export function TicketFormClassificationFields({
           <EzComboBox
             id="ticket-service-desk"
             label="Mesa"
+            searchPlaceholder="Buscar mesa..."
             value={field.value}
             onChange={field.onChange}
             hasError={!!errors.serviceDeskId}
             message={errors.serviceDeskId?.message}
             required
-            disabled={!!catalogOverride}
+            disabled={disabled || !!catalogOverride}
           >
             <option value="">Selecione uma mesa</option>
             {availableDesks.map((d) => (
@@ -90,7 +94,7 @@ export function TicketFormClassificationFields({
             onChange={field.onChange}
             hasError={!!errors.requesterId}
             message={errors.requesterId?.message}
-            disabled={isClientRole}
+            disabled={disabled || isClientRole}
           />
         )}
       />
@@ -106,7 +110,7 @@ export function TicketFormClassificationFields({
             onChange={field.onChange}
             hasError={!!errors.priority}
             message={errors.priority?.message}
-            disabled={!!catalogOverride}
+            disabled={disabled || !!catalogOverride}
           >
             {availablePriorities.map((p) => (
               <option key={p.ticketPriority} value={p.ticketPriority}>

@@ -2,10 +2,11 @@ import {
   InputHTMLAttributes,
   forwardRef,
   useEffect,
+  useId,
   useRef,
   useState,
 } from 'react';
-import { cn } from './utils';
+import { fieldHeight, cn, searchKey, fieldDescriptionIds } from './utils';
 import { AlertCircle, Check, ChevronDown, Search, X } from 'lucide-react';
 
 export interface EzSearchOption {
@@ -44,12 +45,20 @@ export const EzSearch = forwardRef<HTMLInputElement, EzSearchProps>(
       disabled,
       className,
       placeholder = 'Selecione ou busque...',
-      id,
+      id: idProp,
+      onKeyDown,
+      onBlur,
+      onFocus,
+      'aria-describedby': description,
       required,
       ...props
     },
     ref,
   ) => {
+    const generatedId = useId();
+    const id = idProp ?? generatedId;
+    const listId = id + '-list';
+    const [active, setActive] = useState(-1);
     const [isOpen, setIsOpen] = useState(false);
     const [searchTerm, setSearchTerm] = useState('');
     const containerRef = useRef<HTMLDivElement>(null);
@@ -61,6 +70,7 @@ export const EzSearch = forwardRef<HTMLInputElement, EzSearchProps>(
 
     useEffect(() => {
       if (!isOpen) {
+        setActive(-1);
         setSearchTerm(selectedOption ? selectedOption.label : '');
       }
     }, [isOpen, selectedOption]);
@@ -82,6 +92,7 @@ export const EzSearch = forwardRef<HTMLInputElement, EzSearchProps>(
 
     const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
       const text = e.target.value;
+      setActive(0);
       setSearchTerm(text);
       setIsOpen(true);
       if (onSearchChange) {
@@ -106,12 +117,46 @@ export const EzSearch = forwardRef<HTMLInputElement, EzSearchProps>(
     const visibleOptions = onSearchChange
       ? options
       : options.filter((opt) =>
-          opt.label.toLowerCase().includes(searchTerm.toLowerCase()),
+          searchKey(opt.label).includes(searchKey(searchTerm)),
         );
+
+    const activeId =
+      isOpen && visibleOptions[active] ? listId + '-' + active : undefined;
+    useEffect(() => {
+      if (activeId)
+        document
+          .getElementById(activeId)
+          ?.scrollIntoView?.({ block: 'nearest' });
+    }, [activeId]);
+
+    const navigate = (event: React.KeyboardEvent<HTMLInputElement>) => {
+      onKeyDown?.(event);
+      if (event.defaultPrevented || event.nativeEvent.isComposing) return;
+      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        event.preventDefault();
+        setIsOpen(true);
+        const count = visibleOptions.length;
+        const next =
+          event.key === 'ArrowDown'
+            ? active + 1
+            : active < 0
+              ? count - 1
+              : active - 1;
+        setActive(count ? (next + count) % count : -1);
+      } else if (isOpen && event.key === 'Enter') {
+        event.preventDefault();
+        if (visibleOptions[active]) handleSelectOption(visibleOptions[active]);
+      } else if (isOpen && event.key === 'Escape') {
+        event.stopPropagation();
+        event.preventDefault();
+        setIsOpen(false);
+      }
+    };
 
     const wrapperClasses = cn(
       'relative flex items-center w-full overflow-hidden transition-colors border',
-      'rounded-[12px] bg-white group h-[42px]',
+      'rounded-[12px] bg-white group',
+      fieldHeight.standard,
       isOpen || hasError
         ? 'border-brand-600 ring-1 ring-brand-600'
         : 'border-gray-200 hover:border-gray-300',
@@ -141,7 +186,10 @@ export const EzSearch = forwardRef<HTMLInputElement, EzSearchProps>(
         <div
           className={wrapperClasses}
           onClick={() => {
-            if (!disabled) setIsOpen(true);
+            if (!disabled) {
+              containerRef.current?.querySelector('input')?.focus();
+              setIsOpen(true);
+            }
           }}
         >
           <div className="flex items-center justify-center shrink-0 pl-3 pr-2 text-gray-500">
@@ -155,17 +203,38 @@ export const EzSearch = forwardRef<HTMLInputElement, EzSearchProps>(
             disabled={disabled}
             value={searchTerm}
             onChange={handleInputChange}
-            onFocus={() => setIsOpen(true)}
+            role="combobox"
+            aria-expanded={isOpen}
+            aria-autocomplete="list"
+            aria-controls={isOpen ? listId : undefined}
+            aria-activedescendant={activeId}
+            aria-invalid={hasError || undefined}
+            aria-required={required || undefined}
+            aria-describedby={fieldDescriptionIds(
+              description,
+              message ? id + '-message' : undefined,
+            )}
+            onKeyDown={navigate}
+            onBlur={(event) => {
+              onBlur?.(event);
+              setIsOpen(false);
+              setActive(-1);
+            }}
+            onFocus={(event) => {
+              onFocus?.(event);
+              setIsOpen(true);
+              event.currentTarget.select();
+            }}
             placeholder={placeholder}
             className={cn(
-              'flex-1 w-full bg-transparent border-none outline-none text-[14px] text-gray-900 placeholder:text-gray-400 h-full',
+              'flex-1 min-w-0 w-full bg-transparent border-none outline-none text-[14px] text-gray-900 placeholder:text-gray-400 h-full',
               disabled && 'text-gray-400 cursor-not-allowed',
             )}
             autoComplete="off"
             {...props}
           />
 
-          <div className="flex items-center justify-center shrink-0 pr-2 pl-1 text-gray-500 gap-1 opacity-70">
+          <div className="flex items-center justify-center shrink-0 pr-2 pl-1 text-gray-500 gap-1">
             {value != null && !disabled && (
               <button
                 type="button"
@@ -187,23 +256,35 @@ export const EzSearch = forwardRef<HTMLInputElement, EzSearchProps>(
 
         {/* Dropdown Options */}
         {isOpen && (
-          <div className="absolute top-[calc(100%-4px)] left-0 w-full z-50 mt-1 max-h-60 overflow-y-auto bg-white border border-gray-200 rounded-[8px] shadow-lg py-1">
+          <div
+            role="listbox"
+            aria-label={label ?? props['aria-label']}
+            id={listId}
+            onMouseDown={(event) => event.preventDefault()}
+            className="absolute top-[calc(100%-4px)] left-0 w-full z-50 mt-1 max-h-60 overflow-y-auto bg-white border border-gray-200 rounded-[8px] shadow-lg py-1"
+          >
             {visibleOptions.length === 0 ? (
               <div className="px-4 py-3 text-sm text-gray-500 text-center">
                 Nenhum resultado encontrado
               </div>
             ) : (
-              visibleOptions.map((opt) => {
+              visibleOptions.map((opt, index) => {
                 const isSelected = String(opt.value) === String(value);
                 return (
                   <div
                     key={opt.value}
+                    id={listId + '-' + index}
+                    role="option"
+                    aria-selected={isSelected}
+                    onMouseEnter={() => setActive(index)}
                     onClick={() => handleSelectOption(opt)}
                     className={cn(
                       'flex items-center justify-between px-3 py-2 text-sm cursor-pointer mx-1 rounded-[4px] transition-colors',
                       isSelected
                         ? 'bg-brand-50 text-brand-700 font-medium'
                         : 'text-gray-900 hover:bg-gray-90',
+                      active === index &&
+                        'bg-gray-90 outline-2 -outline-offset-2 outline-brand-600',
                     )}
                   >
                     <span className="truncate">{opt.label}</span>
@@ -219,6 +300,8 @@ export const EzSearch = forwardRef<HTMLInputElement, EzSearchProps>(
 
         {message && (
           <div
+            id={id + '-message'}
+            role={hasError ? 'alert' : undefined}
             className={cn(
               'flex items-center gap-1.5 text-[12px] font-medium leading-none mt-0.5',
               hasError ? 'text-red-700' : 'text-gray-500',

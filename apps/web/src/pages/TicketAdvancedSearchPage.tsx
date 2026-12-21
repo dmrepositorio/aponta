@@ -369,6 +369,7 @@ export function TicketAdvancedSearchPage() {
           <EzComboBox
             id="adv-search-service-desk"
             label="Mesa de serviço"
+            searchPlaceholder="Buscar mesa..."
             value={form.serviceDeskId}
             disabled={desksLoading}
             hasError={desksError}

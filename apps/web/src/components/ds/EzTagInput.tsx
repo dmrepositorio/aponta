@@ -6,7 +6,7 @@ import {
   useMemo,
   useState,
 } from 'react';
-import { cn } from './utils';
+import { fieldHeight, cn } from './utils';
 import { X } from 'lucide-react';
 
 export interface EzTagInputProps extends Omit<
@@ -145,7 +145,8 @@ export const EzTagInput = forwardRef<HTMLInputElement, EzTagInputProps>(
 
         <div
           className={cn(
-            'flex flex-wrap items-center gap-1.5 w-full min-h-[42px] px-2 py-1.5 border rounded-[12px] bg-white transition-colors',
+            fieldHeight.multiline,
+            'flex flex-wrap items-center gap-1.5 w-full px-2 py-1.5 border rounded-[12px] bg-white transition-colors',
             'focus-within:border-brand-600 focus-within:ring-1 focus-within:ring-brand-600',
             'border-gray-200 hover:border-gray-300',
             disabled && 'bg-gray-80 border-gray-100 cursor-not-allowed',

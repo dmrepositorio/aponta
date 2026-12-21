@@ -3,6 +3,7 @@ import { EzSelect } from './EzSelect';
 
 export interface EzComboBoxProps extends SelectHTMLAttributes<HTMLSelectElement> {
   label?: string;
+  searchPlaceholder?: string;
   message?: string;
   hasError?: boolean;
 }

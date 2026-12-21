@@ -5,10 +5,21 @@ import { EzButton } from './EzButton';
 import { EzActionsButton } from './EzActionsButton';
 import { EzTextInput } from './EzTextInput';
 import { EzTextArea } from './EzTextArea';
-import { EzSelect } from './EzSelect';
+import { useForm } from 'react-hook-form';
+import type { TicketFormValues } from '../tickets/TicketForm';
+import { TicketFormClassificationFields } from '../tickets/TicketFormClassificationFields';
 import { EzCheck } from './EzCheck';
 
 function TicketExample({ failOnce }: { failOnce: boolean }) {
+  const {
+    control,
+    setError: setFieldError,
+    clearErrors,
+    getValues,
+    formState: { errors },
+  } = useForm<TicketFormValues>({
+    defaultValues: { serviceDeskId: '', priority: 'MEDIUM' },
+  });
   const [subject, setSubject] = useState('');
   const [details, setDetails] = useState('');
   const [error, setError] = useState(false);
@@ -67,6 +78,13 @@ function TicketExample({ failOnce }: { failOnce: boolean }) {
                 input.current?.focus();
                 return;
               }
+              if (!getValues('serviceDeskId')) {
+                setFieldError('serviceDeskId', {
+                  message: 'Selecione uma mesa de serviço.',
+                });
+                return;
+              }
+              clearErrors('serviceDeskId');
               setStage('sending');
             }}
             className="flex flex-col gap-5"
@@ -87,26 +105,30 @@ function TicketExample({ failOnce }: { failOnce: boolean }) {
                 }))}
               />
             </div>
-            <div className="grid grid-cols-1 gap-4 border-b border-gray-100 pb-5 md:grid-cols-2 md:gap-6 xl:grid-cols-4">
-              <EzSelect label="Cliente" disabled={busy} defaultValue="demo">
-                <option value="demo">Empresa Exemplo</option>
-                <option value="filial">Filial Norte</option>
-              </EzSelect>
-              <EzSelect label="Mesa" disabled={busy} defaultValue="ti">
-                <option value="ti">Suporte de TI</option>
-                <option value="financeiro">Financeiro</option>
-              </EzSelect>
-              <EzSelect label="Solicitante" disabled={busy} defaultValue="ana">
-                <option value="ana">Ana Lima</option>
-                <option value="joao">João Silva</option>
-              </EzSelect>
-              <EzSelect label="Prioridade" disabled={busy} defaultValue="media">
-                <option value="baixa">Baixa</option>
-                <option value="media">Média</option>
-                <option value="alta">Alta</option>
-                <option value="critica">Crítica</option>
-              </EzSelect>
-            </div>
+            <TicketFormClassificationFields
+              control={control}
+              errors={errors}
+              isClientRole={false}
+              disabled={busy}
+              orgOptions={[
+                { label: 'Empresa Exemplo', value: 'demo' },
+                { label: 'Filial Norte', value: 'filial' },
+              ]}
+              requesterOptions={[
+                { label: 'Ana Lima', value: 'ana' },
+                { label: 'João Silva', value: 'joao' },
+              ]}
+              availableDesks={[
+                { id: 'ti', name: 'Suporte de TI' },
+                { id: 'financeiro', name: 'Financeiro' },
+              ]}
+              availablePriorities={[
+                { ticketPriority: 'LOW' },
+                { ticketPriority: 'MEDIUM' },
+                { ticketPriority: 'HIGH' },
+                { ticketPriority: 'CRITICAL' },
+              ]}
+            />
             <EzTextInput
               ref={input}
               required
