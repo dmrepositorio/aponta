@@ -1,3 +1,9 @@
+import {
+  selectorList,
+  selectorOption,
+  selectorLabel,
+  activeOption,
+} from './selectorStyles';
 import { useEffect, useId, useRef, useState } from 'react';
 import { Check, ChevronDown, Search } from 'lucide-react';
 import { fieldHeight, cn, searchKey } from './utils';
@@ -184,10 +190,7 @@ function SearchSelectListbox({
       // Na lista inteira, e não só nas opções: apertar a barra de rolagem não tira o foco
       // do campo, e o onBlur não fecha a lista no meio da rolagem.
       onMouseDown={(event) => event.preventDefault()}
-      className={cn(
-        'absolute left-0 top-full z-30 mt-1 max-h-60 w-max min-w-full max-w-[24rem] overflow-auto border border-gray-200 bg-white py-1 shadow-popover',
-        compact ? 'rounded-[8px]' : 'rounded-[12px]',
-      )}
+      className={cn(selectorList, compact ? 'rounded-[8px]' : 'rounded-[12px]')}
     >
       {visible.length === 0 ? (
         <li role="presentation" className="px-3 py-2 text-[13px] text-gray-500">
@@ -204,15 +207,16 @@ function SearchSelectListbox({
             onMouseEnter={() => !option.disabled && onActivate(index)}
             onClick={() => onChoose(index)}
             className={cn(
-              'flex items-center justify-between gap-2 px-3 py-1.5 text-[13px]',
+              selectorOption,
+              compact && 'text-[13px]',
               option.disabled
                 ? 'cursor-not-allowed text-gray-400'
                 : 'cursor-pointer text-gray-900',
-              index === active && !option.disabled && 'bg-brand-50',
+              index === active && !option.disabled && activeOption,
               option.value === value && 'font-medium text-brand-700',
             )}
           >
-            <span className="truncate">{option.label}</span>
+            <span className={selectorLabel}>{option.label}</span>
             {option.value === value && (
               <Check
                 className="w-4 h-4 shrink-0 text-brand-600"

@@ -1,4 +1,11 @@
 import {
+  selectorList,
+  selectorOption,
+  selectorLabel,
+  activeOption,
+  clearSelection,
+} from './selectorStyles';
+import {
   InputHTMLAttributes,
   forwardRef,
   useEffect,
@@ -6,7 +13,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { fieldHeight, cn, fieldDescriptionIds } from './utils';
+import { fieldHeight, cn, fieldDescriptionIds, searchKey } from './utils';
 import { AlertCircle, Check, ChevronDown, X } from 'lucide-react';
 import { EzTag } from './EzTag';
 
@@ -128,7 +135,7 @@ export const EzMultiSelect = forwardRef<HTMLInputElement, EzMultiSelectProps>(
     const visibleOptions = onSearchChange
       ? options
       : options.filter((opt) =>
-          opt.label.toLowerCase().includes(searchTerm.toLowerCase()),
+          searchKey(opt.label).includes(searchKey(searchTerm)),
         );
 
     const activeIndex =
@@ -227,20 +234,25 @@ export const EzMultiSelect = forwardRef<HTMLInputElement, EzMultiSelectProps>(
             if (!disabled) setIsOpen(true);
           }}
         >
-          <div className="flex flex-wrap gap-1.5 pl-3 pr-8 flex-1 items-center">
+          <div
+            className={cn(
+              'flex min-w-0 flex-wrap gap-1.5 pl-3 flex-1 items-center',
+              value.length && !disabled ? 'pr-20' : 'pr-8',
+            )}
+          >
             {selectedOptions.map((opt) => (
               <EzTag
                 key={opt.value}
                 label={opt.label}
                 variant="outline"
-                className="bg-white"
+                className="max-w-full whitespace-normal [overflow-wrap:anywhere] bg-white"
                 rightIcon={
                   !disabled && (
                     <button
                       type="button"
                       aria-label={`Remover ${opt.label}`}
                       onClick={(e) => removeOption(e, opt.value)}
-                      className="inline-flex items-center justify-center ml-1 rounded cursor-pointer hover:text-red-600 ez-focus"
+                      className="inline-flex items-center justify-center ml-1 rounded cursor-pointer hover:text-red-600 ez-focus ez-touch-target"
                     >
                       <X className="w-3 h-3" aria-hidden="true" />
                     </button>
@@ -284,7 +296,7 @@ export const EzMultiSelect = forwardRef<HTMLInputElement, EzMultiSelectProps>(
               <button
                 type="button"
                 onClick={clearAll}
-                className="p-1 rounded-full hover:bg-gray-100 transition-colors ez-focus"
+                className={clearSelection}
                 title="Limpar todos"
                 aria-label="Limpar todos"
               >
@@ -308,7 +320,7 @@ export const EzMultiSelect = forwardRef<HTMLInputElement, EzMultiSelectProps>(
             role="listbox"
             aria-multiselectable="true"
             aria-label={label ?? props['aria-label']}
-            className="absolute top-[calc(100%-4px)] left-0 w-full z-50 mt-1 max-h-60 overflow-y-auto bg-white border border-gray-200 rounded-[8px] shadow-lg py-1"
+            className={cn(selectorList, 'rounded-[12px]')}
           >
             {visibleOptions.length === 0 ? (
               <li
@@ -330,17 +342,17 @@ export const EzMultiSelect = forwardRef<HTMLInputElement, EzMultiSelectProps>(
                     onMouseEnter={() => setActive(index)}
                     onClick={() => toggleOption(opt)}
                     className={cn(
-                      'flex items-center justify-between px-3 py-2 text-sm cursor-pointer mx-1 rounded-[4px] transition-colors',
+                      selectorOption,
                       isSelected
                         ? 'bg-brand-50 text-brand-700 font-medium'
                         : 'text-gray-900',
-                      index === activeIndex && 'bg-brand-50',
+                      index === activeIndex && activeOption,
                       !isSelected &&
                         index !== activeIndex &&
                         'hover:bg-gray-90',
                     )}
                   >
-                    <span className="truncate">{opt.label}</span>
+                    <span className={selectorLabel}>{opt.label}</span>
                     {isSelected && (
                       <Check
                         className="w-4 h-4 text-brand-600 shrink-0 ml-2"

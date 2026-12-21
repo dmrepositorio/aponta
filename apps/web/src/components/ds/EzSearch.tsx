@@ -1,4 +1,11 @@
 import {
+  selectorList,
+  selectorOption,
+  selectorLabel,
+  activeOption,
+  clearSelection,
+} from './selectorStyles';
+import {
   InputHTMLAttributes,
   forwardRef,
   useEffect,
@@ -60,10 +67,10 @@ export const EzSearch = forwardRef<HTMLInputElement, EzSearchProps>(
     const listId = id + '-list';
     const [active, setActive] = useState(-1);
     const [isOpen, setIsOpen] = useState(false);
-    const [searchTerm, setSearchTerm] = useState('');
+    const [searchTerm, setSearchTerm] = useState<string | null>(null);
     const containerRef = useRef<HTMLDivElement>(null);
 
-    // Sync selected value with search term display when closed
+    // O rótulo da escolha não é uma consulta. Reabrir mostra todas as alternativas.
     const selectedOption = options.find(
       (opt) => String(opt.value) === String(value),
     );
@@ -71,9 +78,9 @@ export const EzSearch = forwardRef<HTMLInputElement, EzSearchProps>(
     useEffect(() => {
       if (!isOpen) {
         setActive(-1);
-        setSearchTerm(selectedOption ? selectedOption.label : '');
+        setSearchTerm(null);
       }
-    }, [isOpen, selectedOption]);
+    }, [isOpen]);
 
     // Handle outside clicks to close the dropdown
     useEffect(() => {
@@ -102,7 +109,7 @@ export const EzSearch = forwardRef<HTMLInputElement, EzSearchProps>(
 
     const handleSelectOption = (option: EzSearchOption) => {
       onChange?.(option.value);
-      setSearchTerm(option.label);
+      setSearchTerm(null);
       setIsOpen(false);
     };
 
@@ -110,15 +117,18 @@ export const EzSearch = forwardRef<HTMLInputElement, EzSearchProps>(
       e.stopPropagation();
       onChange?.(null);
       setSearchTerm('');
+      setActive(-1);
+      containerRef.current?.querySelector('input')?.focus();
       if (onSearchChange) onSearchChange('');
     };
 
     // Filter options locally if no external search handler is provided
-    const visibleOptions = onSearchChange
-      ? options
-      : options.filter((opt) =>
-          searchKey(opt.label).includes(searchKey(searchTerm)),
-        );
+    const visibleOptions =
+      onSearchChange || !searchTerm
+        ? options
+        : options.filter((opt) =>
+            searchKey(opt.label).includes(searchKey(searchTerm)),
+          );
 
     const activeId =
       isOpen && visibleOptions[active] ? listId + '-' + active : undefined;
@@ -154,7 +164,7 @@ export const EzSearch = forwardRef<HTMLInputElement, EzSearchProps>(
     };
 
     const wrapperClasses = cn(
-      'relative flex items-center w-full overflow-hidden transition-colors border',
+      'relative flex items-center w-full transition-colors border',
       'rounded-[12px] bg-white group',
       fieldHeight.standard,
       isOpen || hasError
@@ -187,7 +197,9 @@ export const EzSearch = forwardRef<HTMLInputElement, EzSearchProps>(
           className={wrapperClasses}
           onClick={() => {
             if (!disabled) {
-              containerRef.current?.querySelector('input')?.focus();
+              const field = containerRef.current?.querySelector('input');
+              field?.focus();
+              if (!isOpen) field?.select();
               setIsOpen(true);
             }
           }}
@@ -201,7 +213,7 @@ export const EzSearch = forwardRef<HTMLInputElement, EzSearchProps>(
             id={id}
             type="text"
             disabled={disabled}
-            value={searchTerm}
+            value={searchTerm ?? selectedOption?.label ?? ''}
             onChange={handleInputChange}
             role="combobox"
             aria-expanded={isOpen}
@@ -239,7 +251,7 @@ export const EzSearch = forwardRef<HTMLInputElement, EzSearchProps>(
               <button
                 type="button"
                 onClick={handleClear}
-                className="p-1 rounded-full hover:bg-gray-100 transition-colors"
+                className={clearSelection}
                 title="Limpar seleção"
               >
                 <X className="w-3.5 h-3.5" />
@@ -261,7 +273,7 @@ export const EzSearch = forwardRef<HTMLInputElement, EzSearchProps>(
             aria-label={label ?? props['aria-label']}
             id={listId}
             onMouseDown={(event) => event.preventDefault()}
-            className="absolute top-[calc(100%-4px)] left-0 w-full z-50 mt-1 max-h-60 overflow-y-auto bg-white border border-gray-200 rounded-[8px] shadow-lg py-1"
+            className={cn(selectorList, 'rounded-[12px]')}
           >
             {visibleOptions.length === 0 ? (
               <div className="px-4 py-3 text-sm text-gray-500 text-center">
@@ -279,15 +291,14 @@ export const EzSearch = forwardRef<HTMLInputElement, EzSearchProps>(
                     onMouseEnter={() => setActive(index)}
                     onClick={() => handleSelectOption(opt)}
                     className={cn(
-                      'flex items-center justify-between px-3 py-2 text-sm cursor-pointer mx-1 rounded-[4px] transition-colors',
+                      selectorOption,
                       isSelected
                         ? 'bg-brand-50 text-brand-700 font-medium'
                         : 'text-gray-900 hover:bg-gray-90',
-                      active === index &&
-                        'bg-gray-90 outline-2 -outline-offset-2 outline-brand-600',
+                      active === index && activeOption,
                     )}
                   >
-                    <span className="truncate">{opt.label}</span>
+                    <span className={selectorLabel}>{opt.label}</span>
                     {isSelected && (
                       <Check className="w-4 h-4 text-brand-600 shrink-0 ml-2" />
                     )}

@@ -1,4 +1,10 @@
 import {
+  selectorList,
+  selectorOption,
+  selectorLabel,
+  activeOption,
+} from './selectorStyles';
+import {
   Children,
   Fragment,
   ReactElement,
@@ -13,7 +19,7 @@ import {
   useState,
 } from 'react';
 import { AlertCircle, Check, ChevronDown } from 'lucide-react';
-import { fieldHeight, cn, fieldDescriptionIds } from './utils';
+import { fieldHeight, cn, fieldDescriptionIds, searchKey } from './utils';
 import { EzSearchSelect } from './EzSearchSelect';
 
 export interface EzSelectProps extends SelectHTMLAttributes<HTMLSelectElement> {
@@ -178,7 +184,7 @@ export const EzSelect = forwardRef<HTMLSelectElement, EzSelectProps>(
           const index = (from + i) % options.length;
           if (
             !options[index].disabled &&
-            options[index].label.toLowerCase().startsWith(prefix)
+            searchKey(options[index].label).startsWith(prefix)
           )
             return index;
         }
@@ -203,7 +209,7 @@ export const EzSelect = forwardRef<HTMLSelectElement, EzSelectProps>(
         !event.metaKey &&
         !event.altKey
       ) {
-        return typeAhead(event.key.toLowerCase());
+        return typeAhead(searchKey(event.key));
       }
       const enabled = options
         .map((o, i) => (o.disabled ? -1 : i))
@@ -401,7 +407,7 @@ export const EzSelect = forwardRef<HTMLSelectElement, EzSelectProps>(
               role="listbox"
               aria-label={accessibleName}
               className={cn(
-                'absolute left-0 top-full z-30 mt-1 max-h-60 w-max min-w-full max-w-[24rem] overflow-auto border border-gray-200 bg-white py-1 shadow-popover',
+                selectorList,
                 classic
                   ? 'rounded-none'
                   : compact
@@ -420,15 +426,16 @@ export const EzSelect = forwardRef<HTMLSelectElement, EzSelectProps>(
                   onMouseEnter={() => !option.disabled && setActive(index)}
                   onClick={() => choose(index)}
                   className={cn(
-                    'flex items-center justify-between gap-2 px-3 py-1.5 text-[13px]',
+                    selectorOption,
+                    (compact || classic) && 'text-[13px]',
                     option.disabled
                       ? 'cursor-not-allowed text-gray-400'
                       : 'cursor-pointer text-gray-900',
-                    index === active && !option.disabled && 'bg-brand-50',
+                    index === active && !option.disabled && activeOption,
                     option.value === current && 'font-medium text-brand-700',
                   )}
                 >
-                  <span className="truncate">{option.label}</span>
+                  <span className={selectorLabel}>{option.label}</span>
                   {option.value === current && (
                     <Check
                       className="w-4 h-4 shrink-0 text-brand-600"
