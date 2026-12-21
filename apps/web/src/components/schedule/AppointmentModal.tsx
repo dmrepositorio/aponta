@@ -11,6 +11,7 @@ import { Ticket } from '../../hooks/useTickets';
 import { useCanReleaseWorklogWithoutSchedule } from '../../hooks/usePermissions';
 import { useTicketCapabilities } from '../../hooks/useTicketCapabilities';
 import { TicketSearchModal } from './TicketSearchModal';
+import { formatDateKey } from './scheduleCommon';
 import { richTextToPlainText } from '../tickets/richTextToPlainText';
 import {
   EzButton,
@@ -119,12 +120,12 @@ export function AppointmentModal({
 
       const s = new Date(appointment.startTime);
       const e = new Date(appointment.endTime);
-      setStartDate(s.toISOString().split('T')[0]);
+      setStartDate(formatDateKey(s));
       setStartTime(s.toTimeString().slice(0, 5));
-      setEndDate(e.toISOString().split('T')[0]);
+      setEndDate(formatDateKey(e));
       setEndTime(e.toTimeString().slice(0, 5));
     } else {
-      const defaultDate = initialDate || new Date().toISOString().split('T')[0];
+      const defaultDate = initialDate || formatDateKey(new Date());
       setTitle('');
       setDescription('');
       setType(initialType);
@@ -167,8 +168,10 @@ export function AppointmentModal({
       return;
     }
 
-    const startISO = `${startDate}T${startTime}:00Z`;
-    const endISO = `${endDate}T${endTime}:00Z`;
+    // #907: data e hora do formulário são do fuso do navegador, o mesmo que a grade exibe.
+    // Com o sufixo `Z` o 09h digitado era gravado como 09h UTC e a grade mostrava 06h em Brasília.
+    const startISO = new Date(`${startDate}T${startTime}:00`).toISOString();
+    const endISO = new Date(`${endDate}T${endTime}:00`).toISOString();
 
     if (new Date(endISO) <= new Date(startISO)) {
       setError('A data/hora de término deve ser posterior ao início');
