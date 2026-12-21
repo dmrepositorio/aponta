@@ -172,7 +172,7 @@ export async function checkOrganizationDeletion(
       items: named(organization.serviceDesks, 'Mesa'),
       resolvable: true,
       howToResolve:
-        'Desvincule a mesa: abra o cliente e use a aba Relacionamentos, ou abra a mesa em Mesas e use a aba Clientes.',
+        'Desvincule a mesa: abra o cliente e use a aba Mesas e grupos, ou abra a mesa em Mesas e use a aba Clientes.',
     });
   }
   if (count.contracts > 0) {
