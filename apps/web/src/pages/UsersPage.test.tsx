@@ -731,6 +731,19 @@ describe('UsersPage', () => {
       return screen.findByRole('button', { name: 'Salvar' });
     }
 
+    async function fillAgentIdentity(
+      user: ReturnType<typeof userEvent.setup>,
+      name: string,
+      email: string,
+    ) {
+      await user.type(screen.getByLabelText(/^nome/i), name);
+      await user.type(screen.getByLabelText(/^e-mail/i), email);
+      await user.selectOptions(
+        screen.getByLabelText(/^tipo/i, { selector: 'select' }),
+        'AGENT',
+      );
+    }
+
     it('AC-07: opens an empty form with no password field', async () => {
       const user = userEvent.setup();
       await openNewUser(user);
@@ -781,12 +794,7 @@ describe('UsersPage', () => {
       vi.mocked(api.post).mockResolvedValueOnce({ data: CREATED });
       const save = await openNewUser(user);
 
-      await user.type(screen.getByLabelText(/^nome/i), '  Dora Lima ');
-      await user.type(screen.getByLabelText(/^e-mail/i), ' dora@aponta.com ');
-      await user.selectOptions(
-        screen.getByLabelText(/^tipo/i, { selector: 'select' }),
-        'AGENT',
-      );
+      await fillAgentIdentity(user, '  Dora Lima ', ' dora@aponta.com ');
       await user.click(save);
 
       await waitFor(() => expect(api.post).toHaveBeenCalledTimes(1));
@@ -807,12 +815,7 @@ describe('UsersPage', () => {
       vi.mocked(api.post).mockResolvedValueOnce({ data: CREATED });
       const save = await openNewUser(user);
 
-      await user.type(screen.getByLabelText(/^nome/i), 'Dora Lima');
-      await user.type(screen.getByLabelText(/^e-mail/i), 'dora@aponta.com');
-      await user.selectOptions(
-        screen.getByLabelText(/^tipo/i, { selector: 'select' }),
-        'AGENT',
-      );
+      await fillAgentIdentity(user, 'Dora Lima', 'dora@aponta.com');
       await user.type(screen.getByLabelText(/^telefone/i), '11999990000');
       await user.type(screen.getByLabelText(/^ramal/i), '123');
       await screen.findByRole('option', { name: 'Acme Ltda', hidden: true });
@@ -853,12 +856,7 @@ describe('UsersPage', () => {
       );
       const save = await openNewUser(user);
 
-      await user.type(screen.getByLabelText(/^nome/i), 'Dora Lima');
-      await user.type(screen.getByLabelText(/^e-mail/i), 'ANA@aponta.com');
-      await user.selectOptions(
-        screen.getByLabelText(/^tipo/i, { selector: 'select' }),
-        'AGENT',
-      );
+      await fillAgentIdentity(user, 'Dora Lima', 'ANA@aponta.com');
       await user.click(save);
 
       expect(
@@ -900,12 +898,7 @@ describe('UsersPage', () => {
       vi.mocked(api.post).mockResolvedValueOnce({ data: hostile });
       const save = await openNewUser(user);
 
-      await user.type(screen.getByLabelText(/^nome/i), hostile.name);
-      await user.type(screen.getByLabelText(/^e-mail/i), 'dora@aponta.com');
-      await user.selectOptions(
-        screen.getByLabelText(/^tipo/i, { selector: 'select' }),
-        'AGENT',
-      );
+      await fillAgentIdentity(user, hostile.name, 'dora@aponta.com');
       await user.click(save);
 
       await waitFor(() => expect(api.post).toHaveBeenCalledTimes(1));
