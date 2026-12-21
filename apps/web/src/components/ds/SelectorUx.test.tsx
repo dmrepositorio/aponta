@@ -116,3 +116,22 @@ it('a seleção múltipla permite remover um item ou limpar todos com alvos de t
     expect(button).toHaveClass('ez-touch-target');
   }
 });
+
+it('reposiciona a lista quando a área visível diminui e restaura a posição ao ganhar espaço', async () => {
+  const user = userEvent.setup();
+  render(<EzSearch options={options} />);
+  await user.click(screen.getByRole('combobox'));
+  const list = screen.getByRole('listbox');
+  const parent = list.parentElement!;
+  const rect = vi.spyOn(parent, 'getBoundingClientRect');
+  rect.mockReturnValue(new DOMRect(20, 560, 280, 70));
+  Object.defineProperty(list, 'scrollHeight', { value: 200 });
+  window.dispatchEvent(new Event('resize'));
+  expect(list.style.bottom).toBe('100%');
+  expect(list.style.top).toBe('auto');
+  rect.mockReturnValue(new DOMRect(20, 10, 280, 70));
+  window.dispatchEvent(new Event('resize'));
+  expect(list.style.bottom).toBe('');
+  expect(list.style.top).toBe('');
+  rect.mockRestore();
+});
