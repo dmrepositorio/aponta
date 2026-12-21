@@ -122,3 +122,18 @@ it('reposiciona o menu se a quebra de linha deslocar o gatilho para a esquerda',
     measure.mockRestore();
   }
 });
+
+it('preserva uma referência existente à dica sem anunciá-la duas vezes', () => {
+  render(
+    <EzTextInput
+      id="nome"
+      label="Nome"
+      message="Opcional"
+      aria-describedby="externo nome-message"
+    />,
+  );
+  expect(screen.getByLabelText('Nome')).toHaveAttribute(
+    'aria-describedby',
+    'externo nome-message',
+  );
+});
