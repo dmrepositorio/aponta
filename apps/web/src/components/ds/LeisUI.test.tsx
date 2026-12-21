@@ -154,3 +154,27 @@ it('mantém a largura e as colunas responsivas do Novo Chamado na demonstração
     'sm:w-auto',
   );
 });
+
+it('usa a classificação real do chamado com busca de cliente, mesa e solicitante', async () => {
+  const user = userEvent.setup();
+  const Example = ticketStory.component;
+  render(<Example failOnce={false} />);
+  const client = screen.getByPlaceholderText('Buscar cliente...');
+  expect(client).toHaveAttribute('id', 'ticket-organization');
+  await user.type(client, 'norte');
+  await user.click(screen.getByText('Filial Norte'));
+  expect(client).toHaveValue('Filial Norte');
+  const desk = screen.getByRole('combobox', { name: 'Mesa' });
+  await user.type(desk, 'nanc');
+  await user.keyboard('{Enter}');
+  expect(document.getElementById('ticket-service-desk')).toHaveValue(
+    'financeiro',
+  );
+  expect(screen.getByPlaceholderText('Buscar usuário...')).toHaveAttribute(
+    'id',
+    'ticket-requester',
+  );
+  expect(
+    screen.getByRole('combobox', { name: 'Prioridade' }),
+  ).toHaveTextContent('Média');
+});
