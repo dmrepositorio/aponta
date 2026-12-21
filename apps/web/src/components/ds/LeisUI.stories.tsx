@@ -5,6 +5,7 @@ import { EzButton } from './EzButton';
 import { EzActionsButton } from './EzActionsButton';
 import { EzTextInput } from './EzTextInput';
 import { EzTextArea } from './EzTextArea';
+import { EzSelect } from './EzSelect';
 import { EzCheck } from './EzCheck';
 
 function TicketExample({ failOnce }: { failOnce: boolean }) {
@@ -35,8 +36,8 @@ function TicketExample({ failOnce }: { failOnce: boolean }) {
   ];
 
   return (
-    <main className="mx-auto max-w-xl p-4 sm:p-8">
-      <section className="rounded-2xl border border-gray-100 bg-white p-5 text-gray-900 shadow-sm sm:p-8">
+    <main className="w-full min-h-dvh bg-gray-80 p-2 sm:p-4 lg:p-6">
+      <section className="w-full rounded-card border border-gray-100 bg-white p-4 text-gray-900 shadow-card sm:p-6 md:p-8">
         <div className="mb-3 flex items-center gap-2 text-sm font-medium text-brand-700">
           <Ticket aria-hidden="true" size={18} /> Atendimento
         </div>
@@ -86,6 +87,26 @@ function TicketExample({ failOnce }: { failOnce: boolean }) {
                 }))}
               />
             </div>
+            <div className="grid grid-cols-1 gap-4 border-b border-gray-100 pb-5 md:grid-cols-2 md:gap-6 xl:grid-cols-4">
+              <EzSelect label="Cliente" disabled={busy} defaultValue="demo">
+                <option value="demo">Empresa Exemplo</option>
+                <option value="filial">Filial Norte</option>
+              </EzSelect>
+              <EzSelect label="Mesa" disabled={busy} defaultValue="ti">
+                <option value="ti">Suporte de TI</option>
+                <option value="financeiro">Financeiro</option>
+              </EzSelect>
+              <EzSelect label="Solicitante" disabled={busy} defaultValue="ana">
+                <option value="ana">Ana Lima</option>
+                <option value="joao">João Silva</option>
+              </EzSelect>
+              <EzSelect label="Prioridade" disabled={busy} defaultValue="media">
+                <option value="baixa">Baixa</option>
+                <option value="media">Média</option>
+                <option value="alta">Alta</option>
+                <option value="critica">Crítica</option>
+              </EzSelect>
+            </div>
             <EzTextInput
               ref={input}
               required
@@ -105,7 +126,7 @@ function TicketExample({ failOnce }: { failOnce: boolean }) {
             />
             <EzTextArea
               label="Detalhes (opcional)"
-              rows={4}
+              rows={5}
               disabled={busy}
               value={details}
               onChange={(event) => setDetails(event.target.value)}
@@ -120,6 +141,7 @@ function TicketExample({ failOnce }: { failOnce: boolean }) {
             <div className="flex justify-end border-t border-gray-100 pt-4">
               <EzButton
                 type="submit"
+                className="w-full sm:w-auto"
                 leftIcon={Send}
                 loading={busy}
                 label={
