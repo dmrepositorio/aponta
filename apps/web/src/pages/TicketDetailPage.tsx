@@ -226,9 +226,9 @@ export function TicketDetailPage() {
         <ArrowLeft className="h-4 w-4" /> Voltar
       </Link>
 
-      <div className="bg-white rounded-control border border-gray-200 overflow-hidden shadow-xs">
+      <div className="bg-surface rounded-control border border-gray-200 overflow-hidden shadow-xs">
         {/* Card Header com as ações (cronômetro, apontar, excluir). Protocolo e título ficam só no h1 de TicketDetail (GH-446 DET-10). */}
-        <div className="flex flex-wrap items-center justify-end gap-3 px-6 py-4 border-b border-gray-200 bg-white">
+        <div className="flex flex-wrap items-center justify-end gap-3 px-6 py-4 border-b border-gray-200 bg-surface">
           <div className="flex items-center gap-2">
             {!isClient && (
               <div
@@ -295,7 +295,7 @@ export function TicketDetailPage() {
         </div>
 
         {/* Tabs Bar */}
-        <div className="px-6 border-b border-gray-200 bg-white">
+        <div className="px-6 border-b border-gray-200 bg-surface">
           <EzTabs
             tabs={tabs}
             activeTab={activeTab}

@@ -29,7 +29,7 @@ export function TicketListCards({
     <li
       key={ticket.id}
       {...openProps(ticket)}
-      className="cursor-pointer space-y-2 rounded-control border border-gray-200 bg-white p-3 hover:bg-grid-row-hover focus-within:bg-grid-row-hover focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-500"
+      className="cursor-pointer space-y-2 rounded-control border border-gray-200 bg-surface p-3 hover:bg-grid-row-hover focus-within:bg-grid-row-hover focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-500"
     >
       <div className="flex items-center justify-between gap-2">
         <TicketNumberLink ticket={ticket} />

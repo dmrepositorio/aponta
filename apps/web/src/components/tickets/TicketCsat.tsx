@@ -116,7 +116,7 @@ export function TicketCsat({ ticket }: TicketCsatProps) {
 
   // Formulário de notas (hasRated && isEditing OU !hasRated && canRate)
   return (
-    <div className="mt-6 p-4 rounded-card bg-white border border-gray-100 shadow-card">
+    <div className="mt-6 p-4 rounded-card bg-surface border border-gray-100 shadow-card">
       <h3 className="text-lg font-semibold text-gray-900 mb-2">
         Avalie nosso atendimento
       </h3>

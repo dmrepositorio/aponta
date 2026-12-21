@@ -104,7 +104,7 @@ export function AppLayout() {
           inert={menuOpen}
           className="flex min-w-0 flex-1 flex-col"
         >
-          <header className="flex items-center justify-between border-b border-gray-200 bg-white p-3">
+          <header className="flex items-center justify-between border-b border-gray-200 bg-surface p-3">
             <button
               ref={toggleRef}
               type="button"

@@ -74,7 +74,7 @@ export const EzSearchPlus = forwardRef<HTMLInputElement, EzSearchPlusProps>(
           <div
             className={cn(
               'relative flex items-center flex-1 overflow-hidden transition-colors border',
-              'rounded-[12px] bg-white h-[42px]',
+              'rounded-[12px] bg-surface h-[42px]',
               'focus-within:border-brand-600 focus-within:ring-1 focus-within:ring-brand-600',
               'border-gray-200 hover:border-gray-300',
               disabled && 'bg-gray-80 border-gray-100 cursor-not-allowed',
@@ -110,7 +110,7 @@ export const EzSearchPlus = forwardRef<HTMLInputElement, EzSearchPlusProps>(
               'ez-focus',
               filtersActive
                 ? 'bg-brand-50 border-brand-500 text-brand-700'
-                : 'bg-white border-gray-200 text-gray-700 hover:bg-gray-80 hover:border-gray-300',
+                : 'bg-surface border-gray-200 text-gray-700 hover:bg-gray-80 hover:border-gray-300',
               disabled &&
                 'bg-gray-80 border-gray-100 text-gray-400 cursor-not-allowed',
             )}
@@ -121,7 +121,7 @@ export const EzSearchPlus = forwardRef<HTMLInputElement, EzSearchPlusProps>(
         </div>
 
         {filtersActive && filtersPanel && (
-          <div className="w-full border border-gray-200 rounded-[12px] bg-white p-4 shadow-sm">
+          <div className="w-full border border-gray-200 rounded-[12px] bg-surface p-4 shadow-sm">
             {filtersPanel}
           </div>
         )}

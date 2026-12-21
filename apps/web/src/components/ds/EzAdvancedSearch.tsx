@@ -230,7 +230,7 @@ export const EzAdvancedSearch = forwardRef<
       <div
         ref={ref}
         className={cn(
-          'flex flex-col w-full gap-3 rounded-[12px] border border-gray-200 bg-white p-4',
+          'flex flex-col w-full gap-3 rounded-[12px] border border-gray-200 bg-surface p-4',
           className,
         )}
         {...props}
@@ -239,7 +239,7 @@ export const EzAdvancedSearch = forwardRef<
           <div
             className={cn(
               'relative flex items-center flex-1 overflow-hidden transition-colors border',
-              'rounded-[12px] bg-white h-[42px] border-gray-200',
+              'rounded-[12px] bg-surface h-[42px] border-gray-200',
               'focus-within:border-brand-600 focus-within:ring-1 focus-within:ring-brand-600 hover:border-gray-300',
             )}
           >
@@ -371,7 +371,7 @@ export const EzAdvancedSearch = forwardRef<
                       'ez-focus',
                       isSelected
                         ? 'bg-brand-50 border-brand-500 text-brand-700'
-                        : 'bg-white border-gray-200 hover:bg-gray-80 hover:border-gray-300 text-gray-900',
+                        : 'bg-surface border-gray-200 hover:bg-gray-80 hover:border-gray-300 text-gray-900',
                     )}
                   >
                     <span className="text-[14px] font-medium truncate w-full">

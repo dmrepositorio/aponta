@@ -91,7 +91,7 @@ export const EzPopover = forwardRef<HTMLDivElement, EzPopoverProps>(
           <div
             ref={ref}
             className={cn(
-              'absolute z-50 rounded-[16px] bg-white shadow-[0_4px_24px_rgba(0,0,0,0.12)] border border-gray-100 p-4 animate-in fade-in zoom-in-95 duration-100',
+              'absolute z-50 rounded-[16px] bg-surface shadow-[0_4px_24px_rgba(0,0,0,0.12)] border border-gray-100 p-4 animate-in fade-in zoom-in-95 duration-100',
               // Y position
               position === 'bottom' ? 'top-full mt-2' : 'bottom-full mb-2',
               // X align

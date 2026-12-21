@@ -34,7 +34,7 @@ export function TicketListColumnMenu({
         aria-haspopup="true"
         aria-expanded={isColumnMenuOpen}
         onClick={() => setIsColumnMenuOpen((prev) => !prev)}
-        className="max-sm:h-11 sm:h-[var(--control-height-compact)] rounded-control border border-gray-200 bg-white px-3 text-[13px] font-medium text-gray-700 hover:bg-gray-90"
+        className="max-sm:h-11 sm:h-[var(--control-height-compact)] rounded-control border border-gray-200 bg-surface px-3 text-[13px] font-medium text-gray-700 hover:bg-gray-90"
       >
         Exibir colunas
       </button>
@@ -42,7 +42,7 @@ export function TicketListColumnMenu({
         <div
           role="group"
           aria-label="Colunas visíveis"
-          className="absolute z-10 mt-1 w-56 rounded-control border border-gray-200 bg-white p-2 shadow-popover"
+          className="absolute z-10 mt-1 w-56 rounded-control border border-gray-200 bg-surface p-2 shadow-popover"
         >
           {columns.map((col) => (
             <label

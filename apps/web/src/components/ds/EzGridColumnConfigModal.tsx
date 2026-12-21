@@ -42,7 +42,7 @@ export function EzGridColumnConfigModal({
         aria-label="Configuração da Grade"
         data-testid="ez-grid-column-config-modal"
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-md bg-white rounded-[12px] shadow-2xl border border-gray-200 overflow-hidden flex flex-col"
+        className="w-full max-w-md bg-surface rounded-[12px] shadow-2xl border border-gray-200 overflow-hidden flex flex-col"
       >
         <div className="flex items-center justify-between px-5 py-3.5 border-b border-gray-200 bg-gray-50">
           <div className="flex items-center gap-2">
@@ -69,7 +69,7 @@ export function EzGridColumnConfigModal({
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="Pesquisar colunas..."
               data-testid="ez-grid-config-search-input"
-              className="w-full text-[12px] px-3 py-1.5 pl-8 bg-gray-50 border border-gray-200 rounded-[6px] focus:bg-white focus:outline-none focus:ring-1 focus:ring-brand-500"
+              className="w-full text-[12px] px-3 py-1.5 pl-8 bg-gray-50 border border-gray-200 rounded-[6px] focus:bg-surface focus:outline-none focus:ring-1 focus:ring-brand-500"
             />
             <Search className="w-3.5 h-3.5 text-gray-400 absolute left-2.5 top-2 pointer-events-none" />
           </div>
@@ -78,7 +78,7 @@ export function EzGridColumnConfigModal({
             {visibleColumns.map((c) => (
               <label
                 key={c.id}
-                className="flex items-center justify-between px-2.5 py-1.5 bg-white rounded-[6px] border border-gray-100 hover:border-gray-200 cursor-pointer shadow-2xs"
+                className="flex items-center justify-between px-2.5 py-1.5 bg-surface rounded-[6px] border border-gray-100 hover:border-gray-200 cursor-pointer shadow-2xs"
               >
                 <div className="flex items-center gap-2.5">
                   <input

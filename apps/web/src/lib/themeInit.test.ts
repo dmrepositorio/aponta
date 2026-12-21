@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 // #721 AC-05: o script que roda antes do React precisa decidir igual a src/lib/theme.ts.
 const script = readFileSync(
-  path.resolve(import.meta.dirname, '../../public/theme-init.js'),
+  path.resolve(__dirname, '../../public/theme-init.js'),
   'utf-8',
 );
 const run = (stored: string | null, systemDark = false) => {
@@ -33,7 +33,7 @@ describe('theme-init.js (#721 AC-05)', () => {
   });
   it('AC-05: o index.html carrega o script como arquivo (a CSP bloqueia inline) e antes do CSS/JS', () => {
     const html = readFileSync(
-      path.resolve(import.meta.dirname, '../../index.html'),
+      path.resolve(__dirname, '../../index.html'),
       'utf-8',
     );
     expect(html).toMatch(/<script src="\/theme-init\.js"><\/script>/);

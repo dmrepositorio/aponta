@@ -180,7 +180,7 @@ function SearchSelectListbox({
       // do campo, e o onBlur não fecha a lista no meio da rolagem.
       onMouseDown={(event) => event.preventDefault()}
       className={cn(
-        'absolute left-0 top-full z-30 mt-1 max-h-60 w-max min-w-full max-w-[24rem] overflow-auto border border-gray-200 bg-white py-1 shadow-popover',
+        'absolute left-0 top-full z-30 mt-1 max-h-60 w-max min-w-full max-w-[24rem] overflow-auto border border-gray-200 bg-surface py-1 shadow-popover',
         compact ? 'rounded-[8px]' : 'rounded-[12px]',
       )}
     >
@@ -321,7 +321,7 @@ export function EzSearchSelect({
       <div ref={anchorRef} className="relative">
         <div
           className={cn(
-            'relative flex items-center w-full overflow-hidden transition-colors border bg-white border-gray-200 hover:border-gray-300',
+            'relative flex items-center w-full overflow-hidden transition-colors border bg-surface border-gray-200 hover:border-gray-300',
             compact
               ? 'rounded-[8px] h-11 sm:h-[32px]'
               : 'rounded-[12px] h-[42px]',

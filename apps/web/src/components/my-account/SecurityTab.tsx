@@ -95,7 +95,7 @@ export function SecurityTab() {
     <form
       onSubmit={handleSubmit(onSubmit)}
       noValidate
-      className="space-y-4 rounded-lg border border-gray-200 bg-white p-6"
+      className="space-y-4 rounded-lg border border-gray-200 bg-surface p-6"
     >
       <h2 className="text-lg font-semibold text-gray-900">Alterar senha</h2>
 

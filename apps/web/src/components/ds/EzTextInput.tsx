@@ -82,7 +82,7 @@ export const EzTextInput = forwardRef<HTMLInputElement, EzTextInputProps>(
     // The container classes mimicking Sankhya's --text-input states
     const wrapperClasses = cn(
       'relative flex items-center w-full overflow-hidden transition-colors border',
-      'rounded-[12px] bg-white group',
+      'rounded-[12px] bg-surface group',
       // Focus within handles the active border outline
       'ez-focus-within',
       // Base vs Error border

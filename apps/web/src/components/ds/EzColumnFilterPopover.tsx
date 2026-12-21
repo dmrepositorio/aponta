@@ -141,7 +141,7 @@ export function EzColumnFilterPopover({
             }
           : { position: 'fixed', top: '100px', left: '100px' }
       }
-      className="w-72 bg-white rounded-[10px] shadow-2xl border border-gray-200 z-[9999] p-3 flex flex-col gap-2.5 text-left font-normal select-none"
+      className="w-72 bg-surface rounded-[10px] shadow-2xl border border-gray-200 z-[9999] p-3 flex flex-col gap-2.5 text-left font-normal select-none"
       onClick={(e) => e.stopPropagation()}
     >
       <div className="flex items-center justify-between pb-1.5 border-b border-gray-100">
@@ -196,7 +196,7 @@ export function EzColumnFilterPopover({
           placeholder="Pesquisar..."
           aria-label="Pesquisar valores"
           data-testid="ez-grid-column-filter-search"
-          className="w-full text-[12px] px-2.5 py-1.5 pl-7 bg-gray-50 border border-gray-200 rounded-[6px] focus:bg-white focus:outline-none focus:ring-1 focus:ring-brand-500"
+          className="w-full text-[12px] px-2.5 py-1.5 pl-7 bg-gray-50 border border-gray-200 rounded-[6px] focus:bg-surface focus:outline-none focus:ring-1 focus:ring-brand-500"
         />
         <Search className="w-3.5 h-3.5 text-gray-400 absolute left-2 top-2 pointer-events-none" />
       </div>

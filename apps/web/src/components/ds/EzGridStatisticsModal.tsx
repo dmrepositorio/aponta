@@ -44,7 +44,7 @@ export function EzGridStatisticsModal({
         aria-label="Estatísticas da Grade"
         data-testid="ez-grid-statistics-modal"
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-2xl bg-white rounded-[12px] shadow-2xl border border-gray-200 overflow-hidden flex flex-col"
+        className="w-full max-w-2xl bg-surface rounded-[12px] shadow-2xl border border-gray-200 overflow-hidden flex flex-col"
       >
         <div className="flex items-center justify-between px-5 py-3.5 border-b border-gray-200 bg-gray-50">
           <div className="flex items-center gap-2">
@@ -117,7 +117,7 @@ export function EzGridStatisticsModal({
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-1.5 text-[12px] font-medium text-gray-700 bg-white border border-gray-300 rounded-[6px] hover:bg-gray-50 transition-colors cursor-pointer"
+            className="px-4 py-1.5 text-[12px] font-medium text-gray-700 bg-surface border border-gray-300 rounded-[6px] hover:bg-gray-50 transition-colors cursor-pointer"
           >
             Fechar
           </button>

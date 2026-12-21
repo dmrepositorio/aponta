@@ -106,7 +106,7 @@ export const EzDoubleList = forwardRef<HTMLDivElement, EzDoubleListProps>(
         {...props}
       >
         {/* Available List */}
-        <div className="flex flex-col flex-1 border border-gray-200 rounded-[12px] bg-white overflow-hidden">
+        <div className="flex flex-col flex-1 border border-gray-200 rounded-[12px] bg-surface overflow-hidden">
           <div className="px-4 py-3 border-b border-gray-200 bg-gray-90 text-[14px] font-semibold text-gray-900">
             {availableLabel}{' '}
             <span className="text-gray-500 font-normal ml-1">
@@ -172,7 +172,7 @@ export const EzDoubleList = forwardRef<HTMLDivElement, EzDoubleListProps>(
         </div>
 
         {/* Selected List */}
-        <div className="flex flex-col flex-1 border border-brand-200 rounded-[12px] bg-white overflow-hidden ring-1 ring-brand-100">
+        <div className="flex flex-col flex-1 border border-brand-200 rounded-[12px] bg-surface overflow-hidden ring-1 ring-brand-100">
           <div className="px-4 py-3 border-b border-brand-100 bg-brand-50 text-[14px] font-semibold text-brand-900">
             {selectedLabel}{' '}
             <span className="text-brand-600 font-normal ml-1">

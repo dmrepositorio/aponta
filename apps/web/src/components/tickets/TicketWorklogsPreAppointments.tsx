@@ -46,7 +46,7 @@ export function TicketWorklogsPreAppointments({
             <th className="py-1.5 px-2 text-right">Ações</th>
           </tr>
         </thead>
-        <tbody className="bg-white">
+        <tbody className="bg-surface">
           {pagedPreAppointments.map((item) => (
             <TicketWorklogsPreAppointmentRow
               key={item.id}

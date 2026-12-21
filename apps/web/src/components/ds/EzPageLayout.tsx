@@ -43,7 +43,7 @@ export const EzPageHeader = forwardRef<HTMLDivElement, EzPageHeaderProps>(
       <div
         ref={ref}
         className={cn(
-          'flex flex-col w-full bg-white border-b border-gray-200 px-4 py-2 sm:px-6 gap-3',
+          'flex flex-col w-full bg-surface border-b border-gray-200 px-4 py-2 sm:px-6 gap-3',
           className,
         )}
         {...props}
@@ -78,7 +78,7 @@ export const EzPageHeader = forwardRef<HTMLDivElement, EzPageHeaderProps>(
                   className={cn(
                     'p-1.5 rounded-[6px] transition-colors',
                     activeMode === 'list'
-                      ? 'bg-white text-brand-600 shadow-sm border border-gray-200'
+                      ? 'bg-surface text-brand-600 shadow-sm border border-gray-200'
                       : 'text-gray-500 hover:text-gray-900 border border-transparent',
                   )}
                   title="Modo Lista"
@@ -90,7 +90,7 @@ export const EzPageHeader = forwardRef<HTMLDivElement, EzPageHeaderProps>(
                   className={cn(
                     'p-1.5 rounded-[6px] transition-colors',
                     activeMode === 'form'
-                      ? 'bg-white text-brand-600 shadow-sm border border-gray-200'
+                      ? 'bg-surface text-brand-600 shadow-sm border border-gray-200'
                       : 'text-gray-500 hover:text-gray-900 border border-transparent',
                   )}
                   title="Modo Formulário"

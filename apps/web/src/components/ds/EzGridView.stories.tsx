@@ -25,7 +25,7 @@ function CardChamado({
   status: string;
 }) {
   return (
-    <div className="flex flex-col gap-1 rounded-[24px] border border-gray-200 bg-white p-4">
+    <div className="flex flex-col gap-1 rounded-[24px] border border-gray-200 bg-surface p-4">
       <span className="text-[12px] font-medium text-brand-600">{numero}</span>
       <span className="text-[14px] font-semibold text-gray-900">{titulo}</span>
       <span className="text-[12px] text-gray-500">{status}</span>

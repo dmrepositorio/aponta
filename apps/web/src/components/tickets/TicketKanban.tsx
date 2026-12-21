@@ -331,7 +331,7 @@ export function TicketKanban({
     return (
       <div className="space-y-3">
         {mesaSelector}
-        <div className="flex h-32 items-center justify-center rounded-lg border border-dashed border-gray-200 bg-white">
+        <div className="flex h-32 items-center justify-center rounded-lg border border-dashed border-gray-200 bg-surface">
           <EzSpinner label="Carregando estágios da mesa…" />
         </div>
       </div>

@@ -120,7 +120,7 @@ export const EzModal = forwardRef<HTMLDivElement, EzModalProps>(
           tabIndex={trapFocus ? -1 : undefined}
           onKeyDown={keepFocusInside}
           className={cn(
-            'relative flex flex-col w-full h-full sm:h-auto bg-white sm:rounded-[24px] shadow-2xl animate-in zoom-in-95 duration-200',
+            'relative flex flex-col w-full h-full sm:h-auto bg-surface sm:rounded-[24px] shadow-2xl animate-in zoom-in-95 duration-200',
             maxWidthClass,
             trapFocus && 'focus:outline-none',
             className,

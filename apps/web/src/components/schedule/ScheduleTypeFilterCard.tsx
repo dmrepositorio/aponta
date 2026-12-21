@@ -23,7 +23,7 @@ export function ScheduleTypeFilterCard({
   const someTypesChecked = showAgenda || showFerias || showAusencias;
 
   return (
-    <div className="bg-white border border-gray-200 rounded-[10px] p-3 shadow-2xs space-y-2.5">
+    <div className="bg-surface border border-gray-200 rounded-[10px] p-3 shadow-2xs space-y-2.5">
       <div className="pb-2 border-b border-gray-100">
         <EzCheck
           label="Filtrar"

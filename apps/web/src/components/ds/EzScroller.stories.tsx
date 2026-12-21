@@ -34,7 +34,7 @@ const chamados = Array.from({ length: 35 }, (_, i) => ({
 export const Default: Story = {
   args: { maxHeight: 320 },
   render: (args) => (
-    <div className="w-[440px] rounded-[12px] border border-gray-200 bg-white">
+    <div className="w-[440px] rounded-[12px] border border-gray-200 bg-surface">
       <EzScroller {...args}>
         {chamados.map((c) => (
           <EzListItem
@@ -53,7 +53,7 @@ export const Default: Story = {
 export const AlturaEmViewport: Story = {
   args: { maxHeight: '50vh' },
   render: (args) => (
-    <div className="w-[440px] rounded-[12px] border border-gray-200 bg-white">
+    <div className="w-[440px] rounded-[12px] border border-gray-200 bg-surface">
       <EzScroller {...args}>
         {chamados.map((c) => (
           <EzListItem
@@ -71,7 +71,7 @@ export const AlturaEmViewport: Story = {
 
 export const ComTagsDeStatus: Story = {
   render: () => (
-    <div className="w-[480px] rounded-[12px] border border-gray-200 bg-white">
+    <div className="w-[480px] rounded-[12px] border border-gray-200 bg-surface">
       <EzScroller maxHeight={360}>
         {chamados.map((c, i) => (
           <EzListItem

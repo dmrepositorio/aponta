@@ -145,7 +145,7 @@ export const EzTagInput = forwardRef<HTMLInputElement, EzTagInputProps>(
 
         <div
           className={cn(
-            'flex flex-wrap items-center gap-1.5 w-full min-h-[42px] px-2 py-1.5 border rounded-[12px] bg-white transition-colors',
+            'flex flex-wrap items-center gap-1.5 w-full min-h-[42px] px-2 py-1.5 border rounded-[12px] bg-surface transition-colors',
             'focus-within:border-brand-600 focus-within:ring-1 focus-within:ring-brand-600',
             'border-gray-200 hover:border-gray-300',
             disabled && 'bg-gray-80 border-gray-100 cursor-not-allowed',
@@ -208,7 +208,7 @@ export const EzTagInput = forwardRef<HTMLInputElement, EzTagInputProps>(
           <ul
             id={listId}
             role="listbox"
-            className="absolute left-0 right-0 top-full z-20 mt-1 max-h-48 overflow-auto rounded-[12px] border border-gray-200 bg-white py-1 shadow-md"
+            className="absolute left-0 right-0 top-full z-20 mt-1 max-h-48 overflow-auto rounded-[12px] border border-gray-200 bg-surface py-1 shadow-md"
           >
             {matches.map((suggestion, index) => (
               <li

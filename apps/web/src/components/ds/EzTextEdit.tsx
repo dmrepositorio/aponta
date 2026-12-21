@@ -96,7 +96,7 @@ export const EzTextEdit = forwardRef<HTMLInputElement, EzTextEditProps>(
           placeholder={placeholder}
           className={cn(
             'px-2 py-1 text-[14px] text-gray-900 border border-brand-600 rounded-[8px] outline-none',
-            'ring-1 ring-brand-600 bg-white',
+            'ring-1 ring-brand-600 bg-surface',
             className,
           )}
           {...props}

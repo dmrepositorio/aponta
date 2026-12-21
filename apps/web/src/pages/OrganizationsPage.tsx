@@ -261,7 +261,7 @@ export function OrganizationsPage() {
             onRetry={() => void refetchOrgs()}
           />
         ) : (
-          <div className="bg-white rounded-[10px] border border-gray-200 overflow-hidden shadow-xs flex flex-col">
+          <div className="bg-surface rounded-[10px] border border-gray-200 overflow-hidden shadow-xs flex flex-col">
             {/* Sankhya Standard Entity Toolbar */}
             <OrganizationsEntityToolbar
               mode={mode}

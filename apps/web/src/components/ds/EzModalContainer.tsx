@@ -34,7 +34,7 @@ export const EzModalContainer = forwardRef<
     <div
       ref={ref}
       className={cn(
-        'flex flex-col w-full h-full bg-white rounded-[24px] overflow-hidden',
+        'flex flex-col w-full h-full bg-surface rounded-[24px] overflow-hidden',
         className,
       )}
       {...props}

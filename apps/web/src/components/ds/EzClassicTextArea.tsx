@@ -37,7 +37,7 @@ export const EzClassicTextArea = forwardRef<
         .join(' ') || undefined;
     const wrapperClasses = cn(
       'relative flex w-full overflow-hidden transition-colors border',
-      'rounded-none bg-white group',
+      'rounded-none bg-surface group',
       'ez-focus-within',
       hasError
         ? 'border-red-600 [--color-focus:var(--color-red-600)]'

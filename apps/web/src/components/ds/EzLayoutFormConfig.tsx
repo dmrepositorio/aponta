@@ -115,7 +115,7 @@ export const EzLayoutFormConfig = forwardRef<
               'flex flex-col items-center gap-2 rounded-[12px] border p-3 min-w-[120px] transition-colors ez-focus',
               isActive
                 ? 'border-brand-600 bg-brand-50'
-                : 'border-gray-200 bg-white hover:border-gray-300',
+                : 'border-gray-200 bg-surface hover:border-gray-300',
             )}
           >
             <div className="flex h-10 w-full items-center justify-center px-2">

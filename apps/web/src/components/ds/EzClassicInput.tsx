@@ -57,7 +57,7 @@ export const EzClassicInput = forwardRef<HTMLInputElement, EzClassicInputProps>(
         .join(' ') || undefined;
     const wrapperClasses = cn(
       'relative flex items-center w-full overflow-hidden transition-colors border',
-      'rounded-none bg-white group h-[32px]',
+      'rounded-none bg-surface group h-[32px]',
       'ez-focus-within',
       hasError
         ? 'border-red-600 [--color-focus:var(--color-red-600)]'

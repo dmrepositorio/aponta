@@ -323,7 +323,7 @@ export function AppointmentModal({
               type="button"
               onClick={() => setIsTicketSearchOpen(true)}
               disabled={!canEdit || isSubmitting}
-              className="w-full flex items-center gap-2 px-3 h-[42px] text-sm text-gray-500 border border-gray-300 rounded-[8px] bg-white hover:border-gray-400 disabled:bg-gray-80 disabled:cursor-not-allowed transition-colors"
+              className="w-full flex items-center gap-2 px-3 h-[42px] text-sm text-gray-500 border border-gray-300 rounded-[8px] bg-surface hover:border-gray-400 disabled:bg-gray-80 disabled:cursor-not-allowed transition-colors"
             >
               <Search className="w-4 h-4 shrink-0" />
               Buscar chamado por protocolo, título, cliente ou mesa...

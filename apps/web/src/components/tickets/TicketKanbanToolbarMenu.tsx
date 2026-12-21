@@ -45,7 +45,7 @@ export function TicketKanbanToolbarMenu({
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
         onClick={() => onOpenChange(!open)}
-        className="flex items-center gap-2 rounded-control border border-gray-200 bg-white px-3 text-[14px] max-sm:h-11 sm:h-[var(--control-height-toolbar)] font-medium text-gray-700 hover:border-gray-300 hover:bg-gray-90 focus-visible:border-brand-600 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-brand-600"
+        className="flex items-center gap-2 rounded-control border border-gray-200 bg-surface px-3 text-[14px] max-sm:h-11 sm:h-[var(--control-height-toolbar)] font-medium text-gray-700 hover:border-gray-300 hover:bg-gray-90 focus-visible:border-brand-600 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-brand-600"
       >
         {icon}
         {label}
@@ -57,7 +57,7 @@ export function TicketKanbanToolbarMenu({
       {open && (
         <div
           id={panelId}
-          className="absolute left-0 top-full z-30 mt-1 w-64 rounded-control border border-gray-200 bg-white p-2 shadow-popover"
+          className="absolute left-0 top-full z-30 mt-1 w-64 rounded-control border border-gray-200 bg-surface p-2 shadow-popover"
         >
           {children}
         </div>

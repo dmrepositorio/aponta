@@ -54,7 +54,7 @@ export function EzSegmented<T extends string>({
             className={cn(
               'h-full cursor-pointer rounded-[6px] border px-3 font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-brand-500',
               selected
-                ? 'border-gray-200 bg-white text-brand-600 shadow-sm'
+                ? 'border-gray-200 bg-surface text-brand-600 shadow-sm'
                 : 'border-transparent text-gray-500 hover:text-gray-900',
               option.disabled &&
                 'cursor-not-allowed opacity-50 hover:text-gray-500',

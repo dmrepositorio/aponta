@@ -24,7 +24,7 @@ export function OrganizationBillingTab({
 }: OrganizationBillingTabProps) {
   return (
     <div className="space-y-6" data-testid="org-billing-tab-content">
-      <div className="bg-white p-5 rounded-[12px] border border-gray-200 space-y-5">
+      <div className="bg-surface p-5 rounded-[12px] border border-gray-200 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 pb-3">
           <div className="flex items-center gap-2">
             <CreditCard className="w-5 h-5 text-brand-600" />

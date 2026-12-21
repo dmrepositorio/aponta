@@ -108,7 +108,7 @@ export const EzCalendar = forwardRef<HTMLDivElement, EzCalendarProps>(
       <div
         ref={ref}
         className={cn(
-          'w-full max-w-[320px] rounded-[12px] border border-gray-200 bg-white p-3',
+          'w-full max-w-[320px] rounded-[12px] border border-gray-200 bg-surface p-3',
           className,
         )}
         {...props}

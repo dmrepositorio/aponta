@@ -42,7 +42,7 @@ export function EzDesignTokens() {
           {heights.map((item) => (
             <li key={item.token} className="flex items-center gap-3">
               <div
-                className="flex items-center rounded-control border border-gray-200 bg-white px-3 text-[13px]"
+                className="flex items-center rounded-control border border-gray-200 bg-surface px-3 text-[13px]"
                 style={{ height: `var(${item.token})` }}
               >
                 {item.label}

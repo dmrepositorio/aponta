@@ -46,6 +46,6 @@ describe('EzModalContainer', () => {
         Conteúdo
       </EzModalContainer>,
     );
-    expect(container.firstChild).toHaveClass('bg-white', 'rounded-[24px]');
+    expect(container.firstChild).toHaveClass('bg-surface', 'rounded-[24px]');
   });
 });

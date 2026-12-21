@@ -14,7 +14,7 @@ export function TicketWorklogsSummaryCards({
 }) {
   return (
     <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-      <div className="p-4 rounded-control bg-white border border-gray-200 shadow-xs flex flex-col justify-between">
+      <div className="p-4 rounded-control bg-surface border border-gray-200 shadow-xs flex flex-col justify-between">
         <span className="text-[12px] font-medium text-gray-500">
           Atendentes
         </span>
@@ -24,7 +24,7 @@ export function TicketWorklogsSummaryCards({
         </div>
       </div>
 
-      <div className="p-4 rounded-control bg-white border border-gray-200 shadow-xs flex flex-col justify-between">
+      <div className="p-4 rounded-control bg-surface border border-gray-200 shadow-xs flex flex-col justify-between">
         <span className="text-[12px] font-medium text-gray-500">Horas</span>
         <div className="flex items-center gap-2 mt-2 text-[22px] font-bold text-gray-900">
           <Clock className="w-5 h-5 text-gray-400" />
@@ -32,7 +32,7 @@ export function TicketWorklogsSummaryCards({
         </div>
       </div>
 
-      <div className="p-4 rounded-control bg-white border border-gray-200 shadow-xs flex flex-col justify-between">
+      <div className="p-4 rounded-control bg-surface border border-gray-200 shadow-xs flex flex-col justify-between">
         <span className="text-[12px] font-medium text-gray-500">
           Apontamentos
         </span>
@@ -42,7 +42,7 @@ export function TicketWorklogsSummaryCards({
         </div>
       </div>
 
-      <div className="p-4 rounded-control bg-white border border-gray-200 shadow-xs flex flex-col justify-between">
+      <div className="p-4 rounded-control bg-surface border border-gray-200 shadow-xs flex flex-col justify-between">
         <span className="text-[12px] font-medium text-gray-500">
           Deslocamentos
         </span>

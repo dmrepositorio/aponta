@@ -110,13 +110,13 @@ export function TicketsHeader({
             placeholder="Buscar…"
             value={searchText}
             onChange={(event) => setSearchText(event.target.value)}
-            className="w-full rounded-control max-sm:h-11 sm:h-[var(--control-height-toolbar)] lg:w-56 border border-gray-200 bg-white pl-8 pr-3 text-[13px] text-gray-900 placeholder:text-gray-400 focus:border-brand-600 focus:outline-none focus:ring-1 focus:ring-brand-600"
+            className="w-full rounded-control max-sm:h-11 sm:h-[var(--control-height-toolbar)] lg:w-56 border border-gray-200 bg-surface pl-8 pr-3 text-[13px] text-gray-900 placeholder:text-gray-400 focus:border-brand-600 focus:outline-none focus:ring-1 focus:ring-brand-600"
           />
         </div>
         <button
           type="button"
           onClick={onOpenAdvancedSearch}
-          className="w-full shrink-0 rounded-control max-sm:h-11 sm:h-[var(--control-height-toolbar)] sm:w-auto border border-gray-200 bg-white px-3 text-[13px] font-medium text-gray-700 transition-colors hover:bg-gray-90"
+          className="w-full shrink-0 rounded-control max-sm:h-11 sm:h-[var(--control-height-toolbar)] sm:w-auto border border-gray-200 bg-surface px-3 text-[13px] font-medium text-gray-700 transition-colors hover:bg-gray-90"
         >
           Busca avançada
         </button>

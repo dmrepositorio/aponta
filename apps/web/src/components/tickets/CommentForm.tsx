@@ -94,7 +94,7 @@ export function CommentForm({ ticketId }: CommentFormProps) {
         'space-y-3 rounded-lg border p-4',
         showInternal
           ? 'border-yellow-300 bg-yellow-100'
-          : 'border-gray-200 bg-white',
+          : 'border-gray-200 bg-surface',
       )}
     >
       <EzTextArea

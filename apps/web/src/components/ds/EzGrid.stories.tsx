@@ -165,7 +165,7 @@ export const ComScrollbarHorizontal: Story = {
  */
 export const DentroDeCartao: Story = {
   render: () => (
-    <div className="rounded-xl border border-gray-200 bg-white">
+    <div className="rounded-xl border border-gray-200 bg-surface">
       <h2 className="px-5 py-3 text-[15px] font-bold text-gray-700">
         Clientes
       </h2>
