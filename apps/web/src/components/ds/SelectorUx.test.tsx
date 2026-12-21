@@ -1,0 +1,109 @@
+import { useState } from 'react';
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { expect, it, vi } from 'vitest';
+import { EzMultiSelect } from './EzMultiSelect';
+import { EzSearch } from './EzSearch';
+import { EzSearchSelect } from './EzSearchSelect';
+import { EzSelect } from './EzSelect';
+
+const options = [
+  {
+    value: 'sp',
+    label: 'São Paulo — Unidade de atendimento da região central',
+  },
+  { value: 'rj', label: 'Rio de Janeiro' },
+];
+
+function ClientSearch() {
+  const [client, setClient] = useState<string | number | null>('sp');
+  return (
+    <EzSearch
+      label="Cliente"
+      value={client}
+      onChange={setClient}
+      options={options}
+    />
+  );
+}
+
+it('reabre todas as alternativas, restaura a escolha ao cancelar e permite trocar pelo teclado', async () => {
+  const user = userEvent.setup();
+  render(<ClientSearch />);
+  const input = screen.getByRole('combobox');
+  await user.click(input);
+  expect(screen.getAllByRole('option')).toHaveLength(2);
+  await user.keyboard('rio{Escape}');
+  expect(input).toHaveValue(options[0].label);
+  await user.click(input);
+  await user.keyboard('rio{Enter}');
+  expect(input).toHaveValue(options[1].label);
+});
+
+it('limpar devolve o foco à busca e permite selecionar sem outro toque', async () => {
+  const user = userEvent.setup();
+  render(<ClientSearch />);
+  const input = screen.getByRole('combobox');
+  const clear = screen.getByTitle('Limpar seleção');
+  await user.click(clear);
+  expect(input).toHaveFocus();
+  expect(input).toHaveValue('');
+  expect(clear).toHaveClass('ez-touch-target');
+  await user.keyboard('rio{Enter}');
+  expect(input).toHaveValue(options[1].label);
+});
+
+it.each([
+  ['busca', <EzSearch options={options} />],
+  [
+    'busca com lista',
+    <EzSearchSelect options={options} value="" onChange={vi.fn()} />,
+  ],
+  ['seleção múltipla', <EzMultiSelect options={options} />],
+  [
+    'seleção simples',
+    <EzSelect>
+      {options.map(({ value, label }) => (
+        <option key={value} value={value}>
+          {label}
+        </option>
+      ))}
+    </EzSelect>,
+  ],
+] as const)(
+  '%s mantém opções legíveis e alvos de toque na largura do campo',
+  async (_, field) => {
+    const user = userEvent.setup();
+    render(field);
+    await user.click(screen.getByRole('combobox'));
+    expect(screen.getByRole('listbox')).toHaveClass('w-full');
+    for (const item of screen.getAllByRole('option')) {
+      expect(item).toHaveClass('ez-touch-target');
+      expect(item.querySelector('span')).not.toHaveClass('truncate');
+    }
+  },
+);
+
+it('a busca múltipla aceita variação de acento sem alterar o rótulo', async () => {
+  const user = userEvent.setup();
+  render(<EzMultiSelect options={options} />);
+  await user.type(screen.getByRole('combobox'), 'sao');
+  expect(screen.getByRole('option')).toHaveTextContent(options[0].label);
+});
+
+it('a lista simples localiza o prefixo sem acento e mantém o item destacado', async () => {
+  const user = userEvent.setup();
+  render(
+    <EzSelect defaultValue="rj">
+      <option value="rj">Rio</option>
+      <option value="sp">Águas Claras</option>
+    </EzSelect>,
+  );
+  const field = screen.getByRole('combobox');
+  await user.click(field);
+  await user.keyboard('agua');
+  expect(field).toHaveAttribute(
+    'aria-activedescendant',
+    screen.getByRole('option', { name: 'Águas Claras' }).id,
+  );
+});
