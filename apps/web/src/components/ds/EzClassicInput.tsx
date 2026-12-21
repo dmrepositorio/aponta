@@ -1,5 +1,5 @@
 import { forwardRef, InputHTMLAttributes, ReactNode, useId } from 'react';
-import { cn } from './utils';
+import { cn, fieldDescriptionIds } from './utils';
 import { AlertCircle } from 'lucide-react';
 
 export interface EzClassicInputProps extends Omit<
@@ -44,21 +44,23 @@ export const EzClassicInput = forwardRef<HTMLInputElement, EzClassicInputProps>(
       disabled,
       type = 'text',
       required,
-      id,
+      id: idProp,
       'aria-describedby': describedByProp,
       ...props
     },
     ref,
   ) => {
-    const messageId = useId();
-    const describedBy =
-      [describedByProp, hasError && message ? messageId : undefined]
-        .filter(Boolean)
-        .join(' ') || undefined;
+    const generatedId = useId();
+    const id = idProp ?? generatedId;
+    const messageId = `${id}-message`;
+    const describedBy = fieldDescriptionIds(
+      describedByProp,
+      message ? messageId : undefined,
+    );
     const wrapperClasses = cn(
       'relative flex items-center w-full overflow-hidden transition-colors border',
       'rounded-none bg-white group h-[32px]',
-      'ez-focus-within',
+      'ez-focus-within ez-touch-target',
       hasError
         ? 'border-red-600 [--color-focus:var(--color-red-600)]'
         : 'border-gray-300 hover:border-gray-400 focus-within:border-brand-600',
@@ -77,7 +79,11 @@ export const EzClassicInput = forwardRef<HTMLInputElement, EzClassicInputProps>(
             )}
           >
             {label}
-            {required && <span className="ml-1 text-red-600">*</span>}
+            {required && (
+              <span aria-hidden="true" className="ml-1 text-red-600">
+                *
+              </span>
+            )}
           </label>
         )}
 
@@ -132,12 +138,14 @@ export const EzClassicInput = forwardRef<HTMLInputElement, EzClassicInputProps>(
             id={messageId}
             role={hasError ? 'alert' : undefined}
             className={cn(
-              'flex items-center gap-1.5 text-[11px] font-medium leading-none mt-0.5',
-              hasError ? 'text-red-700' : 'text-gray-500',
+              'flex items-center gap-1.5 text-[11px] font-medium leading-snug mt-0.5',
+              hasError ? 'text-red-700' : 'text-gray-700',
               disabled && 'text-gray-400',
             )}
           >
-            {hasError && <AlertCircle className="w-3 h-3" />}
+            {hasError && (
+              <AlertCircle aria-hidden="true" className="w-3 h-3 shrink-0" />
+            )}
             <span>{message}</span>
           </div>
         )}

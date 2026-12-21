@@ -94,3 +94,10 @@ export const ezColors = {
 export function cn(...inputs: (string | undefined | null | false)[]) {
   return twMerge(inputs.filter(Boolean).join(' '));
 }
+
+// Formulários como o do Cofre já indicam o id da dica no aria-describedby.
+export function fieldDescriptionIds(external?: string, messageId?: string) {
+  const ids = new Set(external?.match(/\S+/g));
+  if (messageId) ids.add(messageId);
+  return Array.from(ids).join(' ') || undefined;
+}

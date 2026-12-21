@@ -1,5 +1,5 @@
 import { TextareaHTMLAttributes, forwardRef, useId } from 'react';
-import { cn } from './utils';
+import { cn, fieldDescriptionIds } from './utils';
 import { AlertCircle } from 'lucide-react';
 
 export interface EzTextAreaProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {
@@ -32,10 +32,10 @@ export const EzTextArea = forwardRef<HTMLTextAreaElement, EzTextAreaProps>(
     const generatedId = useId();
     const id = idProp ?? generatedId;
     const messageId = `${id}-message`;
-    const describedBy =
-      [describedByProp, hasError && message ? messageId : undefined]
-        .filter(Boolean)
-        .join(' ') || undefined;
+    const describedBy = fieldDescriptionIds(
+      describedByProp,
+      message ? messageId : undefined,
+    );
     const wrapperClasses = cn(
       'relative flex w-full overflow-hidden transition-colors border',
       'rounded-[12px] bg-white group',
@@ -90,12 +90,17 @@ export const EzTextArea = forwardRef<HTMLTextAreaElement, EzTextAreaProps>(
             id={messageId}
             role={hasError ? 'alert' : undefined}
             className={cn(
-              'flex items-center gap-1.5 text-[12px] font-medium leading-none mt-0.5',
-              hasError ? 'text-red-700' : 'text-gray-500',
+              'flex items-center gap-1.5 text-[12px] font-medium leading-snug mt-0.5',
+              hasError ? 'text-red-700' : 'text-gray-700',
               disabled && 'text-gray-400',
             )}
           >
-            {hasError && <AlertCircle className="w-3.5 h-3.5" />}
+            {hasError && (
+              <AlertCircle
+                aria-hidden="true"
+                className="w-3.5 h-3.5 shrink-0"
+              />
+            )}
             <span>{message}</span>
           </div>
         )}

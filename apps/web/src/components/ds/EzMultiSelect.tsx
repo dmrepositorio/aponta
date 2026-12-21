@@ -6,7 +6,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { cn } from './utils';
+import { cn, fieldDescriptionIds } from './utils';
 import { AlertCircle, Check, ChevronDown, X } from 'lucide-react';
 import { EzTag } from './EzTag';
 
@@ -66,10 +66,10 @@ export const EzMultiSelect = forwardRef<HTMLInputElement, EzMultiSelectProps>(
     const id = idProp ?? generatedId;
     const listId = `${id}-listbox`;
     const messageId = `${id}-message`;
-    const describedBy =
-      [describedByProp, hasError && message ? messageId : undefined]
-        .filter(Boolean)
-        .join(' ') || undefined;
+    const describedBy = fieldDescriptionIds(
+      describedByProp,
+      message ? messageId : undefined,
+    );
     const [isOpen, setIsOpen] = useState(false);
     const [searchTerm, setSearchTerm] = useState('');
     const [active, setActive] = useState(-1);
@@ -187,7 +187,7 @@ export const EzMultiSelect = forwardRef<HTMLInputElement, EzMultiSelectProps>(
     };
 
     const wrapperClasses = cn(
-      'relative flex items-start flex-wrap w-full transition-colors border ez-focus-within',
+      'relative flex items-start flex-wrap w-full transition-colors border ez-focus-within ez-touch-target',
       'rounded-[12px] bg-white group min-h-[42px] py-1.5',
       isOpen || hasError
         ? 'border-brand-600 ring-1 ring-brand-600'
@@ -358,8 +358,8 @@ export const EzMultiSelect = forwardRef<HTMLInputElement, EzMultiSelectProps>(
             id={messageId}
             role={hasError ? 'alert' : undefined}
             className={cn(
-              'flex items-center gap-1.5 text-[12px] font-medium leading-none mt-0.5',
-              hasError ? 'text-red-700' : 'text-gray-500',
+              'flex items-center gap-1.5 text-[12px] font-medium leading-snug mt-0.5',
+              hasError ? 'text-red-700' : 'text-gray-700',
               disabled && 'text-gray-400',
             )}
           >

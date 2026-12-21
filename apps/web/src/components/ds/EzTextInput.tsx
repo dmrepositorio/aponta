@@ -5,7 +5,7 @@ import {
   useState,
   useId,
 } from 'react';
-import { cn } from './utils';
+import { cn, fieldDescriptionIds } from './utils';
 import { AlertCircle, Eye, EyeOff } from 'lucide-react';
 
 export interface EzTextInputProps extends Omit<
@@ -69,10 +69,10 @@ export const EzTextInput = forwardRef<HTMLInputElement, EzTextInputProps>(
     const generatedId = useId();
     const id = idProp ?? generatedId;
     const messageId = `${id}-message`;
-    const describedBy =
-      [describedByProp, hasError && message ? messageId : undefined]
-        .filter(Boolean)
-        .join(' ') || undefined;
+    const describedBy = fieldDescriptionIds(
+      describedByProp,
+      message ? messageId : undefined,
+    );
     const isPassword = type === 'password';
     const [passwordVisible, setPasswordVisible] = useState(false);
 
@@ -84,7 +84,7 @@ export const EzTextInput = forwardRef<HTMLInputElement, EzTextInputProps>(
       'relative flex items-center w-full overflow-hidden transition-colors border',
       'rounded-[12px] bg-white group',
       // Focus within handles the active border outline
-      'ez-focus-within',
+      'ez-focus-within ez-touch-target',
       // Base vs Error border
       hasError
         ? 'border-red-600 [--color-focus:var(--color-red-600)]'
@@ -161,7 +161,7 @@ export const EzTextInput = forwardRef<HTMLInputElement, EzTextInputProps>(
                   type="button"
                   disabled={disabled}
                   onClick={() => setPasswordVisible(!passwordVisible)}
-                  className="inline-flex items-center justify-center min-h-8 min-w-8 -mr-1.5 rounded hover:text-gray-700 transition-colors ez-focus"
+                  className="inline-flex items-center justify-center min-h-8 min-w-8 -mr-1.5 rounded hover:text-gray-700 transition-colors ez-focus-inset ez-touch-target"
                   aria-label={
                     passwordVisible ? 'Ocultar senha' : 'Mostrar senha'
                   }
@@ -186,12 +186,17 @@ export const EzTextInput = forwardRef<HTMLInputElement, EzTextInputProps>(
             id={messageId}
             role={hasError ? 'alert' : undefined}
             className={cn(
-              'flex items-center gap-1.5 text-[12px] font-medium leading-none mt-0.5',
-              hasError ? 'text-red-700' : 'text-gray-500',
+              'flex items-center gap-1.5 text-[12px] font-medium leading-snug mt-0.5',
+              hasError ? 'text-red-700' : 'text-gray-700',
               disabled && 'text-gray-400',
             )}
           >
-            {hasError && <AlertCircle className="w-3.5 h-3.5" />}
+            {hasError && (
+              <AlertCircle
+                aria-hidden="true"
+                className="w-3.5 h-3.5 shrink-0"
+              />
+            )}
             <span>{message}</span>
           </div>
         )}

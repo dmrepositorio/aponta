@@ -8,7 +8,7 @@ import {
   useRef,
 } from 'react';
 import { AlertCircle } from 'lucide-react';
-import { cn } from './utils';
+import { cn, fieldDescriptionIds } from './utils';
 
 export interface EzCheckProps extends Omit<
   InputHTMLAttributes<HTMLInputElement>,
@@ -63,10 +63,10 @@ export const EzCheck = forwardRef<HTMLInputElement, EzCheckProps>(
     const generatedId = useId();
     const id = idProp ?? generatedId;
     const messageId = `${id}-message`;
-    const describedBy =
-      [describedByProp, hasError && message ? messageId : undefined]
-        .filter(Boolean)
-        .join(' ') || undefined;
+    const describedBy = fieldDescriptionIds(
+      describedByProp,
+      message ? messageId : undefined,
+    );
 
     const inputRef = useRef<HTMLInputElement | null>(null);
     const setRefs = useCallback(
@@ -84,7 +84,7 @@ export const EzCheck = forwardRef<HTMLInputElement, EzCheckProps>(
     const control = (
       <label
         className={cn(
-          'inline-flex items-center gap-2 group cursor-pointer select-none',
+          'ez-touch-target inline-flex items-center gap-2 group cursor-pointer select-none',
           disabled && 'cursor-not-allowed opacity-60',
           !message && className,
         )}
@@ -151,8 +151,8 @@ export const EzCheck = forwardRef<HTMLInputElement, EzCheckProps>(
           id={messageId}
           role={hasError ? 'alert' : undefined}
           className={cn(
-            'flex items-center gap-1.5 text-[12px] font-medium leading-none',
-            hasError ? 'text-red-700' : 'text-gray-500',
+            'flex items-center gap-1.5 text-[12px] font-medium leading-snug',
+            hasError ? 'text-red-700' : 'text-gray-700',
             disabled && 'text-gray-400',
           )}
         >

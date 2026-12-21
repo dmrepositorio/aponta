@@ -9,6 +9,8 @@ Regra geral: antes de implementar um componente novo, verificar se o nome
 `ez-*` já não é atendido por um equivalente Aponta — duplicar componentes com
 API diferente para "paridade de nome" gera custo de manutenção sem ganho real.
 
+Para mudanças de interface, siga as [leis de UI do Aponta](leis-de-ui.md). O guia relaciona as decisões de composição, toque, foco, privacidade e recuperação de erros aos componentes e ao roteiro do Storybook.
+
 ## Equivalências oficiais (não criar componente novo)
 
 | Sankhya DS | Aponta DS | Justificativa |

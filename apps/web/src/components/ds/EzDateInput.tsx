@@ -5,7 +5,7 @@ import {
   useRef,
   useId,
 } from 'react';
-import { cn } from './utils';
+import { cn, fieldDescriptionIds } from './utils';
 import { AlertCircle, Calendar } from 'lucide-react';
 
 export interface EzDateInputProps extends Omit<
@@ -42,10 +42,10 @@ export const EzDateInput = forwardRef<HTMLInputElement, EzDateInputProps>(
     const generatedId = useId();
     const id = idProp ?? generatedId;
     const messageId = `${id}-message`;
-    const describedBy =
-      [describedByProp, hasError && message ? messageId : undefined]
-        .filter(Boolean)
-        .join(' ') || undefined;
+    const describedBy = fieldDescriptionIds(
+      describedByProp,
+      message ? messageId : undefined,
+    );
     // Referência interna para abrir o seletor; o ref do consumidor (objeto ou função) recebe o mesmo nó.
     const inputRef = useRef<HTMLInputElement | null>(null);
     const setRefs = useCallback(
@@ -60,7 +60,7 @@ export const EzDateInput = forwardRef<HTMLInputElement, EzDateInputProps>(
     const wrapperClasses = cn(
       'relative flex items-center w-full overflow-hidden transition-colors border',
       'rounded-[12px] bg-white group h-[42px]',
-      'ez-focus-within',
+      'ez-focus-within ez-touch-target',
       hasError
         ? 'border-red-600 [--color-focus:var(--color-red-600)]'
         : 'border-gray-200 hover:border-gray-300 focus-within:border-brand-600',
@@ -141,12 +141,17 @@ export const EzDateInput = forwardRef<HTMLInputElement, EzDateInputProps>(
             id={messageId}
             role={hasError ? 'alert' : undefined}
             className={cn(
-              'flex items-center gap-1.5 text-[12px] font-medium leading-none mt-0.5',
-              hasError ? 'text-red-700' : 'text-gray-500',
+              'flex items-center gap-1.5 text-[12px] font-medium leading-snug mt-0.5',
+              hasError ? 'text-red-700' : 'text-gray-700',
               disabled && 'text-gray-400',
             )}
           >
-            {hasError && <AlertCircle className="w-3.5 h-3.5" />}
+            {hasError && (
+              <AlertCircle
+                aria-hidden="true"
+                className="w-3.5 h-3.5 shrink-0"
+              />
+            )}
             <span>{message}</span>
           </div>
         )}

@@ -157,7 +157,7 @@ export const EzButton = forwardRef<HTMLButtonElement, EzButtonProps>(
         className={cn(
           // Base styles
           'relative flex items-center justify-center overflow-hidden whitespace-nowrap rounded-[24px] box-border transition-all duration-200 outline-none select-none',
-          'ez-focus',
+          'ez-focus ez-touch-target',
           'motion-safe:active:scale-[0.98] motion-safe:disabled:active:scale-100 disabled:cursor-not-allowed',
           // Variants
           variant === 'primary' &&

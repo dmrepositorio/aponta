@@ -91,13 +91,13 @@
 
   --color-primary: var(--color-brand-600);
   --color-primary-foreground: var(--color-gray-70);
-  
+
   --color-secondary: var(--color-gray-70);
   --color-secondary-foreground: var(--color-brand-600);
-  
+
   --color-muted: var(--color-gray-90);
   --color-muted-foreground: var(--color-gray-500);
-  
+
   --color-card: var(--color-gray-70);
   --color-card-foreground: var(--color-gray-900);
 
@@ -118,8 +118,9 @@
      Exceção da barra de Tickets (SPEC DMTE-527, Q1): 36px, antes chamado de
      placeholder, passa a valer como `--control-height-toolbar` só para a barra
      da aba Tickets (título, busca, Lista/Kanban, Mesa, Ordenar, Configurações).
-     Abaixo de `sm` esses controles sobem para 44px (alvo de toque). 42px e 32px
-     seguem como únicos valores das outras telas. */
+     Abaixo de `sm` esses controles sobem para 44px (alvo de toque). As demais telas mantêm a densidade
+     padrão com mouse e usam ez-touch-target nos controles de toque. */
+  --control-touch-target: 44px;
   --control-height-md: 42px;
   --control-height-toolbar: 36px;
   --control-height-compact: 32px;
@@ -148,6 +149,14 @@
       transform: scale(4);
       opacity: 0;
     }
+  }
+}
+
+/* UX-002: preserve a densidade com mouse e amplie o alvo real no toque. */
+@utility ez-touch-target {
+  @media (pointer: coarse) {
+    min-height: var(--control-touch-target);
+    min-width: var(--control-touch-target);
   }
 }
 

@@ -1,0 +1,48 @@
+# Leis de UI no Design System do Aponta
+
+A tarefa de referência é abrir um chamado com uma mão no celular ou pelo teclado no computador. No Storybook, abra **DS → Leis de UI → Novo chamado**. A história **Envio** simula a conclusão. **Recuperação** falha na primeira tentativa para demonstrar como preservar o preenchimento. Os exemplos usam apenas estado local e não criam chamados.
+
+Antes de mudar uma tela, identifique a tarefa e o perfil. Selecione as linhas aplicáveis e confira sempre UX-021 a UX-023. No parecer, registre o que observou, o que falta testar e os motivos de qualquer exceção. A tabela adapta os [23 princípios do Guia de Desenvolvimento](https://github.com/alfredo-maia/ia-skills/blob/76aff9fe38df94c2b5006c4ac7fe7b12970c9f66/skills/guia-frontend/references/pilares.md).
+
+## O que os componentes já fazem
+
+- `EzActionsButton` agrupa escolhas secundárias. As setas abrem o menu e percorrem itens disponíveis. Home e End vão aos extremos. Escape devolve o foco. Tab segue o fluxo. A seleção devolve o foco antes de chamar a ação para permitir que ela o leve a um diálogo ou campo.
+- Em dispositivos com ponteiro principal impreciso, `ez-touch-target` estabelece mínimo de 44 px em cada dimensão com `--control-touch-target`. Aplicado a `EzButton`, gatilho e opções de `EzActionsButton`, rótulo de `EzCheck`, caixas de texto, data e seleção múltipla e controle de visibilidade da senha. Em layouts densos, permita quebra de linha em vez de cortar o controle.
+- `EzCheck`, `EzClassicInput`, `EzClassicTextArea`, `EzTextInput`, `EzTextArea`, `EzDateInput` e `EzMultiSelect` associam ajuda e erro ao campo. Passe `message` e use `hasError` só quando houver erro. Descrições externas são preservadas sem repetir IDs. Os campos clássicos também geram ID quando o consumidor não o informa.
+
+## Decisões de composição e aceite
+
+As regras abaixo orientam o uso dos componentes. O fluxo de negócio, a persistência e a autorização continuam sob responsabilidade da tela e da API.
+
+| ID | Princípio | Como aplicar e conferir |
+|---|---|---|
+| UX-001 | Hick | Deixe Enviar chamado visível. Agrupe modelos em um menu secundário. |
+| UX-002 | Fitts, tamanho | Toque no rótulo e nas bordas. Confira o alvo real e a distância entre ações. |
+| UX-003 | Jakob | Mantenha busca, Voltar e navegação por teclado previsíveis. Preserve o filtro ao retornar. |
+| UX-004 | Proximidade | Posicione ajuda e erro junto ao campo. Confira a descrição acessível ao focar. |
+| UX-005 | Miller | Divida formulários longos em grupos nomeados e mostre o contexto necessário em cada um. |
+| UX-006 | Doherty | Use `loading` no `EzButton` e um verbo de progresso enquanto aguarda. Impeça reenvio. |
+| UX-007 | Von Restorff | Use uma ação primária por decisão, com texto claro mesmo sem cor. |
+| UX-008 | Fitts, distância | Posicione a conclusão após o último campo e teste com o teclado virtual aberto. |
+| UX-009 | Posição serial | Priorize ações frequentes e apresente consequências antes de confirmar. |
+| UX-010 | Pico-fim | Confirme qual chamado foi enviado e indique onde acompanhar a resposta. |
+| UX-011 | Zeigarnik | Ao interromper, mostre o que falta e permita retomar somente no contexto autorizado. |
+| UX-012 | Occam | Peça só o necessário. Identifique o que é opcional. |
+| UX-013 | Tesler | Reaproveite o contexto e ofereça modelos sem sobrescrever conteúdo digitado. |
+| UX-014 | Postel | Aceite variações legítimas e valide regras na API. Preserve o valor digitado em caso de erro. |
+| UX-015 | Murphy | Simule falha e repetição. Preserve o formulário e proteja a operação contra duplicação também no servidor. |
+| UX-016 | Semelhança | Use as mesmas variantes e verbos para ações equivalentes. Reserve perigo para consequências destrutivas. |
+| UX-017 | Conectividade | Agrupe passos relacionados e identifique a etapa atual em texto. |
+| UX-018 | Parkinson | Remova confirmações repetidas em ações reversíveis e rotineiras. |
+| UX-019 | Carga cognitiva | Mostre a síntese primeiro e ofereça detalhes com `EzCollapsibleBox`. Mantenha avisos essenciais visíveis. |
+| UX-020 | Gradiente de meta | Alimente `EzProgressBar` com etapas concluídas. Se o total for desconhecido, mostre a operação em curso. |
+| UX-021 | Design ético | Deixe opções facultativas desmarcadas. Torne aceitar e recusar igualmente acessíveis. |
+| UX-022 | Privacidade | Explique quem usa o dado e para qual fim no ponto da coleta. Não exiba segredos em exemplos ou erros. |
+| UX-023 | Segurança | Antes de excluir, identifique o recurso e o efeito em `EzModal`, ofereça cancelar e confira a autorização no servidor. |
+
+## Roteiro de verificação
+
+1. Em 320 e 390 px, abra Modelos com toque. Confira as duas bordas, os alvos e a ausência de rolagem horizontal. Repita no desktop com teclado.
+2. Envie sem assunto. O foco deve voltar ao campo e a orientação dar lugar ao erro. Selecione um modelo e altere o texto.
+3. Em Recuperação, observe o estado de envio, o texto preservado na falha, a segunda tentativa e o foco na confirmação. Nenhum dado deve sair da demonstração.
+4. Em `apps/web`, execute `pnpm exec vitest run src/components/ds/LeisUI.test.tsx`. Para verificar os consumidores, rode também a suíte web. Automação não substitui o teste com leitor de tela, o uso em aparelho físico ou o aceite visual do usuário.
