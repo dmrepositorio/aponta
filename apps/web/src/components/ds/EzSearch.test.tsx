@@ -95,3 +95,28 @@ describe('EzSearch', () => {
     expect(screen.getByText('This field is required')).toBeInTheDocument();
   });
 });
+
+it('busca por trecho sem acento e seleciona pelo teclado sem enviar o formulário', async () => {
+  const user = userEvent.setup();
+  const onChange = vi.fn();
+  const submit = vi.fn((event) => event.preventDefault());
+  render(
+    <form onSubmit={submit}>
+      <EzSearch
+        label="Cliente"
+        options={[
+          { label: 'São José', value: 'sj' },
+          { label: 'São Paulo', value: 'sp' },
+        ]}
+        onChange={onChange}
+      />
+    </form>,
+  );
+  const input = screen.getByRole('combobox', { name: 'Cliente' });
+  await user.type(input, 'sao');
+  expect(screen.getAllByRole('option')).toHaveLength(2);
+  await user.keyboard('{ArrowDown}{Enter}');
+  expect(onChange).toHaveBeenCalledWith('sp');
+  expect(submit).not.toHaveBeenCalled();
+  expect(input).toHaveAttribute('aria-expanded', 'false');
+});
