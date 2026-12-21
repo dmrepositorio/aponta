@@ -503,9 +503,13 @@ describe('OrganizationsService', () => {
       expect(blockerOf([entry], 'SERVICE_DESKS')).toMatchObject({
         resolvable: true,
         howToResolve: expect.stringMatching(
-          /aba Relacionamentos.*aba Clientes/i,
+          /aba Mesas e grupos.*aba Clientes/i,
         ),
       });
+      // #906: o formulário não tem aba "Relacionamentos"; citá-la manda o usuário a uma aba inexistente.
+      expect(blockerOf([entry], 'SERVICE_DESKS')?.howToResolve).not.toMatch(
+        /Relacionamentos/,
+      );
       expect(blockerOf([entry], 'VAULT')).toMatchObject({
         count: 2,
         items: [
