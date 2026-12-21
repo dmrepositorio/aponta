@@ -236,7 +236,9 @@ export function CommercialReport({
             </li>
           ))}
         </ul>
+        {/* #908: noValidate deixa o aviso da tela valer; sem ele o Chrome barra 100,123 com a mensagem nativa. */}
         <form
+          noValidate
           className="flex flex-wrap items-end gap-3"
           onSubmit={(event) => {
             event.preventDefault();
