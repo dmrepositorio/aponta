@@ -1,4 +1,4 @@
-import { NotFoundException, BadRequestException } from '@nestjs/common';
+import { BadRequestException } from '@nestjs/common';
 import { Ticket, TicketPriority, TicketStatus } from '@prisma/client';
 import { addBusinessHours } from '../scheduling/business-hours';
 import { getSlaStatus } from '../scheduling/sla-status';
@@ -174,10 +174,8 @@ export async function addTicketSlaHours(
   hours: number,
   currentUser: CurrentUserPayload,
 ): Promise<Ticket> {
-  const existing = await ctx.prisma.ticket.findUnique({ where: { id } });
-  if (!existing) {
-    throw new NotFoundException(`Ticket with ID ${id} not found`);
-  }
+  // GH-710: confere visibilidade antes de qualquer leitura de campo sensível.
+  const existing = await ctx.findOne(id, currentUser);
 
   const desk = await loadTicketDeskPolicy(ctx, existing.serviceDeskId);
   if (!desk) {
@@ -204,33 +202,34 @@ export async function addTicketSlaHours(
   const now = new Date();
   const responseBase = existing.responseDeadline ?? now;
   const resolveBase = existing.resolveDeadline ?? now;
-  const ticket = await ctx.prisma.ticket.update({
-    where: { id },
-    data: {
-      responseDeadline: addBusinessHours(
-        responseBase,
-        hours,
-        businessHours,
-        holidays,
-      ),
-      resolveDeadline: addBusinessHours(
-        resolveBase,
-        hours,
-        businessHours,
-        holidays,
-      ),
-    },
+  // GH-710: update e audit numa transação; sem audit o update é desfeito.
+  return ctx.prisma.$transaction(async (tx) => {
+    const ticket = await tx.ticket.update({
+      where: { id },
+      data: {
+        responseDeadline: addBusinessHours(
+          responseBase,
+          hours,
+          businessHours,
+          holidays,
+        ),
+        resolveDeadline: addBusinessHours(
+          resolveBase,
+          hours,
+          businessHours,
+          holidays,
+        ),
+      },
+    });
+    await tx.ticketAudit.create({
+      data: {
+        action: 'SLA_HOURS_ADDED',
+        prevVal: String(hours),
+        newVal: String(hours),
+        ticketId: id,
+        userId: currentUser.id,
+      },
+    });
+    return ticket;
   });
-
-  await ctx.prisma.ticketAudit.create({
-    data: {
-      action: 'SLA_HOURS_ADDED',
-      prevVal: String(hours),
-      newVal: String(hours),
-      ticketId: id,
-      userId: currentUser.id,
-    },
-  });
-
-  return ticket;
 }

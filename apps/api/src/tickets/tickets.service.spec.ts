@@ -34,6 +34,19 @@ function prismaKnownError(code: string, meta: Record<string, unknown> = {}) {
 
 describe('TicketsService', () => {
   let service: TicketsService;
+  // GH-710: mutações passam por findOne (findTicketDetail), que recusa chamado sem mesa visível ao ator.
+  // O helper entrega ao mock a mesa que autoriza AGENT (interação cruzada); o teste pode sobrescrever `serviceDesk`.
+  const deskVisibleToAgent = {
+    agents: [],
+    agentGroups: [],
+    allowCrossDeskInteraction: true,
+  };
+  const mockTicketVisible = (row: unknown) =>
+    mockPrismaService.ticket.findUnique.mockResolvedValue(
+      row && typeof row === 'object'
+        ? { serviceDesk: deskVisibleToAgent, ...row }
+        : row,
+    );
   let mockTx: {
     ticket: {
       findFirst: jest.Mock;
@@ -147,7 +160,13 @@ describe('TicketsService', () => {
           extension: null,
         }),
       },
-      $transaction: jest.fn(async (cb: (tx: unknown) => unknown) => cb(mockTx)),
+      // GH-710: tx mescla mockPrismaService (update/audit/comment) com mockTx (create/findFirst).
+      $transaction: jest.fn(async (cb: (tx: unknown) => unknown) =>
+        cb({
+          ...mockPrismaService,
+          ticket: { ...mockPrismaService.ticket, ...mockTx.ticket },
+        }),
+      ),
     };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -1367,7 +1386,7 @@ describe('TicketsService', () => {
         requesterId: 'someone-else',
         serviceDesk: { agents: [{ id: 'agent-1' }] },
       };
-      mockPrismaService.ticket.findUnique.mockResolvedValue(ticket);
+      mockTicketVisible(ticket);
 
       const result = await service.findOne('t1', {
         id: 'agent-1',
@@ -1403,7 +1422,7 @@ describe('TicketsService', () => {
 
     it('throws NotFoundException when CLIENT requests another users ticket', async () => {
       const ticket = { id: 't1', requesterId: 'someone-else' };
-      mockPrismaService.ticket.findUnique.mockResolvedValue(ticket);
+      mockTicketVisible(ticket);
 
       await expect(
         service.findOne('t1', { id: 'client-1', role: Role.CLIENT }),
@@ -1411,7 +1430,7 @@ describe('TicketsService', () => {
     });
 
     it('throws NotFoundException when ticket does not exist', async () => {
-      mockPrismaService.ticket.findUnique.mockResolvedValue(null);
+      mockTicketVisible(null);
 
       await expect(
         service.findOne('missing', { id: 'admin-1', role: Role.ADMIN }),
@@ -1419,7 +1438,7 @@ describe('TicketsService', () => {
     });
 
     it('returns the ticket for AGENT when the mesa allows cross-desk interaction', async () => {
-      mockPrismaService.ticket.findUnique.mockResolvedValue({
+      mockTicketVisible({
         id: 't1',
         requesterId: 'someone-else',
         serviceDesk: {
@@ -1454,7 +1473,7 @@ describe('TicketsService', () => {
         responseDeadline: new Date('2026-01-01T10:00:00.000Z'),
         resolveDeadline: new Date('2026-01-02T00:00:00.000Z'),
       };
-      mockPrismaService.ticket.findUnique.mockResolvedValue(ticket);
+      mockTicketVisible(ticket);
 
       const result = (await service.findOne('t1', {
         id: 'admin-1',
@@ -1478,7 +1497,7 @@ describe('TicketsService', () => {
         responseDeadline: new Date('2026-01-01T10:00:00.000Z'),
         resolveDeadline: new Date('2026-01-02T00:00:00.000Z'),
       };
-      mockPrismaService.ticket.findUnique.mockResolvedValue(ticket);
+      mockTicketVisible(ticket);
 
       const result = (await service.findOne('t1', {
         id: 'admin-1',
@@ -1644,7 +1663,7 @@ describe('TicketsService', () => {
 
     it('CLIENT não recebe allowedStatuses (a tela só mostra a etiqueta)', async () => {
       const client = { id: 'client-1', role: Role.CLIENT };
-      mockPrismaService.ticket.findUnique.mockResolvedValue({
+      mockTicketVisible({
         id: 't1',
         status: TicketStatus.OPEN,
         requesterId: client.id,
@@ -1709,6 +1728,8 @@ describe('TicketsService', () => {
 
   describe('update', () => {
     const createdAt = new Date('2026-01-01T00:00:00.000Z');
+    // GH-710: findOne chama findTicketDetail; serviceDesk.allowCrossDeskInteraction
+    // autoriza AGENT sem precisar de agente listado na mesa.
     const existingTicket = {
       id: 't1',
       title: 'old',
@@ -1718,10 +1739,15 @@ describe('TicketsService', () => {
       serviceDeskId: 'desk-1',
       responseDeadline: new Date('2026-01-01T08:00:00.000Z'),
       resolveDeadline: new Date('2026-01-02T00:00:00.000Z'),
+      serviceDesk: {
+        agents: [],
+        agentGroups: [],
+        allowCrossDeskInteraction: true,
+      },
     };
 
     it('updates title/description without touching SLA when priority is unchanged', async () => {
-      mockPrismaService.ticket.findUnique.mockResolvedValue(existingTicket);
+      mockTicketVisible(existingTicket);
       mockPrismaService.ticket.update.mockResolvedValue({});
 
       await service.update('t1', { title: 'new title' }, actingUser);
@@ -1733,7 +1759,7 @@ describe('TicketsService', () => {
     });
 
     it('recalculates SLA deadlines from the ORIGINAL createdAt when priority changes', async () => {
-      mockPrismaService.ticket.findUnique.mockResolvedValue(existingTicket);
+      mockTicketVisible(existingTicket);
       mockPrismaService.ticket.update.mockResolvedValue({});
 
       await service.update(
@@ -1753,7 +1779,7 @@ describe('TicketsService', () => {
     });
 
     it('throws NotFoundException when ticket does not exist', async () => {
-      mockPrismaService.ticket.findUnique.mockResolvedValue(null);
+      mockTicketVisible(null);
 
       await expect(
         service.update('missing', { title: 'x' }, actingUser),
@@ -1764,6 +1790,7 @@ describe('TicketsService', () => {
   describe('GH-368: descrição sanitizada ao gravar', () => {
     const MALICIOUS =
       '<p>ok</p><script>alert(1)</script><img src="/a.png" onerror="alert(1)">';
+    // GH-710: serviceDesk.allowCrossDeskInteraction autoriza AGENT em findTicketDetail.
     const existing = {
       id: 't1',
       title: 'old',
@@ -1771,6 +1798,11 @@ describe('TicketsService', () => {
       priority: TicketPriority.MEDIUM,
       createdAt: new Date('2026-01-01T00:00:00.000Z'),
       serviceDeskId: 'desk-1',
+      serviceDesk: {
+        agents: [],
+        agentGroups: [],
+        allowCrossDeskInteraction: true,
+      },
     };
 
     function expectSanitized(description: unknown) {
@@ -1795,7 +1827,7 @@ describe('TicketsService', () => {
     });
 
     it('AC-01: update grava description sanitizada', async () => {
-      mockPrismaService.ticket.findUnique.mockResolvedValue(existing);
+      mockTicketVisible(existing);
       mockPrismaService.ticket.update.mockResolvedValue({});
 
       await service.update('t1', { description: MALICIOUS }, actingUser);
@@ -1812,7 +1844,7 @@ describe('TicketsService', () => {
         id: 'ticket-1',
         ...data,
       }));
-      mockPrismaService.ticket.findUnique.mockResolvedValue(existing);
+      mockTicketVisible(existing);
       mockPrismaService.ticket.update.mockResolvedValue({});
 
       await service.create(
@@ -1831,7 +1863,7 @@ describe('TicketsService', () => {
 
     it('AC-08: update sem description não toca a descrição nem chama o sanitizador', async () => {
       const spy = jest.spyOn(sanitizer, 'sanitizeTicketDescription');
-      mockPrismaService.ticket.findUnique.mockResolvedValue(existing);
+      mockTicketVisible(existing);
       mockPrismaService.ticket.update.mockResolvedValue({});
 
       await service.update('t1', { title: 'novo título' }, actingUser);
@@ -1854,7 +1886,7 @@ describe('TicketsService', () => {
         id: 'ticket-1',
         ...data,
       }));
-      mockPrismaService.ticket.findUnique.mockResolvedValue(existing);
+      mockTicketVisible(existing);
       mockPrismaService.ticket.update.mockResolvedValue({});
 
       await expect(
@@ -1874,7 +1906,7 @@ describe('TicketsService', () => {
 
     it('AC-13: sem acesso, o sanitizador não roda e nada é gravado', async () => {
       const spy = jest.spyOn(sanitizer, 'sanitizeTicketDescription');
-      mockPrismaService.ticket.findUnique.mockResolvedValue(existing);
+      mockTicketVisible(existing);
       mockPrismaService.serviceDesk.findUnique.mockResolvedValue({
         listedGroupsOnly: true,
         agents: [],
@@ -1909,6 +1941,11 @@ describe('TicketsService', () => {
       priority: TicketPriority.MEDIUM,
       createdAt: new Date('2026-01-01T00:00:00.000Z'),
       serviceDeskId: 'desk-1',
+      serviceDesk: {
+        agents: [],
+        agentGroups: [],
+        allowCrossDeskInteraction: true,
+      },
     };
 
     it('AC-01: create grava descriptionText com o texto visível e description como veio', async () => {
@@ -1929,7 +1966,7 @@ describe('TicketsService', () => {
     });
 
     it('AC-02: update de description recalcula descriptionText na mesma gravação', async () => {
-      mockPrismaService.ticket.findUnique.mockResolvedValue(existing);
+      mockTicketVisible(existing);
       mockPrismaService.ticket.update.mockResolvedValue({});
 
       await service.update('t1', { description: HTML }, actingUser);
@@ -1940,7 +1977,7 @@ describe('TicketsService', () => {
     });
 
     it('AC-02: atualizar só o título não envia descriptionText', async () => {
-      mockPrismaService.ticket.findUnique.mockResolvedValue(existing);
+      mockTicketVisible(existing);
       mockPrismaService.ticket.update.mockResolvedValue({});
 
       await service.update('t1', { title: 'novo título' }, actingUser);
@@ -1953,7 +1990,14 @@ describe('TicketsService', () => {
 
   describe('assign', () => {
     it('assigns an agent to a ticket', async () => {
-      mockPrismaService.ticket.findUnique.mockResolvedValue({ id: 't1' });
+      mockTicketVisible({
+        id: 't1',
+        serviceDesk: {
+          agents: [],
+          agentGroups: [],
+          allowCrossDeskInteraction: true,
+        },
+      });
       mockPrismaService.ticket.update.mockResolvedValue({
         id: 't1',
         agentId: 'agent-1',
@@ -1970,7 +2014,7 @@ describe('TicketsService', () => {
     });
 
     it('throws NotFoundException when ticket does not exist', async () => {
-      mockPrismaService.ticket.findUnique.mockResolvedValue(null);
+      mockTicketVisible(null);
 
       await expect(
         service.assign('missing', 'agent-1', actingUser),
@@ -1978,7 +2022,14 @@ describe('TicketsService', () => {
     });
 
     it('throws BadRequestException when agentId does not reference a real user', async () => {
-      mockPrismaService.ticket.findUnique.mockResolvedValue({ id: 't1' });
+      mockTicketVisible({
+        id: 't1',
+        serviceDesk: {
+          agents: [],
+          agentGroups: [],
+          allowCrossDeskInteraction: true,
+        },
+      });
       mockPrismaService.ticket.update.mockImplementation(() => {
         throw prismaKnownError('P2003', { field_name: 'agentId' });
       });
@@ -1990,10 +2041,16 @@ describe('TicketsService', () => {
   });
 
   describe('changeStatus (state machine)', () => {
+    const deskAllowCross = {
+      agents: [],
+      agentGroups: [],
+      allowCrossDeskInteraction: true,
+    };
     it('allows a valid forward transition OPEN -> IN_PROGRESS', async () => {
-      mockPrismaService.ticket.findUnique.mockResolvedValue({
+      mockTicketVisible({
         id: 't1',
         status: TicketStatus.OPEN,
+        serviceDesk: deskAllowCross,
       });
       mockPrismaService.ticket.update.mockResolvedValue({
         id: 't1',
@@ -2015,9 +2072,10 @@ describe('TicketsService', () => {
     });
 
     it('rejects an invalid transition that skips a step (OPEN -> RESOLVED)', async () => {
-      mockPrismaService.ticket.findUnique.mockResolvedValue({
+      mockTicketVisible({
         id: 't1',
         status: TicketStatus.OPEN,
+        serviceDesk: deskAllowCross,
       });
 
       await expect(
@@ -2030,9 +2088,10 @@ describe('TicketsService', () => {
     });
 
     it('rejects a backward transition for AGENT (RESOLVED -> OPEN)', async () => {
-      mockPrismaService.ticket.findUnique.mockResolvedValue({
+      mockTicketVisible({
         id: 't1',
         status: TicketStatus.RESOLVED,
+        serviceDesk: deskAllowCross,
       });
 
       await expect(
@@ -2044,9 +2103,10 @@ describe('TicketsService', () => {
     });
 
     it('rejects CLOSED -> OPEN reopen for AGENT', async () => {
-      mockPrismaService.ticket.findUnique.mockResolvedValue({
+      mockTicketVisible({
         id: 't1',
         status: TicketStatus.CLOSED,
+        serviceDesk: deskAllowCross,
       });
 
       await expect(
@@ -2058,7 +2118,7 @@ describe('TicketsService', () => {
     });
 
     it('allows CLOSED -> OPEN reopen for ADMIN only', async () => {
-      mockPrismaService.ticket.findUnique.mockResolvedValue({
+      mockTicketVisible({
         id: 't1',
         status: TicketStatus.CLOSED,
       });
@@ -2076,7 +2136,7 @@ describe('TicketsService', () => {
     });
 
     it('throws NotFoundException when ticket does not exist', async () => {
-      mockPrismaService.ticket.findUnique.mockResolvedValue(null);
+      mockTicketVisible(null);
 
       await expect(
         service.changeStatus('missing', TicketStatus.IN_PROGRESS, {
@@ -2096,10 +2156,11 @@ describe('TicketsService', () => {
         agents: [],
         agentGroups: [],
       });
-      mockPrismaService.ticket.findUnique.mockResolvedValue({
+      mockTicketVisible({
         id: 't1',
         status: TicketStatus.IN_PROGRESS,
         csatToken: null,
+        serviceDesk: deskAllowCross,
       });
       mockPrismaService.ticket.update.mockResolvedValue({
         id: 't1',
@@ -2124,7 +2185,7 @@ describe('TicketsService', () => {
     });
 
     it('does not overwrite an existing csatToken when transitioning to RESOLVED again', async () => {
-      mockPrismaService.ticket.findUnique.mockResolvedValue({
+      mockTicketVisible({
         id: 't1',
         status: TicketStatus.IN_PROGRESS,
         csatToken: 'already-existing-token',
@@ -2148,7 +2209,7 @@ describe('TicketsService', () => {
     });
 
     it('sets closedAt when transitioning to CLOSED (Busca avançada "Data de Fechamento", D8/Q1)', async () => {
-      mockPrismaService.ticket.findUnique.mockResolvedValue({
+      mockTicketVisible({
         id: 't1',
         status: TicketStatus.RESOLVED,
         csatToken: null,
@@ -2171,7 +2232,7 @@ describe('TicketsService', () => {
     });
 
     it('clears closedAt when an ADMIN reopens a CLOSED ticket back to OPEN', async () => {
-      mockPrismaService.ticket.findUnique.mockResolvedValue({
+      mockTicketVisible({
         id: 't1',
         status: TicketStatus.CLOSED,
         closedAt: new Date('2026-01-01T00:00:00.000Z'),
@@ -2202,7 +2263,7 @@ describe('TicketsService', () => {
 
   describe('audit trail', () => {
     it('records a TicketAudit row when priority changes via update()', async () => {
-      mockPrismaService.ticket.findUnique.mockResolvedValue({
+      mockTicketVisible({
         id: 't1',
         title: 'old',
         description: 'old-desc',
@@ -2230,7 +2291,7 @@ describe('TicketsService', () => {
     });
 
     it('does NOT record an audit row when update() changes only title/description', async () => {
-      mockPrismaService.ticket.findUnique.mockResolvedValue({
+      mockTicketVisible({
         id: 't1',
         title: 'old',
         description: 'old-desc',
@@ -2246,7 +2307,7 @@ describe('TicketsService', () => {
     });
 
     it('records a TicketAudit row when an agent is (re)assigned', async () => {
-      mockPrismaService.ticket.findUnique.mockResolvedValue({
+      mockTicketVisible({
         id: 't1',
         agentId: null,
       });
@@ -2269,7 +2330,7 @@ describe('TicketsService', () => {
     });
 
     it('records a TicketAudit row on a valid status transition', async () => {
-      mockPrismaService.ticket.findUnique.mockResolvedValue({
+      mockTicketVisible({
         id: 't1',
         status: TicketStatus.OPEN,
       });
@@ -2292,7 +2353,7 @@ describe('TicketsService', () => {
     });
 
     it('does NOT record an audit row when a status transition is rejected', async () => {
-      mockPrismaService.ticket.findUnique.mockResolvedValue({
+      mockTicketVisible({
         id: 't1',
         status: TicketStatus.OPEN,
       });
@@ -2307,7 +2368,7 @@ describe('TicketsService', () => {
 
   describe('changeServiceDesk', () => {
     it('moves the ticket to a different service desk and records an audit row', async () => {
-      mockPrismaService.ticket.findUnique.mockResolvedValue({
+      mockTicketVisible({
         id: 't1',
         serviceDeskId: 'desk-1',
       });
@@ -2343,7 +2404,7 @@ describe('TicketsService', () => {
     });
 
     it('throws NotFoundException when the ticket does not exist', async () => {
-      mockPrismaService.ticket.findUnique.mockResolvedValue(null);
+      mockTicketVisible(null);
 
       await expect(
         service.changeServiceDesk('missing', 'desk-2', actingUser),
@@ -2351,7 +2412,7 @@ describe('TicketsService', () => {
     });
 
     it('throws BadRequestException when the target service desk does not exist', async () => {
-      mockPrismaService.ticket.findUnique.mockResolvedValue({
+      mockTicketVisible({
         id: 't1',
         serviceDeskId: 'desk-1',
       });
@@ -2364,7 +2425,7 @@ describe('TicketsService', () => {
     });
 
     it('is a no-op (no audit, no update) when the target desk is the same as the current one', async () => {
-      mockPrismaService.ticket.findUnique.mockResolvedValue({
+      mockTicketVisible({
         id: 't1',
         serviceDeskId: 'desk-1',
       });
@@ -2382,7 +2443,7 @@ describe('TicketsService', () => {
 
   describe('findAudits', () => {
     it('returns the audit trail for a ticket ordered oldest first, with the acting user name', async () => {
-      mockPrismaService.ticket.findUnique.mockResolvedValue({ id: 't1' });
+      mockTicketVisible({ id: 't1' });
       mockPrismaService.ticketAudit.findMany.mockResolvedValue([
         {
           id: 'a1',
@@ -2414,7 +2475,7 @@ describe('TicketsService', () => {
     });
 
     it('throws NotFoundException when the ticket does not exist', async () => {
-      mockPrismaService.ticket.findUnique.mockResolvedValue(null);
+      mockTicketVisible(null);
 
       await expect(service.findAudits('missing')).rejects.toThrow(
         NotFoundException,
@@ -2424,7 +2485,7 @@ describe('TicketsService', () => {
 
   describe('cancel', () => {
     it('closes the ticket with defaultClosedStatus and writes a cancelled audit', async () => {
-      mockPrismaService.ticket.findUnique.mockResolvedValue({
+      mockTicketVisible({
         id: 't1',
         status: TicketStatus.OPEN,
         serviceDeskId: 'desk-1',
@@ -2454,7 +2515,7 @@ describe('TicketsService', () => {
     });
 
     it('returns 403 when the mesa forbids cancel', async () => {
-      mockPrismaService.ticket.findUnique.mockResolvedValue({
+      mockTicketVisible({
         id: 't1',
         status: TicketStatus.OPEN,
         serviceDeskId: 'desk-1',
@@ -2476,9 +2537,10 @@ describe('TicketsService', () => {
   describe('addSlaHours', () => {
     it('extends both deadlines when the mesa allows it', async () => {
       jest.useFakeTimers().setSystemTime(new Date('2026-01-15T10:00:00.000Z'));
-      mockPrismaService.ticket.findUnique.mockResolvedValue({
+      mockTicketVisible({
         id: 't1',
         serviceDeskId: 'desk-1',
+        createdAt: new Date('2026-01-15T09:00:00.000Z'), // findOne calcula o status de SLA
         responseDeadline: new Date('2026-01-15T12:00:00.000Z'),
         resolveDeadline: new Date('2026-01-16T10:00:00.000Z'),
       });
@@ -2503,7 +2565,7 @@ describe('TicketsService', () => {
     });
 
     it('returns 403 when the mesa forbids adding hours', async () => {
-      mockPrismaService.ticket.findUnique.mockResolvedValue({
+      mockTicketVisible({
         id: 't1',
         serviceDeskId: 'desk-1',
         responseDeadline: new Date('2026-01-15T12:00:00.000Z'),
@@ -2518,7 +2580,7 @@ describe('TicketsService', () => {
 
   describe('mesa reopen and pause policy', () => {
     it('forbids billed reopen when allowReopenBilled is false', async () => {
-      mockPrismaService.ticket.findUnique.mockResolvedValue({
+      mockTicketVisible({
         id: 't1',
         status: TicketStatus.CLOSED,
         serviceDeskId: 'desk-1',
@@ -2537,7 +2599,7 @@ describe('TicketsService', () => {
     });
 
     it('posts the default reopen reply when configured', async () => {
-      mockPrismaService.ticket.findUnique.mockResolvedValue({
+      mockTicketVisible({
         id: 't1',
         status: TicketStatus.CLOSED,
         serviceDeskId: 'desk-1',
@@ -2572,7 +2634,7 @@ describe('TicketsService', () => {
     });
 
     it('forbids pause when allowPauseResumeSla is false', async () => {
-      mockPrismaService.ticket.findUnique.mockResolvedValue({
+      mockTicketVisible({
         id: 't1',
         status: TicketStatus.IN_PROGRESS,
         serviceDeskId: 'desk-1',
@@ -2590,7 +2652,7 @@ describe('TicketsService', () => {
     });
 
     it('forbids unlisted agents from changing status when listedGroupsOnly', async () => {
-      mockPrismaService.ticket.findUnique.mockResolvedValue({
+      mockTicketVisible({
         id: 't1',
         status: TicketStatus.OPEN,
         serviceDeskId: 'desk-1',
@@ -2619,7 +2681,7 @@ describe('TicketsService', () => {
     });
 
     it('AC-01: allows IN_PROGRESS -> PENDING_SANKHYA', async () => {
-      mockPrismaService.ticket.findUnique.mockResolvedValue({
+      mockTicketVisible({
         id: 't1',
         status: TicketStatus.IN_PROGRESS,
         slaAccumulatedPauseTime: 0,
@@ -2642,7 +2704,7 @@ describe('TicketsService', () => {
     it.each([TicketStatus.IN_PROGRESS, TicketStatus.RESOLVED])(
       'AC-01: allows PENDING_SANKHYA -> %s',
       async (target) => {
-        mockPrismaService.ticket.findUnique.mockResolvedValue({
+        mockTicketVisible({
           id: 't1',
           status: PENDING_SANKHYA,
           slaAccumulatedPauseTime: 0,
@@ -2662,7 +2724,7 @@ describe('TicketsService', () => {
     it.each([TicketStatus.OPEN, TicketStatus.CLOSED, TicketStatus.ON_HOLD])(
       'AC-01: rejects %s -> PENDING_SANKHYA',
       async (from) => {
-        mockPrismaService.ticket.findUnique.mockResolvedValue({
+        mockTicketVisible({
           id: 't1',
           status: from,
         });
@@ -2674,7 +2736,7 @@ describe('TicketsService', () => {
     );
 
     it('AC-02: entering PENDING_SANKHYA starts the SLA pause', async () => {
-      mockPrismaService.ticket.findUnique.mockResolvedValue({
+      mockTicketVisible({
         id: 't1',
         status: TicketStatus.IN_PROGRESS,
         slaAccumulatedPauseTime: 0,
@@ -2698,7 +2760,7 @@ describe('TicketsService', () => {
     });
 
     it('AC-02: leaving PENDING_SANKHYA resumes the SLA and accumulates the paused minutes', async () => {
-      mockPrismaService.ticket.findUnique.mockResolvedValue({
+      mockTicketVisible({
         id: 't1',
         status: PENDING_SANKHYA,
         slaAccumulatedPauseTime: 10,
@@ -2722,7 +2784,7 @@ describe('TicketsService', () => {
     });
 
     it('AC-02: forbids entering PENDING_SANKHYA when the desk disallows SLA pause/resume', async () => {
-      mockPrismaService.ticket.findUnique.mockResolvedValue({
+      mockTicketVisible({
         id: 't1',
         status: TicketStatus.IN_PROGRESS,
         serviceDeskId: 'desk-1',
@@ -2737,7 +2799,7 @@ describe('TicketsService', () => {
 
   describe('changeStage', () => {
     it('moves the ticket when the transition exists and closes on final stage', async () => {
-      mockPrismaService.ticket.findUnique.mockResolvedValue({
+      mockTicketVisible({
         id: 't1',
         stageId: 'stage-initial',
         serviceDeskId: 'desk-1',
@@ -2767,7 +2829,7 @@ describe('TicketsService', () => {
     });
 
     it('rejects a transition that is not configured', async () => {
-      mockPrismaService.ticket.findUnique.mockResolvedValue({
+      mockTicketVisible({
         id: 't1',
         stageId: 'stage-initial',
         serviceDeskId: 'desk-1',
@@ -2978,7 +3040,7 @@ describe('TicketsService', () => {
     });
 
     it('AC-05: ticket inexistente responde 404, sem apagar', async () => {
-      mockPrismaService.ticket.findUnique.mockResolvedValue(null);
+      mockTicketVisible(null);
 
       await expect(service.remove('tk-x', admin)).rejects.toThrow(
         NotFoundException,

@@ -30,7 +30,7 @@ function setup(
   desk: unknown,
   extra: Record<string, Record<string, jest.Mock>> = {},
 ) {
-  return fakeTicketOperationContext({
+  const result = fakeTicketOperationContext({
     ticket: {
       findUnique: jest.fn().mockResolvedValue(existing),
       update: jest.fn().mockImplementation(async (args) => ({
@@ -41,6 +41,9 @@ function setup(
     serviceDesk: { findUnique: jest.fn().mockResolvedValue(desk) },
     ...extra,
   });
+  // GH-710: findOne é o ponto de entrada; reflete o existing.
+  if (existing) result.findOne.mockResolvedValue(existing);
+  return result;
 }
 
 describe('changeTicketStage (#605)', () => {
@@ -52,7 +55,9 @@ describe('changeTicketStage (#605)', () => {
   });
 
   it('chamado inexistente: 404', async () => {
-    const { ctx } = setup(null, null);
+    // GH-710: 404 agora vem de findOne, não de findUnique.
+    const { ctx, findOne } = setup(null, null);
+    findOne.mockRejectedValue(new NotFoundException('not found'));
     await expect(
       changeTicketStage(ctx, 't1', 's2', admin),
     ).rejects.toBeInstanceOf(NotFoundException);
@@ -143,7 +148,9 @@ describe('changeTicketStage (#605)', () => {
 
 describe('changeTicketStatus (#605)', () => {
   it('chamado inexistente: 404', async () => {
-    const { ctx } = setup(null, null);
+    // GH-710: 404 agora vem de findOne, não de findUnique.
+    const { ctx, findOne } = setup(null, null);
+    findOne.mockRejectedValue(new NotFoundException('not found'));
     await expect(
       changeTicketStatus(ctx, 't1', TicketStatus.IN_PROGRESS, admin),
     ).rejects.toBeInstanceOf(NotFoundException);
@@ -206,7 +213,9 @@ describe('changeTicketStatus (#605)', () => {
 
 describe('cancelTicket (#605)', () => {
   it('chamado inexistente: 404', async () => {
-    const { ctx } = setup(null, null);
+    // GH-710: 404 agora vem de findOne, não de findUnique.
+    const { ctx, findOne } = setup(null, null);
+    findOne.mockRejectedValue(new NotFoundException('not found'));
     await expect(cancelTicket(ctx, 't1', admin)).rejects.toBeInstanceOf(
       NotFoundException,
     );

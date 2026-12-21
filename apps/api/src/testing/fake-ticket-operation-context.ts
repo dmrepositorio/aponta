@@ -22,7 +22,13 @@ export function fakeTicketOperationContext(models: PrismaModelFakes = {}) {
     holiday: { findMany: jest.fn().mockResolvedValue([]) },
     ...models,
   } as PrismaModelFakes;
+  // GH-710: executa o callback diretamente (sem banco real); erros propagam como em rollback.
+  (prisma as Record<string, unknown>)['$transaction'] = jest.fn(
+    (cb: (tx: unknown) => Promise<unknown>) => cb(prisma),
+  );
   const emit = jest.fn();
+  // findOne retorna {} por padrão; testes que precisam de 404 sobrescrevem com
+  // findOne.mockRejectedValue(new NotFoundException(...)). Ver GH-710.
   const findOne = jest.fn().mockResolvedValue({});
   const log = jest.fn();
   const ctx: TicketOperationContext = {

@@ -25,10 +25,8 @@ export async function updateTicket(
   dto: UpdateTicketDto,
   currentUser: CurrentUserPayload,
 ): Promise<Ticket> {
-  const existing = await ctx.prisma.ticket.findUnique({ where: { id } });
-  if (!existing) {
-    throw new NotFoundException(`Ticket with ID ${id} not found`);
-  }
+  // GH-710: confere visibilidade antes de qualquer leitura de campo sensível.
+  const existing = await ctx.findOne(id, currentUser);
   await assertListedTicketMutation(ctx, existing.serviceDeskId, currentUser);
 
   const ticketChanges: Prisma.TicketUpdateInput = {};
@@ -74,22 +72,25 @@ export async function updateTicket(
     ticketChanges.resolveDeadline = resolveDeadline;
   }
 
-  const ticket = await ctx.prisma.ticket.update({
-    where: { id },
-    data: ticketChanges,
-  });
-
-  if (priorityChanged) {
-    await ctx.prisma.ticketAudit.create({
-      data: {
-        action: 'PRIORITY_CHANGED',
-        prevVal: existing.priority,
-        newVal: dto.priority as string,
-        ticketId: id,
-        userId: currentUser.id,
-      },
+  // GH-710: update e audit numa transação; sem audit o update é desfeito.
+  const ticket = await ctx.prisma.$transaction(async (tx) => {
+    const updated = await tx.ticket.update({
+      where: { id },
+      data: ticketChanges,
     });
-  }
+    if (priorityChanged) {
+      await tx.ticketAudit.create({
+        data: {
+          action: 'PRIORITY_CHANGED',
+          prevVal: existing.priority,
+          newVal: dto.priority as string,
+          ticketId: id,
+          userId: currentUser.id,
+        },
+      });
+    }
+    return updated;
+  });
 
   return ticket;
 }
@@ -100,27 +101,29 @@ export async function assignTicket(
   agentId: string,
   currentUser: CurrentUserPayload,
 ): Promise<Ticket> {
-  const existing = await ctx.prisma.ticket.findUnique({ where: { id } });
-  if (!existing) {
-    throw new NotFoundException(`Ticket with ID ${id} not found`);
-  }
+  // GH-710: confere visibilidade antes de qualquer leitura de campo sensível.
+  const existing = await ctx.findOne(id, currentUser);
   await assertListedTicketMutation(ctx, existing.serviceDeskId, currentUser);
 
   try {
-    const ticket = await ctx.prisma.ticket.update({
-      where: { id },
-      data: { agentId },
-      include: { agent: { select: { email: true } } },
-    });
-    await ctx.prisma.ticketAudit.create({
-      data: {
-        action: 'ASSIGNED',
-        prevVal:
-          (existing as Ticket & { agentId?: string | null }).agentId ?? null,
-        newVal: agentId,
-        ticketId: id,
-        userId: currentUser.id,
-      },
+    // GH-710: update e audit numa transação; evento só sai após o commit.
+    const ticket = await ctx.prisma.$transaction(async (tx) => {
+      const updated = await tx.ticket.update({
+        where: { id },
+        data: { agentId },
+        include: { agent: { select: { email: true } } },
+      });
+      await tx.ticketAudit.create({
+        data: {
+          action: 'ASSIGNED',
+          prevVal:
+            (existing as Ticket & { agentId?: string | null }).agentId ?? null,
+          newVal: agentId,
+          ticketId: id,
+          userId: currentUser.id,
+        },
+      });
+      return updated;
     });
     ctx.eventEmitter.emit('ticket.assigned', {
       ticket,
@@ -153,29 +156,30 @@ export async function unassignTicket(
   id: string,
   currentUser: CurrentUserPayload,
 ): Promise<Ticket> {
-  const existing = await ctx.prisma.ticket.findUnique({ where: { id } });
-  if (!existing) {
-    throw new NotFoundException(`Ticket with ID ${id} not found`);
-  }
+  // GH-710: confere visibilidade antes de qualquer leitura de campo sensível.
+  const existing = await ctx.findOne(id, currentUser);
   await assertListedTicketMutation(ctx, existing.serviceDeskId, currentUser);
   if (!existing.agentId) {
     return existing;
   }
 
-  const ticket = await ctx.prisma.ticket.update({
-    where: { id },
-    data: { agentId: null },
+  // GH-710: update e audit numa transação; sem audit o update é desfeito.
+  return ctx.prisma.$transaction(async (tx) => {
+    const ticket = await tx.ticket.update({
+      where: { id },
+      data: { agentId: null },
+    });
+    await tx.ticketAudit.create({
+      data: {
+        action: 'UNASSIGNED',
+        prevVal: existing.agentId,
+        newVal: null,
+        ticketId: id,
+        userId: currentUser.id,
+      },
+    });
+    return ticket;
   });
-  await ctx.prisma.ticketAudit.create({
-    data: {
-      action: 'UNASSIGNED',
-      prevVal: existing.agentId,
-      newVal: null,
-      ticketId: id,
-      userId: currentUser.id,
-    },
-  });
-  return ticket;
 }
 
 /**
@@ -189,10 +193,8 @@ export async function changeTicketServiceDesk(
   serviceDeskId: string,
   currentUser: CurrentUserPayload,
 ): Promise<Ticket> {
-  const existing = await ctx.prisma.ticket.findUnique({ where: { id } });
-  if (!existing) {
-    throw new NotFoundException(`Ticket with ID ${id} not found`);
-  }
+  // GH-710: confere visibilidade antes de qualquer leitura de campo sensível.
+  const existing = await ctx.findOne(id, currentUser);
 
   if (existing.serviceDeskId === serviceDeskId) {
     return existing;
@@ -212,22 +214,23 @@ export async function changeTicketServiceDesk(
     select: { id: true },
   });
 
-  const ticket = await ctx.prisma.ticket.update({
-    where: { id },
-    data: { serviceDeskId, stageId: initialStage?.id ?? null },
+  // GH-710: update e audit numa transação; sem audit o update é desfeito.
+  return ctx.prisma.$transaction(async (tx) => {
+    const ticket = await tx.ticket.update({
+      where: { id },
+      data: { serviceDeskId, stageId: initialStage?.id ?? null },
+    });
+    await tx.ticketAudit.create({
+      data: {
+        action: 'SERVICE_DESK_CHANGED',
+        prevVal: existing.serviceDeskId,
+        newVal: serviceDeskId,
+        ticketId: id,
+        userId: currentUser.id,
+      },
+    });
+    return ticket;
   });
-
-  await ctx.prisma.ticketAudit.create({
-    data: {
-      action: 'SERVICE_DESK_CHANGED',
-      prevVal: existing.serviceDeskId,
-      newVal: serviceDeskId,
-      ticketId: id,
-      userId: currentUser.id,
-    },
-  });
-
-  return ticket;
 }
 
 /**
