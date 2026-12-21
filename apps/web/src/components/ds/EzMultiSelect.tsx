@@ -1,3 +1,4 @@
+import { useSelectorList } from './useSelectorList';
 import {
   selectorList,
   selectorOption,
@@ -78,6 +79,7 @@ export const EzMultiSelect = forwardRef<HTMLInputElement, EzMultiSelectProps>(
       message ? messageId : undefined,
     );
     const [isOpen, setIsOpen] = useState(false);
+    const listRef = useSelectorList<HTMLUListElement>(isOpen);
     const [searchTerm, setSearchTerm] = useState('');
     const [active, setActive] = useState(-1);
     const containerRef = useRef<HTMLDivElement>(null);
@@ -317,6 +319,7 @@ export const EzMultiSelect = forwardRef<HTMLInputElement, EzMultiSelectProps>(
         {isOpen && (
           <ul
             id={listId}
+            ref={listRef}
             role="listbox"
             aria-multiselectable="true"
             aria-label={label ?? props['aria-label']}

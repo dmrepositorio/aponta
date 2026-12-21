@@ -1,3 +1,4 @@
+import { useSelectorList } from './useSelectorList';
 import {
   selectorList,
   selectorOption,
@@ -123,6 +124,7 @@ export const EzSelect = forwardRef<HTMLSelectElement, EzSelectProps>(
     const selected = options.find((o) => o.value === current);
 
     const [open, setOpen] = useState(false);
+    const listRef = useSelectorList<HTMLUListElement>(open);
     const [active, setActive] = useState(0);
     // Validação nativa do formulário (select obrigatório vazio) falhou no select escondido.
     const [invalid, setInvalid] = useState(false);
@@ -404,6 +406,7 @@ export const EzSelect = forwardRef<HTMLSelectElement, EzSelectProps>(
           {open && (
             <ul
               id={listId}
+              ref={listRef}
               role="listbox"
               aria-label={accessibleName}
               className={cn(

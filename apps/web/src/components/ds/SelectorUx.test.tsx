@@ -128,10 +128,10 @@ it('reposiciona a lista quando a área visível diminui e restaura a posição a
   Object.defineProperty(list, 'scrollHeight', { value: 200 });
   window.dispatchEvent(new Event('resize'));
   expect(list.style.bottom).toBe('100%');
-  expect(list.style.top).toBe('auto');
+  expect(list.style.top).toBe('');
   rect.mockReturnValue(new DOMRect(20, 10, 280, 70));
   window.dispatchEvent(new Event('resize'));
   expect(list.style.bottom).toBe('');
-  expect(list.style.top).toBe('');
+  expect(list.style.top).toBe('100%');
   rect.mockRestore();
 });

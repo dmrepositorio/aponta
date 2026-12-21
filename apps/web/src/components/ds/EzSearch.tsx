@@ -1,3 +1,4 @@
+import { useSelectorList } from './useSelectorList';
 import {
   selectorList,
   selectorOption,
@@ -67,6 +68,7 @@ export const EzSearch = forwardRef<HTMLInputElement, EzSearchProps>(
     const listId = id + '-list';
     const [active, setActive] = useState(-1);
     const [isOpen, setIsOpen] = useState(false);
+    const listRef = useSelectorList<HTMLDivElement>(isOpen);
     const [searchTerm, setSearchTerm] = useState<string | null>(null);
     const containerRef = useRef<HTMLDivElement>(null);
 
@@ -269,6 +271,7 @@ export const EzSearch = forwardRef<HTMLInputElement, EzSearchProps>(
         {/* Dropdown Options */}
         {isOpen && (
           <div
+            ref={listRef}
             role="listbox"
             aria-label={label ?? props['aria-label']}
             id={listId}

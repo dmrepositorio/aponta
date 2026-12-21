@@ -1,6 +1,6 @@
 // A coluna do formulário já reserva o espaço disponível, inclusive junto à borda direita.
 export const selectorList =
-  'absolute top-full left-0 w-full z-50 mt-1 max-h-60 overflow-y-auto border border-gray-200 bg-white py-1 shadow-popover';
+  'absolute left-0 w-full z-50 mt-1 max-h-60 overflow-y-auto border border-gray-200 bg-white py-1 shadow-popover';
 
 export const selectorOption =
   'ez-touch-target mx-1 flex cursor-pointer items-center justify-between gap-2 rounded-[6px] px-3 py-2 text-sm transition-colors';

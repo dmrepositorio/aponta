@@ -1,3 +1,4 @@
+import { useSelectorList } from './useSelectorList';
 import {
   selectorList,
   selectorOption,
@@ -182,9 +183,11 @@ function SearchSelectListbox({
   onActivate,
   onChoose,
 }: SearchSelectListboxProps) {
+  const listRef = useSelectorList<HTMLUListElement>(true);
   return (
     <ul
       id={listId}
+      ref={listRef}
       role="listbox"
       aria-label={name}
       // Na lista inteira, e não só nas opções: apertar a barra de rolagem não tira o foco
