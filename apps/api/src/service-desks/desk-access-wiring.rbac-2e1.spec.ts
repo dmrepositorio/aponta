@@ -109,10 +109,23 @@ describe.each([
             id: 't1',
             status: TicketStatus.OPEN,
             serviceDeskId: 'd1',
+            // GH-710: findOne confere visibilidade antes da regra da mesa; o ator
+            // é o solicitante (CLIENT*) ou a mesa aceita interação cruzada (AGENT*).
+            requesterId: 'u-x',
+            requester: { organizationId: 'org-a' },
+            serviceDesk: {
+              agents: [],
+              agentGroups: [],
+              allowCrossDeskInteraction: true,
+            },
           })),
           update: sentinel(),
         },
         serviceDesk: { findUnique: jest.fn(async () => desk) },
+        // GH-710: cancel grava update+audit numa $transaction; o sentinela do update dispara dentro dela.
+        $transaction: jest.fn(async (cb: (tx: unknown) => unknown) =>
+          cb(prisma),
+        ),
       };
       const service = new TicketsService(
         prisma,
@@ -138,6 +151,15 @@ describe.each([
             id: 't1',
             status: TicketStatus.OPEN,
             serviceDeskId: 'd1',
+            // GH-710: findOne confere visibilidade antes da regra da mesa; o ator
+            // é o solicitante (CLIENT*) ou a mesa aceita interação cruzada (AGENT*).
+            requesterId: 'u-x',
+            requester: { organizationId: 'org-a' },
+            serviceDesk: {
+              agents: [],
+              agentGroups: [],
+              allowCrossDeskInteraction: true,
+            },
           })),
         },
         serviceDesk: { findUnique: jest.fn(async () => desk) },
@@ -345,6 +367,8 @@ const ticketRow = {
   status: TicketStatus.OPEN,
   serviceDeskId: 'd1',
   requesterId: 'u-r',
+  // GH-710: findOne confere visibilidade antes da trava de mesa; AGENT passa pela interação cruzada.
+  serviceDesk: { agents: [], agentGroups: [], allowCrossDeskInteraction: true },
 };
 
 const others: Array<

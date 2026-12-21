@@ -72,6 +72,8 @@ const setup = (
     },
     serviceDesk: { findUnique: jest.fn(async () => null) },
     ticketAudit: { create: jest.fn(async () => ({})) },
+    // GH-710: mutações envolvem update+audit numa $transaction.
+    $transaction: jest.fn(async (cb: (tx: unknown) => unknown) => cb(prisma)),
   };
   const flags = { isRbacPermissionOnly: () => flagOn } as any;
   // Assincrona de verdade: sem `await` no service a decisao seria uma Promise (truthy).

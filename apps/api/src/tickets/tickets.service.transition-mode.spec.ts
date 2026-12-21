@@ -54,13 +54,19 @@ const setup = (
 ) => {
   const prisma: any = {
     ticket: {
+      // GH-710: findOne chama findTicketDetail que verifica autorização; o mock
+      // precisa de serviceDesk.agents para AGENT/AGENT_MASTER e requester para CLIENT*.
       findUnique: jest.fn().mockResolvedValue({
         id: 't1',
         status: S.CLOSED,
         serviceDeskId: 'desk-1',
-        requesterId: 'u-x',
+        requesterId: `u-${Role.CLIENT}`, // CLIENT só enxerga o próprio chamado (findTicketDetail)
         requester: { organizationId: 'org-1' },
-        serviceDesk: desk,
+        serviceDesk: desk ?? {
+          agents: [{ id: 'u-x' }],
+          agentGroups: [],
+          allowCrossDeskInteraction: true,
+        },
       }),
       update: jest.fn(async ({ data }: any) => ({
         id: 't1',
@@ -72,6 +78,8 @@ const setup = (
     worklog: { findMany: jest.fn().mockResolvedValue([]) },
     ticketAudit: { create: jest.fn() },
     comment: { create: jest.fn() },
+    // GH-710: mutações envolvem update+audit numa $transaction.
+    $transaction: jest.fn(async (cb: (tx: unknown) => unknown) => cb(prisma)),
   };
   const permissions = {
     hasPermission: jest.fn(async (id: string, ...keys: string[]) =>
