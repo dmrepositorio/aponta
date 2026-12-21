@@ -1,3 +1,4 @@
+import ticketStory from './LeisUI.stories';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
@@ -135,5 +136,21 @@ it('preserva uma referência existente à dica sem anunciá-la duas vezes', () =
   expect(screen.getByLabelText('Nome')).toHaveAttribute(
     'aria-describedby',
     'externo nome-message',
+  );
+});
+
+it('mantém a largura e as colunas responsivas do Novo Chamado na demonstração', () => {
+  const Example = ticketStory.component;
+  render(<Example failOnce={false} />);
+  const title = screen.getByRole('heading', { name: 'Novo chamado' });
+  expect(title.closest('[class*="max-w-"]')).toBeNull();
+  const grid = screen.getByText('Cliente').closest('.grid');
+  expect(grid).toHaveClass('grid-cols-1', 'md:grid-cols-2', 'xl:grid-cols-4');
+  for (const label of ['Mesa', 'Solicitante', 'Prioridade']) {
+    expect(grid).toContainElement(screen.getByText(label));
+  }
+  expect(screen.getByRole('button', { name: 'Enviar chamado' })).toHaveClass(
+    'w-full',
+    'sm:w-auto',
   );
 });
