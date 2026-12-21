@@ -107,3 +107,12 @@ it('a lista simples localiza o prefixo sem acento e mantém o item destacado', a
     screen.getByRole('option', { name: 'Águas Claras' }).id,
   );
 });
+
+it('a seleção múltipla permite remover um item ou limpar todos com alvos de toque distintos', () => {
+  render(<EzMultiSelect options={options} value={['sp', 'rj']} />);
+  for (const button of screen.getAllByRole('button', {
+    name: /Remover|Limpar/,
+  })) {
+    expect(button).toHaveClass('ez-touch-target');
+  }
+});
