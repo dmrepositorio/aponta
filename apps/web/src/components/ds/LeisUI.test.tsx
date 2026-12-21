@@ -108,3 +108,17 @@ describe('Escolhas secundárias', () => {
     expect(screen.getByRole('button')).toHaveFocus();
   });
 });
+
+it('reposiciona o menu se a quebra de linha deslocar o gatilho para a esquerda', async () => {
+  const user = userEvent.setup();
+  const measure = vi
+    .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+    .mockReturnValue(new DOMRect(-72, 160, 224, 130));
+  try {
+    render(<EzActionsButton actions={[{ label: 'Editar' }]} />);
+    await user.click(screen.getByRole('button'));
+    expect(screen.getByRole('menu').style.transform).toBe('translateX(80px)');
+  } finally {
+    measure.mockRestore();
+  }
+});
