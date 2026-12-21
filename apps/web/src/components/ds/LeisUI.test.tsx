@@ -1,0 +1,110 @@
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
+import { EzActionsButton } from './EzActionsButton';
+import { EzCheck } from './EzCheck';
+import { EzClassicInput } from './EzClassicInput';
+import { EzClassicTextArea } from './EzClassicTextArea';
+import { EzDateInput } from './EzDateInput';
+import { EzMultiSelect } from './EzMultiSelect';
+import { EzTextArea } from './EzTextArea';
+import { EzTextInput } from './EzTextInput';
+
+describe('Proximidade e área de interação', () => {
+  const fields = {
+    EzCheck,
+    EzClassicInput,
+    EzClassicTextArea,
+    EzDateInput,
+    EzMultiSelect,
+    EzTextArea,
+    EzTextInput,
+  };
+  for (const [name, Field] of Object.entries(fields)) {
+    it(
+      name + ' associa a orientação visível e mantém a descrição externa',
+      () => {
+        render(
+          <>
+            <span id="contexto">Cadastro</span>
+            <Field
+              label="Contato"
+              message="Somente para retorno"
+              aria-describedby="contexto"
+            />
+          </>,
+        );
+        expect(screen.getByLabelText('Contato')).toHaveAccessibleDescription(
+          'Cadastro Somente para retorno',
+        );
+        expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+      },
+    );
+  }
+  it('clicar em cada rótulo clássico leva ao campo correto sem id manual', async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <EzClassicInput label="Nome" required />
+        <EzClassicTextArea label="Notas" required />
+      </>,
+    );
+    for (const label of ['Nome', 'Notas']) {
+      await user.click(screen.getByText(label));
+      expect(screen.getByRole('textbox', { name: label })).toHaveFocus();
+    }
+  });
+});
+
+describe('Escolhas secundárias', () => {
+  const actions = [
+    { label: 'Editar' },
+    { label: 'Bloqueado', disabled: true },
+    { label: 'Copiar' },
+  ];
+  it('abre pelas setas, pula itens indisponíveis e retorna ao gatilho', async () => {
+    const user = userEvent.setup();
+    render(<EzActionsButton actions={actions} />);
+    const trigger = screen.getByRole('button');
+    await user.tab();
+    await user.keyboard('{ArrowUp}');
+    expect(screen.getByRole('menu', { name: 'Ações' })).toHaveAttribute(
+      'id',
+      trigger.getAttribute('aria-controls'),
+    );
+    expect(screen.getByText('Copiar')).toHaveFocus();
+    await user.keyboard('{ArrowDown}');
+    expect(screen.getByText('Editar')).toHaveFocus();
+    await user.keyboard('{ArrowDown}');
+    expect(screen.getByText('Copiar')).toHaveFocus();
+    await user.keyboard('{Home}');
+    expect(screen.getByText('Editar')).toHaveFocus();
+    await user.keyboard('{End}');
+    expect(screen.getByText('Copiar')).toHaveFocus();
+    await user.keyboard('{Escape}');
+    expect(trigger).toHaveFocus();
+  });
+  it('Tab sai do menu sem executar uma ação', async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <EzActionsButton actions={actions} />
+        <button>Próximo</button>
+      </>,
+    );
+    await user.click(screen.getByText('Ações'));
+    expect(screen.getByText('Editar')).toHaveFocus();
+    await user.tab();
+    expect(screen.getByText('Próximo')).toHaveFocus();
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+  });
+  it('Enter executa uma vez e restaura o foco para continuar', async () => {
+    const user = userEvent.setup();
+    const onClick = vi.fn();
+    render(<EzActionsButton actions={[{ label: 'Editar', onClick }]} />);
+    await user.tab();
+    await user.keyboard('{ArrowDown}{Enter}');
+    expect(onClick).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('button')).toHaveFocus();
+  });
+});
