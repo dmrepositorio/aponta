@@ -92,3 +92,19 @@ it('acompanha preferências carregadas após a montagem e mantém as colunas ocu
   expect(titles()).toEqual(['Usuários', 'Nome']);
   expect(values()).toEqual(['7', 'Aurora']);
 });
+
+it('sinaliza já na entrada e não apaga o novo destino ao sair do anterior', () => {
+  render(<EzEntityGrid tableLabel="Clientes" columns={columns} data={rows} />);
+  const dataTransfer = { setData: vi.fn() };
+  const source = header('Nome');
+  const first = header('Status');
+  const last = header('Usuários');
+  fireEvent.dragStart(source, { dataTransfer });
+  fireEvent.dragOver(first, { dataTransfer });
+  fireEvent.dragEnter(last, { dataTransfer });
+  fireEvent.dragLeave(first, { dataTransfer });
+  expect(last).toHaveAttribute('data-drop-side');
+  fireEvent.dragEnd(source, { dataTransfer });
+  expect(last).not.toHaveAttribute('data-drop-side');
+  expect(titles()).toEqual(['Nome', 'Status', 'Usuários']);
+});
