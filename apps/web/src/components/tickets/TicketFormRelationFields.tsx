@@ -2,7 +2,7 @@ import type { Dispatch, SetStateAction } from 'react';
 import { Controller } from 'react-hook-form';
 import type { Control } from 'react-hook-form';
 import type { TicketFormValues } from './TicketForm';
-import { EzSearch, EzMultiSelect } from '../ds';
+import { EzFieldset, EzSearch, EzMultiSelect } from '../ds';
 
 // Faixa de vínculos do chamado (Ticket Pai, Seguidores), separada do TicketForm para o arquivo
 // caber numa leitura (issue 637). A busca remota do Ticket Pai (texto, debounce e pai escolhido) fica
@@ -26,7 +26,11 @@ export function TicketFormRelationFields({
   setSelectedParent,
 }: TicketFormRelationFieldsProps) {
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pb-6 border-b border-gray-100">
+    <EzFieldset
+      legend="Vínculos opcionais"
+      className="border-b border-gray-100 pb-6"
+      fieldsClassName="md:grid-cols-2 md:gap-6"
+    >
       <Controller
         name="parentId"
         control={control}
@@ -63,6 +67,6 @@ export function TicketFormRelationFields({
           />
         )}
       />
-    </div>
+    </EzFieldset>
   );
 }

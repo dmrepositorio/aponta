@@ -144,7 +144,9 @@ it('mantém a largura e as colunas responsivas do Novo Chamado na demonstração
   render(<Example failOnce={false} />);
   const title = screen.getByRole('heading', { name: 'Novo chamado' });
   expect(title.closest('[class*="max-w-"]')).toBeNull();
-  const grid = screen.getByText('Cliente').closest('.grid');
+  const grid = screen.getByRole('group', {
+    name: 'Quem solicita',
+  }).parentElement;
   expect(grid).toHaveClass('grid-cols-1', 'md:grid-cols-2', 'xl:grid-cols-4');
   for (const label of ['Mesa', 'Solicitante', 'Prioridade']) {
     expect(grid).toContainElement(screen.getByText(label));
