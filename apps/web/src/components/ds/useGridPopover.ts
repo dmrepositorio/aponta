@@ -1,5 +1,4 @@
 import { type KeyboardEvent, useEffect, useLayoutEffect, useRef } from 'react';
-import { useEscapeLayer } from '../../hooks/useEscapeLayer';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 
 // Os dois painéis são portais. A posição precisa seguir a coluna, inclusive
@@ -14,7 +13,6 @@ export function useGridPopover(
     trigger?.focus({ preventScroll: true });
     dismiss();
   }
-  useEscapeLayer(close);
   const trap = useFocusTrap(ref, kind === 'filter');
 
   useLayoutEffect(() => {
@@ -76,15 +74,7 @@ export function useGridPopover(
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     if (kind === 'filter') {
-      if (
-        event.key === 'Escape' &&
-        event.target instanceof HTMLInputElement &&
-        event.target.type === 'text' &&
-        !event.target.value
-      ) {
-        event.preventDefault();
-        close();
-      } else trap(event);
+      trap(event);
       return;
     }
     if (event.key === 'Tab') {

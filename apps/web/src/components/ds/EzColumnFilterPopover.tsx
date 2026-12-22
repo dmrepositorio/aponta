@@ -2,6 +2,7 @@
 import { useId, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useGridPopover } from './useGridPopover';
+import { useEscapeLayer } from '../../hooks/useEscapeLayer';
 import { Search, X } from 'lucide-react';
 import { cn } from './utils';
 
@@ -39,6 +40,7 @@ export function EzColumnFilterPopover({
     onKeyDown,
     close: onClose,
   } = useGridPopover(triggerElement, dismiss, 'filter');
+  useEscapeLayer(onClose);
   const allId = useId();
   const visibleValues = useMemo(() => {
     let list = uniqueValues;
@@ -151,6 +153,7 @@ export function EzColumnFilterPopover({
       <div className="relative">
         <input
           type="text"
+          data-escape-close-empty="true"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Pesquisar..."

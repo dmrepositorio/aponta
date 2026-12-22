@@ -1,6 +1,7 @@
 // Menu do cabeçalho da coluna do `EzEntityGrid` (issue 676: saiu do arquivo da grade sem mudar o texto).
 import { createPortal } from 'react-dom';
 import { useGridPopover } from './useGridPopover';
+import { useEscapeLayer } from '../../hooks/useEscapeLayer';
 import {
   ArrowDown,
   ArrowUp,
@@ -56,6 +57,7 @@ export function EzColumnMenuPopover({
     onKeyDown,
     close: onClose,
   } = useGridPopover(triggerElement, dismiss, 'menu');
+  useEscapeLayer(onClose);
   if (typeof document === 'undefined') return null;
 
   return createPortal(
