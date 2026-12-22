@@ -118,3 +118,12 @@ it('corrige um link antigo para a última página disponível', async () => {
   expect(address().searchParams.get('page')).toBe('3');
   expect(await screen.findByText('Rede 3')).toBeInTheDocument();
 });
+
+it('leva o texto recém-digitado à busca avançada mesmo antes dos 400 ms', async () => {
+  const { user } = openList('page=2&search=rede');
+  await screen.findByText('Rede 2');
+  await user.type(screen.getByRole('searchbox', { name: 'Buscar' }), ' local');
+  await user.click(screen.getByRole('button', { name: 'Busca avançada' }));
+  expect(address().searchParams.get('search')).toBe('rede local');
+  expect(address().searchParams.has('page')).toBe(false);
+});
