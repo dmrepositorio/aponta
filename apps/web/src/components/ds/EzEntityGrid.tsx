@@ -295,7 +295,14 @@ function EzEntityGridInner<T>(
           </button>
         )}
 
+        {/* Depois do ajuste manual, a soma das larguras define a tabela.
+            Com w-full, o navegador redistribuiria o espaço entre as vizinhas. */}
         <EzGridWrapper
+          tableClassName={
+            Object.keys(localState.columnSizingState).length
+              ? 'table-fixed w-px sm:min-w-0 [&_td]:overflow-hidden [&_td]:[overflow-wrap:anywhere]'
+              : undefined
+          }
           tableLabel={tableLabel}
           showHorizontalScrollbar={showHorizontalScrollbar}
           alwaysShowHorizontalScrollbar={alwaysShowHorizontalScrollbar}

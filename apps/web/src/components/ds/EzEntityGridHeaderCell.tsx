@@ -9,6 +9,7 @@ import {
   Filter,
   MoreVertical,
 } from 'lucide-react';
+import { useEzGridColumnResize } from './useEzGridColumnResize';
 import { cn } from './utils';
 import type { EzGridLocalState } from './useEzGridLocalState';
 
@@ -74,6 +75,10 @@ export function EzEntityGridHeaderCell<T>({
   orderedHeaders: Header<T, unknown>[];
 }) {
   const labelId = useId();
+  const { startResize, resizing } = useEzGridColumnResize(
+    header,
+    orderedHeaders,
+  );
   const canSort = header.column.getCanSort();
   const HeaderLabel = canSort ? 'button' : 'span';
   const sortDirection = header.column.getIsSorted();
@@ -99,6 +104,10 @@ export function EzEntityGridHeaderCell<T>({
   const isFiltered = header.column.getIsFiltered();
   const isSpecialCol =
     header.column.id === '__rowNumber__' || header.column.id === 'select';
+  const width = isSpecialCol
+    ? (header.getContext().table.getState().columnSizing[header.column.id] ??
+      header.getSize())
+    : header.getSize();
   const isDraggable = enableColumnReorder && !isSpecialCol && !pinned;
   const dropSide =
     dropTarget?.id === header.column.id ? dropTarget.side : undefined;
@@ -143,8 +152,8 @@ export function EzEntityGridHeaderCell<T>({
       data-drop-side={dropSide}
       style={{
         ...pinnedStyle(header.column.id, pinned),
-        width: header.getSize(),
-        minWidth: header.getSize(),
+        width,
+        minWidth: width,
       }}
       className={cn(
         'relative px-4 text-[13px] font-semibold text-gray-700 select-none bg-gray-80 transition-colors',
@@ -283,14 +292,18 @@ export function EzEntityGridHeaderCell<T>({
       )}
       {canResizeColumn && (
         <div
-          onMouseDown={header.getResizeHandler()}
-          onTouchStart={header.getResizeHandler()}
+          onPointerDown={(event) => {
+            if (event.button === 0)
+              event.currentTarget.setPointerCapture(event.pointerId);
+          }}
+          onMouseDown={startResize}
+          onTouchStart={startResize}
           onClick={(e) => e.stopPropagation()}
           data-testid={`ez-entity-grid-resize-handle-${header.column.id}`}
-          data-resizing={header.column.getIsResizing() ? 'true' : undefined}
+          data-resizing={resizing ? 'true' : undefined}
           className={cn(
-            'absolute top-0 right-0 h-full w-1.5 cursor-col-resize select-none touch-none z-20 hover:bg-brand-300/50',
-            header.column.getIsResizing() && 'bg-brand-500/60',
+            'absolute top-0 right-0 h-full w-2 cursor-col-resize select-none touch-none z-20 hover:bg-brand-300/50',
+            resizing && 'bg-brand-500/60',
           )}
         />
       )}

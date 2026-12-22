@@ -90,3 +90,5 @@ Use um botão com o nome da entidade para abrir o cadastro. Mantenha alvos de 44
 Em **DS → Leis de UI → Listagens → Organizações**, marque uma empresa e busque outra em 768 e 1440 px. Confira se a seleção ficou vazia. Teste também em 320 e 390 px, onde o modo compacto oculta a seleção. Abra o cadastro pelo nome, navegue no menu com as setas, feche com Escape, filtre e avance uma página. A rolagem horizontal deve ficar na tabela.
 
 Para reordenar, arraste o título de uma coluna livre. A metade esquerda do destino indica inserção antes, e a direita indica inserção depois. Na demonstração, leve Nome para depois de Usuários e confirme que Aurora continua em Nome. Repita no sentido inverso e cancele um arraste com Escape. Colunas fixas precisam ser liberadas pelo menu antes da movimentação.
+
+A divisória à direita do título ajusta a largura. Confira se mover 80 px aumenta a coluna em 80 px, respeitando os limites, sem mudar a largura das vizinhas. Solte e mova o mouse novamente. A grade deve manter o ajuste e a ordem dos registros. Faça o mesmo depois de mover a coluna e teste com toque. A tabela preenche o espaço disponível até o primeiro ajuste manual.
