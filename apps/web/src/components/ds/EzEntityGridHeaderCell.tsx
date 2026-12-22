@@ -85,9 +85,11 @@ export function EzEntityGridHeaderCell<T>({
   const isLast = headerIndex === orderedHeaders.length - 1;
   const columnHeader = header.column.columnDef.header;
   const columnHeaderLabel =
-    typeof columnHeader === 'string'
-      ? columnHeader
-      : (header.column.columnDef.id ?? header.column.id);
+    header.column.id === '__rowNumber__'
+      ? 'Número da linha'
+      : typeof columnHeader === 'string'
+        ? columnHeader
+        : (header.column.columnDef.id ?? header.column.id);
   const canFilter =
     enableColumnFilters &&
     header.column.id !== 'select' &&
@@ -166,13 +168,17 @@ export function EzEntityGridHeaderCell<T>({
           type={canSort ? 'button' : undefined}
           aria-label={canSort ? `Ordenar por ${columnHeaderLabel}` : undefined}
           className={cn(
-            'inline-flex items-center gap-1 truncate max-w-full',
+            'inline-flex items-center gap-1',
+            header.column.id !== 'select' && 'truncate max-w-full',
             canSort && 'ez-focus-inset ez-touch-target cursor-pointer',
             header.column.columnDef.meta?.align === 'right' &&
               'flex-1 justify-end',
           )}
         >
-          <span id={labelId} className="truncate">
+          <span
+            id={labelId}
+            className={header.column.id === 'select' ? undefined : 'truncate'}
+          >
             {flexRender(header.column.columnDef.header, header.getContext())}
           </span>
           {canSort && (

@@ -176,6 +176,7 @@ export function OrganizationsPage() {
   };
 
   const backToList = () => {
+    setSelectedOrgs([]);
     setMode('list');
     setDetailOrgId(null);
   };

@@ -5,7 +5,7 @@ import { EzSelect } from './EzSelect';
 import { useLayoutEffect, useRef } from 'react';
 
 const pageButton =
-  'ez-focus ez-touch-target inline-flex shrink-0 items-center justify-center size-11 sm:size-8 rounded-[8px] text-gray-700 transition-colors hover:bg-gray-80 hover:text-gray-900 disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none';
+  'ez-focus ez-touch-target inline-flex shrink-0 items-center justify-center h-11 w-11 sm:h-[32px] sm:w-[32px] rounded-[8px] text-gray-700 transition-colors hover:bg-gray-80 hover:text-gray-900 disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none';
 
 export function EzEntityGridPagination<T>({
   table,
@@ -52,7 +52,7 @@ export function EzEntityGridPagination<T>({
       <EzSelect
         label="Linhas por página:"
         variant="compact"
-        className="w-auto flex-row flex-wrap items-center gap-2"
+        className="w-auto flex-row flex-wrap items-center gap-2 [@media(pointer:coarse)]:[&_[role=combobox]]:min-h-11"
         value={currentPageSize}
         onChange={handlePageSizeChange}
       >
@@ -63,7 +63,7 @@ export function EzEntityGridPagination<T>({
         ))}
       </EzSelect>
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
         <div
           role="status"
           aria-live="polite"
