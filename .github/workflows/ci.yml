@@ -101,12 +101,17 @@ jobs:
       - name: Native select check (AC-15 DMTE-490)
         run: python3 scripts/check_native_select.py .
 
+      - name: Avisar sobre prazos de remoção das flags
+        run: node scripts/flag-deadlines.mjs
+
       - name: Release tool and skill bundle checks
         run: |
           python3 -m unittest discover -s scripts -p test_aponta_release.py -v
           python3 -m unittest discover -s scripts -p test_close_delivered_issues.py -v
           python3 -m unittest discover -s scripts -p test_backfill_check_guard.py -v
           python3 -m unittest discover -s scripts -p test_engineering_skills.py -v
+          python3 -m unittest discover -s scripts -p test_ci_resilience.py -v
+          node --test scripts/test_flag_deadlines.mjs
           python3 scripts/check_engineering_skills.py
           python3 -m unittest discover -s scripts -p test_agent_skills.py -v
           python3 scripts/check_agent_skills.py
@@ -251,7 +256,7 @@ jobs:
     name: E2E (Playwright, full stack)
     needs: run-da-fila
     if: ${{ !cancelled() && (github.event_name != 'push' || needs.run-da-fila.outputs.run == '') }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     services:
       postgres:
         image: postgres:16-alpine
@@ -308,7 +313,7 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Install Playwright browsers
-        run: pnpm exec playwright install --with-deps chromium
+        run: bash scripts/install_ci_browser.sh
 
       - name: Generate Prisma Client
         run: pnpm exec nx run api:prisma-generate

@@ -94,3 +94,17 @@ Registro em `apps/api/src/feature-flags/feature-flags.ts`: chave, descrição, r
 1. **Sem aprovação manual antes de produção**: o environment `production` não tem revisores, e o deploy sobe sozinho quando o CI da `main` passa. Para voltar a exigir aprovação: Settings → Environments → `production` → Required reviewers.
 2. **Primeiro deploy pelo fluxo novo**: acompanhe o run.
 3. **Não coberto**: imagens fora do servidor (registro), deploy sem nenhuma indisponibilidade na troca e bot de atualização de dependências.
+
+## Falhas de conexão e respostas 502
+
+O CD executa uma sessão OpenSSH com até três tentativas de conexão TCP de 15 segundos cada e limite total de 40 minutos. O log do servidor é a referência quando a conexão cai depois do início da sessão. Antes de considerar nova execução, confira o histórico de publicação e os commits de `/version.json` e `/api/version`. Uma sessão interrompida pode ter deixado o processo remoto em execução.
+
+O secret opcional `DEPLOY_KNOWN_HOSTS` recebe a linha de known_hosts para `[host]:2000` com a chave pública conferida por um canal independente com a administração do servidor. Quando configurado, o CD recusa uma chave diferente ou desconhecida. Sem esse secret, o runner aceita a primeira chave em cada execução e não autentica a identidade do servidor entre execuções. Não use uma chave coletada da rede sem conferência. O acesso usa o mesmo `DEPLOY_USER` e uma chave privada OpenSSH sem senha em `DEPLOY_KEY`.
+
+Os [erros de conexão de 19/12](https://github.com/dmrepositorio/aponta/actions/runs/50551198279) ocorreram antes do comando remoto. Um HTTP 502 durante uma troca de versão é outro sintoma. Os registros de [uma publicação em 22/12](https://github.com/dmrepositorio/aponta/actions/runs/51065218434) mostram sucesso final. O Compose recria os serviços do mesmo projeto e a web aguarda a saúde da API. O Nginx da web encaminha `/api/` a um único destino. Uma indisponibilidade temporária desse destino ou da web pode resultar em 502. Falta correlacionar os logs dos proxies para determinar a origem.
+
+O smoke de `scripts/aponta_release.py` consulta a porta web local depois de `compose up --wait`. Ele ignora o Caddy externo e guarda o último resultado de até 20 sondagens. Para medir a janela, observe uma publicação regular autorizada ou reproduza a troca em ambiente isolado. Registre os códigos HTTP e a latência de `/` e `/api/health` a cada segundo, de antes da troca até a estabilização. Compare os horários UTC com as recriações, a saúde dos serviços e os erros dos dois proxies. Registre a primeira e a última falha e os commits antes e depois da troca. Não execute outro deploy só para coletar dados.
+
+## Prevenção no CI
+
+A instalação do Chromium no runner hospedado usa fontes Ubuntu durante a etapa e até três tentativas. O script recusa runners autogerenciados. O CI e uma execução diária às 12h17 UTC geram anotações no GitHub Actions para flags com até 14 dias restantes ou já vencidas. O teste da API continua bloqueando uma data ultrapassada. Para consultar os avisos localmente, execute `node scripts/flag-deadlines.mjs` com Node 24 atualizado.
