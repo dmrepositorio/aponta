@@ -11,6 +11,7 @@ import {
   forwardRef,
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
 } from 'react';
@@ -83,6 +84,13 @@ export const EzSearch = forwardRef<HTMLInputElement, EzSearchProps>(
         setSearchTerm(null);
       }
     }, [isOpen]);
+
+    // Com o foco mantido, a próxima digitação deve substituir o rótulo restaurado.
+    useLayoutEffect(() => {
+      if (isOpen || searchTerm !== null) return;
+      const input = containerRef.current?.querySelector('input');
+      if (input && input === document.activeElement) input.select();
+    }, [isOpen, searchTerm, selectedOption?.label]);
 
     // Handle outside clicks to close the dropdown
     useEffect(() => {
