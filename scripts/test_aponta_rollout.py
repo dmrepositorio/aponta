@@ -48,7 +48,7 @@ class RolloutTests(unittest.TestCase):
         checks = self.deploy()
         self.assertTrue(checks and checks[0]['ok'])
         sequence = [item[0] for item in self.events if item[0] != 'command']
-        self.assertEqual(sequence, ['verify', 'verify', 'reload', 'verify'])
+        self.assertEqual(sequence, ['verify', 'reload', 'verify'])
         self.assertIn(('verify', CANDIDATE, NEW), self.events)
         commands = [event[1] for event in self.events if event[0] == 'command']
         self.assertEqual(sum(cmd[-1] == 'migrate' for cmd in commands), 1)

@@ -1,4 +1,5 @@
 """Start an isolated HTTP pair and gracefully reload the existing Nginx listener."""
+import json
 import os
 from pathlib import Path
 import re
@@ -20,9 +21,9 @@ nginx -s reload
 """
 
 
-def gateway(slot):
+def gateway(slot, legacy=False):
     # Docker DNS is consulted again if the selected frontend is restarted.
-    return f"""# aponta-slot {slot}
+    return f"""# aponta-slot {slot} {"legacy" if legacy else "http"}
 server {{
     listen 3000;
     resolver 127.0.0.11 valid=5s ipv6=off;
@@ -38,7 +39,7 @@ server {{
 """
 
 
-def rollout(compose, env, sha, current, base, verify, legacy=False):
+def rollout(compose, env, sha, current, base, verify, legacy=False, journal=None):
     """Never recreate web, Postgres or the active pair. Only api runs scheduled tasks."""
     project = [*compose, '-f', str(OVERLAY)]
 
@@ -62,20 +63,58 @@ def rollout(compose, env, sha, current, base, verify, legacy=False):
     def install(config, template):
         command('exec', '-T', 'web', 'sh', '-ec', INSTALL, 'nginx-switch', config, template)
 
+    def remember(state):
+        if journal:
+            journal.parent.mkdir(parents=True, exist_ok=True)
+            temporary = journal.with_suffix('.tmp')
+            temporary.write_text(json.dumps(state))
+            temporary.replace(journal)
+
+    def restore(state):
+        failures = []
+        # A broken worker must not prevent recovery of the HTTP listener.
+        actions = []
+        if state['worker']:
+            actions.append(lambda: start('api', current))
+        if state['switched']:
+            actions.append(lambda: install(state['config'], state['template']))
+        actions.append(lambda: check(base, current))
+        for action in actions:
+            try:
+                action()
+            except (ValueError, OSError) as error:
+                failures.append(str(error))
+        if failures:
+            raise ValueError('Rollback incomplete: ' + ' | '.join(failures))
+        if journal:
+            journal.unlink(missing_ok=True)
+
+    # The host lock is held. If the process stopped before the commit marker,
+    # undo its unfinished switch before touching either slot.
+    if journal and journal.exists():
+        pending = json.loads(journal.read_text())
+        if pending['from'] == current:
+            restore(pending)
+        elif pending['to'] == current:
+            journal.unlink()
+        else:
+            raise ValueError('Pending switch conflicts with the recorded deployment')
+
     previous = command('exec', '-T', 'web', 'cat', CONF)
     template = command('exec', '-T', 'web', 'cat', TEMPLATE)
-    active = re.match(r'^# aponta-slot (blue|green)\n', previous)
+    active = re.match(r'^# aponta-slot (blue|green)( legacy| http)?\n', previous)
     slot = 'green' if active and active[1] == 'blue' else 'blue'
-    check(base, current)
-    if legacy and not active:
+    if legacy and (not active or active[2] == ' legacy'):
         raise ValueError('Historical rollback requires an isolated active pair')
 
     command('run', '--rm', '--no-deps', '-T', 'migrate')
-    switched = worker_changed = False
+    state = {'config': previous, 'template': template, 'from': current, 'to': sha,
+             'switched': False, 'worker': False}
     try:
         if legacy:
             # Images from before slots always schedule jobs and web points at "api".
-            worker_changed = True
+            state['worker'] = True
+            remember(state)
             start('api')
         else:
             start('api-' + slot)
@@ -86,17 +125,19 @@ def rollout(compose, env, sha, current, base, verify, legacy=False):
             raise ValueError('Candidate must be reachable on loopback only')
         check('http://' + address, sha)
         start('storybook')
-        switched = True
-        install(gateway(slot), gateway(slot))
+        state['switched'] = True
+        remember(state)
+        route = gateway(slot, legacy)
+        install(route, route)
         checks = check(base, sha)
         if not legacy:
-            worker_changed = True
+            state['worker'] = True
+            remember(state)
             start('api')
         return checks
-    except (ValueError, OSError):
-        if worker_changed:
-            start('api', current)
-        if switched:
-            install(previous, template)
-        check(base, current)
+    except (ValueError, OSError) as error:
+        try:
+            restore(state)
+        except (ValueError, OSError) as recovery:
+            raise ValueError(f'{error}; {recovery}') from error
         raise

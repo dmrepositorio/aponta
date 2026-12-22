@@ -173,7 +173,9 @@ def deployed(home: Path, environment: str):
 def mark_deployed(home: Path, environment: str, sha: str) -> None:
     path = home / 'state' / (environment + '.json')
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps({'sha': sha, 'at': now()}) + '\n')
+    temporary = path.with_suffix('.tmp')
+    temporary.write_text(json.dumps({'sha': sha, 'at': now()}) + '\n')
+    temporary.replace(path)
 
 
 def prune(home: Path, keep: int = 5) -> None:
@@ -218,7 +220,8 @@ def deploy(repo: Path, home: Path, config: Path, sha: str, rollback: bool) -> in
                 print('ERROR: ' + error, file=sys.stderr)
             return 1
         base = 'http://127.0.0.1:' + env_values((config / '.env.prod').read_text())['WEB_PORT']
-        if current == sha and all(check['ok'] for check in smoke(sha, http_fetch(base))):
+        journal = home / 'state' / 'switch.json'
+        if current == sha and not journal.exists() and all(check['ok'] for check in smoke(sha, http_fetch(base))):
             print(sha + ' já está em produção. Nada a fazer.')
             return 0
         record = {'version': 2, 'sha': sha, 'images': {}, 'production': {'result': 'failed', 'checks': []}}
@@ -233,6 +236,7 @@ def deploy(repo: Path, home: Path, config: Path, sha: str, rollback: bool) -> in
                 checks = aponta_rollout.rollout(
                     compose_command('production', sha, home, config),
                     compose_env('production', sha, config), sha, current, base, wait_and_smoke,
+                    journal=journal,
                     legacy=rollback and not (home / 'releases' / sha / 'scripts/slots.yml').exists(),
                 )
             else:
@@ -247,6 +251,7 @@ def deploy(repo: Path, home: Path, config: Path, sha: str, rollback: bool) -> in
         save_record(home, record)
         if passed:
             mark_deployed(home, 'production', sha)
+            journal.unlink(missing_ok=True)
             prune(home)
         print(json.dumps(record['production'], ensure_ascii=False, indent=2))
         return 0 if passed else 1
