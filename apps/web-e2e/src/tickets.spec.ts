@@ -98,6 +98,30 @@ test.describe('ticket creation and detail view', () => {
       page.getByRole('heading', { name: uniqueTitle }),
     ).toBeVisible();
     expect(page.url()).toBe(detailUrl);
+
+    const params = new URLSearchParams({
+      view: 'list',
+      search: uniqueTitle,
+      limit: '10',
+      sortBy: 'title',
+      sortDir: 'asc',
+    });
+    await page.goto('/tickets?' + params);
+    const row = page.getByRole('row').filter({ hasText: uniqueTitle });
+    await expect(row).toBeVisible();
+    await page.getByRole('button', { name: 'Busca avançada' }).click();
+    await expect(page.getByLabel('Busca livre')).toHaveValue(uniqueTitle);
+    await page.getByRole('button', { name: 'Buscar', exact: true }).click();
+    await expect(row).toBeVisible();
+    const resultUrl = page.url();
+    expect(Object.fromEntries(new URL(resultUrl).searchParams)).toEqual(
+      Object.fromEntries(params),
+    );
+    await row.press('Enter');
+    await expect(page).toHaveURL(detailUrl);
+    await page.getByRole('link', { name: 'Voltar', exact: true }).click();
+    await expect(page).toHaveURL(resultUrl);
+    await expect(row).toBeVisible();
   });
 
   test('GH-370 AC-12: GET /api/tickets/:id and GET /api/tickets do not expose descriptionText', async ({

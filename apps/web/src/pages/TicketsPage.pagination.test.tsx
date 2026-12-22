@@ -17,9 +17,10 @@ const address = () =>
 function openList(query: string, total = 55) {
   const requests: Record<string, unknown>[] = [];
   vi.mocked(api.get).mockImplementation(async (url, config) => {
-    const { page, limit } = config?.params ?? {};
+    const params = config?.params as { page: number; limit: number };
+    const { page, limit } = params ?? {};
     if (url !== '/tickets' || limit === 1) return { data: {} };
-    requests.push(config!.params);
+    requests.push(params);
     const totalPages = Math.ceil(total / limit);
     const tickets =
       page > totalPages

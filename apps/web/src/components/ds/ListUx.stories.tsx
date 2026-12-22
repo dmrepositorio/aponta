@@ -7,6 +7,7 @@ import {
 } from 'react-router-dom';
 import type { Ticket } from '../../hooks/useTickets';
 import type { UserScreenConfig } from '../../hooks/useUserScreenConfig';
+import { TicketListPagination } from '../tickets/TicketListPagination';
 import { TicketListView } from '../tickets/TicketList';
 import { DEFAULT_COLUMN_VISIBILITY } from '../tickets/ticketListColumns';
 import type { Meta, StoryObj } from '@storybook/react-vite';
@@ -137,16 +138,19 @@ export default {
 
 export const Organizacoes: StoryObj<typeof ClientList> = {};
 
-const samples: Ticket[] = [
+const subjects = [
   'Impressora sem conexão',
   'Acesso ao portal',
   'Atualizar cadastro',
   'Configurar monitor',
   'Restaurar arquivo',
-].map((title, index) => ({
+];
+const samples: Ticket[] = Array.from({ length: 45 }, (_, index) => ({
   id: String(index),
-  protocol: 'AP-2026-000' + (index + 1),
-  title,
+  protocol: 'AP-2026-' + String(index + 1).padStart(4, '0'),
+  title:
+    subjects[index % subjects.length] +
+    (index >= subjects.length ? ' · ' + (index + 1) : ''),
   description: '',
   status: index % 2 ? 'IN_PROGRESS' : 'OPEN',
   priority: index % 2 ? 'HIGH' : 'MEDIUM',
@@ -156,8 +160,8 @@ const samples: Ticket[] = [
     id: 'user-' + index,
     name: 'Pessoa ' + (index + 1),
     email: 'pessoa' + index + '@example.org',
-    organizationId: clients[index].id,
-    organization: clients[index],
+    organizationId: clients[index % clients.length].id,
+    organization: clients[index % clients.length],
   },
   agentId: null,
   serviceDeskId: 'desk',
@@ -192,6 +196,17 @@ function TicketDemo() {
     collapsed: {},
   });
   const [items, setItems] = useState(samples);
+  const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(20);
+  const filtered = items.filter((ticket) =>
+    [ticket.title, ticket.protocol]
+      .join(' ')
+      .toLocaleLowerCase('pt-BR')
+      .includes(search.trim().toLocaleLowerCase('pt-BR')),
+  );
+  const totalPages = Math.max(1, Math.ceil(filtered.length / limit));
+
   return (
     <MemoryRouter initialEntries={['/tickets']}>
       <main className="min-h-dvh w-full bg-gray-80 p-2 sm:p-5 lg:p-8">
@@ -204,10 +219,30 @@ function TicketDemo() {
             </span>
             Dados fictícios. As mudanças duram até recarregar a demonstração.
           </p>
+          <div className="mb-4 max-w-sm">
+            <EzTextInput
+              type="search"
+              label="Buscar chamado"
+              placeholder="Título ou número"
+              leftIcon={<Search aria-hidden="true" size={16} />}
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setPage(1);
+              }}
+            />
+          </div>
           <TicketListView
-            tickets={items}
+            totalPages={totalPages}
+            hasFilters={Boolean(search)}
+            onResetFilters={() => {
+              setSearch('');
+              setPage(1);
+            }}
+            tickets={filtered.slice((page - 1) * limit, page * limit)}
             isLoading={false}
             onSortChange={(field, direction) => {
+              setPage(1);
               const value = (ticket: Ticket) =>
                 String(
                   (
@@ -265,6 +300,14 @@ function TicketDemo() {
                         : next,
                   },
                 })),
+            }}
+          />
+          <TicketListPagination
+            meta={{ page, limit, totalPages, total: filtered.length }}
+            page={page}
+            onChange={(next, size) => {
+              setLimit(size);
+              setPage(next);
             }}
           />
           <Routes>

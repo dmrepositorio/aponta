@@ -112,6 +112,7 @@ export interface TicketFiltersInput {
   priority?: TicketPriority;
   search?: string;
   page?: number;
+  limit?: number;
   /** "Meus" KPI: tickets assigned to the current user. */
   mine?: boolean;
   /** "Não atendidos" KPI: open tickets with no agent assigned. */
@@ -163,6 +164,7 @@ export function useTickets(filters: TicketFiltersInput = {}) {
     priority,
     search,
     page,
+    limit = 20,
     mine,
     unassigned,
     paused,
@@ -192,6 +194,7 @@ export function useTickets(filters: TicketFiltersInput = {}) {
         priority: priority ?? null,
         search: search ?? null,
         page: page ?? 1,
+        limit,
         mine: mine ?? false,
         unassigned: unassigned ?? false,
         paused: paused ?? false,
@@ -237,7 +240,7 @@ export function useTickets(filters: TicketFiltersInput = {}) {
           ...(sortBy ? { sortBy } : {}),
           ...(sortDir ? { sortDir } : {}),
           page: page ?? 1,
-          limit: 20,
+          limit,
         },
       });
       return data;

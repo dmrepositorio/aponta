@@ -1,5 +1,10 @@
 import type { TicketFiltersInput } from '../hooks/useTickets';
 
+export const ticketPageSizes = [10, 20, 50, 100];
+// O deslocamento (página - 1) × limite precisa caber num inteiro de 32 bits.
+function validPage(page: number, limit = 20) {
+  return Number.isInteger(page) && page > 1 && (page - 1) * limit <= 2147483647;
+}
 const sortFields = new Set([
   'title',
   'protocol',
@@ -41,8 +46,13 @@ export function parseFiltersFromSearchParams(
   if (priority) filters.priority = priority as TicketFiltersInput['priority'];
   const search = params.get('search');
   if (search) filters.search = search;
-  const page = Number(params.get('page'));
-  if (Number.isFinite(page) && page > 1) filters.page = page;
+  const limit = ticketPageSizes.find(
+    (size) => String(size) === params.get('limit'),
+  );
+  if (limit && limit !== 20) filters.limit = limit;
+  const page = params.get('page');
+  if (page && /^\d+$/.test(page) && validPage(Number(page), limit))
+    filters.page = Number(page);
   if (params.get('mine') === 'true') filters.mine = true;
   if (params.get('unassigned') === 'true') filters.unassigned = true;
   if (params.get('paused') === 'true') filters.paused = true;
@@ -86,7 +96,13 @@ export function filtersToSearchParams(
   if (filters.status) params.set('status', filters.status);
   if (filters.priority) params.set('priority', filters.priority);
   if (filters.search) params.set('search', filters.search);
-  if (filters.page && filters.page > 1)
+  if (
+    filters.limit &&
+    filters.limit !== 20 &&
+    ticketPageSizes.includes(filters.limit)
+  )
+    params.set('limit', String(filters.limit));
+  if (filters.page && validPage(filters.page, filters.limit))
     params.set('page', String(filters.page));
   if (filters.mine) params.set('mine', 'true');
   if (filters.unassigned) params.set('unassigned', 'true');

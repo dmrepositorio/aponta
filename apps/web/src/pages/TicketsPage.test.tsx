@@ -53,7 +53,10 @@ const tickets = [
   },
 ];
 
-function mockApiGet(ticketData: unknown[] = tickets) {
+function mockApiGet(
+  ticketData: unknown[] = tickets,
+  meta = { total: ticketData.length, page: 1, totalPages: 1, limit: 20 },
+) {
   vi.mocked(api.get).mockImplementation((url: string) => {
     if (url.startsWith('/me/screen-preferences/'))
       return Promise.resolve({ data: {} });
@@ -64,7 +67,7 @@ function mockApiGet(ticketData: unknown[] = tickets) {
       return Promise.resolve({
         data: {
           data: ticketData,
-          meta: { total: ticketData.length, page: 1, totalPages: 1 },
+          meta,
         },
       });
     }
@@ -120,6 +123,7 @@ function renderDashboardStrict(initialEntries: string[] = ['/']) {
   );
 }
 
+const pageButton = (name: string) => screen.getByRole('button', { name });
 describe('TicketsPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -263,17 +267,7 @@ describe('TicketsPage', () => {
   });
 
   it('renders pagination controls in List view and navigates between pages', async () => {
-    vi.mocked(api.get).mockImplementation((url: string) => {
-      if (url === '/service-desks') {
-        return Promise.resolve({ data: serviceDesks });
-      }
-      if (url === '/tickets') {
-        return Promise.resolve({
-          data: { data: tickets, meta: { total: 25, page: 1, totalPages: 3 } },
-        });
-      }
-      return Promise.reject(new Error(`Unexpected GET ${url}`));
-    });
+    mockApiGet(tickets, { total: 25, page: 1, totalPages: 3, limit: 10 });
     const user = userEvent.setup();
     renderDashboard();
 
@@ -281,10 +275,10 @@ describe('TicketsPage', () => {
     await screen.findByText('Printer not working');
 
     expect(screen.getByText(/página 1 de 3/i)).toBeInTheDocument();
-    expect(screen.getByText(/\(25 chamados\)/i)).toBeInTheDocument();
+    expect(screen.getByText('1-10 de 25')).toBeInTheDocument();
 
-    const nextButton = screen.getByRole('button', { name: 'Próxima' });
-    expect(screen.getByRole('button', { name: 'Anterior' })).toBeDisabled();
+    const nextButton = pageButton('Próxima página');
+    expect(pageButton('Página anterior')).toBeDisabled();
     expect(nextButton).not.toBeDisabled();
 
     vi.mocked(api.get).mockClear();
@@ -300,25 +294,15 @@ describe('TicketsPage', () => {
   });
 
   it('disables the "Anterior" button on page 1 and "Próxima" on the last page', async () => {
-    vi.mocked(api.get).mockImplementation((url: string) => {
-      if (url === '/service-desks') {
-        return Promise.resolve({ data: serviceDesks });
-      }
-      if (url === '/tickets') {
-        return Promise.resolve({
-          data: { data: tickets, meta: { total: 2, page: 1, totalPages: 2 } },
-        });
-      }
-      return Promise.reject(new Error(`Unexpected GET ${url}`));
-    });
+    mockApiGet(tickets, { total: 12, page: 1, totalPages: 2, limit: 10 });
     const user = userEvent.setup();
     renderDashboard();
 
     await user.click(screen.getByRole('button', { name: 'Lista' }));
     await screen.findByText('Printer not working');
 
-    expect(screen.getByRole('button', { name: 'Anterior' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Próxima' })).not.toBeDisabled();
+    expect(pageButton('Página anterior')).toBeDisabled();
+    expect(pageButton('Próxima página')).not.toBeDisabled();
   });
 
   it('does not render pagination controls when there is only a single page', async () => {
@@ -335,17 +319,7 @@ describe('TicketsPage', () => {
   });
 
   it('navigates to the previous page when "Anterior" is clicked', async () => {
-    vi.mocked(api.get).mockImplementation((url: string) => {
-      if (url === '/service-desks') {
-        return Promise.resolve({ data: serviceDesks });
-      }
-      if (url === '/tickets') {
-        return Promise.resolve({
-          data: { data: tickets, meta: { total: 25, page: 1, totalPages: 3 } },
-        });
-      }
-      return Promise.reject(new Error(`Unexpected GET ${url}`));
-    });
+    mockApiGet(tickets, { total: 25, page: 1, totalPages: 3, limit: 10 });
     const user = userEvent.setup();
     renderDashboard();
 
@@ -355,7 +329,7 @@ describe('TicketsPage', () => {
     // Go to page 2 first so "Anterior" becomes enabled (currentPage is
     // driven by the filters state, not by the mocked meta.page).
     vi.mocked(api.get).mockClear();
-    await user.click(screen.getByRole('button', { name: 'Próxima' }));
+    await user.click(pageButton('Próxima página'));
     await waitFor(() => {
       expect(api.get).toHaveBeenCalledWith(
         expect.stringContaining('/tickets'),
@@ -365,7 +339,7 @@ describe('TicketsPage', () => {
       );
     });
 
-    const prevButton = screen.getByRole('button', { name: 'Anterior' });
+    const prevButton = pageButton('Página anterior');
     expect(prevButton).not.toBeDisabled();
 
     vi.mocked(api.get).mockClear();
@@ -1115,7 +1089,7 @@ describe('F3-10: TicketsPage parte 1 (TKT-01, 05, 07, 08)', () => {
     renderDashboard(['/?view=list']);
 
     await screen.findByText('Printer not working');
-    await user.click(screen.getByRole('button', { name: 'Próxima' }));
+    await user.click(pageButton('Próxima página'));
     await waitFor(() => expect(calls).toBe(2));
 
     expect(screen.getByText('Printer not working')).toBeInTheDocument();

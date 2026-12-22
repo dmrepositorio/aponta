@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { TicketListPagination } from '../components/tickets/TicketListPagination';
 import { TicketList } from '../components/tickets/TicketList';
 import { TicketKanban } from '../components/tickets/TicketKanban';
 import {
@@ -110,10 +111,27 @@ export function TicketsPage() {
   const tickets = data?.data ?? [];
   const meta = data?.meta;
   const currentPage = filters.page ?? 1;
+  // Um link salvo pode apontar além da última página após uma exclusão.
+  // O cache provisório ainda descreve a consulta anterior.
+  const lastPage = Math.max(meta?.totalPages ?? 1, 1);
+  const beyondLastPage =
+    viewMode === 'list' &&
+    meta?.page === currentPage &&
+    currentPage > lastPage &&
+    !isPlaceholderData &&
+    !isFetching &&
+    !isError;
+  useEffect(() => {
+    if (beyondLastPage) setFilters((prev) => ({ ...prev, page: lastPage }));
+  }, [beyondLastPage, lastPage]);
   const foundCount = meta?.total ?? tickets.length;
 
   const resetFilters = () =>
-    setFilters((prev) => ({ sortBy: prev.sortBy, sortDir: prev.sortDir }));
+    setFilters((prev) => ({
+      limit: prev.limit,
+      sortBy: prev.sortBy,
+      sortDir: prev.sortDir,
+    }));
   const removeFilter = (key: ActiveFilterKey) =>
     setFilters((prev) => {
       const next: TicketFiltersInput = { ...prev, page: 1 };
@@ -142,11 +160,9 @@ export function TicketsPage() {
           }))
         }
         onOpenAdvancedSearch={() => {
-          const query = filtersToSearchParams(filters).toString();
-          openInTab(
-            query ? `/tickets/search?${query}` : '/tickets/search',
-            'Busca avançada',
-          );
+          const params = filtersToSearchParams(filters);
+          params.set('view', viewMode);
+          openInTab(`/tickets/search?${params}`, 'Busca avançada');
         }}
         isSearching={isFetching}
       />
@@ -183,7 +199,7 @@ export function TicketsPage() {
         />
       )}
 
-      {isLoading ? (
+      {isLoading || beyondLastPage ? (
         <div className="flex justify-center py-8">
           <EzSpinner label="Carregando chamados…" />
         </div>
@@ -243,41 +259,19 @@ export function TicketsPage() {
               setFilters((prev) => ({ ...prev, sortBy, sortDir, page: 1 }))
             }
           />
-          {meta && meta.totalPages <= 1 && (
-            <p className="pt-2 text-sm text-gray-500">
-              {countLabel(meta.total)}
-            </p>
-          )}
-          {meta && meta.totalPages > 1 && (
-            <nav
-              aria-label="Paginação de chamados"
-              className="flex items-center justify-between pt-2 text-sm"
-            >
-              <span className="text-gray-500">
-                Página {meta.page} de {meta.totalPages} ({meta.total}{' '}
-                {meta.total === 1 ? 'chamado' : 'chamados'})
-              </span>
-              <div className="flex gap-2">
-                <EzButton
-                  variant="secondary"
-                  size="small"
-                  label="Anterior"
-                  disabled={currentPage <= 1}
-                  onClick={() =>
-                    setFilters((prev) => ({ ...prev, page: currentPage - 1 }))
-                  }
-                />
-                <EzButton
-                  variant="secondary"
-                  size="small"
-                  label="Próxima"
-                  disabled={currentPage >= meta.totalPages}
-                  onClick={() =>
-                    setFilters((prev) => ({ ...prev, page: currentPage + 1 }))
-                  }
-                />
-              </div>
-            </nav>
+          {meta && (
+            <TicketListPagination
+              meta={meta}
+              page={currentPage}
+              busy={isPlaceholderData}
+              onChange={(page, limit) =>
+                setFilters((prev) => ({
+                  ...prev,
+                  page,
+                  limit: limit === 20 ? undefined : limit,
+                }))
+              }
+            />
           )}
         </div>
       )}
