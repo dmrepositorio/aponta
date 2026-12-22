@@ -132,6 +132,22 @@ class RolloutTests(unittest.TestCase):
         self.assertFalse(any(e[0] == 'command' and 'up' in e[1] for e in self.events))
 
 
+    def test_regression_after_executor_restart_restores_all_services(self):
+        def verify(url, version):
+            if url == BASE and version == NEW and any(
+                e[0] == 'command' and e[1][-1] == 'api' for e in self.events
+            ):
+                return [{'ok': False}]
+            return [{'ok': True}]
+
+        self.verify = verify
+        with self.assertRaises(ValueError):
+            self.deploy()
+        restored = [e[1][-1] for e in self.events if e[0] == 'command' and 'up' in e[1] and e[2] == OLD]
+        self.assertCountEqual(restored, ['api', 'storybook'])
+        self.assertIn(('reload', self.active), self.events)
+
+
 class ComposeContract(unittest.TestCase):
     def test_candidate_services_are_isolated_and_share_uploads(self):
         root = Path(__file__).resolve().parents[1]
