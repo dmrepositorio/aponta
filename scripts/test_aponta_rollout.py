@@ -1,0 +1,108 @@
+"""Contratos do deploy. O CI também exercita Compose/Nginx com tráfego real."""
+import json
+import os
+from pathlib import Path
+import subprocess
+import unittest
+from unittest.mock import patch
+
+import aponta_rollout as slots
+
+OLD = 'a' * 40
+NEW = 'b' * 40
+BASE = 'http://127.0.0.1:8090'
+CANDIDATE = 'http://127.0.0.1:40802'
+
+
+class RolloutTests(unittest.TestCase):
+    def setUp(self):
+        self.events = []
+        self.active = 'server { listen 3000; }'
+        self.failure = None
+
+    def execute(self, *args, **kwargs):
+        command = list(args[0])
+        env = kwargs['env']
+        self.events.append(('command', command, env.get('APONTA_TAG')))
+        output = ''
+        if 'cat' in command:
+            output = self.active
+        elif 'port' in command:
+            output = '127.0.0.1:40802\n'
+        elif 'exec' in command:
+            self.events.append(('reload', command[-1]))
+        if self.failure == 'worker' and command[-1] == 'api' and env.get('APONTA_TAG') == NEW:
+            return subprocess.CompletedProcess(command, 1, '', 'falha do executor')
+        return subprocess.CompletedProcess(command, 0, output, '')
+
+    def verify(self, base, sha):
+        self.events.append(('verify', base, sha))
+        return [{'name': 'probe', 'ok': not (base == self.failure and sha == NEW)}]
+
+    def deploy(self, legacy=False):
+        with patch('subprocess.run', side_effect=self.execute):
+            return slots.rollout(['docker', 'compose', '-p', 'test', '-f', 'docker-compose.yml'],
+                                 {'APONTA_TAG': NEW}, NEW, OLD, BASE, self.verify, legacy)
+
+    def test_prepare_before_switch_and_never_recreate_the_front_door(self):
+        checks = self.deploy()
+        self.assertTrue(checks and checks[0]['ok'])
+        sequence = [item[0] for item in self.events if item[0] != 'command']
+        self.assertEqual(sequence, ['verify', 'verify', 'reload', 'verify'])
+        self.assertIn(('verify', CANDIDATE, NEW), self.events)
+        commands = [event[1] for event in self.events if event[0] == 'command']
+        self.assertEqual(sum(cmd[-1] == 'migrate' for cmd in commands), 1)
+        for cmd in commands:
+            if 'up' in cmd:
+                self.assertNotIn('web', cmd)
+                self.assertNotIn('postgres', cmd)
+                self.assertIn('--no-deps', cmd)
+
+    def test_bad_candidate_never_changes_routing(self):
+        self.failure = CANDIDATE
+        with self.assertRaises(ValueError):
+            self.deploy()
+        self.assertFalse(any(event[0] == 'reload' for event in self.events))
+
+    def test_failed_check_after_switch_recovers_previous_route(self):
+        self.failure = BASE
+        with self.assertRaises(ValueError):
+            self.deploy()
+        self.assertEqual(self.events[-2:], [('reload', self.active), ('verify', BASE, OLD)])
+
+    def test_worker_failure_restores_old_worker_and_route(self):
+        self.failure = 'worker'
+        with self.assertRaises(ValueError):
+            self.deploy()
+        self.assertTrue(any(e[0] == 'command' and e[1][-1] == 'api' and e[2] == OLD for e in self.events))
+        self.assertEqual(self.events[-1], ('verify', BASE, OLD))
+
+    def test_historical_image_without_http_only_never_starts_a_second_scheduler(self):
+        self.active = '# aponta-slot blue\nserver {}'
+        self.assertTrue(self.deploy(legacy=True))
+        services = [e[1][-1] for e in self.events if e[0] == 'command' and 'up' in e[1]]
+        self.assertIn('api', services)
+        self.assertIn('web-green', services)
+        self.assertFalse(any(service.startswith('api-') for service in services))
+
+
+class ComposeContract(unittest.TestCase):
+    def test_candidate_services_are_isolated_and_share_uploads(self):
+        root = Path(__file__).resolve().parents[1]
+        overlay = root / 'scripts/slots.yml'
+        self.assertTrue(overlay.exists())
+        config = subprocess.check_output(
+            ['docker', 'compose', '-p', 'test-rollout', '--env-file', os.devnull,
+             '-f', 'docker-compose.yml', '-f', str(overlay), 'config', '--format', 'json'],
+            env={**os.environ, 'APONTA_ENV_FILE': os.devnull}, cwd=root)
+        services = json.loads(config)['services']
+        for slot in ('blue', 'green'):
+            api, web = services['api-' + slot], services['web-' + slot]
+            self.assertEqual(api['volumes'], services['api']['volumes'])
+            self.assertEqual(api['environment']['APONTA_HTTP_ONLY'], 'true')
+            self.assertFalse(api.get('ports'))
+            self.assertFalse(api.get('depends_on'))
+            self.assertEqual(web['ports'][0]['host_ip'], '127.0.0.1')
+            self.assertNotIn('published', web['ports'][0])
+            self.assertEqual(web['environment']['API_HOST'], 'api-' + slot)
+            self.assertFalse(web.get('depends_on'))
