@@ -1,3 +1,7 @@
+import {
+  parseTicketColumnFilters,
+  serializeTicketColumnFilters,
+} from './ticketColumnFilters';
 import type { TicketFiltersInput } from '../hooks/useTickets';
 
 export const ticketPageSizes = [10, 20, 50, 100];
@@ -36,6 +40,8 @@ export function parseFiltersFromSearchParams(
   params: URLSearchParams,
 ): TicketFiltersInput {
   const filters: TicketFiltersInput = {};
+  const columnFilters = parseTicketColumnFilters(params.get('columnFilters'));
+  if (columnFilters) filters.columnFilters = columnFilters;
   const serviceDeskId = params.get('serviceDeskId');
   if (serviceDeskId) filters.serviceDeskId = serviceDeskId;
   const organizationId = params.get('organizationId');
@@ -90,6 +96,8 @@ export function filtersToSearchParams(
   filters: TicketFiltersInput,
 ): URLSearchParams {
   const params = new URLSearchParams();
+  const columnFilters = serializeTicketColumnFilters(filters.columnFilters);
+  if (columnFilters) params.set('columnFilters', columnFilters);
   if (filters.serviceDeskId) params.set('serviceDeskId', filters.serviceDeskId);
   if (filters.organizationId)
     params.set('organizationId', filters.organizationId);

@@ -184,8 +184,8 @@ export function TicketAdvancedSearchPage() {
       setSubmitAttempted(true);
       return;
     }
-    const { sortBy, sortDir, limit } = initialFilters;
-    const refined = { ...filters, sortBy, sortDir, limit };
+    const { sortBy, sortDir, limit, columnFilters } = initialFilters;
+    const refined = { ...filters, sortBy, sortDir, limit, columnFilters };
     const params = filtersToSearchParams(refined);
     const view = new URLSearchParams(location.search).get('view');
     if (view === 'list' || view === 'kanban') params.set('view', view);
