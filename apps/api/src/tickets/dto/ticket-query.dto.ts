@@ -13,18 +13,7 @@ import { ApiPropertyOptional } from '@nestjs/swagger';
 export type TicketDateField = 'createdAt' | 'closedAt';
 
 /** Whitelisted sort fields for the Busca avançada / Kanban "Ordenar" (D8/D6). */
-export type TicketSortField =
-  | 'title'
-  | 'protocol'
-  | 'priority'
-  | 'status'
-  | 'agentId'
-  | 'createdAt'
-  | 'updatedAt'
-  | 'responseDeadline'
-  | 'resolveDeadline';
-
-export const TICKET_SORT_FIELDS: TicketSortField[] = [
+export const TICKET_SORT_FIELDS = [
   'title',
   'protocol',
   'priority',
@@ -34,7 +23,17 @@ export const TICKET_SORT_FIELDS: TicketSortField[] = [
   'updatedAt',
   'responseDeadline',
   'resolveDeadline',
-];
+  'organizationName',
+  'source',
+  'stageName',
+  'serviceDeskName',
+  'resourceGroup',
+  'agentName',
+  'requesterName',
+  'requesterEmail',
+] as const;
+
+export type TicketSortField = (typeof TICKET_SORT_FIELDS)[number];
 
 export class TicketQueryDto {
   @ApiPropertyOptional({

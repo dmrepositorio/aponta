@@ -2,7 +2,11 @@ import { Prisma, Ticket, TicketStatus } from '@prisma/client';
 import { escapeLikePattern } from '../common/escape-like-pattern';
 import { SLA_PAUSE_STATUSES } from '../service-desks/desk-policy';
 import { CurrentUserPayload } from './decorators/current-user.decorator';
-import { TICKET_SORT_FIELDS, TicketQueryDto } from './dto/ticket-query.dto';
+import {
+  TICKET_SORT_FIELDS,
+  TicketQueryDto,
+  TicketSortField,
+} from './dto/ticket-query.dto';
 import {
   TicketOperationContext,
   ticketWhereFor,
@@ -51,6 +55,30 @@ function ticketListInclude(canViewContact: boolean) {
       },
     },
   } satisfies Prisma.TicketInclude;
+}
+
+type TicketOrder = Prisma.TicketOrderByWithRelationInput;
+
+function ticketListOrder(query: TicketQueryDto): TicketOrder | TicketOrder[] {
+  const sortDir = query.sortDir ?? 'desc';
+  const field = TICKET_SORT_FIELDS.find((name) => name === query.sortBy);
+  if (!field) return { createdAt: 'desc' };
+
+  const columns: Partial<Record<TicketSortField, TicketOrder>> = {
+    organizationName: { requester: { organization: { name: sortDir } } },
+    source: { source: sortDir },
+    stageName: { stage: { name: sortDir } },
+    serviceDeskName: { serviceDesk: { name: sortDir } },
+    resourceGroup: { resourceGroup: sortDir },
+    agentName: { agent: { name: sortDir } },
+    requesterName: { requester: { name: sortDir } },
+    requesterEmail: { requester: { email: sortDir } },
+  };
+  const column = columns[field];
+  // Preserve the original scalar ordering for legacy fields. New columns
+  // often repeat across tickets, so break ties before applying pagination.
+  if (!column) return { [field]: sortDir };
+  return [column, { id: 'asc' }];
 }
 
 export async function findTickets(
@@ -188,15 +216,7 @@ export async function findTickets(
     100,
   );
 
-  const sortDir = query.sortDir ?? 'desc';
-  const orderBy: Prisma.TicketOrderByWithRelationInput =
-    query.sortBy &&
-    TICKET_SORT_FIELDS.includes(
-      query.sortBy as (typeof TICKET_SORT_FIELDS)[number],
-    )
-      ? { [query.sortBy]: sortDir }
-      : { createdAt: 'desc' };
-
+  const orderBy = ticketListOrder(query);
   const listInclude = ticketListInclude(
     await ctx.maskAccess.canViewRequesterContact(currentUser),
   );
