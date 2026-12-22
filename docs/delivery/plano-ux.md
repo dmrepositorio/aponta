@@ -11,7 +11,7 @@ Revisão de 22/12/2026, com base na versão de produção `6191556b`. A meta é 
 | 3. Botões e ações       | Publicada       | Ações secundárias, teclado e confirmação de remoção no checklist. [PR 942](https://github.com/dmrepositorio/aponta/pull/942).                     |
 | 4. Formulários          | Publicada       | Campos agrupados e ações acessíveis no celular e no teclado. [PR 944](https://github.com/dmrepositorio/aponta/pull/944).                          |
 | 5. Grades               | Publicada       | Filtros, paginação, arraste, largura e seleção por ID em Organizações. [PR 950](https://github.com/dmrepositorio/aponta/pull/950).                |
-| 6. Adoção nas listagens | Em planejamento | Começar por Chamados. Avaliar as demais tabelas pela tarefa de quem as usa.                                                                       |
+| 6. Adoção nas listagens | Em andamento | Começar por Chamados. Avaliar as demais tabelas pela tarefa de quem as usa.                                                                       |
 | 7. Modais e mensagens   | Planejada       | Preservar preenchimento, explicar falhas, impedir envio duplicado e validar Escape, foco e cancelamento.                                          |
 | 8. Navegação            | Planejada       | Conferir menus por perfil, abas, caminho da página, atalhos, preferências e uso no celular.                                                       |
 | 9. Kanban               | Planejada       | Indicar destinos permitidos, confirmar o resultado do movimento e explicar recusas sem perder a posição do cartão.                                |
@@ -21,7 +21,7 @@ Revisão de 22/12/2026, com base na versão de produção `6191556b`. A meta é 
 
 ## Etapa 6 — inventário e sequência
 
-Acompanhe a [issue #951](https://github.com/dmrepositorio/aponta/issues/951) e os [critérios da etapa 6.1](specs/GH-951.md).
+Acompanhe a [implementação #952](https://github.com/dmrepositorio/aponta/issues/952), a [issue #951](https://github.com/dmrepositorio/aponta/issues/951) e os [critérios da etapa 6.1](specs/GH-951.md).
 
 Na versão de referência, Organizações, Usuários, Contratos, Mesas de serviço e Liberações usam `EzEntityGrid`. Todas recebem o arraste e o ajuste de largura. A seleção por ID estável depende da adoção de `getRowId` por cada tela. Rever essa configuração antes de liberar ações em lote.
 
