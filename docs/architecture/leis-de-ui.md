@@ -74,3 +74,9 @@ Use `EzButton` para a ação principal e `EzActionsButton` para opções secund�
 5. Em **DS → Leis de UI → Campos → Agendamento**, avance o término de 09h30 para 11h30 no mesmo dia. O erro deve dar lugar à orientação, mantendo o assunto e as observações. Em Novo Agendamento, confira se as datas e horas de início e término têm nomes distintos.
 6. Em **DS → Leis de UI → Botões → Nota interna**, abra Mais ações ao lado de Salvar nota. Confira se a navegação ignora Salvar e encerrar. Escolha Salvar como modelo e observe o bloqueio durante a espera. Abra a lixeira e cancele com Escape. Confirme que o texto continua no campo. Repita em 320 px e em tablet com toque.
 7. Em `apps/web`, execute `pnpm exec vitest run src/components/ds/{LeisUI,SelectorUx,FieldUx,ButtonUx,EzDialog}.test.tsx src/components/tickets/TicketChecklist.test.tsx`. Para verificar os consumidores, rode também a suíte web. Automação não substitui o teste com leitor de tela, o uso em aparelho físico ou o aceite visual do usuário.
+
+## Formulários e agrupamentos
+
+Use `EzFieldset` com uma legenda curta para campos da mesma decisão. Mantenha os pares próximos, na ordem de leitura do DOM. O grupo ocupa a largura disponível e a grade interna controla as colunas. No Novo Chamado, Cliente e Solicitante vêm antes de Mesa e Prioridade. Os vínculos opcionais ficam depois do conteúdo. Em telas estreitas, empilhe as ações com o texto completo.
+
+Em **DS → Leis de UI → Formulários → Novo Chamado**, teste 320, 390, 768 e 1440 px. Confira as quatro legendas e avance com Tab. Selecione e limpe Cliente e Solicitante. Preencha Mesa, Título e Descrição. Abra o seletor de arquivos pelo teclado. Cancele um agendamento e verifique se a data foi descartada. Salvar e criar novo deve reiniciar a demonstração sem chamar a API.

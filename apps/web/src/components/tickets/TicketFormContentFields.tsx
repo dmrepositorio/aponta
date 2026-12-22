@@ -3,7 +3,13 @@ import { Controller } from 'react-hook-form';
 import type { Control, FieldErrors, UseFormRegister } from 'react-hook-form';
 import type { CatalogItem } from '../../pages/CreateTicketPage';
 import type { TicketFormValues } from './TicketForm';
-import { EzTextInput, EzRichText, EzUpload, EzFileItem } from '../ds';
+import {
+  EzFieldset,
+  EzTextInput,
+  EzRichText,
+  EzUpload,
+  EzFileItem,
+} from '../ds';
 
 // Faixa do conteúdo do chamado (Título, Descrição, Anexos), separada do TicketForm para o arquivo
 // caber numa leitura (issue 637). O erro de anexo obrigatório e a ref do upload ficam no TicketForm,
@@ -30,7 +36,11 @@ export function TicketFormContentFields({
   requireAttachments,
 }: TicketFormContentFieldsProps) {
   return (
-    <div className="space-y-6 pb-6 border-b border-gray-100">
+    <EzFieldset
+      legend="Detalhes do chamado"
+      className="border-b border-gray-100 pb-6"
+      fieldsClassName="gap-6"
+    >
       <EzTextInput
         id="ticket-title"
         label="Título (Assunto)"
@@ -108,6 +118,6 @@ export function TicketFormContentFields({
           </div>
         )}
       />
-    </div>
+    </EzFieldset>
   );
 }

@@ -63,6 +63,7 @@ export * from './EzDialog';
 export * from './EzFilter';
 export * from './EzFilterInput';
 export * from './EzForm';
+export * from './EzFieldset';
 export * from './EzFormView';
 export * from './EzGridView';
 export * from './EzGuideNavigator';

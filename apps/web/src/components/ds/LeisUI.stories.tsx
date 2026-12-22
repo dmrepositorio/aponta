@@ -8,6 +8,7 @@ import { EzTextArea } from './EzTextArea';
 import { useForm } from 'react-hook-form';
 import type { TicketFormValues } from '../tickets/TicketForm';
 import { TicketFormClassificationFields } from '../tickets/TicketFormClassificationFields';
+import { EzFieldset } from './EzFieldset';
 import { EzCheck } from './EzCheck';
 
 function TicketExample({ failOnce }: { failOnce: boolean }) {
@@ -129,31 +130,33 @@ function TicketExample({ failOnce }: { failOnce: boolean }) {
                 { ticketPriority: 'CRITICAL' },
               ]}
             />
-            <EzTextInput
-              ref={input}
-              required
-              label="Assunto"
-              value={subject}
-              disabled={busy}
-              onChange={(event) => {
-                setSubject(event.target.value);
-                setError(false);
-              }}
-              hasError={error}
-              message={
-                error
-                  ? 'Informe o assunto para enviar o chamado.'
-                  : 'Resuma o problema em uma frase.'
-              }
-            />
-            <EzTextArea
-              label="Detalhes (opcional)"
-              rows={5}
-              disabled={busy}
-              value={details}
-              onChange={(event) => setDetails(event.target.value)}
-              message="A equipe usará estes detalhes para investigar o problema. Não inclua senhas."
-            />
+            <EzFieldset legend="Detalhes do chamado">
+              <EzTextInput
+                ref={input}
+                required
+                label="Assunto"
+                value={subject}
+                disabled={busy}
+                onChange={(event) => {
+                  setSubject(event.target.value);
+                  setError(false);
+                }}
+                hasError={error}
+                message={
+                  error
+                    ? 'Informe o assunto para enviar o chamado.'
+                    : 'Resuma o problema em uma frase.'
+                }
+              />
+              <EzTextArea
+                label="Detalhes (opcional)"
+                rows={5}
+                disabled={busy}
+                value={details}
+                onChange={(event) => setDetails(event.target.value)}
+                message="A equipe usará estes detalhes para investigar o problema. Não inclua senhas."
+              />
+            </EzFieldset>
             <EzCheck label="Receber atualizações por e-mail" disabled={busy} />
             {stage === 'failed' && (
               <p className="text-sm text-red-700" role="alert">
