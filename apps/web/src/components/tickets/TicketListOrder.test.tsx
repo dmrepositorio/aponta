@@ -174,3 +174,62 @@ it('não grava cancelamento ou posição inalterada e mantém a ordenação por 
   view.unmount();
   expect(api.put).not.toHaveBeenCalled();
 });
+
+it('ajusta a largura após mover, sem ordenar, e recupera a medida', async () => {
+  const view = await openList();
+  drag('Título', 'Número', 'before');
+  const title = () => screen.getByRole('columnheader', { name: 'Título' });
+  vi.spyOn(title(), 'getBoundingClientRect').mockReturnValue(
+    new DOMRect(0, 0, 260, 40),
+  );
+  const handle = screen.queryByTestId('ez-entity-grid-resize-handle-title');
+  expect(handle).toBeInTheDocument();
+  fireEvent.mouseDown(handle!, { clientX: 260 });
+  fireEvent.mouseMove(document, { clientX: 338 });
+  expect(title()).toHaveStyle({ width: '338px' });
+  fireEvent.mouseUp(document, { clientX: 310 });
+  expect(view.onSortChange).not.toHaveBeenCalled();
+  view.unmount();
+  await openList();
+  expect(labels()[0]).toBe('Título');
+  expect(title()).toHaveStyle({ width: '310px' });
+});
+
+it('restaura largura, ordem e visibilidade preservando o agrupamento', async () => {
+  preferences.set('ana', {
+    groupBy: 'status',
+    grid: {
+      columnOrder: ['title', 'number'],
+      columnVisibility: { client: false },
+      columnSizing: { title: 310 },
+    },
+  });
+  const view = await openList();
+  expect(labels()).not.toContain('Cliente');
+  const reset = screen.queryByRole('button', { name: 'Restaurar colunas' });
+  expect(reset).toBeInTheDocument();
+  fireEvent.click(reset!);
+  view.unmount();
+  expect(preferences.get('ana')).toMatchObject({ groupBy: 'status' });
+  await openList();
+  expect(labels().slice(0, 3)).toEqual(['Número', 'Título', 'Cliente']);
+  expect(screen.getByRole('columnheader', { name: 'Título' }).style.width).toBe(
+    '',
+  );
+});
+
+it.each([
+  ['Cliente', 'organizationName'],
+  ['Origem', 'source'],
+  ['Estágio', 'stageName'],
+])('ordena por %s em ambas as direções', async (name, field) => {
+  const view = await openList();
+  const header = screen.getByRole('columnheader', { name });
+  const button = within(header).queryByRole('button');
+  expect(button).toBeInTheDocument();
+  for (const dir of ['asc', 'desc']) {
+    fireEvent.click(button!);
+    expect(view.onSortChange).toHaveBeenLastCalledWith(field, dir);
+    expect(header).toHaveAttribute('aria-sort', dir + 'ending');
+  }
+});

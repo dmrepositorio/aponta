@@ -59,3 +59,28 @@ describe('parseFiltersFromSearchParams (D4/D8)', () => {
     expect(roundTripped).toEqual(original);
   });
 });
+
+it.each(['asc', 'desc'] as const)(
+  'preserva ordenação %s e filtros na URL',
+  (sortDir) => {
+    const filters = {
+      sortBy: 'organizationName',
+      sortDir,
+      page: 3,
+      search: 'rede',
+    };
+    expect(
+      parseFiltersFromSearchParams(filtersToSearchParams(filters)),
+    ).toEqual(filters);
+  },
+);
+it.each(['requesterPhone', 'requesterExtension', 'sla', 'invalido'])(
+  'ignora ordenação por %s',
+  (sortBy) => {
+    expect(
+      parseFiltersFromSearchParams(
+        new URLSearchParams({ sortBy, sortDir: 'asc' }),
+      ),
+    ).toEqual({});
+  },
+);
