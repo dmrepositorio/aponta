@@ -1,4 +1,4 @@
-O título do PR começa com `DMTE-N` (o CD avisa o card do Multica por esse nome).
+Comece o título com o número da issue principal no GitHub (`#N`), seguido de um resumo da mudança.
 
 Entrega: #REPLACE
 Refs #SPEC

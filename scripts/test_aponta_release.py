@@ -178,5 +178,23 @@ class RecordTests(unittest.TestCase):
             self.assertIsNone(release.load_record(Path(tmp), 'b' * 40))
 
 
+class DeliveryWorkflowTests(unittest.TestCase):
+    workflows = Path(__file__).resolve().parents[1] / '.github' / 'workflows'
+
+    def test_workflows_do_not_use_retired_tracker(self):
+        for path in self.workflows.iterdir():
+            if path.suffix in {'.yml', '.yaml'}:
+                with self.subTest(workflow=path.name):
+                    self.assertNotRegex(path.read_text().lower(), r'multica\b|multica_|avisar_card')
+
+    def test_github_issues_close_only_after_production_succeeds(self):
+        deploy = (self.workflows / 'deploy.yml').read_text()
+        close = deploy.split('  close-issues:', 1)[1].split('\n\n', 1)[0]
+        self.assertIn('needs: [resolve, production]', close)
+        self.assertIn("needs.production.result == 'success'", close)
+        self.assertIn('scripts/close_delivered_issues.py', close)
+        self.assertIn('needs.resolve.outputs.sha', close)
+
+
 if __name__ == '__main__':
     unittest.main()

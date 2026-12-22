@@ -1,18 +1,18 @@
 # Fluxo de entrega Aponta
 
-Fluxo enxuto do Squad DM: `/spec` → `/plan` → `/build` + `/test` → `/review` → `/ship`. GitHub registra produto (issue, PR, CI); o Multica registra a execução, no workflow `Agent Skills Flow`. O mapa comando → skill → agente está em `docs/agents/engineering-workflow.md`; integração e deploy em `docs/delivery/RELEASE.md`.
+Fluxo enxuto do Squad DM: `/spec` → `/plan` → `/build` + `/test` → `/review` → `/ship`. A issue principal do GitHub registra o escopo e o andamento. O PR reúne as alterações, a revisão e os resultados do CI. O mapa comando → skill → agente está em `docs/agents/engineering-workflow.md`; integração e deploy em `docs/delivery/RELEASE.md`.
 
 ## Etapas
 
-| Comando | Status Multica | Agente | Saída |
+| Comando | Etapa | Agente | Saída |
 |---|---|---|---|
-| `/spec` | `todo` | `dm_triagem` | SPEC com critérios `AC-NN` na issue principal, espelhada em `docs/delivery/specs/DMTE-N.md` |
+| `/spec` | `todo` | `dm_triagem` | SPEC com critérios `AC-NN` na issue principal, espelhada em `docs/delivery/specs/GH-N.md` |
 | `/plan` | `planejamento` | `dm_arquiteto` | tarefas como sub-issues da SPEC, com dependências; divisão aprovada pelo humano |
 | `/build` + `/test` | `desenvolvimento` | `dm_developer` | commits por fatia, PR em draft com `Refs`, SHA final |
 | `/review` | `auditoria_qa` | `dm_qualidade` | revisão no SHA final, como comentário no PR |
 | `/ship` | `entrega` | `dm_entrega` | checks verdes, PR pronto, PR na fila de merge, deploy acompanhado |
 
-Uma entrega tem uma issue GitHub principal e um pai Multica. Cada status acorda o agente da etapa; o resultado vai como comentário no fio. Tickets de implementação são sub-issues da SPEC e herdam a identidade da entrega (`docs/agents/issue-tracker.md`).
+Cada entrega tem uma issue principal no GitHub. Registre nela a etapa atual, as evidências e os bloqueios. A revisão fica no PR. Tickets de implementação são sub-issues da SPEC e herdam a identidade da entrega (`docs/agents/issue-tracker.md`).
 
 ## Gates
 
@@ -20,7 +20,7 @@ Só o que prova que o software funciona bloqueia a integração:
 
 1. **CI** (`.github/workflows/ci.yml`): `Typecheck, unit tests, build` e `E2E (Playwright, full stack)`. Rodam no PR e no candidato da fila de merge; na `main`, só quando a fila não aprovou o mesmo commit (#655).
 2. **Revisão independente do QA**: o `dm_qualidade` revisa o diff exato do SHA final (todos os commits), reproduz os testes e confere contrato, tenant/RBAC e DS. O parecer é um comentário no PR com o resultado (aprovado, rejeitado ou bloqueado) e o SHA revisado. Rejeição devolve o status a `desenvolvimento`, uma única vez por entrega (a segunda vai ao humano); o QA nunca corrige o próprio achado. Commit novo que muda código invalida o parecer.
-3. **Fila de merge** (ruleset `main`): monta `main` + PR, re-roda o CI e integra um PR por vez. Quem coloca o PR na fila é o `dm_entrega`, em `/ship`, e só com os gates provados: o PR não está em draft; o parecer do `dm_qualidade` é aprovado para o SHA exato do head, sem commit depois; `Typecheck, unit tests, build` e `E2E (Playwright, full stack)` estão verdes no head; o título começa com `DMTE-N` e o corpo tem `Entrega:` e `Refs`, sem `Closes`/`Fixes`. O comando é `gh pr merge N --squash`, que entra na fila nativa. Nunca `--admin`, bypass, merge fora da fila, nem PR com gate pendente. Se o candidato da fila falhar, o PR sai dela: o `dm_entrega` devolve a `desenvolvimento` com o diagnóstico, se ainda não houve devolução nesta entrega (limite de 1; senão `blocked` para o humano), e o `dm_lider` destrava erro de ambiente.
+3. **Fila de merge** (ruleset `main`): monta `main` + PR, re-roda o CI e integra um PR por vez. Quem coloca o PR na fila é o `dm_entrega`, em `/ship`, e só com os gates provados: o PR não está em draft; o parecer do `dm_qualidade` é aprovado para o SHA exato do head, sem commit depois; `Typecheck, unit tests, build` e `E2E (Playwright, full stack)` estão verdes no head; o título começa com `#N` e o corpo tem `Entrega:` e `Refs`, sem `Closes`/`Fixes`. O comando é `gh pr merge N --squash`, que entra na fila nativa. Nunca `--admin`, bypass, merge fora da fila, nem PR com gate pendente. Se o candidato da fila falhar, o PR sai dela: o `dm_entrega` devolve a `desenvolvimento` com o diagnóstico, se ainda não houve devolução nesta entrega (limite de 1; senão `blocked` para o humano), e o `dm_lider` destrava erro de ambiente.
 4. **Deploy sem aprovação manual**: o environment `production` não tem revisores; depois da fila, o CD publica sozinho. O freio é o smoke, a trava de ordem e o rollback (`docs/delivery/RELEASE.md`).
 
 Não há manifest, atestado de status nem etapa de staging.
