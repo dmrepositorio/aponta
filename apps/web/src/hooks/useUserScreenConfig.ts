@@ -13,6 +13,7 @@ export interface UserScreenConfig {
     columnVisibility: Record<string, boolean>;
     density: 'compact' | 'comfortable';
     columnOrder?: string[];
+    columnSizing?: Record<string, number>;
   };
   form: {
     layout: 'CASCADE' | 'SIDE_BY_SIDE';
@@ -54,6 +55,17 @@ const isObj = (v: unknown): v is Record<string, any> =>
   typeof v === 'object' && v !== null && !Array.isArray(v);
 const isBoolMap: Check = (v) =>
   isObj(v) && Object.values(v).every((x) => typeof x === 'boolean');
+const isColumnSizing = (sizing: unknown) =>
+  isObj(sizing) &&
+  Object.keys(sizing).length <= 200 &&
+  Object.entries(sizing).every(
+    ([id, width]) =>
+      /^[A-Za-z0-9_-]{1,64}$/.test(id) &&
+      !['__proto__', 'prototype', 'constructor'].includes(id) &&
+      Number.isFinite(width) &&
+      width >= 48 &&
+      width <= 2048,
+  );
 const allValid = (table: Record<string, Check>, o: Record<string, unknown>) =>
   Object.entries(o).every(
     ([k, v]) =>
@@ -61,9 +73,10 @@ const allValid = (table: Record<string, Check>, o: Record<string, unknown>) =>
       (v === undefined || table[k](v)),
   );
 
-/** Mesmo formato que a API valida (sem os limites de tamanho); chave desconhecida ou tipo errado invalida tudo. */
+/** Mesmo formato que a API valida; chave desconhecida ou tipo errado invalida tudo. */
 const GRID_OK: Record<string, Check> = {
   columnVisibility: isBoolMap,
+  columnSizing: isColumnSizing,
   density: (v) => v === 'compact' || v === 'comfortable',
   columnOrder: (v) =>
     Array.isArray(v) && v.every((id) => typeof id === 'string'),
@@ -116,6 +129,7 @@ function applyPreference(
         ...p.grid?.columnVisibility,
       },
       density: p.grid?.density ?? d.grid.density,
+      columnSizing: p.grid?.columnSizing ?? d.grid.columnSizing,
       columnOrder: p.grid?.columnOrder ?? d.grid.columnOrder,
     },
     form: { layout: p.form?.layout ?? d.form.layout },
@@ -161,6 +175,7 @@ export function useUserScreenConfig(
         initialDefaults?.grid?.columnVisibility ??
         DEFAULT_CONFIG.grid.columnVisibility,
       density: initialDefaults?.grid?.density ?? DEFAULT_CONFIG.grid.density,
+      columnSizing: initialDefaults?.grid?.columnSizing,
       columnOrder:
         initialDefaults?.grid?.columnOrder ?? DEFAULT_CONFIG.grid.columnOrder,
     },
@@ -267,6 +282,23 @@ export function useUserScreenConfig(
     [update],
   );
 
+  const setColumnSizing = useCallback(
+    (columnSizing: Record<string, number>) => {
+      if (!isColumnSizing(columnSizing)) return;
+      update((prev) => ({ ...prev, grid: { ...prev.grid, columnSizing } }));
+    },
+    [update],
+  );
+
+  const resetColumns = useCallback(() => {
+    const { columnVisibility, columnOrder, columnSizing } =
+      defaultsRef.current.grid;
+    update((prev) => ({
+      ...prev,
+      grid: { ...prev.grid, columnVisibility, columnOrder, columnSizing },
+    }));
+  }, [update]);
+
   const setDensity = useCallback(
     (density: 'compact' | 'comfortable') =>
       update((prev) => ({ ...prev, grid: { ...prev.grid, density } })),
@@ -334,6 +366,8 @@ export function useUserScreenConfig(
     setColumnCollapsed,
     setColumnVisibility,
     setColumnOrder,
+    setColumnSizing,
+    resetColumns,
     setDensity,
     setFormLayout,
     setViewMode,
