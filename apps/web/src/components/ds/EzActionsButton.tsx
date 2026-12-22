@@ -221,7 +221,7 @@ export const EzActionsButton = forwardRef<
           onClick={toggleMenu}
           className={cn(
             'inline-flex items-center gap-2 px-4 rounded-[12px] border text-[14px] font-medium transition-colors',
-            'bg-transparent text-brand-600 border-gray-200 hover:bg-gray-80 hover:border-gray-90',
+            'bg-transparent text-brand-700 border-gray-200 hover:bg-gray-80 hover:border-gray-90',
             'ez-focus',
             fieldHeight.standard,
             disabled && 'opacity-50 cursor-not-allowed pointer-events-none',

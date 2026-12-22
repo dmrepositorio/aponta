@@ -56,6 +56,15 @@ Os cinco campos de texto, texto longo, data, hora e data com hora compartilham r
 
 Em Data e Hora, os botões de calendário e relógio seguem o alvo de toque de Fitts. A tecla Enter aciona o seletor nativo. Quando o navegador recusa essa ação, o foco volta à entrada. Data com hora mantém a variante clássica no desktop. O navegador controla o formato exibido.
 
+## Botões e ações
+
+Use `EzButton` para a ação principal e `EzActionsButton` para opções secundárias. Se houver uma ação frequente com variações, `EzSplitButton` mantém a decisão principal à vista e reúne as alternativas na seta. O foco na ação principal permite enviar um formulário com `type="submit"`. A seta e as alternativas não enviam o formulário.
+
+- **Hick e Von Restorff** — escolha um único botão primário por decisão. Dê nome acessível a botões que mostram apenas ícones.
+- **Fitts e Jakob** — no toque, reserve 44 px para cada parte do botão e para as opções. No teclado, abra pela seta, navegue com as setas ou Home e End e volte com Escape.
+- **Doherty** — ligue `loading` ao estado real da operação. No botão dividido, a espera bloqueia as duas partes. A aplicação continua responsável por impedir reenvio em outras rotas de entrada.
+- **Prevenção de erros** — identifique o alvo antes de excluir. No checklist, o diálogo abre com foco em Cancelar. Use `lockWhileLoading` junto de `confirmLoading` quando o pedido já enviado não admitir cancelamento. Em caso de falha, ofereça nova tentativa.
+
 ## Roteiro de verificação
 
 1. Em 320 e 390 px, abra Modelos com toque. Confira as duas bordas, os alvos e a ausência de rolagem horizontal. Repita no desktop com teclado.
@@ -63,4 +72,5 @@ Em Data e Hora, os botões de calendário e relógio seguem o alvo de toque de F
 3. Em Recuperação, observe o estado de envio, o texto preservado na falha, a segunda tentativa e o foco na confirmação. Nenhum dado deve sair da demonstração.
 4. Em **DS → Leis de UI → Seletores → Nomes parecidos**, use 320 px de largura e busque `sao jose`. Confira se dá para distinguir as unidades Norte e Sul, selecione Norte e limpe Cliente. O foco deve voltar à busca. Abra Situação perto da borda inferior e confira se todas as opções ficam acessíveis. Em 1440 px, compare o alinhamento dos quatro campos.
 5. Em **DS → Leis de UI → Campos → Agendamento**, avance o término de 09h30 para 11h30 no mesmo dia. O erro deve dar lugar à orientação, mantendo o assunto e as observações. Em Novo Agendamento, confira se as datas e horas de início e término têm nomes distintos.
-6. Em `apps/web`, execute `pnpm exec vitest run src/components/ds/{LeisUI,SelectorUx,FieldUx}.test.tsx`. Para verificar os consumidores, rode também a suíte web. Automação não substitui o teste com leitor de tela, o uso em aparelho físico ou o aceite visual do usuário.
+6. Em **DS → Leis de UI → Botões → Nota interna**, abra Mais ações ao lado de Salvar nota. Confira se a navegação ignora Salvar e encerrar. Escolha Salvar como modelo e observe o bloqueio durante a espera. Abra a lixeira e cancele com Escape. Confirme que o texto continua no campo. Repita em 320 px e em tablet com toque.
+7. Em `apps/web`, execute `pnpm exec vitest run src/components/ds/{LeisUI,SelectorUx,FieldUx,ButtonUx,EzDialog}.test.tsx src/components/tickets/TicketChecklist.test.tsx`. Para verificar os consumidores, rode também a suíte web. Automação não substitui o teste com leitor de tela, o uso em aparelho físico ou o aceite visual do usuário.
