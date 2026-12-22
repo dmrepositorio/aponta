@@ -118,7 +118,7 @@ class ReleaseContract(unittest.TestCase):
             release.mark_deployed(home, 'production', OLD)
             with patch.object(release, 'export_release'), patch.object(release, 'ordering_errors', return_value=[]), \
                     patch.object(release, 'image_ids', return_value={'api': 'present'}), \
-                    patch.object(release, 'up') as replace_all, patch.object(release, 'wait_and_smoke'), \
+                    patch.object(release, 'up') as replace_all, patch.object(release, 'wait_and_smoke', return_value=[{'ok': False}]), \
                     patch.object(slots, 'rollout', side_effect=ValueError('failed candidate')) as switch:
                 result = release.deploy(home, home, home, NEW, False)
                 replace_all.assert_not_called()
