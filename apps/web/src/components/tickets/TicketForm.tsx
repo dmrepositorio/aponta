@@ -9,11 +9,11 @@ import type { CatalogItem } from '../../pages/CreateTicketPage';
 import { useAuthStore } from '../../stores/authStore';
 
 // DS Components
-import { EzAlert, EzButton, EzDateInput } from '../ds';
+import { EzAlert, EzButton, EzDateInput, EzForm } from '../ds';
 import { TicketFormClassificationFields } from './TicketFormClassificationFields';
 import { TicketFormContentFields } from './TicketFormContentFields';
 import { TicketFormRelationFields } from './TicketFormRelationFields';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { CalendarClock } from 'lucide-react';
 
 interface ServiceDesk {
@@ -188,11 +188,15 @@ export function TicketForm({
       requesterId: currentUser?.role === 'CLIENT' ? currentUser?.sub || '' : '',
       priority: catalogOverride?.defaultPriority || 'MEDIUM',
       followersIds: [],
+      // O cálculo de isDirty compara também as chaves dos campos opcionais montados.
+      parentId: undefined,
+      attachments: undefined,
     },
   });
 
   const watchOrgId = watch('organizationId');
   const watchDeskId = watch('serviceDeskId');
+  const scheduleId = useId();
   const [showSchedule, setShowSchedule] = useState(false);
   const [attachmentsRequiredError, setAttachmentsRequiredError] =
     useState(false);
@@ -267,10 +271,10 @@ export function TicketForm({
   };
 
   return (
-    <form
+    <EzForm
       onSubmit={handleSubmit((data) => submitValues(data))}
       noValidate
-      className="w-full space-y-6 bg-white p-6 md:p-8 rounded-card border border-gray-100 shadow-card"
+      className="w-full gap-6 bg-white p-6 md:p-8 rounded-card border border-gray-100 shadow-card"
     >
       <TicketFormClassificationFields
         control={control}
@@ -302,22 +306,6 @@ export function TicketForm({
         setSelectedParent={setSelectedParent}
       />
 
-      {showSchedule && (
-        <div className="animate-in fade-in slide-in-from-top-4 duration-300 pb-4">
-          <Controller
-            name="scheduledDate"
-            control={control}
-            render={({ field }) => (
-              <EzDateInput
-                label="Data para Agendamento"
-                className="max-w-[200px]"
-                {...field}
-              />
-            )}
-          />
-        </div>
-      )}
-
       {submitError && <EzAlert variant="error">{submitError}</EzAlert>}
 
       {/* Anuncia o envio a leitores de tela; só existe enquanto envia, para não repetir o role=status de outros avisos da tela. */}
@@ -327,18 +315,39 @@ export function TicketForm({
         </p>
       )}
 
-      <div className="flex flex-col sm:flex-row sm:flex-wrap items-center justify-between gap-4 pt-2">
-        <div>
+      <div className="flex flex-col sm:flex-row sm:flex-wrap items-start justify-between gap-4 pt-2">
+        <div className="flex flex-col items-center gap-2 w-full sm:w-auto sm:items-start">
           <EzButton
             type="button"
             variant="tertiary"
             leftIcon={CalendarClock}
+            className="w-full px-2 sm:w-auto sm:px-4"
+            aria-expanded={showSchedule}
+            aria-controls={showSchedule ? scheduleId : undefined}
             onClick={() => setShowSchedule(!showSchedule)}
             label={showSchedule ? 'Cancelar Agendamento' : 'Agendar Ticket'}
           />
+          {showSchedule && (
+            <div className="animate-in fade-in slide-in-from-top-4 duration-300">
+              <Controller
+                name="scheduledDate"
+                shouldUnregister
+                control={control}
+                render={({ field }) => (
+                  <EzDateInput
+                    label="Data para Agendamento"
+                    id={scheduleId}
+                    className="max-w-[200px]"
+                    {...field}
+                    value={field.value ?? ''}
+                  />
+                )}
+              />
+            </div>
+          )}
         </div>
 
-        <div className="flex sm:flex-wrap items-center justify-end gap-3 w-full sm:w-auto sm:ml-auto">
+        <div className="flex flex-col sm:flex-row sm:flex-wrap items-center justify-end gap-3 w-full sm:w-auto sm:ml-auto">
           <EzButton
             type="button"
             variant="secondary"
@@ -356,7 +365,7 @@ export function TicketForm({
           />
         </div>
       </div>
-    </form>
+    </EzForm>
   );
 }
 
