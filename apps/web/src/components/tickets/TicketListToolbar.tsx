@@ -9,6 +9,7 @@ import type {
 } from '../../hooks/useUserScreenConfig';
 import { EzSelect } from '../ds';
 import { GROUP_OPTIONS, type ColumnDef } from './ticketListColumns';
+import { TicketMobileColumnFilters } from './TicketColumnFilters';
 import { TicketListColumnMenu } from './TicketListColumnMenu';
 import type { TicketListSort } from './ticketListTypes';
 
@@ -117,6 +118,7 @@ export function TicketListToolbar({
         </>
       )}
 
+      {isNarrow && <TicketMobileColumnFilters />}
       {/* Sem cabeçalho de coluna nos cartões, a ordenação vem destes dois campos. */}
       {isNarrow && tickets.length > 0 && (
         <>

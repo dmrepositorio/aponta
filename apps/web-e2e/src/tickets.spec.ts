@@ -280,12 +280,33 @@ test('Chamados guarda a ordem das colunas por usuário depois de recarregar', as
       new URL(response.url()).pathname.endsWith('/tickets') &&
       new URL(response.url()).searchParams.get('sortBy') === 'organizationName',
   );
-  await client.getByRole('button').click();
+  await client.getByRole('button', { name: 'Cliente', exact: true }).click();
   expect((await sorted).ok()).toBe(true);
   await expect(page).toHaveURL(/sortBy=organizationName/);
   await expect(page).toHaveURL(/sortDir=asc/);
   await page.reload();
   await expect(client).toHaveAttribute('aria-sort', 'ascending');
+  await table.getByRole('button', { name: 'Filtrar Status' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Filtrar Status' });
+  await dialog.getByRole('checkbox', { name: /Aberto/ }).check();
+  const filtered = page.waitForResponse((response) => {
+    const url = new URL(response.url());
+    return (
+      url.pathname.endsWith('/tickets') && url.searchParams.has('columnFilters')
+    );
+  });
+  await dialog.getByRole('button', { name: 'Aplicar' }).click();
+  const result = await (await filtered).json();
+  expect(result.data.length).toBeGreaterThan(0);
+  expect(
+    result.data.every((row: { status: string }) => row.status === 'OPEN'),
+  ).toBe(true);
+  await page.reload();
+  await expect(
+    table.getByRole('button', { name: 'Filtrar Status' }),
+  ).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: /Remover filtro Status/ }).click();
+  await expect(page).not.toHaveURL(/columnFilters/);
   const other = await browser.newPage({ baseURL: new URL(page.url()).origin });
   try {
     await loginAsSeededUser(other, 'admin');

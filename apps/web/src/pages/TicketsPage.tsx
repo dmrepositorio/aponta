@@ -16,7 +16,11 @@ import {
 import { EzAlert, EzButton, EzSpinner } from '../components/ds';
 import { useTicketFilterNames } from '../hooks/useTicketFilterNames';
 import type { TicketFiltersInput } from '../hooks/useTickets';
-import { useTickets } from '../hooks/useTickets';
+import {
+  TicketColumnFilterProvider,
+  TicketColumnFilterSummary,
+} from '../components/tickets/TicketColumnFilters';
+import { useTickets, fetchTicketColumnValues } from '../hooks/useTickets';
 import { useAuthStore } from '../stores/authStore';
 import { useOpenInTab } from '../contexts/TabsContext';
 import {
@@ -126,6 +130,8 @@ export function TicketsPage() {
   }, [beyondLastPage, lastPage]);
   const foundCount = meta?.total ?? tickets.length;
 
+  const changeColumns = (columnFilters: TicketFiltersInput['columnFilters']) =>
+    setFilters((prev) => ({ ...prev, columnFilters, page: 1 }));
   const resetFilters = () =>
     setFilters((prev) => ({
       limit: prev.limit,
@@ -204,6 +210,10 @@ export function TicketsPage() {
         />
       )}
 
+      <TicketColumnFilterSummary
+        filters={filters.columnFilters}
+        onChange={changeColumns}
+      />
       {isLoading || beyondLastPage ? (
         <div className="flex justify-center py-8">
           <EzSpinner label="Carregando chamados…" />
@@ -252,18 +262,26 @@ export function TicketsPage() {
           aria-busy={isFetching}
           className={isPlaceholderData ? 'space-y-4 opacity-60' : 'space-y-4'}
         >
-          <TicketList
-            tickets={tickets}
-            isLoading={isLoading}
-            hasFilters={hasActiveFilters(filters)}
-            onResetFilters={resetFilters}
-            totalPages={meta?.totalPages}
-            sortBy={filters.sortBy}
-            sortDir={filters.sortDir}
-            onSortChange={(sortBy, sortDir) =>
-              setFilters((prev) => ({ ...prev, sortBy, sortDir, page: 1 }))
-            }
-          />
+          <TicketColumnFilterProvider
+            filters={filters.columnFilters}
+            load={(column) => fetchTicketColumnValues(filters, column)}
+            onChange={changeColumns}
+          >
+            <TicketList
+              tickets={tickets}
+              isLoading={isLoading}
+              hasFilters={
+                hasActiveFilters(filters) || Boolean(filters.columnFilters)
+              }
+              onResetFilters={resetFilters}
+              totalPages={meta?.totalPages}
+              sortBy={filters.sortBy}
+              sortDir={filters.sortDir}
+              onSortChange={(sortBy, sortDir) =>
+                setFilters((prev) => ({ ...prev, sortBy, sortDir, page: 1 }))
+              }
+            />
+          </TicketColumnFilterProvider>
           {meta && (
             <TicketListPagination
               meta={meta}

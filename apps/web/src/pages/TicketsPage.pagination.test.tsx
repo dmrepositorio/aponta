@@ -183,9 +183,7 @@ it('combina valores de colunas na API e na URL e permite cancelar ou limpar', as
   await user.click(screen.getByRole('button', { name: 'Cancelar' }));
   expect(selected().client).toHaveLength(2);
   await user.click(client!);
-  await user.click(
-    await screen.findByRole('button', { name: 'Limpar', exact: true }),
-  );
+  await user.click(await screen.findByRole('button', { name: 'Limpar' }));
   expect(selected()).toEqual({ status: ['OPEN'] });
   await user.click(
     screen.getByRole('button', { name: /Remover filtro Status/ }),
