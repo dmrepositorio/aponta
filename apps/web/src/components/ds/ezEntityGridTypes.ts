@@ -37,6 +37,8 @@ export type EzEntityGridProps<T> = Omit<
   tableLabel: string;
   /** Rows rendered by the grid. */
   data: T[];
+  /** Chave estável para preservar a seleção entre páginas e descartar linhas filtradas. */
+  getRowId?: (row: T) => string;
   /** Ordered list of taskbar button identifiers (see `EzTaskbar`). Omit to hide the taskbar. */
   taskbarButtons?: EzTaskbarButton[];
   /** Called with the button identifier whenever a taskbar action is clicked. */

@@ -44,6 +44,7 @@ function EzEntityGridInner<T>(
   {
     columns,
     data,
+    getRowId,
     tableLabel,
     taskbarButtons,
     onTaskbarAction,
@@ -140,6 +141,7 @@ function EzEntityGridInner<T>(
   const table = useEzGridTable<T>({
     ...localState,
     rows: data,
+    getRowId,
     resolvedColumns,
     columnPinning,
     grouping,
@@ -240,7 +242,12 @@ function EzEntityGridInner<T>(
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTableSectionElement>) => {
     if (!enableKeyboardNavigation) return;
     // Quem digita numa célula editável não navega nem seleciona linha (o espaço digitado se perdia).
-    if ((e.target as HTMLElement).closest('input, textarea, select')) return;
+    if (
+      (e.target as HTMLElement).closest(
+        'input, textarea, select, button, a, [contenteditable=true]',
+      )
+    )
+      return;
     const rows = table.getRowModel().rows;
     if (rows.length === 0) return;
 
@@ -430,6 +437,7 @@ function EzEntityGridInner<T>(
       {/* Rich Pagination Controls */}
       {showPagination && (
         <EzEntityGridPagination
+          tableLabel={tableLabel}
           table={table}
           handlePageSizeChange={handlePageSizeChange}
           resolvedPageSizeOptions={resolvedPageSizeOptions}

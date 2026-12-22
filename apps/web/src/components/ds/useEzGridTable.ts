@@ -19,6 +19,7 @@ import type { EzGridLocalState } from './useEzGridLocalState';
 
 export function useEzGridTable<T>({
   rows,
+  getRowId,
   resolvedColumns,
   sorting,
   rowSelection,
@@ -45,6 +46,7 @@ export function useEzGridTable<T>({
   setExpanded,
 }: EzGridLocalState & {
   rows: T[];
+  getRowId?: (row: T) => string;
   resolvedColumns: ColumnDef<T>[];
   columnPinning: ColumnPinningState;
   grouping: GroupingState;
@@ -58,6 +60,7 @@ export function useEzGridTable<T>({
 }) {
   const table = useReactTable<T>({
     data: rows,
+    getRowId,
     columns: resolvedColumns,
     state: {
       sorting,

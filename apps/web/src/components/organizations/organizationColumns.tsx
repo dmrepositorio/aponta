@@ -31,7 +31,7 @@ export function buildOrganizationMainColumns({
           type="button"
           aria-label={`Abrir cadastro de ${row.original.name}`}
           onClick={() => openDetail(row.original.id)}
-          className="block max-w-full truncate text-left text-xs font-medium text-brand-700 hover:underline cursor-pointer"
+          className="ez-focus ez-touch-target block max-w-full truncate text-left text-xs font-medium text-brand-700 hover:underline cursor-pointer"
         >
           {row.original.name}
         </button>
