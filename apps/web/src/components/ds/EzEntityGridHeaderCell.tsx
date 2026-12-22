@@ -9,7 +9,7 @@ import {
   Filter,
   MoreVertical,
 } from 'lucide-react';
-import { useEzGridColumnResize } from './useEzGridColumnResize';
+import { EzColumnResizeHandle } from './EzColumnResizeHandle';
 import { columnDragClass, type useGridColumnDrag } from './useGridColumnDrag';
 import { cn } from './utils';
 import type { EzGridLocalState } from './useEzGridLocalState';
@@ -64,10 +64,6 @@ export function EzEntityGridHeaderCell<T>({
   orderedHeaders: Header<T, unknown>[];
 }) {
   const labelId = useId();
-  const { startResize, resizing } = useEzGridColumnResize(
-    header,
-    orderedHeaders,
-  );
   const canSort = header.column.getCanSort();
   const HeaderLabel = canSort ? 'button' : 'span';
   const sortDirection = header.column.getIsSorted();
@@ -244,20 +240,14 @@ export function EzEntityGridHeaderCell<T>({
       </div>
 
       {canResizeColumn && (
-        <div
-          onPointerDown={(event) => {
-            if (event.button === 0)
-              event.currentTarget.setPointerCapture(event.pointerId);
-          }}
-          onMouseDown={startResize}
-          onTouchStart={startResize}
-          onClick={(e) => e.stopPropagation()}
-          data-testid={`ez-entity-grid-resize-handle-${header.column.id}`}
-          data-resizing={resizing ? 'true' : undefined}
-          className={cn(
-            'absolute top-0 right-0 h-full w-2 cursor-col-resize select-none touch-none z-20 hover:bg-brand-300/50',
-            resizing && 'bg-brand-500/60',
-          )}
+        <EzColumnResizeHandle
+          id={header.column.id}
+          columnIds={orderedHeaders.map((item) => item.column.id)}
+          sizing={header.getContext().table.getState().columnSizing}
+          initialSize={header.column.getSize()}
+          minSize={header.column.columnDef.minSize}
+          maxSize={header.column.columnDef.maxSize}
+          onResize={header.getContext().table.setColumnSizing}
         />
       )}
     </th>

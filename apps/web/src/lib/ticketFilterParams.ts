@@ -1,5 +1,25 @@
 import type { TicketFiltersInput } from '../hooks/useTickets';
 
+const sortFields = new Set([
+  'title',
+  'protocol',
+  'priority',
+  'status',
+  'agentId',
+  'createdAt',
+  'updatedAt',
+  'responseDeadline',
+  'resolveDeadline',
+  'organizationName',
+  'source',
+  'stageName',
+  'serviceDeskName',
+  'resourceGroup',
+  'agentName',
+  'requesterName',
+  'requesterEmail',
+]);
+
 /**
  * Reads a `TicketFiltersInput` from URL search params — shared by
  * `TicketsPage` (reads on load, e.g. a dashboard KPI link `?mine=true`) and
@@ -46,6 +66,12 @@ export function parseFiltersFromSearchParams(
   if (dateFrom) filters.dateFrom = dateFrom;
   const dateTo = params.get('dateTo');
   if (dateTo) filters.dateTo = dateTo;
+  const sortBy = params.get('sortBy');
+  const sortDir = params.get('sortDir');
+  if (sortBy && sortFields.has(sortBy)) {
+    filters.sortBy = sortBy;
+    filters.sortDir = sortDir === 'asc' ? 'asc' : 'desc';
+  }
   return filters;
 }
 
@@ -77,5 +103,9 @@ export function filtersToSearchParams(
   if (filters.dateField) params.set('dateField', filters.dateField);
   if (filters.dateFrom) params.set('dateFrom', filters.dateFrom);
   if (filters.dateTo) params.set('dateTo', filters.dateTo);
+  if (filters.sortBy && sortFields.has(filters.sortBy)) {
+    params.set('sortBy', filters.sortBy);
+    params.set('sortDir', filters.sortDir ?? 'desc');
+  }
   return params;
 }

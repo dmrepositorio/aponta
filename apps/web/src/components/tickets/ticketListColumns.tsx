@@ -49,12 +49,14 @@ export const COLUMNS: ColumnDef[] = [
   {
     id: 'client',
     label: 'Cliente',
+    sortField: 'organizationName',
     defaultVisible: true,
     render: (t) => <span>{t.requester?.organization?.name ?? '—'}</span>,
   },
   {
     id: 'origin',
     label: 'Origem',
+    sortField: 'source',
     defaultVisible: true,
     render: (t) => <span>{sourceLabels[t.source ?? 'WEB'] ?? '—'}</span>,
   },
@@ -75,6 +77,7 @@ export const COLUMNS: ColumnDef[] = [
   {
     id: 'stage',
     label: 'Estágio',
+    sortField: 'stageName',
     defaultVisible: true,
     render: (t) => <span>{t.stage?.name ?? '—'}</span>,
   },
@@ -87,6 +90,7 @@ export const COLUMNS: ColumnDef[] = [
   {
     id: 'serviceDesk',
     label: 'Mesa de serviço',
+    sortField: 'serviceDeskName',
     defaultVisible: false,
     render: (t) => (
       <span>{t.serviceDesk?.displayName ?? t.serviceDesk?.name ?? '—'}</span>
@@ -95,25 +99,28 @@ export const COLUMNS: ColumnDef[] = [
   {
     id: 'resourceGroup',
     label: 'Grupo de recursos',
+    sortField: 'resourceGroup',
     defaultVisible: false,
     render: (t) => <span>{t.resourceGroup || '—'}</span>,
   },
   {
     id: 'agent',
     label: 'Responsável',
-    sortField: 'agentId',
+    sortField: 'agentName',
     defaultVisible: false,
     render: (t) => <span>{t.agent?.name ?? 'Não atribuído'}</span>,
   },
   {
     id: 'requester',
     label: 'Solicitante',
+    sortField: 'requesterName',
     defaultVisible: false,
     render: (t) => <span>{t.requester?.name ?? '—'}</span>,
   },
   {
     id: 'requesterEmail',
     label: 'E-mail do solicitante',
+    sortField: 'requesterEmail',
     defaultVisible: false,
     render: (t) => <span>{t.requester?.email || '—'}</span>,
   },

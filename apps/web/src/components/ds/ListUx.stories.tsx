@@ -199,8 +199,8 @@ function TicketDemo() {
           <h1 className="text-xl font-semibold text-gray-900">Chamados</h1>
           <p className="mb-5 mt-1 text-sm text-gray-700">
             <span className="hidden sm:inline">
-              Arraste os títulos para mover colunas. Clique em Título para
-              ordenar os chamados.{' '}
+              Arraste o cabeçalho para mover a coluna ou a borda direita para
+              ajustar a largura. Clique no nome para ordenar.{' '}
             </span>
             Dados fictícios. As mudanças duram até recarregar a demonstração.
           </p>
@@ -209,7 +209,20 @@ function TicketDemo() {
             isLoading={false}
             onSortChange={(field, direction) => {
               const value = (ticket: Ticket) =>
-                String(ticket[field as keyof Ticket] ?? '');
+                String(
+                  (
+                    {
+                      organizationName: ticket.requester?.organization?.name,
+                      stageName: ticket.stage?.name,
+                      agentName: ticket.agent?.name,
+                      serviceDeskName: ticket.serviceDesk?.name,
+                      requesterName: ticket.requester?.name,
+                      requesterEmail: ticket.requester?.email,
+                    } as Record<string, unknown>
+                  )[field] ??
+                    ticket[field as keyof Ticket] ??
+                    '',
+                );
               setItems(
                 [...samples].sort(
                   (a, b) =>
@@ -221,6 +234,19 @@ function TicketDemo() {
             preferences={{
               config,
               isLoading: false,
+              setColumnSizing: (columnSizing) =>
+                setConfig((prev) => ({
+                  ...prev,
+                  grid: { ...prev.grid, columnSizing },
+                })),
+              resetColumns: () =>
+                setConfig((prev) => ({
+                  ...prev,
+                  grid: {
+                    density: prev.grid.density,
+                    columnVisibility: DEFAULT_COLUMN_VISIBILITY,
+                  },
+                })),
               setColumnOrder: (columnOrder) =>
                 setConfig((prev) => ({
                   ...prev,

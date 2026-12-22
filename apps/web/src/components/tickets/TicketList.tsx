@@ -55,6 +55,8 @@ type ListPreferences = Pick<
   | 'setGroupBy'
   | 'setColumnVisibility'
   | 'setColumnOrder'
+  | 'resetColumns'
+  | 'setColumnSizing'
 >;
 
 // Uma preferência antiga pode trazer IDs repetidos, removidos ou de outro perfil.
@@ -232,6 +234,7 @@ export function TicketListView({
   return (
     <div className="space-y-2">
       <TicketListToolbar
+        resetColumns={preferences.resetColumns}
         config={config}
         setCollapsedGroups={setCollapsedGroups}
         setGroupBy={setGroupBy}
@@ -271,6 +274,12 @@ export function TicketListView({
       ) : (
         <TicketListTable
           visibleColumns={visibleColumns}
+          columnSizing={Object.fromEntries(
+            Object.entries(config.grid.columnSizing ?? {}).filter(([id]) =>
+              allowed.some((col) => col.id === id),
+            ),
+          )}
+          onColumnSizingChange={preferences.setColumnSizing}
           onColumnOrderChange={(ids) => {
             // Reordenar apenas os espaços visíveis mantém os ocultos na posição escolhida.
             const visible = new Set(ids);

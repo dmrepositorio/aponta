@@ -190,17 +190,58 @@ test('Chamados guarda a ordem das colunas por usuário depois de recarregar', as
     name: 'Título',
     exact: true,
   });
-  const saved = page.waitForResponse(
-    (response) =>
-      response.url().endsWith('/me/screen-preferences/tickets-list') &&
-      response.request().method() === 'PUT',
-  );
+  const waitForSave = () =>
+    page.waitForResponse(
+      (response) =>
+        response.url().endsWith('/me/screen-preferences/tickets-list') &&
+        response.request().method() === 'PUT',
+    );
+  const saved = waitForSave();
   await title.dragTo(headers.first(), { targetPosition: { x: 8, y: 12 } });
   expect((await saved).ok()).toBe(true);
   await page.reload();
   await expect(headers.first()).toHaveText('Título');
   await expect(headers.nth(1)).toHaveText('Número');
 
+  const width = async () => (await title.boundingBox())!.width;
+  const before = await width();
+  const otherWidths = () =>
+    headers.evaluateAll((cells) =>
+      cells.slice(1).map((cell) => cell.getBoundingClientRect().width),
+    );
+  const initialOthers = await otherWidths();
+  const handle = title.getByTestId('ez-entity-grid-resize-handle-title');
+  await handle.hover();
+  const edge = (await handle.boundingBox())!;
+  const resized = waitForSave();
+  await page.mouse.down();
+  await page.mouse.move(
+    edge.x + edge.width / 2 + 45,
+    edge.y + edge.height / 2,
+    { steps: 6 },
+  );
+  await page.mouse.up();
+  expect((await resized).ok()).toBe(true);
+  expect(page.url()).not.toContain('sortBy=');
+  expect(await otherWidths()).toEqual(initialOthers);
+  await page.reload();
+  await expect(headers.first()).toHaveText('Título');
+  expect(Math.abs((await width()) - before - 45)).toBeLessThan(1);
+  const client = table.getByRole('columnheader', {
+    name: 'Cliente',
+    exact: true,
+  });
+  const sorted = page.waitForResponse(
+    (response) =>
+      new URL(response.url()).pathname.endsWith('/tickets') &&
+      new URL(response.url()).searchParams.get('sortBy') === 'organizationName',
+  );
+  await client.getByRole('button').click();
+  expect((await sorted).ok()).toBe(true);
+  await expect(page).toHaveURL(/sortBy=organizationName/);
+  await expect(page).toHaveURL(/sortDir=asc/);
+  await page.reload();
+  await expect(client).toHaveAttribute('aria-sort', 'ascending');
   const other = await browser.newPage({ baseURL: new URL(page.url()).origin });
   try {
     await loginAsSeededUser(other, 'admin');
@@ -214,4 +255,11 @@ test('Chamados guarda a ordem das colunas por usuário depois de recarregar', as
   } finally {
     await other.close();
   }
+  const reset = waitForSave();
+  await page.getByRole('button', { name: 'Restaurar colunas' }).click();
+  expect((await reset).ok()).toBe(true);
+  await page.reload();
+  await expect(headers.first()).toHaveText('Número');
+  await expect(client).toHaveAttribute('aria-sort', 'ascending');
+  expect(await title.evaluate((el) => el.style.width)).toBe('');
 });
