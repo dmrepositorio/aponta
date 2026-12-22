@@ -21,7 +21,7 @@ function selectionOf(name: string) {
   return within(row).getByRole('checkbox', { name: 'Selecionar linha' });
 }
 
-async function filterToB(selected: string[]) {
+async function selectClients(selected: string[]) {
   const user = userEvent.setup();
   useAuthStore.setState({
     token: 'fake-token',
@@ -72,6 +72,11 @@ async function filterToB(selected: string[]) {
   await screen.findByText('Empresa A');
   for (const name of selected) await user.click(selectionOf(name));
   expect(screen.getByTestId('ez-toolbar-delete-button')).toBeEnabled();
+  return user;
+}
+
+async function filterToB(selected: string[]) {
+  const user = await selectClients(selected);
   await user.click(screen.getByTestId('ez-toolbar-filter-panel-button'));
   await user.type(await screen.findByLabelText('Buscar Parceiro'), 'B');
   expect(screen.queryByText('Empresa A')).not.toBeInTheDocument();
@@ -105,4 +110,28 @@ it('não mantém exclusão habilitada sem marcas ao voltar do detalhe', async ()
   await screen.findByText('Empresa B');
   expect(selectionOf('Empresa B')).not.toBeChecked();
   expect(screen.getByTestId('ez-toolbar-delete-button')).toBeDisabled();
+});
+
+it('Próximo na lista não troca a empresa marcada para exclusão', async () => {
+  vi.mocked(api.post).mockResolvedValue({ data: [] });
+  const user = await selectClients(['Empresa A']);
+  await user.click(screen.getByTestId('ez-toolbar-next-button'));
+  expect(selectionOf('Empresa A')).toBeChecked();
+  expect(selectionOf('Empresa B')).not.toBeChecked();
+  await user.click(screen.getByTestId('ez-toolbar-delete-button'));
+  await screen.findByRole('dialog');
+  expect(api.post).toHaveBeenCalledWith('/organizations/deletion-check', {
+    ids: ['org-a'],
+  });
+});
+
+it('no detalhe de B, a exclusão ignora a antiga marca de A', async () => {
+  vi.mocked(api.post).mockResolvedValue({ data: [] });
+  const user = await selectClients(['Empresa A']);
+  await user.click(screen.getByText('Empresa B'));
+  await user.click(await screen.findByTestId('ez-toolbar-delete-button'));
+  await screen.findByRole('dialog');
+  expect(api.post).toHaveBeenCalledWith('/organizations/deletion-check', {
+    ids: ['org-b'],
+  });
 });
