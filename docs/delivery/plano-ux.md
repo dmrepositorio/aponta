@@ -21,7 +21,7 @@ Revisão de 22/12/2026, com base na versão de produção `6191556b`. A meta é 
 
 ## Etapa 6 — inventário e sequência
 
-Em revisão no [PR #953](https://github.com/dmrepositorio/aponta/pull/953), as etapas [6.1 — ordem](https://github.com/dmrepositorio/aponta/issues/952) e [6.2 — largura e ordenação](https://github.com/dmrepositorio/aponta/issues/954) seguem os [critérios da #951](specs/GH-951.md).
+Publicadas no [PR #953](https://github.com/dmrepositorio/aponta/pull/953), as etapas [6.1 — ordem](https://github.com/dmrepositorio/aponta/issues/952) e [6.2 — largura e ordenação](https://github.com/dmrepositorio/aponta/issues/954) seguem os [critérios da #951](specs/GH-951.md).
 
 Na versão de referência, Organizações, Usuários, Contratos, Mesas de serviço e Liberações usam `EzEntityGrid`. Todas recebem o arraste e o ajuste de largura. A seleção por ID estável depende da adoção de `getRowId` por cada tela. Rever essa configuração antes de liberar ações em lote.
 
@@ -35,6 +35,8 @@ Há 11 usos diretos de `EzGridWrapper` fora do DS, em dez arquivos. O painel de 
 | 6.4            | Avaliar as demais tabelas, uma entrega por vez            | Revisar apontamentos e pré-apontamentos, relatórios comercial, de faturamento e carga de trabalho, conversas do dashboard, credenciais, auditoria do cofre e rotinas agendadas. Registrar por tela quais recursos ajudam e quais devem permanecer simples. |
 
 No Chromium, a grade de Chamados em 1440 e 768 px acompanhou o ajuste de +48 e −60 px com mouse e toque simulado. As demais larguras permaneceram estáveis. Cartões conferidos em 320 e 390 px. Sem validação em aparelho físico. A API aceita preferências anteriores. A gravação da largura ocorre ao fim do gesto.
+
+A etapa [6.3 — filtros e paginação](specs/GH-955.md) segue em revisão na [#955](https://github.com/dmrepositorio/aponta/issues/955) e na [#956](https://github.com/dmrepositorio/aponta/issues/956). Conferidos faixa, mudança de tamanho, pesquisa e foco no Storybook em 320, 390, 768 e 1440 px. A entrega seguinte é o inventário 6.4.
 
 ## Pendências dos testes de usuário
 
