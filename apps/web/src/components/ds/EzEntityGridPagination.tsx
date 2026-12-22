@@ -2,14 +2,19 @@
 import type { Table } from '@tanstack/react-table';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { EzSelect } from './EzSelect';
-import { cn } from './utils';
+import { useLayoutEffect, useRef } from 'react';
+
+const pageButton =
+  'ez-focus ez-touch-target inline-flex shrink-0 items-center justify-center size-11 sm:size-8 rounded-[8px] text-gray-700 transition-colors hover:bg-gray-80 hover:text-gray-900 disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none';
 
 export function EzEntityGridPagination<T>({
   table,
+  tableLabel,
   handlePageSizeChange,
   resolvedPageSizeOptions,
 }: {
   table: Table<T>;
+  tableLabel?: string;
   handlePageSizeChange: (e: React.ChangeEvent<HTMLSelectElement>) => void;
   resolvedPageSizeOptions: number[];
 }) {
@@ -24,71 +29,88 @@ export function EzEntityGridPagination<T>({
       : Math.min((currentPageIndex + 1) * currentPageSize, totalCount);
   const recordCountText = `${recordStart}-${recordEnd} de ${totalCount}`;
 
-  return (
-    <div className="flex flex-col items-stretch gap-3 pt-1 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-      <div className="flex items-center gap-2">
-        <label
-          htmlFor="ez-entity-grid-page-size-select"
-          className="text-[13px] text-gray-500 select-none"
-        >
-          Linhas por página:
-        </label>
-        <EzSelect
-          id="ez-entity-grid-page-size-select"
-          aria-label="Linhas por página:"
-          variant="compact"
-          className="w-auto"
-          value={table.getState().pagination.pageSize}
-          onChange={handlePageSizeChange}
-        >
-          {resolvedPageSizeOptions.map((option) => (
-            <option key={option} value={option}>
-              {option}
-            </option>
-          ))}
-        </EzSelect>
-      </div>
+  const previous = useRef<HTMLButtonElement>(null);
+  const next = useRef<HTMLButtonElement>(null);
+  const activated = useRef<HTMLButtonElement | null>(null);
 
-      <div className="flex items-center gap-3">
-        <span
-          data-testid="ez-entity-grid-pagination-count"
-          className="text-[13px] text-gray-500 font-medium select-none"
+  // No limite, o navegador tira o foco do botão desabilitado. Filtros externos não devem mover o foco.
+  useLayoutEffect(() => {
+    if (activated.current?.disabled) {
+      const available = activated.current === next.current ? previous : next;
+      available.current?.focus();
+    }
+    activated.current = null;
+  }, [currentPageIndex]);
+
+  return (
+    <nav
+      aria-label={
+        tableLabel ? `Paginação de ${tableLabel}` : 'Paginação da grade'
+      }
+      className="flex min-w-0 flex-col gap-3 pt-1 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between"
+    >
+      <EzSelect
+        label="Linhas por página:"
+        variant="compact"
+        className="w-auto flex-row flex-wrap items-center gap-2"
+        value={currentPageSize}
+        onChange={handlePageSizeChange}
+      >
+        {resolvedPageSizeOptions.map((option) => (
+          <option key={option} value={option}>
+            {option}
+          </option>
+        ))}
+      </EzSelect>
+
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div
+          role="status"
+          aria-live="polite"
+          aria-atomic="true"
+          className="flex flex-col gap-1 text-[13px] text-gray-700 sm:flex-row sm:flex-wrap sm:gap-3"
         >
-          {recordCountText}
-        </span>
-        <span className="text-[13px] text-gray-500 select-none">
-          Página {table.getState().pagination.pageIndex + 1} de{' '}
-          {Math.max(table.getPageCount(), 1)}
-        </span>
-        <button
-          type="button"
-          aria-label="Página anterior"
-          title="Página anterior"
-          disabled={!table.getCanPreviousPage()}
-          onClick={() => table.previousPage()}
-          className={cn(
-            'inline-flex items-center justify-center h-11 w-11 sm:h-[32px] sm:w-[32px] rounded-[8px] text-gray-500 transition-colors',
-            'hover:bg-gray-80 hover:text-gray-900',
-            'disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none',
-          )}
-        >
-          <ChevronLeft className="w-4 h-4" />
-        </button>
-        <button
-          type="button"
-          aria-label="Próxima página"
-          title="Próxima página"
-          disabled={!table.getCanNextPage()}
-          onClick={() => table.nextPage()}
-          className={cn(
-            'inline-flex items-center justify-center h-11 w-11 sm:h-[32px] sm:w-[32px] rounded-[8px] text-gray-500 transition-colors',
-            'hover:bg-gray-80 hover:text-gray-900',
-            'disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none',
-          )}
-        >
-          <ChevronRight className="w-4 h-4" />
-        </button>
+          <span
+            data-testid="ez-entity-grid-pagination-count"
+            className="font-medium"
+          >
+            {recordCountText}
+          </span>
+          <span>
+            Página {currentPageIndex + 1} de {Math.max(table.getPageCount(), 1)}
+          </span>
+        </div>
+        <div className="flex gap-2">
+          <button
+            ref={previous}
+            type="button"
+            aria-label="Página anterior"
+            title="Página anterior"
+            disabled={!table.getCanPreviousPage()}
+            onClick={(event) => {
+              activated.current = event.currentTarget;
+              table.previousPage();
+            }}
+            className={pageButton}
+          >
+            <ChevronLeft className="size-4" aria-hidden="true" />
+          </button>
+          <button
+            ref={next}
+            type="button"
+            aria-label="Próxima página"
+            title="Próxima página"
+            disabled={!table.getCanNextPage()}
+            onClick={(event) => {
+              activated.current = event.currentTarget;
+              table.nextPage();
+            }}
+            className={pageButton}
+          >
+            <ChevronRight className="size-4" aria-hidden="true" />
+          </button>
+        </div>
       </div>
-    </div>
+    </nav>
   );
 }
