@@ -226,3 +226,23 @@ class ReleaseContract(unittest.TestCase):
     def test_required_check_exercises_continuous_http(self):
         ci = (Path(__file__).resolve().parents[1] / '.github/workflows/ci.yml').read_text()
         self.assertIn('python3 scripts/check_rollout_docker.py', ci.split('  testes-web:')[0])
+
+    def test_repair_of_same_legacy_sha_does_not_duplicate_scheduler(self):
+        from tempfile import TemporaryDirectory
+        import aponta_release as release
+        with TemporaryDirectory() as folder:
+            home = Path(folder)
+            (home / '.env.prod').write_text('WEB_PORT=8090\n')
+            release.mark_deployed(home, 'production', OLD)
+            seen = []
+
+            def invoke(cmd, **kwargs):
+                seen.append(cmd)
+                return subprocess.CompletedProcess(cmd, 0, '# aponta-slot blue legacy\nserver {}', '')
+
+            with patch.object(release, 'export_release'), patch.object(release, 'image_ids', return_value={'api': 'present'}), \
+                    patch.object(release, 'smoke', return_value=[{'ok': False}]), \
+                    patch.object(release, 'wait_and_smoke', return_value=[{'ok': False}]), \
+                    patch('subprocess.run', side_effect=invoke):
+                self.assertEqual(release.deploy(home, home, home, OLD, False), 1)
+            self.assertFalse(any('up' in cmd or 'run' in cmd for cmd in seen))
