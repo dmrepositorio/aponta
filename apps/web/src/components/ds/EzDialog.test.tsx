@@ -32,8 +32,11 @@ describe('EzDialog', () => {
     expect(btn).not.toHaveClass('text-gray-400');
     expect(btn).toHaveClass('min-h-11');
     expect(btn).toHaveClass('min-w-11');
-    expect(btn).toHaveClass('sm:min-h-9');
-    expect(btn).toHaveClass('sm:min-w-9');
+    expect(btn).toHaveClass('sm:pointer-fine:min-h-9');
+    expect(btn).toHaveClass('sm:pointer-fine:min-w-9');
+    expect(screen.getByRole('button', { name: 'Cancelar' })).toHaveClass(
+      'text-brand-700',
+    );
   });
 
   it('calls onConfirm when confirm button clicked', () => {

@@ -150,6 +150,13 @@ describe('TicketChecklist', () => {
     await user.dblClick(confirm);
     expect(confirm).toBeDisabled();
     expect(confirm).toHaveAttribute('aria-busy', 'true');
+    expect(screen.getByRole('button', { name: 'Cancelar' })).toBeDisabled();
+    expect(
+      screen.getByRole('button', { name: 'Fechar diálogo' }),
+    ).toBeDisabled();
+    expect(screen.getByRole('dialog')).toHaveFocus();
+    await user.keyboard('{Escape}');
+    expect(screen.getByRole('dialog')).toBeVisible();
     expect(api.delete).toHaveBeenCalledTimes(1);
     expect(api.delete).toHaveBeenCalledWith(
       '/tickets/t1/checklists/cl-1/items/i1',
