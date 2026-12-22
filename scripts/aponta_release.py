@@ -7,12 +7,11 @@ replaces a newer commit with an older one unless a rollback is requested. See do
 """
 from __future__ import annotations
 
-import aponta_rollout
-
 import argparse
 import contextlib
 import datetime as dt
 import fcntl
+import http.client
 import json
 import os
 from pathlib import Path
@@ -22,6 +21,8 @@ import sys
 import time
 import urllib.error
 import urllib.request
+
+import aponta_rollout
 
 SERVICES = ('api', 'web', 'storybook')
 ENVIRONMENTS = {
@@ -83,19 +84,23 @@ def compose_env(environment: str, sha: str, config: Path) -> dict:
 
 def smoke(sha, fetch) -> list[dict]:
     """Checks that the stack answers and that it answers from this commit. fetch(path) -> (status, body)."""
+    def matches(body, field, expected):
+        payload = json.loads(body)
+        return isinstance(payload, dict) and payload.get(field) == expected
+
     def check(name, path, accept):
         try:
             status, body = fetch(path)
             ok = status == 200 and accept(body)
             return {'name': name, 'ok': bool(ok), 'detail': 'HTTP %s' % status}
-        except (OSError, ValueError, KeyError, TypeError) as error:
+        except (OSError, http.client.HTTPException, ValueError, KeyError, TypeError) as error:
             return {'name': name, 'ok': False, 'detail': str(error)[:200]}
 
     return [
         check('web page', '/', lambda body: True),
-        check('api health', '/api/health', lambda body: json.loads(body).get('status') == 'ok'),
-        check('api commit', '/api/version', lambda body: json.loads(body).get('commit') == sha),
-        check('web commit', '/version.json', lambda body: json.loads(body).get('commit') == sha),
+        check('api health', '/api/health', lambda body: matches(body, 'status', 'ok')),
+        check('api commit', '/api/version', lambda body: matches(body, 'commit', sha)),
+        check('web commit', '/version.json', lambda body: matches(body, 'commit', sha)),
     ]
 
 
@@ -237,7 +242,7 @@ def deploy(repo: Path, home: Path, config: Path, sha: str, rollback: bool) -> in
                     compose_command('production', sha, home, config),
                     compose_env('production', sha, config), sha, current, base, wait_and_smoke,
                     journal=journal,
-                    legacy=rollback and not (home / 'releases' / sha / 'scripts/slots.yml').exists(),
+                    legacy=not (home / 'releases' / sha / 'scripts/slots.yml').exists(),
                 )
             else:
                 # Only bootstrap has no existing listener to preserve.

@@ -135,7 +135,7 @@ def exercise(compose, base, journal):
             raise InterruptedSwitch()
         return checks
 
-    class InterruptedSwitch(Exception):
+    class InterruptedSwitch(BaseException):
         pass
 
     # Interrupt after a real reload, before the worker and deployment record.

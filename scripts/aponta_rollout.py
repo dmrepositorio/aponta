@@ -55,8 +55,13 @@ def rollout(compose, env, sha, current, base, verify, legacy=False, journal=None
                 '--force-recreate', service, version=version)
 
     def check(url, version):
-        checks = verify(url, version)
-        if not checks or not all(item['ok'] for item in checks):
+        # Every operational probe failure must enter the compensation path.
+        try:
+            checks = verify(url, version)
+            passed = bool(checks) and all(item['ok'] for item in checks)
+        except Exception as error:
+            raise ValueError(f'Probe failed at {url}: {error}') from error
+        if not passed:
             raise ValueError(f'Smoke failed for {version} at {url}: {checks}')
         return checks
 
