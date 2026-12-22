@@ -186,7 +186,7 @@ export function OrganizationsPage() {
       ...buildOrganizationMainColumns({ openDetail, inlinePatchMutation }),
       ...buildOrganizationExtraColumns({ inlinePatchMutation }),
     ],
-    [],
+    [filteredOrgs],
   );
 
   const screenConfigColumns = useMemo(() => {
