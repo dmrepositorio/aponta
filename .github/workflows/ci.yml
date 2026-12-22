@@ -104,6 +104,11 @@ jobs:
       - name: Avisar sobre prazos de remoção das flags
         run: node scripts/flag-deadlines.mjs
 
+      - name: Troca de versão sob tráfego em Compose isolado
+        run: |
+          python3 -m unittest discover -s scripts -p test_aponta_rollout.py -v
+          python3 scripts/check_rollout_docker.py
+
       - name: Release tool and skill bundle checks
         run: |
           python3 -m unittest discover -s scripts -p test_aponta_release.py -v

@@ -7,6 +7,8 @@ replaces a newer commit with an older one unless a rollback is requested. See do
 """
 from __future__ import annotations
 
+import aponta_rollout
+
 import argparse
 import contextlib
 import datetime as dt
@@ -227,8 +229,16 @@ def deploy(repo: Path, home: Path, config: Path, sha: str, rollback: bool) -> in
                 if built.returncode != 0:
                     raise ValueError('docker compose build failed: ' + (built.stderr or built.stdout)[-800:])
             record['images'] = image_ids(sha)
-            up('production', sha, home, config)
-            checks = wait_and_smoke(base, sha)
+            if current:
+                checks = aponta_rollout.rollout(
+                    compose_command('production', sha, home, config),
+                    compose_env('production', sha, config), sha, current, base, wait_and_smoke,
+                    legacy=rollback and not (home / 'releases' / sha / 'scripts/slots.yml').exists(),
+                )
+            else:
+                # Only bootstrap has no existing listener to preserve.
+                up('production', sha, home, config)
+                checks = wait_and_smoke(base, sha)
         except (ValueError, OSError, KeyError) as error:
             checks = [{'name': 'deploy', 'ok': False, 'detail': str(error)[-800:]}]
         passed = all(check['ok'] for check in checks)
