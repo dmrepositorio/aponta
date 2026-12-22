@@ -387,45 +387,49 @@ export function AppointmentModal({
         )}
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          <div>
-            <label className="block text-xs font-semibold text-gray-700 mb-1">
+          <fieldset className="min-w-0">
+            <legend className="block text-xs font-semibold text-gray-700 mb-1">
               Início
-            </label>
+            </legend>
             <div className="flex flex-col gap-2">
               <EzDateInput
+                aria-label="Data de início"
                 value={startDate}
                 onChange={(e) => setStartDate(e.target.value)}
                 disabled={!canEdit || isSubmitting}
                 required
               />
               <EzTimeInput
+                aria-label="Hora de início"
                 value={startTime}
                 onChange={(e) => setStartTime(e.target.value)}
                 disabled={!canEdit || isSubmitting}
                 required
               />
             </div>
-          </div>
+          </fieldset>
 
-          <div>
-            <label className="block text-xs font-semibold text-gray-700 mb-1">
+          <fieldset className="min-w-0">
+            <legend className="block text-xs font-semibold text-gray-700 mb-1">
               Término
-            </label>
+            </legend>
             <div className="flex flex-col gap-2">
               <EzDateInput
+                aria-label="Data de término"
                 value={endDate}
                 onChange={(e) => setEndDate(e.target.value)}
                 disabled={!canEdit || isSubmitting}
                 required
               />
               <EzTimeInput
+                aria-label="Hora de término"
                 value={endTime}
                 onChange={(e) => setEndTime(e.target.value)}
                 disabled={!canEdit || isSubmitting}
                 required
               />
             </div>
-          </div>
+          </fieldset>
         </div>
 
         <div>
