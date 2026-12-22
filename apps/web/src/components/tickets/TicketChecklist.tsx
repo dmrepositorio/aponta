@@ -257,9 +257,9 @@ function ChecklistEditor({ ticketId }: { ticketId: string }) {
           title="Remover tarefa?"
           message={`A tarefa “${selectedItem.text}” será removida da lista interna.`}
           confirmLabel="Remover"
+          lockWhileLoading
           confirmLoading={deleteItemMutation.isPending}
           onCancel={() => {
-            if (deleteItemMutation.isPending) return;
             setRemoval(null);
             removal.trigger.focus();
           }}

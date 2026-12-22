@@ -21,6 +21,8 @@ export interface EzDialogProps {
   confirmDisabled?: boolean;
   /** Ação em andamento: desabilita o Confirmar (aria-busy) e impede cliques repetidos. */
   confirmLoading?: boolean;
+  /** Use quando fechar a janela não puder interromper a operação pendente. */
+  lockWhileLoading?: boolean;
 }
 
 export function EzDialog({
@@ -35,8 +37,13 @@ export function EzDialog({
   cancelLabel = 'Cancelar',
   confirmDisabled = false,
   confirmLoading = false,
+  lockWhileLoading = false,
 }: EzDialogProps) {
-  useEscapeLayer(onCancel, open);
+  const locked = lockWhileLoading && confirmLoading;
+  const dismiss = () => {
+    if (!locked) onCancel();
+  };
+  useEscapeLayer(dismiss, open);
   useScrollLock(open);
   const titleId = useId();
   const messageId = useId();
@@ -45,8 +52,10 @@ export function EzDialog({
   const cancelRef = useRef<HTMLButtonElement>(null);
   // Ação destrutiva abre com o foco na ação segura.
   useEffect(() => {
-    if (open && variant === 'danger') cancelRef.current?.focus();
-  }, [open, variant]);
+    if (!open) return;
+    if (locked) dialogRef.current?.focus();
+    else if (variant === 'danger') cancelRef.current?.focus();
+  }, [open, variant, locked]);
 
   if (!open) return null;
 
@@ -60,7 +69,7 @@ export function EzDialog({
 
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-center justify-center px-4">
-      <div className="fixed inset-0 bg-gray-900/60" onClick={onCancel} />
+      <div className="fixed inset-0 bg-gray-900/60" onClick={dismiss} />
       <div
         ref={dialogRef}
         role="dialog"
@@ -82,23 +91,29 @@ export function EzDialog({
             </span>
           </div>
           <button
-            onClick={onCancel}
+            type="button"
+            disabled={locked}
+            onClick={dismiss}
             aria-label="Fechar diálogo"
-            className="inline-flex min-h-11 min-w-11 sm:min-h-9 sm:min-w-9 items-center justify-center rounded-full p-1 text-gray-600 hover:bg-gray-100 hover:text-gray-700 ez-focus"
+            className="inline-flex min-h-11 min-w-11 sm:pointer-fine:min-h-9 sm:pointer-fine:min-w-9 disabled:opacity-50 disabled:cursor-not-allowed items-center justify-center rounded-full p-1 text-gray-600 hover:bg-gray-100 hover:text-gray-700 ez-focus"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
         <div className="px-6 py-4 text-[14px] text-gray-700">
-          <p id={messageId}>{message}</p>
+          <p className="[overflow-wrap:anywhere]" id={messageId}>
+            {message}
+          </p>
           {children}
         </div>
         <div className="flex items-center justify-end gap-3 border-t border-gray-100 bg-gray-90/50 px-6 py-4 rounded-b-[24px]">
           <EzButton
             ref={cancelRef}
+            disabled={locked}
+            className="text-brand-700"
             variant="secondary"
             label={cancelLabel}
-            onClick={onCancel}
+            onClick={dismiss}
           />
           <EzButton
             variant={variant === 'danger' ? 'danger' : 'primary'}

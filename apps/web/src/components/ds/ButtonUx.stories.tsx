@@ -15,6 +15,7 @@ function DraftActions() {
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState('');
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const discard = useRef<HTMLButtonElement>(null);
   const editor = useRef<HTMLTextAreaElement>(null);
   useEffect(() => () => clearTimeout(timer.current), []);
   const save = (message: string) => {
@@ -78,6 +79,7 @@ function DraftActions() {
         />
         <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
           <EzButton
+            ref={discard}
             aria-label="Descartar rascunho"
             variant="tertiary"
             size="small"
@@ -120,7 +122,10 @@ function DraftActions() {
         title="Descartar rascunho?"
         message="O texto da nota interna será apagado."
         confirmLabel="Descartar"
-        onCancel={() => setConfirmDiscard(false)}
+        onCancel={() => {
+          setConfirmDiscard(false);
+          discard.current?.focus();
+        }}
         onConfirm={() => {
           setConfirmDiscard(false);
           setNote('');
