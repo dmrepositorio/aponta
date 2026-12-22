@@ -20,6 +20,7 @@ interface EzRichTextEditorOptionsInput {
   isPreview: boolean;
   onChange?: (html: string) => void;
   minHeightClass: string;
+  label?: string;
   spellCheck: boolean;
   lang: string;
   onUploadImageRef: { current: ((file: File) => Promise<string>) | undefined };
@@ -34,6 +35,7 @@ export function buildEzRichTextEditorOptions({
   isPreview,
   onChange,
   minHeightClass,
+  label,
   spellCheck,
   lang,
   onUploadImageRef,
@@ -74,6 +76,8 @@ export function buildEzRichTextEditorOptions({
     },
     editorProps: {
       attributes: {
+        ...(label ? { 'aria-label': label } : {}),
+        'aria-multiline': 'true',
         class: cn(
           'prose prose-sm max-w-none focus:outline-none p-4 text-gray-900',
           minHeightClass,

@@ -115,6 +115,7 @@ export const EzRichText = forwardRef<HTMLDivElement, EzRichTextProps>(
         isPreview,
         onChange,
         minHeightClass,
+        label,
         spellCheck,
         lang,
         onUploadImageRef,

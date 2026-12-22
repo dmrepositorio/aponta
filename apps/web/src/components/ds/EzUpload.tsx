@@ -1,4 +1,4 @@
-import { HTMLAttributes, forwardRef, useRef } from 'react';
+import { HTMLAttributes, forwardRef } from 'react';
 import { cn } from './utils';
 import { CloudUpload, FileText, X } from 'lucide-react';
 
@@ -33,8 +33,6 @@ export const EzUpload = forwardRef<HTMLDivElement, EzUploadProps>(
     },
     ref,
   ) => {
-    const inputRef = useRef<HTMLInputElement>(null);
-
     const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
       if (e.target.files && e.target.files.length > 0) {
         onChange(Array.from(e.target.files));
@@ -47,10 +45,9 @@ export const EzUpload = forwardRef<HTMLDivElement, EzUploadProps>(
         className={cn('flex flex-col gap-1.5 w-full', className)}
         {...props}
       >
-        <div
-          onClick={() => inputRef.current?.click()}
+        <label
           className={cn(
-            'flex flex-col items-center justify-center w-full p-6 transition-colors border-2 border-dashed rounded-[12px] cursor-pointer group',
+            'flex flex-col items-center justify-center w-full p-6 transition-colors border-2 border-dashed rounded-[12px] cursor-pointer group focus-within:ring-2 focus-within:ring-brand-600',
             hasError
               ? 'border-red-400 bg-red-50 hover:bg-red-100'
               : 'border-gray-200 bg-gray-90 hover:bg-brand-50 hover:border-brand-300',
@@ -58,8 +55,8 @@ export const EzUpload = forwardRef<HTMLDivElement, EzUploadProps>(
         >
           <input
             type="file"
-            ref={inputRef}
-            className="hidden"
+            className="sr-only"
+            aria-label={label}
             accept={accept}
             multiple={multiple}
             onChange={handleFileChange}
@@ -83,11 +80,11 @@ export const EzUpload = forwardRef<HTMLDivElement, EzUploadProps>(
             {label}
           </span>
           {accept && (
-            <span className="text-[12px] text-gray-400 mt-1">
+            <span className="text-[12px] text-gray-600 mt-1 break-all">
               Formatos aceitos: {accept}
             </span>
           )}
-        </div>
+        </label>
         {message && (
           <div
             className={cn(
