@@ -94,3 +94,15 @@ it('a visualização, ordenação e paginação sozinhas não iniciam uma pesqui
   expect(screen.getByText('Preencha ao menos um filtro')).toBeVisible();
   expect(router.state.location.pathname).toBe('/tickets/search');
 });
+
+it('preserva as colunas ao refinar pelo número do ticket', async () => {
+  const columnFilters = JSON.stringify({
+    client: ['', 'São José'],
+    agent: ['Ana'],
+  });
+  const { user, apply } = openSearch(
+    new URLSearchParams({ view: 'list', page: '2', columnFilters }).toString(),
+  );
+  await user.type(screen.getByLabelText('Número do ticket'), '003');
+  expect(await apply()).toEqual({ view: 'list', columnFilters, number: '003' });
+});

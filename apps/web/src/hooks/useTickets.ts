@@ -1,4 +1,8 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import type {
+  TicketFilterColumn,
+  TicketColumnFilters,
+} from '../lib/ticketColumnFilters';
 import { api } from '../lib/api';
 
 export type TicketStatus =
@@ -106,6 +110,7 @@ export interface TicketsPage {
 }
 
 export interface TicketFiltersInput {
+  columnFilters?: TicketColumnFilters;
   serviceDeskId?: string;
   organizationId?: string;
   status?: TicketStatus;
@@ -255,6 +260,13 @@ export function useTickets(filters: TicketFiltersInput = {}) {
       data: Array.isArray(page?.data) ? page.data : [],
     }),
   });
+}
+
+export async function fetchTicketColumnValues(
+  filters: TicketFiltersInput,
+  column: TicketFilterColumn,
+): Promise<{ value: string; count: number }[]> {
+  return [];
 }
 
 export default useTickets;
