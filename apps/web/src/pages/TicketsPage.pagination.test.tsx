@@ -19,6 +19,20 @@ function openList(query: string, total = 55) {
   vi.mocked(api.get).mockImplementation(async (url, config) => {
     const params = config?.params as { page: number; limit: number };
     const { page, limit } = params ?? {};
+    if (url === '/tickets/column-values')
+      return {
+        data:
+          (config?.params as { column: string }).column === 'status'
+            ? [
+                { value: 'OPEN', count: 12 },
+                { value: 'CLOSED', count: 2 },
+              ]
+            : [
+                { value: 'Aurora', count: 20 },
+                { value: 'Boreal', count: 12 },
+                { value: 'Cedro', count: 23 },
+              ],
+      };
     if (url !== '/tickets' || limit === 1) return { data: {} };
     requests.push(params);
     const totalPages = Math.ceil(total / limit);
@@ -126,4 +140,55 @@ it('leva o texto recém-digitado à busca avançada mesmo antes dos 400 ms', asy
   await user.click(screen.getByRole('button', { name: 'Busca avançada' }));
   expect(address().searchParams.get('search')).toBe('rede local');
   expect(address().searchParams.has('page')).toBe(false);
+});
+
+it('combina valores de colunas na API e na URL e permite cancelar ou limpar', async () => {
+  const { user, requests } = openList(
+    'page=2&limit=10&sortBy=title&sortDir=asc',
+  );
+  await screen.findByText('Rede 2');
+  const client = screen.queryByRole('button', { name: 'Filtrar Cliente' });
+  expect(client).toBeInTheDocument();
+  await user.click(client!);
+  const dialog = within(
+    await screen.findByRole('dialog', { name: 'Filtrar Cliente' }),
+  );
+  await user.click(await dialog.findByRole('checkbox', { name: /Aurora.*20/ }));
+  await user.type(dialog.getByRole('textbox'), 'bor');
+  await user.click(dialog.getByRole('checkbox', { name: /Boreal/ }));
+  await user.click(dialog.getByRole('button', { name: 'Aplicar' }));
+  const selected = () =>
+    JSON.parse(address().searchParams.get('columnFilters') ?? '{}');
+  await waitFor(() =>
+    expect(selected()).toEqual({ client: ['Aurora', 'Boreal'] }),
+  );
+  expect(requests.at(-1)).toMatchObject({
+    page: 1,
+    limit: 10,
+    sortBy: 'title',
+    columnFilters: JSON.stringify(selected()),
+  });
+  await user.click(screen.getByRole('button', { name: 'Filtrar Status' }));
+  await user.click(await screen.findByRole('checkbox', { name: /Aberto/ }));
+  await user.click(screen.getByRole('button', { name: 'Aplicar' }));
+  await waitFor(() =>
+    expect(selected()).toEqual({
+      client: ['Aurora', 'Boreal'],
+      status: ['OPEN'],
+    }),
+  );
+  await user.click(client!);
+  expect(await screen.findByRole('checkbox', { name: /Boreal/ })).toBeChecked();
+  await user.click(screen.getByRole('checkbox', { name: /Boreal/ }));
+  await user.click(screen.getByRole('button', { name: 'Cancelar' }));
+  expect(selected().client).toHaveLength(2);
+  await user.click(client!);
+  await user.click(
+    await screen.findByRole('button', { name: 'Limpar', exact: true }),
+  );
+  expect(selected()).toEqual({ status: ['OPEN'] });
+  await user.click(
+    screen.getByRole('button', { name: /Remover filtro Status/ }),
+  );
+  expect(selected()).toEqual({});
 });
