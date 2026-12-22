@@ -151,11 +151,11 @@ describe('TicketAdvancedSearchPage (D4)', () => {
       screen.getByLabelText(/^status$/i, { selector: 'select' }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole('textbox', { name: /^cliente$/i }),
+      screen.getByRole('combobox', { name: /^cliente$/i }),
     ).toBeInTheDocument();
     expect(screen.getByLabelText(/solicitante/i)).toBeInTheDocument();
     expect(
-      screen.getByRole('textbox', { name: /^atendente$/i }),
+      screen.getByRole('combobox', { name: /^atendente$/i }),
     ).toBeInTheDocument();
     expect(
       screen.getByLabelText(/mesa de serviço/i, { selector: 'select' }),
@@ -183,11 +183,11 @@ describe('TicketAdvancedSearchPage (D4)', () => {
     renderPage();
 
     expect(
-      screen.queryByRole('textbox', { name: /^cliente$/i }),
+      screen.queryByRole('combobox', { name: /^cliente$/i }),
     ).not.toBeInTheDocument();
     expect(screen.queryByLabelText(/solicitante/i)).not.toBeInTheDocument();
     expect(
-      screen.queryByRole('textbox', { name: /^atendente$/i }),
+      screen.queryByRole('combobox', { name: /^atendente$/i }),
     ).not.toBeInTheDocument();
   });
 
@@ -204,11 +204,11 @@ describe('TicketAdvancedSearchPage (D4)', () => {
     renderPage();
 
     expect(
-      screen.queryByRole('textbox', { name: /^cliente$/i }),
+      screen.queryByRole('combobox', { name: /^cliente$/i }),
     ).not.toBeInTheDocument();
     expect(screen.getByLabelText(/solicitante/i)).toBeInTheDocument();
     expect(
-      screen.queryByRole('textbox', { name: /^atendente$/i }),
+      screen.queryByRole('combobox', { name: /^atendente$/i }),
     ).not.toBeInTheDocument();
     expect(api.get).not.toHaveBeenCalledWith('/users/agents');
   });
@@ -381,15 +381,15 @@ describe('TicketAdvancedSearchPage (D4)', () => {
       renderPage();
 
       expect(
-        screen.queryByRole('textbox', { name: /^cliente$/i }),
+        screen.queryByRole('combobox', { name: /^cliente$/i }),
       ).toBeInTheDocument();
       await waitFor(() =>
         expect(
-          screen.getByRole('textbox', { name: /^cliente$/i }),
+          screen.getByRole('combobox', { name: /^cliente$/i }),
         ).toBeEnabled(),
       );
       await user.type(
-        screen.getByRole('textbox', { name: /^cliente$/i }),
+        screen.getByRole('combobox', { name: /^cliente$/i }),
         'bet',
       );
       expect(await screen.findByText('Beta Ltda')).toBeInTheDocument();
@@ -409,15 +409,15 @@ describe('TicketAdvancedSearchPage (D4)', () => {
       renderPage();
 
       expect(
-        screen.queryByRole('textbox', { name: /^atendente$/i }),
+        screen.queryByRole('combobox', { name: /^atendente$/i }),
       ).toBeInTheDocument();
       await waitFor(() =>
         expect(
-          screen.getByRole('textbox', { name: /^atendente$/i }),
+          screen.getByRole('combobox', { name: /^atendente$/i }),
         ).toBeEnabled(),
       );
       await user.type(
-        screen.getByRole('textbox', { name: /^atendente$/i }),
+        screen.getByRole('combobox', { name: /^atendente$/i }),
         'sou',
       );
       expect(await screen.findByText('Agente Souza')).toBeInTheDocument();
@@ -480,13 +480,13 @@ describe('TicketAdvancedSearchPage (D4)', () => {
       );
 
       await waitFor(() =>
-        expect(screen.getByRole('textbox', { name: /^cliente$/i })).toHaveValue(
-          'Beta Ltda',
-        ),
+        expect(
+          screen.getByRole('combobox', { name: /^cliente$/i }),
+        ).toHaveValue('Beta Ltda'),
       );
       await waitFor(() =>
         expect(
-          screen.getByRole('textbox', { name: /^atendente$/i }),
+          screen.getByRole('combobox', { name: /^atendente$/i }),
         ).toHaveValue('Agente Souza'),
       );
       await waitFor(() =>

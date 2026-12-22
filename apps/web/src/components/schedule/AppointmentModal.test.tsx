@@ -60,6 +60,10 @@ const mockAppointment: Appointment = {
   },
 };
 
+function openModalProps() {
+  return { isOpen: true, onClose: vi.fn(), onSave: vi.fn() };
+}
+
 function renderModal(ui: React.ReactElement) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
@@ -72,14 +76,19 @@ function renderModal(ui: React.ReactElement) {
 describe('AppointmentModal', () => {
   it('renders creation mode with initial fields', () => {
     renderModal(
-      <AppointmentModal
-        isOpen={true}
-        onClose={vi.fn()}
-        onSave={vi.fn()}
-        initialDate="2026-10-15"
-      />,
+      <AppointmentModal {...openModalProps()} initialDate="2026-10-15" />,
     );
 
+    for (const period of ['início', 'término']) {
+      expect(screen.getByLabelText(`Data de ${period}`)).toHaveAttribute(
+        'type',
+        'date',
+      );
+      expect(screen.getByLabelText(`Hora de ${period}`)).toHaveAttribute(
+        'type',
+        'time',
+      );
+    }
     expect(screen.getByText('Novo Agendamento')).toBeInTheDocument();
     expect(
       screen.getByPlaceholderText(
@@ -202,12 +211,7 @@ describe('AppointmentModal', () => {
 
   it('shows the linked ticket and requester, with an option to unlink', () => {
     renderModal(
-      <AppointmentModal
-        isOpen={true}
-        onClose={vi.fn()}
-        onSave={vi.fn()}
-        appointment={mockAppointment}
-      />,
+      <AppointmentModal {...openModalProps()} appointment={mockAppointment} />,
     );
 
     expect(screen.getByText('#T-1001')).toBeInTheDocument();
@@ -249,12 +253,7 @@ describe('AppointmentModal', () => {
     });
 
     renderModal(
-      <AppointmentModal
-        isOpen={true}
-        onClose={vi.fn()}
-        onSave={vi.fn()}
-        initialDate="2026-10-15"
-      />,
+      <AppointmentModal {...openModalProps()} initialDate="2026-10-15" />,
     );
 
     fireEvent.click(
@@ -296,9 +295,7 @@ describe('AppointmentModal', () => {
   it('disables actions when canEdit is false', () => {
     renderModal(
       <AppointmentModal
-        isOpen={true}
-        onClose={vi.fn()}
-        onSave={vi.fn()}
+        {...openModalProps()}
         appointment={mockAppointment}
         canEdit={false}
       />,
@@ -373,12 +370,7 @@ describe('compromisso que ignora a regra de apontamento (DMTE-462 T2)', () => {
     });
     comPermissao(false);
     renderModal(
-      <AppointmentModal
-        isOpen={true}
-        onClose={vi.fn()}
-        onSave={vi.fn()}
-        initialDate="2026-10-15"
-      />,
+      <AppointmentModal {...openModalProps()} initialDate="2026-10-15" />,
     );
     await waitFor(() => expect(api.get).toHaveBeenCalledWith('/auth/me'));
     expect(

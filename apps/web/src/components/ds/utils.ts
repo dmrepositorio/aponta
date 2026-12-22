@@ -94,3 +94,22 @@ export const ezColors = {
 export function cn(...inputs: (string | undefined | null | false)[]) {
   return twMerge(inputs.filter(Boolean).join(' '));
 }
+
+// Formulários como o do Cofre já indicam o id da dica no aria-describedby.
+export function fieldDescriptionIds(external?: string, messageId?: string) {
+  const ids = new Set(external?.match(/\S+/g));
+  if (messageId) ids.add(messageId);
+  return Array.from(ids).join(' ') || undefined;
+}
+
+// A altura do campo é independente da largura da coluna. Listas de chips podem crescer.
+export const fieldHeight = {
+  standard: 'h-[var(--control-height-md)] ez-touch-target',
+  classic: 'h-[var(--control-height-compact)] ez-touch-target',
+  compact: 'h-11 sm:h-[var(--control-height-compact)] ez-touch-target',
+  multiline: 'min-h-[var(--control-height-md)] ez-touch-target',
+} as const;
+
+/** Busca sem diferenciar maiúsculas nem acentos: "joao" acha "João" (issue 713). */
+export const searchKey = (text: string) =>
+  text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();

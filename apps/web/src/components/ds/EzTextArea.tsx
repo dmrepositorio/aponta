@@ -1,6 +1,6 @@
+import { FieldLabel, FieldMessage } from './FieldParts';
 import { TextareaHTMLAttributes, forwardRef, useId } from 'react';
-import { cn } from './utils';
-import { AlertCircle } from 'lucide-react';
+import { cn, fieldDescriptionIds } from './utils';
 
 export interface EzTextAreaProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {
   label?: string;
@@ -32,10 +32,10 @@ export const EzTextArea = forwardRef<HTMLTextAreaElement, EzTextAreaProps>(
     const generatedId = useId();
     const id = idProp ?? generatedId;
     const messageId = `${id}-message`;
-    const describedBy =
-      [describedByProp, hasError && message ? messageId : undefined]
-        .filter(Boolean)
-        .join(' ') || undefined;
+    const describedBy = fieldDescriptionIds(
+      describedByProp,
+      message ? messageId : undefined,
+    );
     const wrapperClasses = cn(
       'relative flex w-full overflow-hidden transition-colors border',
       'rounded-[12px] bg-white group',
@@ -48,23 +48,13 @@ export const EzTextArea = forwardRef<HTMLTextAreaElement, EzTextAreaProps>(
 
     return (
       <div className={cn('flex flex-col w-full gap-1.5', className)}>
-        {label && (
-          <label
-            htmlFor={id}
-            className={cn(
-              'text-[14px] font-medium leading-none mb-0.5 select-none',
-              disabled ? 'text-gray-400' : 'text-gray-900',
-              hasError && 'text-red-700',
-            )}
-          >
-            {label}
-            {required && (
-              <span aria-hidden="true" className="ml-1 text-red-600">
-                *
-              </span>
-            )}
-          </label>
-        )}
+        <FieldLabel
+          id={id}
+          label={label}
+          disabled={disabled}
+          hasError={hasError}
+          required={required}
+        />
 
         <div className={wrapperClasses}>
           <textarea
@@ -85,20 +75,12 @@ export const EzTextArea = forwardRef<HTMLTextAreaElement, EzTextAreaProps>(
           />
         </div>
 
-        {message && (
-          <div
-            id={messageId}
-            role={hasError ? 'alert' : undefined}
-            className={cn(
-              'flex items-center gap-1.5 text-[12px] font-medium leading-none mt-0.5',
-              hasError ? 'text-red-700' : 'text-gray-500',
-              disabled && 'text-gray-400',
-            )}
-          >
-            {hasError && <AlertCircle className="w-3.5 h-3.5" />}
-            <span>{message}</span>
-          </div>
-        )}
+        <FieldMessage
+          id={messageId}
+          message={message}
+          disabled={disabled}
+          hasError={hasError}
+        />
       </div>
     );
   },

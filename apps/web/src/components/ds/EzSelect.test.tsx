@@ -430,3 +430,22 @@ describe('EzSelect (DMTE-490 T2)', () => {
     expect(star).toHaveClass('text-[14px]');
   });
 });
+
+it.each(['classic', 'compact', 'default'] as const)(
+  'preserva a altura %s ao ativar a busca',
+  (variant) => {
+    const view = render(<EzSelect variant={variant}>{options}</EzSelect>);
+    const height = () =>
+      Array.from(screen.getByRole('combobox').parentElement!.classList).filter(
+        (name) => /^(sm:)?h-/.test(name),
+      );
+    const expected = height();
+    expect(expected.length).toBeGreaterThan(0);
+    view.rerender(
+      <EzSelect variant={variant} searchPlaceholder="Buscar">
+        {options}
+      </EzSelect>,
+    );
+    expect(height()).toEqual(expected);
+  },
+);

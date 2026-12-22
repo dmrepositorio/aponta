@@ -129,20 +129,20 @@ export function UserFormGeneralFields({
           </p>
         )}
       </Labeled>
-      <Labeled id="user-organization" label="Cliente">
-        <EzComboBox
-          id="user-organization"
-          value={draft.organizationId}
-          onChange={(e) => setDraftField('organizationId', e.target.value)}
-        >
-          <option value="">Nenhum</option>
-          {(organizations ?? []).map((org) => (
-            <option key={org.id} value={org.id}>
-              {org.name}
-            </option>
-          ))}
-        </EzComboBox>
-      </Labeled>
+      <EzComboBox
+        label="Cliente"
+        searchPlaceholder="Buscar cliente..."
+        id="user-organization"
+        value={draft.organizationId}
+        onChange={(e) => setDraftField('organizationId', e.target.value)}
+      >
+        <option value="">Nenhum</option>
+        {(organizations ?? []).map((org) => (
+          <option key={org.id} value={org.id}>
+            {org.name}
+          </option>
+        ))}
+      </EzComboBox>
 
       <EzTextInput
         id="user-phone"

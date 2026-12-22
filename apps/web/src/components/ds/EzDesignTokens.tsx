@@ -16,6 +16,11 @@ export function EzDesignTokens() {
       value: '32px',
       label: 'Altura compacta de controle',
     },
+    {
+      token: '--control-touch-target',
+      value: '44px',
+      label: 'Alvo mínimo de toque',
+    },
   ] as const;
   const radii = [
     {

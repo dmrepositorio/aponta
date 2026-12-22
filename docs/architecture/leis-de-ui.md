@@ -1,0 +1,66 @@
+# Leis de UI no Design System do Aponta
+
+A tarefa de referência é abrir um chamado com uma mão no celular ou pelo teclado no computador. No Storybook, abra **DS → Leis de UI → Novo chamado**. A história **Envio** simula a conclusão. **Recuperação** falha na primeira tentativa para demonstrar como preservar o preenchimento. Os exemplos usam apenas estado local e não criam chamados.
+
+Antes de mudar uma tela, identifique a tarefa e o perfil. Selecione as linhas aplicáveis e confira sempre UX-021 a UX-023. No parecer, registre o que observou, o que falta testar e os motivos de qualquer exceção. A tabela adapta os [23 princípios do Guia de Desenvolvimento](https://github.com/alfredo-maia/ia-skills/blob/76aff9fe38df94c2b5006c4ac7fe7b12970c9f66/skills/guia-frontend/references/pilares.md).
+
+## O que os componentes já fazem
+
+- `EzActionsButton` agrupa escolhas secundárias. As setas abrem o menu e percorrem itens disponíveis. Home e End vão aos extremos. Escape devolve o foco. Tab segue o fluxo. A seleção devolve o foco antes de chamar a ação para permitir que ela o leve a um diálogo ou campo.
+- Em dispositivos com ponteiro principal impreciso, `ez-touch-target` estabelece mínimo de 44 px em cada dimensão com `--control-touch-target`. Aplicado a `EzButton`, gatilho e opções de `EzActionsButton`, rótulo de `EzCheck`, caixas de texto, data e seleção múltipla e controle de visibilidade da senha. Em layouts densos, permita quebra de linha em vez de cortar o controle.
+- `EzCheck`, `EzClassicInput`, `EzClassicTextArea`, `EzTextInput`, `EzTextArea`, `EzDateInput` e `EzMultiSelect` associam ajuda e erro ao campo. Passe `message` e use `hasError` só quando houver erro. Descrições externas são preservadas sem repetir IDs. Os campos clássicos também geram ID quando o consumidor não o informa.
+
+## Decisões de composição e aceite
+
+As regras abaixo orientam o uso dos componentes. O fluxo de negócio, a persistência e a autorização continuam sob responsabilidade da tela e da API.
+
+| ID | Princípio | Como aplicar e conferir |
+|---|---|---|
+| UX-001 | Hick | Deixe Enviar chamado visível. Agrupe modelos em um menu secundário. |
+| UX-002 | Fitts, tamanho | Toque no rótulo e nas bordas. Confira o alvo real e a distância entre ações. |
+| UX-003 | Jakob | Mantenha busca, Voltar e navegação por teclado previsíveis. Preserve o filtro ao retornar. |
+| UX-004 | Proximidade | Posicione ajuda e erro junto ao campo. Confira a descrição acessível ao focar. |
+| UX-005 | Miller | Divida formulários longos em grupos nomeados e mostre o contexto necessário em cada um. |
+| UX-006 | Doherty | Use `loading` no `EzButton` e um verbo de progresso enquanto aguarda. Impeça reenvio. |
+| UX-007 | Von Restorff | Use uma ação primária por decisão, com texto claro mesmo sem cor. |
+| UX-008 | Fitts, distância | Posicione a conclusão após o último campo e teste com o teclado virtual aberto. |
+| UX-009 | Posição serial | Priorize ações frequentes e apresente consequências antes de confirmar. |
+| UX-010 | Pico-fim | Confirme qual chamado foi enviado e indique onde acompanhar a resposta. |
+| UX-011 | Zeigarnik | Ao interromper, mostre o que falta e permita retomar somente no contexto autorizado. |
+| UX-012 | Occam | Peça só o necessário. Identifique o que é opcional. |
+| UX-013 | Tesler | Reaproveite o contexto e ofereça modelos sem sobrescrever conteúdo digitado. |
+| UX-014 | Postel | Aceite variações legítimas e valide regras na API. Preserve o valor digitado em caso de erro. |
+| UX-015 | Murphy | Simule falha e repetição. Preserve o formulário e proteja a operação contra duplicação também no servidor. |
+| UX-016 | Semelhança | Use as mesmas variantes e verbos para ações equivalentes. Reserve perigo para consequências destrutivas. |
+| UX-017 | Conectividade | Agrupe passos relacionados e identifique a etapa atual em texto. |
+| UX-018 | Parkinson | Remova confirmações repetidas em ações reversíveis e rotineiras. |
+| UX-019 | Carga cognitiva | Mostre a síntese primeiro e ofereça detalhes com `EzCollapsibleBox`. Mantenha avisos essenciais visíveis. |
+| UX-020 | Gradiente de meta | Alimente `EzProgressBar` com etapas concluídas. Se o total for desconhecido, mostre a operação em curso. |
+| UX-021 | Design ético | Deixe opções facultativas desmarcadas. Torne aceitar e recusar igualmente acessíveis. |
+| UX-022 | Privacidade | Explique quem usa o dado e para qual fim no ponto da coleta. Não exiba segredos em exemplos ou erros. |
+| UX-023 | Segurança | Antes de excluir, identifique o recurso e o efeito em `EzModal`, ofereça cancelar e confira a autorização no servidor. |
+
+## Dimensões e busca nos formulários
+
+Use `fieldHeight` de `components/ds/utils.ts` nos controles de formulário. A altura padrão é 42 px. A variante clássica usa 32 px e a compacta usa 32 px a partir de `sm`. Em dispositivos com ponteiro impreciso, mantenha o alvo de toque de pelo menos 44 px. A largura acompanha a coluna do formulário. Campos de várias linhas podem crescer.
+
+A história Novo Chamado usa o mesmo `TicketFormClassificationFields` da aplicação com dados fictícios. Cliente e Solicitante usam `EzSearch`. Mesa usa `EzComboBox` com `searchPlaceholder` para permitir busca por nome. Reserve o seletor simples para listas curtas, como Prioridade.
+
+Nos seletores, aplique Fitts também às opções e aos botões de limpar e remover. Em telas de toque, reserve pelo menos 44 px para cada alvo. Para manter a semelhança visual, alinhe os rótulos e permita que nomes longos quebrem linha na lista. O hook `useSelectorList` reposiciona a lista quando o teclado reduz a área visível.
+
+Pela lei de Jakob, reabrir Cliente mostra as alternativas e Escape mantém a escolha anterior. Pelo princípio de Postel, a busca aceita texto sem acentos e preserva a grafia dos resultados.
+
+## Texto, data e hora
+
+Os cinco campos de texto, texto longo, data, hora e data com hora compartilham rótulos e mensagens. Identificadores longos podem quebrar linha. O erro permanece junto ao campo, com ícone e texto associado à entrada. Ao passar uma orientação externa por `aria-describedby`, preserve também a mensagem local.
+
+Em Data e Hora, os botões de calendário e relógio seguem o alvo de toque de Fitts. A tecla Enter aciona o seletor nativo. Quando o navegador recusa essa ação, o foco volta à entrada. Data com hora mantém a variante clássica no desktop. O navegador controla o formato exibido.
+
+## Roteiro de verificação
+
+1. Em 320 e 390 px, abra Modelos com toque. Confira as duas bordas, os alvos e a ausência de rolagem horizontal. Repita no desktop com teclado.
+2. Envie sem assunto. O foco deve voltar ao campo e a orientação dar lugar ao erro. Selecione um modelo e altere o texto. Busque uma mesa pelo nome e confirme com Enter antes de enviar.
+3. Em Recuperação, observe o estado de envio, o texto preservado na falha, a segunda tentativa e o foco na confirmação. Nenhum dado deve sair da demonstração.
+4. Em **DS → Leis de UI → Seletores → Nomes parecidos**, use 320 px de largura e busque `sao jose`. Confira se dá para distinguir as unidades Norte e Sul, selecione Norte e limpe Cliente. O foco deve voltar à busca. Abra Situação perto da borda inferior e confira se todas as opções ficam acessíveis. Em 1440 px, compare o alinhamento dos quatro campos.
+5. Em **DS → Leis de UI → Campos → Agendamento**, avance o término de 09h30 para 11h30 no mesmo dia. O erro deve dar lugar à orientação, mantendo o assunto e as observações. Em Novo Agendamento, confira se as datas e horas de início e término têm nomes distintos.
+6. Em `apps/web`, execute `pnpm exec vitest run src/components/ds/{LeisUI,SelectorUx,FieldUx}.test.tsx`. Para verificar os consumidores, rode também a suíte web. Automação não substitui o teste com leitor de tela, o uso em aparelho físico ou o aceite visual do usuário.

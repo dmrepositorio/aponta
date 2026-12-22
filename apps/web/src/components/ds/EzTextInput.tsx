@@ -1,3 +1,4 @@
+import { FieldLabel, FieldMessage } from './FieldParts';
 import {
   forwardRef,
   InputHTMLAttributes,
@@ -5,8 +6,8 @@ import {
   useState,
   useId,
 } from 'react';
-import { cn } from './utils';
-import { AlertCircle, Eye, EyeOff } from 'lucide-react';
+import { fieldHeight, cn, fieldDescriptionIds } from './utils';
+import { Eye, EyeOff } from 'lucide-react';
 
 export interface EzTextInputProps extends Omit<
   InputHTMLAttributes<HTMLInputElement>,
@@ -69,10 +70,10 @@ export const EzTextInput = forwardRef<HTMLInputElement, EzTextInputProps>(
     const generatedId = useId();
     const id = idProp ?? generatedId;
     const messageId = `${id}-message`;
-    const describedBy =
-      [describedByProp, hasError && message ? messageId : undefined]
-        .filter(Boolean)
-        .join(' ') || undefined;
+    const describedBy = fieldDescriptionIds(
+      describedByProp,
+      message ? messageId : undefined,
+    );
     const isPassword = type === 'password';
     const [passwordVisible, setPasswordVisible] = useState(false);
 
@@ -92,28 +93,18 @@ export const EzTextInput = forwardRef<HTMLInputElement, EzTextInputProps>(
       // Disabled state
       disabled && 'bg-gray-80 border-gray-100 cursor-not-allowed',
       // Sizing
-      isSlim ? 'h-[32px]' : 'h-[42px]',
+      isSlim ? fieldHeight.classic : fieldHeight.standard,
     );
 
     return (
       <div className={cn('flex flex-col w-full gap-1.5', className)}>
-        {label && (
-          <label
-            htmlFor={id}
-            className={cn(
-              'text-[14px] font-medium leading-none mb-0.5 select-none',
-              disabled ? 'text-gray-400' : 'text-gray-900',
-              hasError && 'text-red-700',
-            )}
-          >
-            {label}
-            {required && (
-              <span aria-hidden="true" className="ml-1 text-red-600">
-                *
-              </span>
-            )}
-          </label>
-        )}
+        <FieldLabel
+          id={id}
+          label={label}
+          disabled={disabled}
+          hasError={hasError}
+          required={required}
+        />
 
         <div className={wrapperClasses}>
           {leftIcon && (
@@ -161,7 +152,7 @@ export const EzTextInput = forwardRef<HTMLInputElement, EzTextInputProps>(
                   type="button"
                   disabled={disabled}
                   onClick={() => setPasswordVisible(!passwordVisible)}
-                  className="inline-flex items-center justify-center min-h-8 min-w-8 -mr-1.5 rounded hover:text-gray-700 transition-colors ez-focus"
+                  className="inline-flex items-center justify-center min-h-8 min-w-8 -mr-1.5 rounded hover:text-gray-700 transition-colors ez-focus-inset ez-touch-target"
                   aria-label={
                     passwordVisible ? 'Ocultar senha' : 'Mostrar senha'
                   }
@@ -181,20 +172,12 @@ export const EzTextInput = forwardRef<HTMLInputElement, EzTextInputProps>(
           )}
         </div>
 
-        {message && (
-          <div
-            id={messageId}
-            role={hasError ? 'alert' : undefined}
-            className={cn(
-              'flex items-center gap-1.5 text-[12px] font-medium leading-none mt-0.5',
-              hasError ? 'text-red-700' : 'text-gray-500',
-              disabled && 'text-gray-400',
-            )}
-          >
-            {hasError && <AlertCircle className="w-3.5 h-3.5" />}
-            <span>{message}</span>
-          </div>
-        )}
+        <FieldMessage
+          id={messageId}
+          message={message}
+          disabled={disabled}
+          hasError={hasError}
+        />
       </div>
     );
   },

@@ -1,6 +1,13 @@
+import { useSelectorList } from './useSelectorList';
+import {
+  selectorList,
+  selectorOption,
+  selectorLabel,
+  activeOption,
+} from './selectorStyles';
 import { useEffect, useId, useRef, useState } from 'react';
-import { Check, ChevronDown } from 'lucide-react';
-import { cn } from './utils';
+import { Check, ChevronDown, Search } from 'lucide-react';
+import { fieldHeight, cn, searchKey } from './utils';
 
 export interface EzSearchSelectOption {
   value: string;
@@ -17,16 +24,15 @@ export interface EzSearchSelectProps {
   /** Rótulo visível, associado ao campo. Sem ele, passe `aria-label`. */
   label?: string;
   'aria-label'?: string;
+  required?: boolean;
+  hasError?: boolean;
+  describedBy?: string;
   placeholder?: string;
   disabled?: boolean;
   /** `default` segue o EzSelect (42px); `compact` é o controle de 32px (44px de toque abaixo de `sm`). */
-  variant?: 'default' | 'compact';
+  variant?: 'default' | 'compact' | 'classic';
   className?: string;
 }
-
-/** Busca sem diferenciar maiúsculas nem acentos: "joao" acha "João" (issue 713). */
-const searchKey = (text: string) =>
-  text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
 /** Buscando, o campo mostra o que foi digitado e a escolha vira a dica; fora disso, a escolha. */
 const fieldText = (
@@ -37,6 +43,12 @@ const fieldText = (
   query === null
     ? { value: chosenLabel ?? '', placeholder }
     : { value: query, placeholder: chosenLabel ?? placeholder };
+
+const searchControlStyle = {
+  classic: cn('rounded-none', fieldHeight.classic),
+  compact: cn('rounded-[8px]', fieldHeight.compact),
+  default: cn('rounded-[12px]', fieldHeight.standard),
+};
 
 const firstEnabled = (list: EzSearchSelectOption[]) =>
   list.findIndex((option) => !option.disabled);
@@ -171,18 +183,17 @@ function SearchSelectListbox({
   onActivate,
   onChoose,
 }: SearchSelectListboxProps) {
+  const listRef = useSelectorList<HTMLUListElement>(true);
   return (
     <ul
       id={listId}
+      ref={listRef}
       role="listbox"
       aria-label={name}
       // Na lista inteira, e não só nas opções: apertar a barra de rolagem não tira o foco
       // do campo, e o onBlur não fecha a lista no meio da rolagem.
       onMouseDown={(event) => event.preventDefault()}
-      className={cn(
-        'absolute left-0 top-full z-30 mt-1 max-h-60 w-max min-w-full max-w-[24rem] overflow-auto border border-gray-200 bg-white py-1 shadow-popover',
-        compact ? 'rounded-[8px]' : 'rounded-[12px]',
-      )}
+      className={cn(selectorList, compact ? 'rounded-[8px]' : 'rounded-[12px]')}
     >
       {visible.length === 0 ? (
         <li role="presentation" className="px-3 py-2 text-[13px] text-gray-500">
@@ -199,15 +210,16 @@ function SearchSelectListbox({
             onMouseEnter={() => !option.disabled && onActivate(index)}
             onClick={() => onChoose(index)}
             className={cn(
-              'flex items-center justify-between gap-2 px-3 py-1.5 text-[13px]',
+              selectorOption,
+              compact && 'text-[13px]',
               option.disabled
                 ? 'cursor-not-allowed text-gray-400'
                 : 'cursor-pointer text-gray-900',
-              index === active && !option.disabled && 'bg-brand-50',
+              index === active && !option.disabled && activeOption,
               option.value === value && 'font-medium text-brand-700',
             )}
           >
-            <span className="truncate">{option.label}</span>
+            <span className={selectorLabel}>{option.label}</span>
             {option.value === value && (
               <Check
                 className="w-4 h-4 shrink-0 text-brand-600"
@@ -254,8 +266,8 @@ function SearchSelectLabel({
     <label
       htmlFor={htmlFor}
       className={cn(
-        'font-medium leading-none mb-0.5',
         compact ? 'text-[13px]' : 'text-[14px]',
+        'font-medium leading-none mb-0.5',
         disabled ? 'text-gray-400' : 'text-gray-900',
       )}
     >
@@ -277,6 +289,9 @@ export function EzSearchSelect({
   id: idProp,
   label,
   'aria-label': ariaLabel,
+  required,
+  hasError,
+  describedBy,
   placeholder = 'Selecione...',
   disabled,
   variant = 'default',
@@ -285,7 +300,7 @@ export function EzSearchSelect({
   const generatedId = useId();
   const id = idProp ?? generatedId;
   const listId = `${id}-listbox`;
-  const compact = variant === 'compact';
+  const compact = variant !== 'default';
   const anchorRef = useRef<HTMLDivElement>(null);
   const list = useSearchSelectList(options, value, onChange);
   const { open, close } = list;
@@ -309,7 +324,13 @@ export function EzSearchSelect({
   }, [open, list.active, listId]);
 
   return (
-    <div className={cn('flex flex-col w-full gap-1', className)}>
+    <div
+      className={cn(
+        'flex flex-col w-full',
+        compact ? 'gap-1' : 'gap-1.5',
+        className,
+      )}
+    >
       {label && (
         <SearchSelectLabel
           htmlFor={id}
@@ -322,13 +343,16 @@ export function EzSearchSelect({
         <div
           className={cn(
             'relative flex items-center w-full overflow-hidden transition-colors border bg-white border-gray-200 hover:border-gray-300',
-            compact
-              ? 'rounded-[8px] h-11 sm:h-[32px]'
-              : 'rounded-[12px] h-[42px]',
+            searchControlStyle[variant],
             'focus-within:border-brand-600 focus-within:ring-1 focus-within:ring-brand-600',
+            hasError && 'border-red-600 ring-1 ring-red-600',
             disabled && 'bg-gray-80 border-gray-200 cursor-not-allowed',
           )}
         >
+          <Search
+            aria-hidden="true"
+            className="pointer-events-none absolute left-3 h-4 w-4 text-gray-500"
+          />
           <input
             id={id}
             type="text"
@@ -341,7 +365,11 @@ export function EzSearchSelect({
               open && list.active >= 0 ? `${listId}-${list.active}` : undefined
             }
             aria-label={label ? undefined : ariaLabel}
-            aria-describedby={`${id}-chosen`}
+            aria-required={required}
+            aria-invalid={hasError}
+            aria-describedby={[`${id}-chosen`, describedBy]
+              .filter(Boolean)
+              .join(' ')}
             autoComplete="off"
             disabled={disabled}
             {...fieldText(list.query, selected?.label, placeholder)}
@@ -351,8 +379,8 @@ export function EzSearchSelect({
             onClick={() => !open && list.openList()}
             onKeyDown={list.onKeyDown}
             className={cn(
-              'h-full w-full bg-transparent text-gray-900 outline-none placeholder:text-gray-500',
-              compact ? 'pl-2 pr-7 text-[13px]' : 'pl-4 pr-9 text-[14px]',
+              'h-full w-full bg-transparent text-gray-900 outline-none placeholder:text-gray-400',
+              compact ? 'pl-9 pr-7 text-[13px]' : 'pl-9 pr-9 text-[14px]',
               disabled && 'text-gray-400 cursor-not-allowed',
             )}
           />
