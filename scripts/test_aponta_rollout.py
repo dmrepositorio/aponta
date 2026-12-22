@@ -148,6 +148,41 @@ class RolloutTests(unittest.TestCase):
         self.assertIn(('reload', self.active), self.events)
 
 
+    def test_incomplete_http_or_invalid_json_triggers_restoration(self):
+        from http.client import IncompleteRead
+        import aponta_release as release
+
+        def incomplete(_):
+            raise IncompleteRead(b'{"status"')
+
+        for fetch in (incomplete, lambda _: (200, 'null'), lambda _: (200, '[]')):
+            with self.subTest(fetch=fetch):
+                self.events.clear()
+
+                def probe(url, version):
+                    if url == BASE and version == NEW:
+                        return release.smoke(version, fetch)
+                    return [{'ok': True}]
+
+                self.verify = probe
+                with self.assertRaises(Exception) as failure:
+                    self.deploy()
+                self.assertIn(('reload', self.active), self.events)
+                self.assertIsInstance(failure.exception, ValueError)
+
+    def test_unexpected_probe_error_still_recovers_previous_route(self):
+        def probe(url, version):
+            if url == BASE and version == NEW:
+                raise RuntimeError('probe failed')
+            return [{'ok': True}]
+
+        self.verify = probe
+        with self.assertRaises(Exception) as failure:
+            self.deploy()
+        self.assertIn(('reload', self.active), self.events)
+        self.assertIsInstance(failure.exception, ValueError)
+
+
 class ComposeContract(unittest.TestCase):
     def test_candidate_services_are_isolated_and_share_uploads(self):
         root = Path(__file__).resolve().parents[1]
