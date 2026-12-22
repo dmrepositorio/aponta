@@ -9,7 +9,8 @@ import {
   useRef,
   useState,
 } from 'react';
-import { cn } from './utils';
+import { cn, fieldHeight } from './utils';
+import { useSelectorList } from './useSelectorList';
 import { ChevronDown } from 'lucide-react';
 
 export interface EzActionsButtonAction {
@@ -62,6 +63,7 @@ function useActionsMenu(
   const containerRef = useRef<HTMLDivElement>(null);
 
   const menuId = useId();
+  const menuRef = useSelectorList<HTMLDivElement>(isOpen && !disabled);
   const openAtEnd = useRef(false);
   const trigger = () =>
     containerRef.current?.querySelector<HTMLButtonElement>(
@@ -75,8 +77,7 @@ function useActionsMenu(
     );
 
   useLayoutEffect(() => {
-    const menu =
-      containerRef.current?.querySelector<HTMLElement>('[role="menu"]');
+    const menu = menuRef.current;
     if (!isOpen || !menu) return;
     // A posição do gatilho pode mudar quando a barra quebra em duas linhas.
     const fitMenu = () => {
@@ -91,7 +92,7 @@ function useActionsMenu(
     fitMenu();
     window.addEventListener('resize', fitMenu);
     return () => window.removeEventListener('resize', fitMenu);
-  }, [isOpen, align]);
+  }, [isOpen, align, menuRef]);
 
   useLayoutEffect(() => {
     if (!isOpen) return;
@@ -162,6 +163,7 @@ function useActionsMenu(
   return {
     containerRef,
     menuId,
+    menuRef,
     isOpen,
     handleKeyDown,
     closeMenu,
@@ -192,6 +194,7 @@ export const EzActionsButton = forwardRef<
     const {
       containerRef,
       menuId,
+      menuRef,
       isOpen,
       handleKeyDown,
       closeMenu,
@@ -217,15 +220,16 @@ export const EzActionsButton = forwardRef<
           aria-controls={isOpen && !disabled ? menuId : undefined}
           onClick={toggleMenu}
           className={cn(
-            'inline-flex items-center gap-2 h-[42px] px-4 rounded-[12px] border text-[14px] font-medium transition-colors',
+            'inline-flex items-center gap-2 px-4 rounded-[12px] border text-[14px] font-medium transition-colors',
             'bg-transparent text-brand-600 border-gray-200 hover:bg-gray-80 hover:border-gray-90',
-            'ez-focus ez-touch-target',
+            'ez-focus',
+            fieldHeight.standard,
             disabled && 'opacity-50 cursor-not-allowed pointer-events-none',
             className,
           )}
           {...props}
         >
-          <span>{label}</span>
+          {label && <span>{label}</span>}
           <ChevronDown
             className={cn(
               'w-4 h-4 transition-transform',
@@ -236,11 +240,12 @@ export const EzActionsButton = forwardRef<
 
         {isOpen && !disabled && (
           <div
+            ref={menuRef}
             role="menu"
             id={menuId}
             aria-label={props['aria-label'] ?? label}
             className={cn(
-              'absolute z-50 mt-2 w-56 max-w-[calc(100vw-2rem)] rounded-[12px] bg-white shadow-lg border border-gray-100 py-1 focus:outline-none',
+              'absolute z-50 mt-1 w-56 overflow-y-auto [overflow-wrap:anywhere] max-w-[calc(100vw-2rem)] rounded-[12px] bg-white shadow-lg border border-gray-100 py-1 focus:outline-none',
               align === 'right'
                 ? 'right-0 origin-top-right'
                 : 'left-0 origin-top-left',

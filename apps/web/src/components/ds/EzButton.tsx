@@ -217,7 +217,7 @@ export const EzButton = forwardRef<HTMLButtonElement, EzButtonProps>(
             <span className="font-medium">{label || children}</span>
           )}
 
-          {RightIcon && (
+          {RightIcon && !loading && (
             <RightIcon
               className={cn(
                 'shrink-0',
