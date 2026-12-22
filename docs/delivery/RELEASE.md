@@ -47,8 +47,9 @@ Feature flag não é uma etapa: é um controle da funcionalidade, lido em tempo 
 
 1. exporta a árvore do commit e recusa se o commit for mais antigo que o no ar, ou se não contiver o que está no ar (só `--rollback` volta, e apenas para um ancestral);
 2. constrói as imagens do commit, se ainda não existirem;
-3. sobe a produção com `up --wait --no-build`;
-4. roda o smoke (página do front, saúde da API, commit da API e do front) e grava o resultado em `~/deploy/aponta/records/<sha>.json`.
+3. na primeira instalação usa `up --wait --no-build`. Quando há versão registrada, executa a migração uma vez e inicia o par inativo de web e API de `scripts/slots.yml`. O PostgreSQL e o volume de uploads continuam os mesmos.
+4. testa a página, a saúde e os dois commits na porta temporária em loopback. Atualiza o Storybook e recarrega o Nginx da entrada `web`, preservando o contêiner ligado à porta do Caddy.
+5. confere a porta de entrada, atualiza o executor `api` e repete o smoke. Somente depois registra o commit em `state/production.json`. A evidência fica em `~/deploy/aponta/records/<sha>.json`.
 
 Em produção o smoke só lê; não faz login nem cria dado. O workflow publica sempre a ponta da `main` com CI verde, e não o commit do CI que acabou de terminar; nenhum run em andamento é cancelado, para não interromper uma migração. Há trava no host (`~/deploy/aponta/locks/production.lock`): um deploy por vez.
 
@@ -103,8 +104,19 @@ O secret opcional `DEPLOY_KNOWN_HOSTS` recebe a linha de known_hosts para `[host
 
 Os [erros de conexão de 19/12](https://github.com/dmrepositorio/aponta/actions/runs/50551198279) ocorreram antes do comando remoto. Um HTTP 502 durante uma troca de versão é outro sintoma. Os registros de [uma publicação em 22/12](https://github.com/dmrepositorio/aponta/actions/runs/51065218434) mostram sucesso final. O Compose recria os serviços do mesmo projeto e a web aguarda a saúde da API. O Nginx da web encaminha `/api/` a um único destino. Uma indisponibilidade temporária desse destino ou da web pode resultar em 502. Falta correlacionar os logs dos proxies para determinar a origem.
 
-O smoke de `scripts/aponta_release.py` consulta a porta web local depois de `compose up --wait`. Ele ignora o Caddy externo e guarda o último resultado de até 20 sondagens. Para medir a janela, observe uma publicação regular autorizada ou reproduza a troca em ambiente isolado. Registre os códigos HTTP e a latência de `/` e `/api/health` a cada segundo, de antes da troca até a estabilização. Compare os horários UTC com as recriações, a saúde dos serviços e os erros dos dois proxies. Registre a primeira e a última falha e os commits antes e depois da troca. Não execute outro deploy só para coletar dados.
+O smoke de `scripts/aponta_release.py` consulta as portas locais. Ele ignora o Caddy externo e guarda o último resultado de até 20 sondagens por verificação. Para medir a janela, observe uma publicação regular autorizada ou reproduza a troca em ambiente isolado. Registre os códigos HTTP e a latência de `/` e `/api/health` a cada segundo, de antes da troca até a estabilização. Compare os horários UTC com as recriações, a saúde dos serviços e os erros dos dois proxies. Registre a primeira e a última falha e os commits antes e depois da troca. Não execute outro deploy só para coletar dados.
 
 ## Prevenção no CI
 
 A instalação do Chromium no runner hospedado usa fontes Ubuntu durante a etapa e até três tentativas. O script recusa runners autogerenciados. O CI e uma execução diária às 12h17 UTC geram anotações no GitHub Actions para flags com até 14 dias restantes ou já vencidas. O teste da API continua bloqueando uma data ultrapassada. Para consultar os avisos localmente, execute `node scripts/flag-deadlines.mjs` com Node 24 atualizado.
+
+## Operação da troca de versão
+
+A [janela medida em 22/12](https://github.com/dmrepositorio/aponta/issues/945#issuecomment-7956806789) motivou o uso de dois pares HTTP. O host precisa de Docker Compose com suporte a `!override` e `!reset` (2.24.4 ou superior), capacidade para dois pares HTTP e o executor, além de migrações retrocompatíveis. Faça mudanças de banco em fases. A versão anterior ainda atende durante a migração e uma reversão de rota não desfaz alterações de dados.
+
+- O par ativo atende pela entrada `web`. O outro fica disponível para drenagem até a próxima publicação. Os serviços `api-blue` e `api-green` usam `APONTA_HTTP_ONLY=true`. Mantenha essa variável ausente no executor `api`, responsável por cron, IMAP e tarefas. A substituição do executor ainda pode interromper tarefas longas. A porta direta da API e o Storybook têm ciclos de atualização próprios.
+- O Nginx da entrada mantém o destino no arquivo de configuração e no modelo usado ao reiniciar. Preserve o contêiner. Recriá-lo manualmente com Compose perde essa configuração. O ciclo de atualização da imagem desse proxy exige manutenção planejada. Para diagnosticar, compare a primeira linha de `/etc/nginx/conf.d/default.conf` com o modelo em `/etc/nginx/templates/default.conf.template` dentro de `web`, as versões servidas e o registro da produção.
+- Em falha após a mudança, o publicador tenta restaurar a rota e os serviços alterados e conferir a versão anterior. Uma execução interrompida deixa `state/switch.json`. Com a trava adquirida, a próxima tentativa recupera a configuração anterior se a promoção ainda não foi registrada. Em caso de erro de recuperação, preserve o arquivo e confira os serviços antes de intervir.
+- Para voltar a uma imagem anterior ao suporte aos pares, use o publicador atualizado e o par HTTP moderno ainda ativo. O front antigo precisa do serviço `api` original. A ferramenta recusa substituir esse serviço quando o destino atual também depende dele. Evite executar uma ferramenta histórica contra a entrada ativa.
+
+O ensaio de CI `python3 scripts/check_rollout_docker.py` cria um projeto Compose temporário com Nginx, respostas sintéticas e sondagens durante a troca. Ele exercita interrupção, retomada, duas promoções e rejeição após recarga. Execute apenas em ambiente de teste. O ensaio não cobre o Caddy da VPS, carga de produção, migrações reais nem transações em andamento.

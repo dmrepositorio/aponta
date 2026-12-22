@@ -11,6 +11,7 @@ import argparse
 import contextlib
 import datetime as dt
 import fcntl
+import http.client
 import json
 import os
 from pathlib import Path
@@ -20,6 +21,8 @@ import sys
 import time
 import urllib.error
 import urllib.request
+
+import aponta_rollout
 
 SERVICES = ('api', 'web', 'storybook')
 ENVIRONMENTS = {
@@ -81,19 +84,23 @@ def compose_env(environment: str, sha: str, config: Path) -> dict:
 
 def smoke(sha, fetch) -> list[dict]:
     """Checks that the stack answers and that it answers from this commit. fetch(path) -> (status, body)."""
+    def matches(body, field, expected):
+        payload = json.loads(body)
+        return isinstance(payload, dict) and payload.get(field) == expected
+
     def check(name, path, accept):
         try:
             status, body = fetch(path)
             ok = status == 200 and accept(body)
             return {'name': name, 'ok': bool(ok), 'detail': 'HTTP %s' % status}
-        except (OSError, ValueError, KeyError, TypeError) as error:
+        except (OSError, http.client.HTTPException, ValueError, KeyError, TypeError) as error:
             return {'name': name, 'ok': False, 'detail': str(error)[:200]}
 
     return [
         check('web page', '/', lambda body: True),
-        check('api health', '/api/health', lambda body: json.loads(body).get('status') == 'ok'),
-        check('api commit', '/api/version', lambda body: json.loads(body).get('commit') == sha),
-        check('web commit', '/version.json', lambda body: json.loads(body).get('commit') == sha),
+        check('api health', '/api/health', lambda body: matches(body, 'status', 'ok')),
+        check('api commit', '/api/version', lambda body: matches(body, 'commit', sha)),
+        check('web commit', '/version.json', lambda body: matches(body, 'commit', sha)),
     ]
 
 
@@ -171,7 +178,9 @@ def deployed(home: Path, environment: str):
 def mark_deployed(home: Path, environment: str, sha: str) -> None:
     path = home / 'state' / (environment + '.json')
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps({'sha': sha, 'at': now()}) + '\n')
+    temporary = path.with_suffix('.tmp')
+    temporary.write_text(json.dumps({'sha': sha, 'at': now()}) + '\n')
+    temporary.replace(path)
 
 
 def prune(home: Path, keep: int = 5) -> None:
@@ -216,7 +225,8 @@ def deploy(repo: Path, home: Path, config: Path, sha: str, rollback: bool) -> in
                 print('ERROR: ' + error, file=sys.stderr)
             return 1
         base = 'http://127.0.0.1:' + env_values((config / '.env.prod').read_text())['WEB_PORT']
-        if current == sha and all(check['ok'] for check in smoke(sha, http_fetch(base))):
+        journal = home / 'state' / 'switch.json'
+        if current == sha and not journal.exists() and all(check['ok'] for check in smoke(sha, http_fetch(base))):
             print(sha + ' já está em produção. Nada a fazer.')
             return 0
         record = {'version': 2, 'sha': sha, 'images': {}, 'production': {'result': 'failed', 'checks': []}}
@@ -227,8 +237,17 @@ def deploy(repo: Path, home: Path, config: Path, sha: str, rollback: bool) -> in
                 if built.returncode != 0:
                     raise ValueError('docker compose build failed: ' + (built.stderr or built.stdout)[-800:])
             record['images'] = image_ids(sha)
-            up('production', sha, home, config)
-            checks = wait_and_smoke(base, sha)
+            if current:
+                checks = aponta_rollout.rollout(
+                    compose_command('production', sha, home, config),
+                    compose_env('production', sha, config), sha, current, base, wait_and_smoke,
+                    journal=journal,
+                    legacy=not (home / 'releases' / sha / 'scripts/slots.yml').exists(),
+                )
+            else:
+                # Only bootstrap has no existing listener to preserve.
+                up('production', sha, home, config)
+                checks = wait_and_smoke(base, sha)
         except (ValueError, OSError, KeyError) as error:
             checks = [{'name': 'deploy', 'ok': False, 'detail': str(error)[-800:]}]
         passed = all(check['ok'] for check in checks)
@@ -237,6 +256,7 @@ def deploy(repo: Path, home: Path, config: Path, sha: str, rollback: bool) -> in
         save_record(home, record)
         if passed:
             mark_deployed(home, 'production', sha)
+            journal.unlink(missing_ok=True)
             prune(home)
         print(json.dumps(record['production'], ensure_ascii=False, indent=2))
         return 0 if passed else 1
