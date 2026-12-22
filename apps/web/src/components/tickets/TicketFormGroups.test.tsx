@@ -92,3 +92,19 @@ it('permite enviar depois de limpar Cliente e Solicitante', async () => {
   expect(people.queryAllByRole('alert')).toHaveLength(0);
   expect(onSubmit).toHaveBeenCalledTimes(1);
 });
+
+it('identifica o editor pelo rótulo visível', () => {
+  renderTicket();
+  const editor = screen
+    .getByTestId('ticket-description')
+    .querySelector('[contenteditable=true]');
+  expect(editor).toHaveAccessibleName('Descrição Detalhada');
+});
+
+it('oferece um seletor de arquivo acessível com instrução legível', () => {
+  renderTicket();
+  const upload = within(screen.getByTestId('ticket-attachments'));
+  expect(upload.getByText(/Formatos aceitos/)).toHaveClass('text-gray-600');
+  const file = upload.getByLabelText(/anexo|arquivo/i, { selector: 'input' });
+  expect(file).not.toHaveClass('hidden');
+});
