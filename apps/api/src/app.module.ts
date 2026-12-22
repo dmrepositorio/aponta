@@ -4,7 +4,7 @@ import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { ConfigModule } from '@nestjs/config';
 import { EventEmitterModule } from '@nestjs/event-emitter';
-import { ScheduleModule } from '@nestjs/schedule';
+import { apiSchedule } from './scheduling/api-schedule';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
@@ -72,7 +72,7 @@ import { LoggerModule } from 'nestjs-pino';
       },
     }),
     EventEmitterModule.forRoot(),
-    ScheduleModule.forRoot(),
+    apiSchedule(process.env),
     // Global rate limiting (anti brute-force). A tighter, named limit is
     // applied on top of this for /auth/login via @Throttle on the handler.
     //
