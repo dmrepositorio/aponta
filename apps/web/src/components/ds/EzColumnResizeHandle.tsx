@@ -1,12 +1,28 @@
 import { useEffect, useRef, useState } from 'react';
-import type { Header } from '@tanstack/react-table';
+import { cn } from './utils';
+type Widths = Record<string, number>;
 
 // A tabela ocupa a largura disponível até a primeira edição. O navegador
 // distribui o espaço extra, por isso o tamanho configurado não é o ponto de partida.
-export function useEzGridColumnResize<T>(
-  header: Header<T, unknown>,
-  headers: Header<T, unknown>[],
-) {
+export function EzColumnResizeHandle({
+  id,
+  columnIds,
+  sizing,
+  initialSize = 150,
+  minSize = 0,
+  maxSize = Infinity,
+  onResize,
+  onCommit,
+}: {
+  id: string;
+  columnIds: string[];
+  sizing: Widths;
+  initialSize?: number;
+  minSize?: number;
+  maxSize?: number;
+  onResize: (widths: Widths) => void;
+  onCommit?: (widths: Widths) => void;
+}) {
   const [resizing, setResizing] = useState(false);
   const cleanup = useRef<() => void>(undefined);
   useEffect(() => () => cleanup.current?.(), []);
@@ -23,22 +39,22 @@ export function useEzGridColumnResize<T>(
     if (!row) return;
     const origin =
       'touches' in event ? event.touches[0].clientX : event.clientX;
-    const { column, table } = header.getContext();
-    const widths = { ...table.getState().columnSizing };
-    headers.forEach((item, index) => {
+    const widths = { ...sizing };
+    columnIds.forEach((key, index) => {
       const width = row.cells[index]?.getBoundingClientRect().width;
-      if (width) widths[item.column.id] = width;
+      if (width) widths[key] = width;
     });
-    const initial = widths[column.id] ?? column.getSize();
+    const initial = widths[id] ?? initialSize;
     // Reserve espaço para os controles sem alargar colunas já compactas.
-    const min = Math.max(column.columnDef.minSize ?? 0, Math.min(initial, 128));
-    const max = column.columnDef.maxSize ?? Infinity;
+    const min = Math.max(minSize, Math.min(initial, 128));
+    let latest: Widths | undefined;
     let previous = initial;
     function resize(x: number) {
-      const width = Math.max(min, Math.min(max, initial + x - origin));
+      const width = Math.max(min, Math.min(maxSize, initial + x - origin));
       if (previous === width) return;
       previous = width;
-      table.setColumnSizing({ ...widths, [column.id]: width });
+      latest = { ...widths, [id]: width };
+      onResize(latest);
     }
     const doc = row.ownerDocument;
     const moveMouse = (e: MouseEvent) => resize(e.clientX);
@@ -51,6 +67,7 @@ export function useEzGridColumnResize<T>(
     };
     function finish() {
       cleanup.current?.();
+      if (latest) onCommit?.(latest);
       setResizing(false);
     }
     cleanup.current?.();
@@ -68,5 +85,21 @@ export function useEzGridColumnResize<T>(
     doc.defaultView?.addEventListener('blur', finish, options);
     setResizing(true);
   }
-  return { startResize, resizing };
+  return (
+    <div
+      onPointerDown={(event) => {
+        if (event.button === 0)
+          event.currentTarget.setPointerCapture(event.pointerId);
+      }}
+      onMouseDown={startResize}
+      onTouchStart={startResize}
+      onClick={(e) => e.stopPropagation()}
+      data-testid={`ez-entity-grid-resize-handle-${id}`}
+      data-resizing={resizing ? 'true' : undefined}
+      className={cn(
+        'absolute top-0 right-0 h-full w-2 cursor-col-resize select-none touch-none z-20 border-r border-gray-300 hover:bg-brand-300/50',
+        resizing && 'bg-brand-500/60',
+      )}
+    />
+  );
 }

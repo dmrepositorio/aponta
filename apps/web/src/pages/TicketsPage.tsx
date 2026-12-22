@@ -59,7 +59,11 @@ export function TicketsPage() {
   // URL and survives a back-button navigation. `replace` avoids piling up
   // a history entry per filter tweak.
   useEffect(() => {
-    setSearchParams(filtersToSearchParams(filters), { replace: true });
+    // Sem a visualização explícita, recarregar a lista volta ao Kanban do atendente.
+    const params = filtersToSearchParams(filters);
+    const view = searchParams.get('view');
+    if (view === 'list' || view === 'kanban') params.set('view', view);
+    setSearchParams(params, { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filters]);
 

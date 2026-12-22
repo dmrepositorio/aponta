@@ -38,6 +38,25 @@ const boolMap = (v: unknown, path: string, max: number, keyMax?: number) => {
   }
 };
 
+function validateColumnSizing(sizing: unknown): void {
+  if (!isObj(sizing) || Object.keys(sizing).length > 200)
+    return fail('grid.columnSizing deve ser um mapa de até 200 entradas');
+  for (const [id, width] of Object.entries(sizing)) {
+    if (
+      !/^[A-Za-z0-9_-]{1,64}$/.test(id) ||
+      ['__proto__', 'prototype', 'constructor'].includes(id)
+    )
+      fail('id inválido em grid.columnSizing');
+    if (
+      typeof width !== 'number' ||
+      !Number.isFinite(width) ||
+      width < 48 ||
+      width > 2048
+    )
+      fail(`grid.columnSizing.${id} deve ser uma largura entre 48 e 2048 px`);
+  }
+}
+
 /** Formato da preferência (SPEC DMTE-527, item 11): lança 400 para campo desconhecido, tipo errado ou limite excedido. */
 export function validateScreenPreference(data: unknown): void {
   const root = obj(data, 'corpo', [
@@ -53,11 +72,13 @@ export function validateScreenPreference(data: unknown): void {
       'columnVisibility',
       'density',
       'columnOrder',
+      'columnSizing',
     ]);
     if ('columnVisibility' in grid)
       boolMap(grid.columnVisibility, 'grid.columnVisibility', 200);
     if ('density' in grid)
       oneOf(grid.density, 'grid.density', ['compact', 'comfortable']);
+    if ('columnSizing' in grid) validateColumnSizing(grid.columnSizing);
     if ('columnOrder' in grid)
       list(grid.columnOrder, 'grid.columnOrder', 200).forEach((id) =>
         str(id, 'grid.columnOrder[]'),

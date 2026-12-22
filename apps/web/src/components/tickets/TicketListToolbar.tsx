@@ -15,6 +15,7 @@ import type { TicketListSort } from './ticketListTypes';
 type ScreenConfigHook = ReturnType<typeof useUserScreenConfig>;
 
 export function TicketListToolbar({
+  resetColumns,
   config,
   setCollapsedGroups,
   setGroupBy,
@@ -35,6 +36,7 @@ export function TicketListToolbar({
   handleSortDirChange,
   totalPages,
 }: {
+  resetColumns: ScreenConfigHook['resetColumns'];
   config: UserScreenConfig;
   setCollapsedGroups: Dispatch<SetStateAction<Set<string>>>;
   setGroupBy: ScreenConfigHook['setGroupBy'];
@@ -94,15 +96,25 @@ export function TicketListToolbar({
 
       {/* Nos cartões as colunas não existem: o menu de colunas não teria efeito. */}
       {!isNarrow && (
-        <TicketListColumnMenu
-          columnMenuRef={columnMenuRef}
-          columnButtonRef={columnButtonRef}
-          isColumnMenuOpen={isColumnMenuOpen}
-          setIsColumnMenuOpen={setIsColumnMenuOpen}
-          columns={columns}
-          config={config}
-          setColumnVisibility={setColumnVisibility}
-        />
+        <>
+          <TicketListColumnMenu
+            columnMenuRef={columnMenuRef}
+            columnButtonRef={columnButtonRef}
+            isColumnMenuOpen={isColumnMenuOpen}
+            setIsColumnMenuOpen={setIsColumnMenuOpen}
+            columns={columns}
+            config={config}
+            setColumnVisibility={setColumnVisibility}
+          />
+          <button
+            type="button"
+            className="min-h-9 rounded-control px-2 text-sm text-gray-700 hover:bg-gray-100 focus-visible:ring-2 focus-visible:ring-brand-500"
+            title="Restaurar ordem, larguras e visibilidade das colunas"
+            onClick={resetColumns}
+          >
+            Restaurar colunas
+          </button>
+        </>
       )}
 
       {/* Sem cabeçalho de coluna nos cartões, a ordenação vem destes dois campos. */}

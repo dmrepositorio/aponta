@@ -534,8 +534,8 @@ describe('TicketsPage', () => {
   it('starts in the view mode named by an existing ?view= URL param', async () => {
     mockApiGet();
     renderDashboard(['/?view=list']);
-
     await screen.findByText('Printer not working');
+    expect(screen.getByTestId('location-probe')).toHaveTextContent('view=list');
     expect(
       screen.queryByRole('heading', { name: 'Aberto' }),
     ).not.toBeInTheDocument();

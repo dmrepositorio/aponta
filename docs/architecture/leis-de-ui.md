@@ -1,5 +1,7 @@
 # Leis de UI no Design System do Aponta
 
+Veja o [plano de evolução e a cobertura por tela](../delivery/plano-ux.md).
+
 A tarefa de referência é abrir um chamado com uma mão no celular ou pelo teclado no computador. No Storybook, abra **DS → Leis de UI → Novo chamado**. A história **Envio** simula a conclusão. **Recuperação** falha na primeira tentativa para demonstrar como preservar o preenchimento. Os exemplos usam apenas estado local e não criam chamados.
 
 Antes de mudar uma tela, identifique a tarefa e o perfil. Selecione as linhas aplicáveis e confira sempre UX-021 a UX-023. No parecer, registre o que observou, o que falta testar e os motivos de qualquer exceção. A tabela adapta os [23 princípios do Guia de Desenvolvimento](https://github.com/alfredo-maia/ia-skills/blob/76aff9fe38df94c2b5006c4ac7fe7b12970c9f66/skills/guia-frontend/references/pilares.md).
@@ -92,3 +94,9 @@ Em **DS → Leis de UI → Listagens → Organizações**, marque uma empresa e 
 Para reordenar, arraste o título de uma coluna livre. A metade esquerda do destino indica inserção antes, e a direita indica inserção depois. Na demonstração, leve Nome para depois de Usuários e confirme que Aurora continua em Nome. Repita no sentido inverso e cancele um arraste com Escape. Colunas fixas precisam ser liberadas pelo menu antes da movimentação.
 
 A divisória à direita do título ajusta a largura. Confira se mover 80 px aumenta a coluna em 80 px, respeitando os limites, sem mudar a largura das vizinhas. Solte e mova o mouse novamente. A grade deve manter o ajuste e a ordem dos registros. Faça o mesmo depois de mover a coluna e teste com toque. A tabela preenche o espaço disponível até o primeiro ajuste manual.
+
+Em **DS → Leis de UI → Listagens → Chamados**, arraste Número para depois de Cliente, agrupe por Status e recolha um grupo. Retorne Número à primeira posição. Confirme que o grupo permanece recolhido e que clicar em Título ordena os registros. A demonstração mantém os ajustes somente em memória. No sistema, recarregue a lista e confirme a ordem salva para o usuário em `tickets-list`. Faça login em outra conta de teste para conferir o isolamento. Em telas abaixo de 640 px, confira os cartões.
+
+Em Chamados, arraste a borda direita do cabeçalho para alterar a largura. A divisória compartilhada com Organizações deve acompanhar o ponteiro sem deslocar o conteúdo para outra coluna. Clique no nome de uma coluna com seta para alternar a direção. No celular, use **Ordenar por**. A API ordena antes de paginar. A origem segue a sequência do enum e a mesa usa o nome cadastrado, que pode diferir do nome de exibição. SLA, telefone e ramal ficam fora da ordenação.
+
+Use **Restaurar colunas** para repor posição, visibilidade e largura. Confirme que agrupamento, filtros e direção da ordenação permanecem. A preferência aceita até 200 larguras entre 48 e 2048 px.

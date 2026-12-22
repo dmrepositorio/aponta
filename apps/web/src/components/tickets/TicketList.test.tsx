@@ -1081,7 +1081,7 @@ describe('F3-11: menu de colunas, grupos e cartões da Lista', () => {
     ]) {
       expect(labels).toContain(label);
     }
-    expect(labels).not.toContain('Cliente');
+    expect(labels).toContain('Cliente');
     expect(
       screen.getByLabelText('Direção da ordenação', { selector: 'select' }),
     ).toHaveValue('desc');

@@ -9,15 +9,13 @@ import {
   Filter,
   MoreVertical,
 } from 'lucide-react';
-import { useEzGridColumnResize } from './useEzGridColumnResize';
+import { EzColumnResizeHandle } from './EzColumnResizeHandle';
+import { columnDragClass, type useGridColumnDrag } from './useGridColumnDrag';
 import { cn } from './utils';
 import type { EzGridLocalState } from './useEzGridLocalState';
 
 export type EzGridHeaderCellActions = Pick<
   EzGridLocalState,
-  | 'draggedColId'
-  | 'dropTarget'
-  | 'setDropTarget'
   | 'currentDensity'
   | 'activeFilterColumnId'
   | 'setActiveFilterColumnId'
@@ -30,10 +28,7 @@ export type EzGridHeaderCellActions = Pick<
   registerHeaderCellRef: (
     columnId: string,
   ) => (el: HTMLTableCellElement | null) => void;
-  handleDragStart: (e: React.DragEvent, colId: string) => void;
-  handleDragOver: (e: React.DragEvent, colId: string) => void;
-  handleDrop: (e: React.DragEvent, targetColId: string) => void;
-  handleDragEnd: () => void;
+  columnDragProps: ReturnType<typeof useGridColumnDrag>;
   pinnedStyle: (
     columnId: string,
     pinned: false | 'left' | 'right',
@@ -52,13 +47,7 @@ export function EzEntityGridHeaderCell<T>({
   enableColumnReorder,
   enableColumnResize,
   registerHeaderCellRef,
-  handleDragStart,
-  handleDragOver,
-  handleDrop,
-  handleDragEnd,
-  draggedColId,
-  dropTarget,
-  setDropTarget,
+  columnDragProps,
   pinnedStyle,
   currentDensity,
   showGridCornerMenu,
@@ -75,10 +64,6 @@ export function EzEntityGridHeaderCell<T>({
   orderedHeaders: Header<T, unknown>[];
 }) {
   const labelId = useId();
-  const { startResize, resizing } = useEzGridColumnResize(
-    header,
-    orderedHeaders,
-  );
   const canSort = header.column.getCanSort();
   const HeaderLabel = canSort ? 'button' : 'span';
   const sortDirection = header.column.getIsSorted();
@@ -109,11 +94,6 @@ export function EzEntityGridHeaderCell<T>({
       header.getSize())
     : header.getSize();
   const isDraggable = enableColumnReorder && !isSpecialCol && !pinned;
-  const dropSide =
-    dropTarget?.id === header.column.id ? dropTarget.side : undefined;
-  const showInsertion = isDraggable
-    ? (event: React.DragEvent) => handleDragOver(event, header.column.id)
-    : undefined;
   const canResizeColumn =
     enableColumnResize && !isSpecialCol && header.column.getCanResize();
 
@@ -129,27 +109,7 @@ export function EzEntityGridHeaderCell<T>({
             : undefined
       }
       data-pinned={pinned || undefined}
-      draggable={isDraggable}
-      onDragStart={
-        isDraggable ? (e) => handleDragStart(e, header.column.id) : undefined
-      }
-      onDragEnter={showInsertion}
-      onDragOver={showInsertion}
-      onDragLeave={
-        dropSide
-          ? (event) => {
-              const next = event.relatedTarget;
-              if (!(next instanceof Node && event.currentTarget.contains(next)))
-                setDropTarget((current) =>
-                  current?.id === header.column.id ? null : current,
-                );
-            }
-          : undefined
-      }
-      onDrop={isDraggable ? (e) => handleDrop(e, header.column.id) : undefined}
-      onDragEnd={isDraggable ? handleDragEnd : undefined}
-      data-dragged={draggedColId === header.column.id ? 'true' : undefined}
-      data-drop-side={dropSide}
+      {...columnDragProps(header.column.id, isDraggable)}
       style={{
         ...pinnedStyle(header.column.id, pinned),
         width,
@@ -165,9 +125,7 @@ export function EzEntityGridHeaderCell<T>({
         header.column.columnDef.meta?.hideBelowSm && 'hidden sm:table-cell',
         header.column.columnDef.meta?.align === 'right' && 'text-right',
         canSort && 'cursor-pointer',
-        isDraggable && 'cursor-grab active:cursor-grabbing',
-        dropSide && 'bg-brand-50/50',
-        draggedColId === header.column.id && 'opacity-40',
+        isDraggable && columnDragClass,
         pinned && 'sticky z-10',
         pinned === 'left' && 'shadow-[2px_0_4px_-2px_rgba(0,0,0,0.15)]',
         pinned === 'right' && 'shadow-[-2px_0_4px_-2px_rgba(0,0,0,0.15)]',
@@ -281,30 +239,15 @@ export function EzEntityGridHeaderCell<T>({
         </div>
       </div>
 
-      {dropSide && (
-        <span
-          aria-hidden="true"
-          className={cn(
-            'pointer-events-none absolute inset-y-0 z-30 w-1 bg-brand-600',
-            dropSide === 'before' ? 'left-0' : 'right-0',
-          )}
-        />
-      )}
       {canResizeColumn && (
-        <div
-          onPointerDown={(event) => {
-            if (event.button === 0)
-              event.currentTarget.setPointerCapture(event.pointerId);
-          }}
-          onMouseDown={startResize}
-          onTouchStart={startResize}
-          onClick={(e) => e.stopPropagation()}
-          data-testid={`ez-entity-grid-resize-handle-${header.column.id}`}
-          data-resizing={resizing ? 'true' : undefined}
-          className={cn(
-            'absolute top-0 right-0 h-full w-2 cursor-col-resize select-none touch-none z-20 hover:bg-brand-300/50',
-            resizing && 'bg-brand-500/60',
-          )}
+        <EzColumnResizeHandle
+          id={header.column.id}
+          columnIds={orderedHeaders.map((item) => item.column.id)}
+          sizing={header.getContext().table.getState().columnSizing}
+          initialSize={header.column.getSize()}
+          minSize={header.column.columnDef.minSize}
+          maxSize={header.column.columnDef.maxSize}
+          onResize={header.getContext().table.setColumnSizing}
         />
       )}
     </th>
