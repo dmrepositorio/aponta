@@ -128,9 +128,10 @@ it('envia o contexto da lista à busca avançada', async () => {
 });
 it('corrige um link antigo para a última página disponível', async () => {
   const { requests } = openList('page=8&search=rede');
-  await waitFor(() => expect(requests.map((r) => r.page)).toEqual([8, 3]));
-  expect(address().searchParams.get('page')).toBe('3');
+  // A consulta começa antes de o roteador confirmar a nova URL.
+  await waitFor(() => expect(address().searchParams.get('page')).toBe('3'));
   expect(await screen.findByText('Rede 3')).toBeInTheDocument();
+  expect(requests.map((r) => r.page)).toEqual([8, 3]);
 });
 
 it('leva o texto recém-digitado à busca avançada mesmo antes dos 400 ms', async () => {
