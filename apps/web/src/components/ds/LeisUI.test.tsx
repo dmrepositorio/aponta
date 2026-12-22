@@ -178,3 +178,11 @@ it('usa a classificação real do chamado com busca de cliente, mesa e solicitan
     screen.getByRole('combobox', { name: 'Prioridade' }),
   ).toHaveTextContent('Média');
 });
+
+it('nomeia os mesmos grupos no exemplo de envio', () => {
+  const Example = ticketStory.component;
+  render(<Example failOnce={false} />);
+  for (const name of ['Quem solicita', 'Atendimento', 'Detalhes do chamado']) {
+    expect(screen.getByRole('group', { name })).toBeVisible();
+  }
+});
