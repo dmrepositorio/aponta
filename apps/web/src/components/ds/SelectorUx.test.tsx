@@ -152,3 +152,21 @@ it('mantém a mesma altura de linha nos rótulos de Cliente e Mesa', () => {
     expect(screen.getByText(label)).toHaveClass('leading-none', 'mb-0.5');
   }
 });
+
+it.each(['Enter', 'Escape', 'clique'])(
+  'começa outra busca sem sair do campo após %s',
+  async (action) => {
+    const user = userEvent.setup();
+    render(<ClientSearch />);
+    const input = screen.getByRole('combobox');
+    await user.click(input);
+    await user.keyboard('rio');
+    if (action === 'clique') await user.click(screen.getByRole('option'));
+    else await user.keyboard('{' + action + '}');
+    expect(input).toHaveFocus();
+    expect(input).toHaveValue(options[action === 'Escape' ? 0 : 1].label);
+    await user.keyboard('sao');
+    expect(input).toHaveValue('sao');
+    expect(screen.getByRole('option')).toHaveTextContent(options[0].label);
+  },
+);
