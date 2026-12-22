@@ -48,7 +48,7 @@ class RolloutTests(unittest.TestCase):
         checks = self.deploy()
         self.assertTrue(checks and checks[0]['ok'])
         sequence = [item[0] for item in self.events if item[0] != 'command']
-        self.assertEqual(sequence, ['verify', 'reload', 'verify'])
+        self.assertEqual(sequence, ['verify', 'reload', 'verify', 'verify'])
         self.assertIn(('verify', CANDIDATE, NEW), self.events)
         commands = [event[1] for event in self.events if event[0] == 'command']
         self.assertEqual(sum(cmd[-1] == 'migrate' for cmd in commands), 1)
@@ -68,14 +68,14 @@ class RolloutTests(unittest.TestCase):
         self.failure = BASE
         with self.assertRaises(ValueError):
             self.deploy()
-        self.assertEqual(self.events[-2:], [('reload', self.active), ('verify', BASE, OLD)])
+        self.assertEqual([e for e in self.events if e[0] != 'command'][-2:], [('reload', self.active), ('verify', BASE, OLD)])
 
     def test_worker_failure_restores_old_worker_and_route(self):
         self.failure = 'worker'
         with self.assertRaises(ValueError):
             self.deploy()
         self.assertTrue(any(e[0] == 'command' and e[1][-1] == 'api' and e[2] == OLD for e in self.events))
-        self.assertEqual(self.events[-1], ('verify', BASE, OLD))
+        self.assertEqual([e for e in self.events if e[0] == 'verify'][-1], ('verify', BASE, OLD))
 
     def test_historical_image_without_http_only_never_starts_a_second_scheduler(self):
         self.active = '# aponta-slot blue\nserver {}'
@@ -98,7 +98,7 @@ class RolloutTests(unittest.TestCase):
         self.execute = fail_both
         with self.assertRaises(ValueError):
             self.deploy()
-        self.assertEqual(self.events[-2:], [('reload', self.active), ('verify', BASE, OLD)])
+        self.assertEqual([e for e in self.events if e[0] != 'command'][-2:], [('reload', self.active), ('verify', BASE, OLD)])
 
     def test_retry_after_interruption_restores_route_before_reusing_slot(self):
         from tempfile import TemporaryDirectory

@@ -79,6 +79,8 @@ def rollout(compose, env, sha, current, base, verify, legacy=False, journal=None
         if state['switched']:
             actions.append(lambda: install(state['config'], state['template']))
         actions.append(lambda: check(base, current))
+        if state['storybook']:
+            actions.append(lambda: start('storybook', current))
         for action in actions:
             try:
                 action()
@@ -109,7 +111,7 @@ def rollout(compose, env, sha, current, base, verify, legacy=False, journal=None
 
     command('run', '--rm', '--no-deps', '-T', 'migrate')
     state = {'config': previous, 'template': template, 'from': current, 'to': sha,
-             'switched': False, 'worker': False}
+             'switched': False, 'worker': False, 'storybook': False}
     try:
         if legacy:
             # Images from before slots always schedule jobs and web points at "api".
@@ -124,6 +126,8 @@ def rollout(compose, env, sha, current, base, verify, legacy=False, journal=None
         if not re.fullmatch(r'127\.0\.0\.1:\d+', address):
             raise ValueError('Candidate must be reachable on loopback only')
         check('http://' + address, sha)
+        state['storybook'] = True
+        remember(state)
         start('storybook')
         state['switched'] = True
         remember(state)
@@ -134,6 +138,7 @@ def rollout(compose, env, sha, current, base, verify, legacy=False, journal=None
             state['worker'] = True
             remember(state)
             start('api')
+            checks = check(base, sha)
         return checks
     except (ValueError, OSError) as error:
         try:
