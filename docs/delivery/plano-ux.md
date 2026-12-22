@@ -21,7 +21,7 @@ Revisão de 22/12/2026, com base na versão de produção `6191556b`. A meta é 
 
 ## Etapa 6 — inventário e sequência
 
-Acompanhe a [implementação #952](https://github.com/dmrepositorio/aponta/issues/952), a [issue #951](https://github.com/dmrepositorio/aponta/issues/951) e os [critérios da etapa 6.1](specs/GH-951.md).
+Em revisão no [PR #953](https://github.com/dmrepositorio/aponta/pull/953), as etapas [6.1 — ordem](https://github.com/dmrepositorio/aponta/issues/952) e [6.2 — largura e ordenação](https://github.com/dmrepositorio/aponta/issues/954) seguem os [critérios da #951](specs/GH-951.md).
 
 Na versão de referência, Organizações, Usuários, Contratos, Mesas de serviço e Liberações usam `EzEntityGrid`. Todas recebem o arraste e o ajuste de largura. A seleção por ID estável depende da adoção de `getRowId` por cada tela. Rever essa configuração antes de liberar ações em lote.
 
@@ -30,11 +30,11 @@ Há 11 usos diretos de `EzGridWrapper` fora do DS, em dez arquivos. O painel de 
 | Ordem proposta | Entrega                                                   | Como conferir                                                                                                                                                                                                                                              |
 | -------------- | --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 6.1            | Chamados — mover colunas e guardar a ordem por usuário    | Arrastar nos dois sentidos, recarregar, ocultar e reexibir. Cabeçalhos e dados continuam alinhados, sem expor colunas restritas.                                                                                                                           |
-| 6.2            | Chamados — ajustar e guardar larguras, restaurar o padrão | A divisória acompanha o ponteiro. Soltar encerra o gesto. Reabrir restaura o ajuste. Restaurar afeta apenas as preferências da grade acordadas.                                                                                                            |
+| 6.2 | Chamados — largura, restauração e ordenação remota | Ajustar a divisória sem alterar as vizinhas. Reabrir em duas contas. Clicar no título alterna a direção e atualiza a URL. Restaurar colunas mantém filtros, agrupamento e ordenação. |
 | 6.3            | Chamados — harmonizar filtros e paginação                 | Testar busca, URL compartilhada, troca de página, retorno, contagem, ordenação no servidor, agrupamento da página atual e cartões no celular.                                                                                                              |
 | 6.4            | Avaliar as demais tabelas, uma entrega por vez            | Revisar apontamentos e pré-apontamentos, relatórios comercial, de faturamento e carga de trabalho, conversas do dashboard, credenciais, auditoria do cofre e rotinas agendadas. Registrar por tela quais recursos ajudam e quais devem permanecer simples. |
 
-A preferência de tela existente aceita ordem e visibilidade. Para persistir larguras, prever validação na API e compatibilidade com preferências antigas. Evitar gravar a cada pixel. Manter filtros, ordenação e paginação remotos sob um único controle para evitar filtrar ou paginar duas vezes.
+No Chromium, a grade de Chamados em 1440 e 768 px acompanhou o ajuste de +48 e −60 px com mouse e toque simulado. As demais larguras permaneceram estáveis. Cartões conferidos em 320 e 390 px. Sem validação em aparelho físico. A API aceita preferências anteriores. A gravação da largura ocorre ao fim do gesto.
 
 ## Pendências dos testes de usuário
 
