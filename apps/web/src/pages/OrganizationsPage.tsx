@@ -176,6 +176,7 @@ export function OrganizationsPage() {
   };
 
   const backToList = () => {
+    setSelectedOrgs([]);
     setMode('list');
     setDetailOrgId(null);
   };
@@ -185,7 +186,7 @@ export function OrganizationsPage() {
       ...buildOrganizationMainColumns({ openDetail, inlinePatchMutation }),
       ...buildOrganizationExtraColumns({ inlinePatchMutation }),
     ],
-    [],
+    [filteredOrgs],
   );
 
   const screenConfigColumns = useMemo(() => {
@@ -273,7 +274,6 @@ export function OrganizationsPage() {
               focusedIndex={focusedIndex}
               setFocusedIndex={setFocusedIndex}
               selectedOrgs={selectedOrgs}
-              setSelectedOrgs={setSelectedOrgs}
               setDeleteTargets={setDeleteTargets}
               openDetail={openDetail}
               backToList={backToList}

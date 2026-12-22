@@ -51,22 +51,26 @@ export function resolveEzGridColumns<T>(
       minSize: 44,
       maxSize: 44,
       header: ({ table }) => (
-        <input
-          type="checkbox"
-          aria-label="Selecionar todas as linhas"
-          checked={table.getIsAllRowsSelected()}
-          onChange={table.getToggleAllRowsSelectedHandler()}
-          className="w-4 h-4 rounded border-gray-300 text-brand-600 accent-brand-600 ez-focus"
-        />
+        <label className="ez-touch-target inline-flex items-center justify-center align-middle [@media(pointer:coarse)]:-mx-3.5">
+          <input
+            type="checkbox"
+            aria-label="Selecionar todas as linhas"
+            checked={table.getIsAllRowsSelected()}
+            onChange={table.getToggleAllRowsSelectedHandler()}
+            className="w-4 h-4 rounded border-gray-300 text-brand-600 accent-brand-600 ez-focus"
+          />
+        </label>
       ),
       cell: ({ row }) => (
-        <input
-          type="checkbox"
-          aria-label="Selecionar linha"
-          checked={row.getIsSelected()}
-          onChange={row.getToggleSelectedHandler()}
-          className="w-4 h-4 rounded border-gray-300 text-brand-600 accent-brand-600 ez-focus"
-        />
+        <label className="ez-touch-target inline-flex items-center justify-center align-middle [@media(pointer:coarse)]:-mx-3.5">
+          <input
+            type="checkbox"
+            aria-label="Selecionar linha"
+            checked={row.getIsSelected()}
+            onChange={row.getToggleSelectedHandler()}
+            className="w-4 h-4 rounded border-gray-300 text-brand-600 accent-brand-600 ez-focus"
+          />
+        </label>
       ),
     });
   }

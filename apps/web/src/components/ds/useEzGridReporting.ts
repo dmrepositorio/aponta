@@ -15,13 +15,29 @@ export function useEzGridReporting<T>({
   Pick<EzEntityGridProps<T>, 'onSelectionChange' | 'onPaginationInfoChange'> & {
     table: Table<T>;
   }) {
+  // Use o conjunto filtrado antes da paginação: mudar de página mantém a seleção.
+  const visibleRows = table.getFilteredRowModel().rowsById;
+  const hasHiddenSelection =
+    !!table.options.getRowId &&
+    Object.keys(rowSelection).some((id) => !Object.hasOwn(visibleRows, id));
+  useEffect(() => {
+    if (!hasHiddenSelection) return;
+    table.setRowSelection((previous) =>
+      Object.fromEntries(
+        Object.entries(previous).filter(([id]) =>
+          Object.hasOwn(visibleRows, id),
+        ),
+      ),
+    );
+  }, [hasHiddenSelection, table, visibleRows]);
+
   const isInitialSelectionRender = useRef(true);
   useEffect(() => {
     if (isInitialSelectionRender.current) {
       isInitialSelectionRender.current = false;
       return;
     }
-    if (!onSelectionChange) return;
+    if (!onSelectionChange || hasHiddenSelection) return;
     const selectedRows = table
       .getSelectedRowModel()
       .rows.map((row) => row.original);

@@ -74,7 +74,11 @@ export function EzEntityGridColumnOverlays<T>({
           if (!col) return null;
           const header = col.columnDef.header;
           const title =
-            typeof header === 'string' ? header : (col.columnDef.id ?? col.id);
+            col.id === '__rowNumber__'
+              ? 'Número da linha'
+              : typeof header === 'string'
+                ? header
+                : (col.columnDef.id ?? col.id);
           const triggerEl =
             columnMenuButtonRefs.current.get(activeMenuColumnId);
 

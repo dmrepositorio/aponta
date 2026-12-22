@@ -80,3 +80,15 @@ Use `EzButton` para a ação principal e `EzActionsButton` para opções secund�
 Use `EzFieldset` com uma legenda curta para campos da mesma decisão. Mantenha os pares próximos, na ordem de leitura do DOM. O grupo ocupa a largura disponível e a grade interna controla as colunas. No Novo Chamado, Cliente e Solicitante vêm antes de Mesa e Prioridade. Os vínculos opcionais ficam depois do conteúdo. Em telas estreitas, empilhe as ações com o texto completo.
 
 Em **DS → Leis de UI → Formulários → Novo Chamado**, teste 320, 390, 768 e 1440 px. Confira as quatro legendas e avance com Tab. Selecione e limpe Cliente e Solicitante. Preencha Mesa, Título e Descrição. Abra o seletor de arquivos pelo teclado. Cancele um agendamento e verifique se a data foi descartada. Salvar e criar novo deve reiniciar a demonstração sem chamar a API.
+
+## Listagens e ações de linha
+
+Em grades com ações em lote e dados locais, passe um identificador estável em `getRowId`. Ao filtrar, descarte as marcas fora do resultado. Preserve as marcas das outras páginas do mesmo resultado. Ao voltar de um detalhe que desmontou a grade, limpe também a seleção da barra de ações. Organizações é o primeiro consumidor desse contrato.
+
+Use um botão com o nome da entidade para abrir o cadastro. Mantenha alvos de 44 px em telas de toque e devolva o foco ao controle da coluna ao aplicar ou cancelar um filtro. A paginação deve anunciar a faixa e identificar a grade.
+
+Em **DS → Leis de UI → Listagens → Organizações**, marque uma empresa e busque outra em 768 e 1440 px. Confira se a seleção ficou vazia. Teste também em 320 e 390 px, onde o modo compacto oculta a seleção. Abra o cadastro pelo nome, navegue no menu com as setas, feche com Escape, filtre e avance uma página. A rolagem horizontal deve ficar na tabela.
+
+Para reordenar, arraste o título de uma coluna livre. A metade esquerda do destino indica inserção antes, e a direita indica inserção depois. Na demonstração, leve Nome para depois de Usuários e confirme que Aurora continua em Nome. Repita no sentido inverso e cancele um arraste com Escape. Colunas fixas precisam ser liberadas pelo menu antes da movimentação.
+
+A divisória à direita do título ajusta a largura. Confira se mover 80 px aumenta a coluna em 80 px, respeitando os limites, sem mudar a largura das vizinhas. Solte e mova o mouse novamente. A grade deve manter o ajuste e a ordem dos registros. Faça o mesmo depois de mover a coluna e teste com toque. A tabela preenche o espaço disponível até o primeiro ajuste manual.

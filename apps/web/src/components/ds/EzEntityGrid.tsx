@@ -44,6 +44,7 @@ function EzEntityGridInner<T>(
   {
     columns,
     data,
+    getRowId,
     tableLabel,
     taskbarButtons,
     onTaskbarAction,
@@ -96,9 +97,9 @@ function EzEntityGridInner<T>(
     dataLength: data.length,
   });
   const { currentDensity, setCurrentDensity, rowSelection } = localState;
-  const { columnFilters, columnVisibility, setColumnOrderState } = localState;
-  const { draggedColId, setDraggedColId, dragOverColId } = localState;
-  const { setDragOverColId, localPinnedColumns, setLocalPinnedColumns } =
+  const { columnFilters } = localState;
+  const { draggedColId, setDraggedColId, dropTarget } = localState;
+  const { setDropTarget, localPinnedColumns, setLocalPinnedColumns } =
     localState;
   const { localGroupBy, setLocalGroupBy, activeFilterColumnId } = localState;
   const { setActiveFilterColumnId, activeMenuColumnId, setActiveMenuColumnId } =
@@ -140,6 +141,7 @@ function EzEntityGridInner<T>(
   const table = useEzGridTable<T>({
     ...localState,
     rows: data,
+    getRowId,
     resolvedColumns,
     columnPinning,
     grouping,
@@ -155,13 +157,11 @@ function EzEntityGridInner<T>(
   const { handleDragStart, handleDragOver, handleDrop, handleDragEnd } =
     createEzGridColumnDrag({
       enableColumnReorder,
-      dragOverColId,
-      setDragOverColId,
+      dropTarget,
+      setDropTarget,
       draggedColId,
       setDraggedColId,
       table,
-      setColumnOrderState,
-      onColumnOrderChange,
     });
 
   const filterButtonRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
@@ -227,20 +227,21 @@ function EzEntityGridInner<T>(
     handleToggleColumnPin,
     handleToggleColumnGroup,
     handleScrollToColumn,
-  } = useEzGridPinnedOffsets(
-    table,
-    columnPinning,
-    resolvedColumns,
-    columnVisibility,
-    data,
-    { setLocalPinnedColumns, setLocalGroupBy },
-  );
+  } = useEzGridPinnedOffsets(table, data, {
+    setLocalPinnedColumns,
+    setLocalGroupBy,
+  });
 
   // Keyboard navigation handler
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTableSectionElement>) => {
     if (!enableKeyboardNavigation) return;
     // Quem digita numa célula editável não navega nem seleciona linha (o espaço digitado se perdia).
-    if ((e.target as HTMLElement).closest('input, textarea, select')) return;
+    if (
+      (e.target as HTMLElement).closest(
+        'input, textarea, select, button, a, [contenteditable=true]',
+      )
+    )
+      return;
     const rows = table.getRowModel().rows;
     if (rows.length === 0) return;
 
@@ -294,7 +295,14 @@ function EzEntityGridInner<T>(
           </button>
         )}
 
+        {/* Depois do ajuste manual, a soma das larguras define a tabela.
+            Com w-full, o navegador redistribuiria o espaço entre as vizinhas. */}
         <EzGridWrapper
+          tableClassName={
+            Object.keys(localState.columnSizingState).length
+              ? 'table-fixed w-px sm:min-w-0 [&_td]:overflow-hidden [&_td]:[overflow-wrap:anywhere]'
+              : undefined
+          }
           tableLabel={tableLabel}
           showHorizontalScrollbar={showHorizontalScrollbar}
           alwaysShowHorizontalScrollbar={alwaysShowHorizontalScrollbar}
@@ -316,7 +324,8 @@ function EzEntityGridInner<T>(
                   handleDrop={handleDrop}
                   handleDragEnd={handleDragEnd}
                   draggedColId={draggedColId}
-                  dragOverColId={dragOverColId}
+                  dropTarget={dropTarget}
+                  setDropTarget={setDropTarget}
                   pinnedStyle={pinnedStyle}
                   currentDensity={currentDensity}
                   showGridCornerMenu={showGridCornerMenu}
@@ -430,6 +439,7 @@ function EzEntityGridInner<T>(
       {/* Rich Pagination Controls */}
       {showPagination && (
         <EzEntityGridPagination
+          tableLabel={tableLabel}
           table={table}
           handlePageSizeChange={handlePageSizeChange}
           resolvedPageSizeOptions={resolvedPageSizeOptions}

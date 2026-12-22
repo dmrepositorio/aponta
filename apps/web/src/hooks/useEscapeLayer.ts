@@ -51,7 +51,12 @@ function onKeyDown(e: KeyboardEvent) {
     stack[stack.length - 1];
   if (!top) return;
   // Em campo de texto o Esc pertence ao campo: só tira o foco dele; o próximo Esc age na camada.
-  if (isTextField(e.target)) {
+  // Busca vazia em painel pode dispensar a camada sem um Esc extra para sair do campo.
+  const closeEmptySearch =
+    e.target instanceof HTMLInputElement &&
+    e.target.dataset.escapeCloseEmpty === 'true' &&
+    !e.target.value;
+  if (isTextField(e.target) && !closeEmptySearch) {
     revertField(e.target);
     e.target.blur();
     return;

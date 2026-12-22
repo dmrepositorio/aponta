@@ -64,6 +64,7 @@ export function OrganizationsGridArea({
             key={gridKey}
             columns={orgColumns}
             data={filteredOrgs}
+            getRowId={(org) => org.id}
             showRowNumbers
             compactBelowSm
             enableColumnGrouping={false}
