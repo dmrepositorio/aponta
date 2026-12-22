@@ -1,4 +1,4 @@
-// Estado local da grade (densidade, ordenação, seleção, filtros, colunas, arrasto, fixação,
+// Estado local da grade (densidade, ordenação, seleção, filtros, colunas, fixação,
 // agrupamento, menus, foco e paginação), com os efeitos que acompanham as props (issue 678). Chamado
 // no mesmo ponto da ordem dos hooks do `EzEntityGrid`.
 import { useEffect, useState } from 'react';
@@ -65,12 +65,6 @@ export function useEzGridLocalState({
     }
   }, [columnSizing]);
 
-  const [draggedColId, setDraggedColId] = useState<string | null>(null);
-  const [dropTarget, setDropTarget] = useState<{
-    id: string;
-    side: 'before' | 'after';
-  } | null>(null);
-
   const [localPinnedColumns, setLocalPinnedColumns] = useState<{
     left: string[];
     right: string[];
@@ -130,10 +124,6 @@ export function useEzGridLocalState({
     setColumnOrderState,
     columnSizingState,
     setColumnSizingState,
-    draggedColId,
-    setDraggedColId,
-    dropTarget,
-    setDropTarget,
     localPinnedColumns,
     setLocalPinnedColumns,
     localGroupBy,

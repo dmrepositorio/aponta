@@ -4,7 +4,7 @@ import { cn } from './utils';
 import { EzGridWrapper } from './EzGrid';
 import type { NumericStatistic } from './EzGridStatisticsModal';
 import type { EzEntityGridProps } from './ezEntityGridTypes';
-import { createEzGridColumnDrag } from './createEzGridColumnDrag';
+import { useGridColumnDrag } from './useGridColumnDrag';
 import {
   computeEzGridFooterValues,
   computeEzGridNumericStatistics,
@@ -98,9 +98,7 @@ function EzEntityGridInner<T>(
   });
   const { currentDensity, setCurrentDensity, rowSelection } = localState;
   const { columnFilters } = localState;
-  const { draggedColId, setDraggedColId, dropTarget } = localState;
-  const { setDropTarget, localPinnedColumns, setLocalPinnedColumns } =
-    localState;
+  const { localPinnedColumns, setLocalPinnedColumns } = localState;
   const { localGroupBy, setLocalGroupBy, activeFilterColumnId } = localState;
   const { setActiveFilterColumnId, activeMenuColumnId, setActiveMenuColumnId } =
     localState;
@@ -154,15 +152,10 @@ function EzEntityGridInner<T>(
     onColumnSizingChange,
   });
 
-  const { handleDragStart, handleDragOver, handleDrop, handleDragEnd } =
-    createEzGridColumnDrag({
-      enableColumnReorder,
-      dropTarget,
-      setDropTarget,
-      draggedColId,
-      setDraggedColId,
-      table,
-    });
+  const columnDragProps = useGridColumnDrag(
+    () => table.getAllLeafColumns().map((column) => column.id),
+    (order) => table.setColumnOrder(order),
+  );
 
   const filterButtonRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
   const columnMenuButtonRefs = useRef<Map<string, HTMLButtonElement>>(
@@ -319,13 +312,7 @@ function EzEntityGridInner<T>(
                   enableColumnReorder={enableColumnReorder}
                   enableColumnResize={enableColumnResize}
                   registerHeaderCellRef={registerHeaderCellRef}
-                  handleDragStart={handleDragStart}
-                  handleDragOver={handleDragOver}
-                  handleDrop={handleDrop}
-                  handleDragEnd={handleDragEnd}
-                  draggedColId={draggedColId}
-                  dropTarget={dropTarget}
-                  setDropTarget={setDropTarget}
+                  columnDragProps={columnDragProps}
                   pinnedStyle={pinnedStyle}
                   currentDensity={currentDensity}
                   showGridCornerMenu={showGridCornerMenu}

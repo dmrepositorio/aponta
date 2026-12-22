@@ -4,6 +4,7 @@
 import { Fragment } from 'react';
 import { ArrowDown, ArrowUp } from 'lucide-react';
 import type { Ticket } from '../../hooks/useTickets';
+import { columnDragClass, useGridColumnDrag } from '../ds/useGridColumnDrag';
 import { EzGridWrapper } from '../ds';
 import type { ColumnDef } from './ticketListColumns';
 import type {
@@ -14,6 +15,7 @@ import type {
 
 export function TicketListTable({
   visibleColumns,
+  onColumnOrderChange,
   sort,
   handleSortClick,
   isGrouped,
@@ -24,6 +26,7 @@ export function TicketListTable({
   openProps,
 }: {
   visibleColumns: ColumnDef[];
+  onColumnOrderChange: (ids: string[]) => void;
   sort: TicketListSort;
   handleSortClick: (field: string) => void;
   isGrouped: boolean;
@@ -33,6 +36,10 @@ export function TicketListTable({
   tickets: Ticket[];
   openProps: TicketListOpenProps;
 }) {
+  const columnDragProps = useGridColumnDrag(
+    () => visibleColumns.map((col) => col.id),
+    onColumnOrderChange,
+  );
   const renderRow = (ticket: Ticket) => (
     <tr
       key={ticket.id}
@@ -61,6 +68,7 @@ export function TicketListTable({
           {visibleColumns.map((col) => (
             <th
               key={col.id}
+              {...columnDragProps(col.id)}
               aria-sort={
                 col.sortField && col.sortField === sort.field
                   ? sort.dir === 'asc'
@@ -68,7 +76,7 @@ export function TicketListTable({
                     : 'descending'
                   : undefined
               }
-              className="px-3 py-2 text-[12px] font-semibold text-gray-600"
+              className={`px-3 py-2 text-[12px] font-semibold text-gray-600 ${columnDragClass}`}
             >
               {col.sortField ? (
                 <button

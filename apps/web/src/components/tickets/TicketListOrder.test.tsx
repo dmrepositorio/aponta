@@ -1,4 +1,5 @@
 import {
+  cleanup,
   fireEvent,
   render,
   screen,
@@ -31,6 +32,7 @@ const tickets = ['Impressora', 'Internet'].map((title, i) => ({
   updatedAt: '2026-01-01',
 }));
 afterEach(() => {
+  cleanup();
   preferences.clear();
   vi.resetAllMocks();
   useAuthStore.setState({ user: null });

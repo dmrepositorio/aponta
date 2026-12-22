@@ -40,7 +40,38 @@ interface TicketListProps {
   onResetFilters?: () => void;
 }
 
-export function TicketList({
+export function TicketList(props: TicketListProps) {
+  const preferences = useUserScreenConfig('tickets-list', {
+    groupBy: 'none',
+    grid: { columnVisibility: DEFAULT_COLUMN_VISIBILITY, density: 'compact' },
+  });
+  return <TicketListView {...props} preferences={preferences} />;
+}
+
+type ListPreferences = Pick<
+  ReturnType<typeof useUserScreenConfig>,
+  | 'config'
+  | 'isLoading'
+  | 'setGroupBy'
+  | 'setColumnVisibility'
+  | 'setColumnOrder'
+>;
+
+// Uma preferência antiga pode trazer IDs repetidos, removidos ou de outro perfil.
+function orderColumns(allowed: typeof COLUMNS, saved: string[] = []) {
+  const remaining = new Map(allowed.map((column) => [column.id, column]));
+  const ordered = [];
+  for (const id of saved) {
+    const column = remaining.get(id);
+    if (!column) continue;
+    ordered.push(column);
+    remaining.delete(id);
+  }
+  return [...ordered, ...remaining.values()];
+}
+
+export function TicketListView({
+  preferences,
   tickets,
   isLoading,
   totalPages,
@@ -49,21 +80,20 @@ export function TicketList({
   onSortChange,
   hasFilters = false,
   onResetFilters,
-}: TicketListProps) {
+}: TicketListProps & { preferences: ListPreferences }) {
   const openInTab = useOpenInTab();
   const role = useAuthStore((state) => state.user?.role);
   const isStaff =
     role === 'ADMIN' || role === 'AGENT_MASTER' || role === 'AGENT';
-  const columns = isStaff ? COLUMNS : COLUMNS.filter((col) => !col.staffOnly);
   const {
     config,
     isLoading: isConfigLoading,
     setGroupBy,
     setColumnVisibility,
-  } = useUserScreenConfig('tickets-list', {
-    groupBy: 'none',
-    grid: { columnVisibility: DEFAULT_COLUMN_VISIBILITY, density: 'compact' },
-  });
+    setColumnOrder,
+  } = preferences;
+  const allowed = isStaff ? COLUMNS : COLUMNS.filter((col) => !col.staffOnly);
+  const columns = orderColumns(allowed, config.grid.columnOrder);
   // Os grupos nascem expandidos: guarda só os que o usuário recolheu.
   const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(
     new Set(),
@@ -241,6 +271,16 @@ export function TicketList({
       ) : (
         <TicketListTable
           visibleColumns={visibleColumns}
+          onColumnOrderChange={(ids) => {
+            // Reordenar apenas os espaços visíveis mantém os ocultos na posição escolhida.
+            const visible = new Set(ids);
+            let index = 0;
+            setColumnOrder(
+              columns.map((col) =>
+                visible.has(col.id) ? ids[index++] : col.id,
+              ),
+            );
+          }}
           sort={sort}
           handleSortClick={handleSortClick}
           isGrouped={isGrouped}
