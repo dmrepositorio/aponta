@@ -124,7 +124,7 @@ export const EzSelect = forwardRef<HTMLSelectElement, EzSelectProps>(
     const selected = options.find((o) => o.value === current);
 
     const [open, setOpen] = useState(false);
-    const listRef = useSelectorList<HTMLUListElement>(open);
+    const listRef = useSelectorList<HTMLUListElement>(open, compact);
     const [active, setActive] = useState(0);
     // Validação nativa do formulário (select obrigatório vazio) falhou no select escondido.
     const [invalid, setInvalid] = useState(false);
