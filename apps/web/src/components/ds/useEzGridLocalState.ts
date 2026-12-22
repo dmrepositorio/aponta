@@ -66,7 +66,10 @@ export function useEzGridLocalState({
   }, [columnSizing]);
 
   const [draggedColId, setDraggedColId] = useState<string | null>(null);
-  const [dragOverColId, setDragOverColId] = useState<string | null>(null);
+  const [dropTarget, setDropTarget] = useState<{
+    id: string;
+    side: 'before' | 'after';
+  } | null>(null);
 
   const [localPinnedColumns, setLocalPinnedColumns] = useState<{
     left: string[];
@@ -129,8 +132,8 @@ export function useEzGridLocalState({
     setColumnSizingState,
     draggedColId,
     setDraggedColId,
-    dragOverColId,
-    setDragOverColId,
+    dropTarget,
+    setDropTarget,
     localPinnedColumns,
     setLocalPinnedColumns,
     localGroupBy,

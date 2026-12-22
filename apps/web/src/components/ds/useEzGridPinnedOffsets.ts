@@ -1,34 +1,29 @@
 // Cabeçalhos na ordem (esquerda, centro, direita) e o deslocamento medido de cada coluna fixada
 // (issue 678). Chamado no mesmo ponto da ordem dos hooks do `EzEntityGrid`.
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import type {
-  ColumnDef,
-  ColumnPinningState,
-  Table,
-  VisibilityState,
-} from '@tanstack/react-table';
+import type { Table } from '@tanstack/react-table';
 import type { EzGridLocalState } from './useEzGridLocalState';
 
 export function useEzGridPinnedOffsets<T>(
   table: Table<T>,
-  columnPinning: ColumnPinningState,
-  resolvedColumns: ColumnDef<T>[],
-  columnVisibility: VisibilityState,
   gridData: T[],
   {
     setLocalPinnedColumns,
     setLocalGroupBy,
   }: Pick<EzGridLocalState, 'setLocalPinnedColumns' | 'setLocalGroupBy'>,
 ) {
+  // A instância da tabela é estável mesmo quando a ordem das colunas muda.
+  const leftGroups = table.getLeftHeaderGroups();
+  const centerGroups = table.getCenterHeaderGroups();
+  const rightGroups = table.getRightHeaderGroups();
   const orderedHeaders = useMemo(
-    () => [
-      ...table.getLeftHeaderGroups().flatMap((group) => group.headers),
-      ...table.getCenterHeaderGroups().flatMap((group) => group.headers),
-      ...table.getRightHeaderGroups().flatMap((group) => group.headers),
-    ],
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [table, columnPinning, resolvedColumns, columnVisibility],
+    () =>
+      [...leftGroups, ...centerGroups, ...rightGroups].flatMap(
+        (group) => group.headers,
+      ),
+    [leftGroups, centerGroups, rightGroups],
   );
+  const sizing = table.getState().columnSizing;
 
   const headerCellRefs = useRef<Map<string, HTMLTableCellElement>>(new Map());
   const [pinnedOffsets, setPinnedOffsets] = useState<Record<string, number>>(
@@ -79,7 +74,7 @@ export function useEzGridPinnedOffsets<T>(
         nextKeys.every((key) => previous[key] === offsets[key]);
       return unchanged ? previous : offsets;
     });
-  }, [pinnedColumnsKey, gridData]);
+  }, [pinnedColumnsKey, gridData, orderedHeaders, sizing]);
 
   const pinnedStyle = (columnId: string, pinned: false | 'left' | 'right') =>
     pinned ? { [pinned]: pinnedOffsets[columnId] ?? 0 } : undefined;

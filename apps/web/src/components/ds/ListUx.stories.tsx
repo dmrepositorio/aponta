@@ -58,8 +58,8 @@ function ClientList() {
       <section className="rounded-xl border border-gray-200 bg-white p-3 sm:p-6">
         <h1 className="text-xl font-semibold text-gray-900">Organizações</h1>
         <p className="mt-1 text-sm text-gray-700">
-          Abra o cadastro pelo nome ou filtre uma coluna. Os dados são
-          fictícios.
+          Arraste o título de uma coluna e solte na borda destacada. Os dados
+          são fictícios.
         </p>
         <div className="my-5 flex flex-wrap items-end justify-between gap-3">
           <div className="w-full sm:max-w-sm">

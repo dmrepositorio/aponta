@@ -97,9 +97,9 @@ function EzEntityGridInner<T>(
     dataLength: data.length,
   });
   const { currentDensity, setCurrentDensity, rowSelection } = localState;
-  const { columnFilters, columnVisibility, setColumnOrderState } = localState;
-  const { draggedColId, setDraggedColId, dragOverColId } = localState;
-  const { setDragOverColId, localPinnedColumns, setLocalPinnedColumns } =
+  const { columnFilters } = localState;
+  const { draggedColId, setDraggedColId, dropTarget } = localState;
+  const { setDropTarget, localPinnedColumns, setLocalPinnedColumns } =
     localState;
   const { localGroupBy, setLocalGroupBy, activeFilterColumnId } = localState;
   const { setActiveFilterColumnId, activeMenuColumnId, setActiveMenuColumnId } =
@@ -157,13 +157,11 @@ function EzEntityGridInner<T>(
   const { handleDragStart, handleDragOver, handleDrop, handleDragEnd } =
     createEzGridColumnDrag({
       enableColumnReorder,
-      dragOverColId,
-      setDragOverColId,
+      dropTarget,
+      setDropTarget,
       draggedColId,
       setDraggedColId,
       table,
-      setColumnOrderState,
-      onColumnOrderChange,
     });
 
   const filterButtonRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
@@ -229,14 +227,10 @@ function EzEntityGridInner<T>(
     handleToggleColumnPin,
     handleToggleColumnGroup,
     handleScrollToColumn,
-  } = useEzGridPinnedOffsets(
-    table,
-    columnPinning,
-    resolvedColumns,
-    columnVisibility,
-    data,
-    { setLocalPinnedColumns, setLocalGroupBy },
-  );
+  } = useEzGridPinnedOffsets(table, data, {
+    setLocalPinnedColumns,
+    setLocalGroupBy,
+  });
 
   // Keyboard navigation handler
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTableSectionElement>) => {
@@ -323,7 +317,8 @@ function EzEntityGridInner<T>(
                   handleDrop={handleDrop}
                   handleDragEnd={handleDragEnd}
                   draggedColId={draggedColId}
-                  dragOverColId={dragOverColId}
+                  dropTarget={dropTarget}
+                  setDropTarget={setDropTarget}
                   pinnedStyle={pinnedStyle}
                   currentDensity={currentDensity}
                   showGridCornerMenu={showGridCornerMenu}

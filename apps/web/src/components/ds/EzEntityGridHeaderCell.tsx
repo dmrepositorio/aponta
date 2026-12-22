@@ -15,7 +15,8 @@ import type { EzGridLocalState } from './useEzGridLocalState';
 export type EzGridHeaderCellActions = Pick<
   EzGridLocalState,
   | 'draggedColId'
-  | 'dragOverColId'
+  | 'dropTarget'
+  | 'setDropTarget'
   | 'currentDensity'
   | 'activeFilterColumnId'
   | 'setActiveFilterColumnId'
@@ -55,7 +56,8 @@ export function EzEntityGridHeaderCell<T>({
   handleDrop,
   handleDragEnd,
   draggedColId,
-  dragOverColId,
+  dropTarget,
+  setDropTarget,
   pinnedStyle,
   currentDensity,
   showGridCornerMenu,
@@ -97,7 +99,12 @@ export function EzEntityGridHeaderCell<T>({
   const isFiltered = header.column.getIsFiltered();
   const isSpecialCol =
     header.column.id === '__rowNumber__' || header.column.id === 'select';
-  const isDraggable = enableColumnReorder && !isSpecialCol;
+  const isDraggable = enableColumnReorder && !isSpecialCol && !pinned;
+  const dropSide =
+    dropTarget?.id === header.column.id ? dropTarget.side : undefined;
+  const showInsertion = isDraggable
+    ? (event: React.DragEvent) => handleDragOver(event, header.column.id)
+    : undefined;
   const canResizeColumn =
     enableColumnResize && !isSpecialCol && header.column.getCanResize();
 
@@ -117,13 +124,23 @@ export function EzEntityGridHeaderCell<T>({
       onDragStart={
         isDraggable ? (e) => handleDragStart(e, header.column.id) : undefined
       }
-      onDragOver={
-        isDraggable ? (e) => handleDragOver(e, header.column.id) : undefined
+      onDragEnter={showInsertion}
+      onDragOver={showInsertion}
+      onDragLeave={
+        dropSide
+          ? (event) => {
+              const next = event.relatedTarget;
+              if (!(next instanceof Node && event.currentTarget.contains(next)))
+                setDropTarget((current) =>
+                  current?.id === header.column.id ? null : current,
+                );
+            }
+          : undefined
       }
       onDrop={isDraggable ? (e) => handleDrop(e, header.column.id) : undefined}
       onDragEnd={isDraggable ? handleDragEnd : undefined}
       data-dragged={draggedColId === header.column.id ? 'true' : undefined}
-      data-dragover={dragOverColId === header.column.id ? 'true' : undefined}
+      data-drop-side={dropSide}
       style={{
         ...pinnedStyle(header.column.id, pinned),
         width: header.getSize(),
@@ -140,8 +157,7 @@ export function EzEntityGridHeaderCell<T>({
         header.column.columnDef.meta?.align === 'right' && 'text-right',
         canSort && 'cursor-pointer',
         isDraggable && 'cursor-grab active:cursor-grabbing',
-        dragOverColId === header.column.id &&
-          'border-l-2 border-l-brand-600 bg-brand-50/50',
+        dropSide && 'bg-brand-50/50',
         draggedColId === header.column.id && 'opacity-40',
         pinned && 'sticky z-10',
         pinned === 'left' && 'shadow-[2px_0_4px_-2px_rgba(0,0,0,0.15)]',
@@ -256,6 +272,15 @@ export function EzEntityGridHeaderCell<T>({
         </div>
       </div>
 
+      {dropSide && (
+        <span
+          aria-hidden="true"
+          className={cn(
+            'pointer-events-none absolute inset-y-0 z-30 w-1 bg-brand-600',
+            dropSide === 'before' ? 'left-0' : 'right-0',
+          )}
+        />
+      )}
       {canResizeColumn && (
         <div
           onMouseDown={header.getResizeHandler()}

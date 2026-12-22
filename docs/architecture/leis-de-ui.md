@@ -88,3 +88,5 @@ Em grades com ações em lote e dados locais, passe um identificador estável em
 Use um botão com o nome da entidade para abrir o cadastro. Mantenha alvos de 44 px em telas de toque e devolva o foco ao controle da coluna ao aplicar ou cancelar um filtro. A paginação deve anunciar a faixa e identificar a grade.
 
 Em **DS → Leis de UI → Listagens → Organizações**, marque uma empresa e busque outra em 768 e 1440 px. Confira se a seleção ficou vazia. Teste também em 320 e 390 px, onde o modo compacto oculta a seleção. Abra o cadastro pelo nome, navegue no menu com as setas, feche com Escape, filtre e avance uma página. A rolagem horizontal deve ficar na tabela.
+
+Para reordenar, arraste o título de uma coluna livre. A metade esquerda do destino indica inserção antes, e a direita indica inserção depois. Na demonstração, leve Nome para depois de Usuários e confirme que Aurora continua em Nome. Repita no sentido inverso e cancele um arraste com Escape. Colunas fixas precisam ser liberadas pelo menu antes da movimentação.
