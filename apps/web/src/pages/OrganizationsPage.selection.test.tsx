@@ -45,6 +45,18 @@ async function filterToB(selected: string[]) {
       };
     if (url === '/me/screen-preferences/organizations') return { data: {} };
     if (url === '/users' || url === '/service-desks') return { data: [] };
+    if (url === '/organizations/org-b')
+      return {
+        data: {
+          id: 'org-b',
+          name: 'Empresa B',
+          users: [],
+          contacts: [],
+          addresses: [],
+          agentGroups: [],
+          serviceDesks: [],
+        },
+      };
     throw new Error(`Unexpected GET ${url}`);
   });
   const client = new QueryClient({
@@ -84,4 +96,13 @@ it('preserva B selecionada e consulta a exclusão somente de B ao ocultar A', as
     ids: ['org-b'],
   });
   expect(api.delete).not.toHaveBeenCalled();
+});
+
+it('não mantém exclusão habilitada sem marcas ao voltar do detalhe', async () => {
+  const user = await filterToB(['Empresa B']);
+  await user.click(screen.getByText('Empresa B'));
+  await user.click(await screen.findByTestId('ez-toolbar-mode-toggle-button'));
+  await screen.findByText('Empresa B');
+  expect(selectionOf('Empresa B')).not.toBeChecked();
+  expect(screen.getByTestId('ez-toolbar-delete-button')).toBeDisabled();
 });

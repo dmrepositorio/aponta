@@ -102,3 +102,13 @@ it('Espaço na ação da linha abre apenas o cadastro', async () => {
   expect(open).toHaveBeenCalledWith('a');
   expect(checkbox('Aurora')).not.toBeChecked();
 });
+
+it('oferece áreas de toque para seleção e nome legível para o índice', () => {
+  render(<EzEntityGrid {...listing().props} showRowNumbers />);
+  for (const input of screen.getAllByRole('checkbox')) {
+    expect(input.closest('label')).toHaveClass('ez-touch-target');
+  }
+  expect(
+    screen.getByRole('button', { name: 'Menu da coluna Número da linha' }),
+  ).toBeInTheDocument();
+});
