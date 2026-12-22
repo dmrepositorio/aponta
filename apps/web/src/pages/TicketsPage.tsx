@@ -159,8 +159,13 @@ export function TicketsPage() {
             page: 1,
           }))
         }
-        onOpenAdvancedSearch={() => {
-          const params = filtersToSearchParams(filters);
+        onOpenAdvancedSearch={(text) => {
+          // O usuário pode abrir o formulário antes do debounce da busca rápida.
+          const params = filtersToSearchParams(
+            text === (filters.search ?? '')
+              ? filters
+              : { ...filters, search: text, page: 1 },
+          );
           params.set('view', viewMode);
           openInTab(`/tickets/search?${params}`, 'Busca avançada');
         }}

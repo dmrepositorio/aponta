@@ -10,7 +10,7 @@ interface TicketsHeaderProps {
   onViewModeChange: (mode: TicketsViewMode) => void;
   search: string;
   onSearchChange: (search: string) => void;
-  onOpenAdvancedSearch: () => void;
+  onOpenAdvancedSearch: (text: string) => void;
   /** Há requisição de chamados em curso: o campo Buscar expõe `aria-busy`. */
   isSearching?: boolean;
 }
@@ -115,7 +115,7 @@ export function TicketsHeader({
         </div>
         <button
           type="button"
-          onClick={onOpenAdvancedSearch}
+          onClick={() => onOpenAdvancedSearch(searchText)}
           className="w-full shrink-0 rounded-control max-sm:h-11 sm:h-[var(--control-height-toolbar)] sm:w-auto border border-gray-200 bg-white px-3 text-[13px] font-medium text-gray-700 transition-colors hover:bg-gray-90"
         >
           Busca avançada
