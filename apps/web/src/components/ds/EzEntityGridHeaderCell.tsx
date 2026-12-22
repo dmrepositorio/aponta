@@ -1,6 +1,6 @@
 // Célula do cabeçalho da grade: ordenação, arrasto, fixação, filtro, menu e redimensionamento
 // (issue 678; era o corpo do `map` dos cabeçalhos).
-import type { RefObject } from 'react';
+import { useId, type RefObject } from 'react';
 import { flexRender, type Header } from '@tanstack/react-table';
 import {
   ArrowDown,
@@ -71,7 +71,9 @@ export function EzEntityGridHeaderCell<T>({
   headerIndex: number;
   orderedHeaders: Header<T, unknown>[];
 }) {
+  const labelId = useId();
   const canSort = header.column.getCanSort();
+  const HeaderLabel = canSort ? 'button' : 'span';
   const sortDirection = header.column.getIsSorted();
   const SortIcon =
     sortDirection === 'asc'
@@ -100,6 +102,14 @@ export function EzEntityGridHeaderCell<T>({
   return (
     <th
       ref={registerHeaderCellRef(header.column.id)}
+      aria-labelledby={labelId}
+      aria-sort={
+        sortDirection === 'asc'
+          ? 'ascending'
+          : sortDirection === 'desc'
+            ? 'descending'
+            : undefined
+      }
       data-pinned={pinned || undefined}
       draggable={isDraggable}
       onDragStart={
@@ -121,7 +131,9 @@ export function EzEntityGridHeaderCell<T>({
         'relative px-4 text-[13px] font-semibold text-gray-700 select-none bg-gray-80 transition-colors',
         currentDensity === 'compact' ? 'py-1.5' : 'py-3',
         !isLast && 'border-r border-gray-100',
-        isLast && showGridCornerMenu && 'pr-10',
+        (canFilter || enableColumnMenu) &&
+          '[@media(pointer:coarse)]:px-2 [@media(pointer:coarse)]:py-1',
+        isLast && showGridCornerMenu && 'pr-10 [@media(pointer:coarse)]:pr-14',
         header.column.columnDef.meta?.hideBelowSm && 'hidden sm:table-cell',
         header.column.columnDef.meta?.align === 'right' && 'text-right',
         canSort && 'cursor-pointer',
@@ -149,15 +161,20 @@ export function EzEntityGridHeaderCell<T>({
         />
       )}
 
-      <div className="flex items-center justify-between gap-1.5 w-full">
-        <span
+      <div className="flex items-center justify-between gap-1.5 w-full [@media(pointer:coarse)]:flex-col [@media(pointer:coarse)]:gap-0">
+        <HeaderLabel
+          type={canSort ? 'button' : undefined}
+          aria-label={canSort ? `Ordenar por ${columnHeaderLabel}` : undefined}
           className={cn(
-            'inline-flex items-center gap-1 truncate',
+            'inline-flex items-center gap-1 truncate max-w-full',
+            canSort && 'ez-focus-inset ez-touch-target cursor-pointer',
             header.column.columnDef.meta?.align === 'right' &&
               'flex-1 justify-end',
           )}
         >
-          {flexRender(header.column.columnDef.header, header.getContext())}
+          <span id={labelId} className="truncate">
+            {flexRender(header.column.columnDef.header, header.getContext())}
+          </span>
           {canSort && (
             <SortIcon
               aria-hidden="true"
@@ -171,7 +188,7 @@ export function EzEntityGridHeaderCell<T>({
               )}
             />
           )}
-        </span>
+        </HeaderLabel>
 
         <div className="flex items-center gap-0.5 shrink-0">
           {canFilter && (
@@ -181,8 +198,9 @@ export function EzEntityGridHeaderCell<T>({
                 else filterButtonRefs.current.delete(header.column.id);
               }}
               type="button"
-              aria-hidden="true"
-              tabIndex={-1}
+              aria-haspopup="dialog"
+              aria-expanded={activeFilterColumnId === header.column.id}
+              aria-label={`Filtrar por ${columnHeaderLabel}`}
               title={`Filtrar por ${columnHeaderLabel}`}
               data-testid={`ez-grid-column-filter-${header.column.id}`}
               onClick={(e) => {
@@ -194,7 +212,7 @@ export function EzEntityGridHeaderCell<T>({
                 );
               }}
               className={cn(
-                'p-1 rounded hover:bg-gray-200 transition-colors cursor-pointer',
+                'ez-touch-target ez-focus-inset inline-flex items-center justify-center p-1 rounded hover:bg-gray-200 transition-colors cursor-pointer',
                 isFiltered
                   ? 'text-brand-600 bg-brand-50 hover:bg-brand-100'
                   : 'text-gray-400 hover:text-gray-600',
@@ -211,8 +229,9 @@ export function EzEntityGridHeaderCell<T>({
                 else columnMenuButtonRefs.current.delete(header.column.id);
               }}
               type="button"
-              aria-hidden="true"
-              tabIndex={-1}
+              aria-haspopup="menu"
+              aria-expanded={activeMenuColumnId === header.column.id}
+              aria-label={`Menu da coluna ${columnHeaderLabel}`}
               title={`Menu da coluna ${columnHeaderLabel}`}
               data-testid={`ez-grid-column-menu-${header.column.id}`}
               onClick={(e) => {
@@ -223,7 +242,7 @@ export function EzEntityGridHeaderCell<T>({
                     : header.column.id,
                 );
               }}
-              className="p-1 rounded text-gray-400 hover:text-gray-600 hover:bg-gray-200 transition-colors cursor-pointer"
+              className="ez-touch-target ez-focus-inset inline-flex items-center justify-center p-1 rounded text-gray-400 hover:text-gray-600 hover:bg-gray-200 transition-colors cursor-pointer"
             >
               <MoreVertical className="w-3.5 h-3.5" />
             </button>
