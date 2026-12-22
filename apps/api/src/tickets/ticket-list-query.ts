@@ -281,3 +281,11 @@ export async function findTickets(
     },
   };
 }
+
+export async function findTicketColumnValues(
+  _ctx: TicketOperationContext,
+  _query: TicketQueryDto & { column: string; columnFilters?: string },
+  _user: CurrentUserPayload,
+): Promise<{ value: string; count: number }[]> {
+  return [];
+}
