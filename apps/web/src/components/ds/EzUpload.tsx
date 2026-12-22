@@ -80,8 +80,8 @@ export const EzUpload = forwardRef<HTMLDivElement, EzUploadProps>(
             {label}
           </span>
           {accept && (
-            <span className="text-[12px] text-gray-600 mt-1 break-all">
-              Formatos aceitos: {accept}
+            <span className="text-[12px] text-gray-600 mt-1 text-center [overflow-wrap:anywhere]">
+              Formatos aceitos: {accept.replace(/,\s*/g, ', ')}
             </span>
           )}
         </label>
