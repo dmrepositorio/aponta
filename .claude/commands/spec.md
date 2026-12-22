@@ -3,7 +3,7 @@ description: Start spec-driven development — write a structured specification 
 disable-model-invocation: true
 ---
 
-> **Contexto Aponta.** No Aponta a SPEC não vive em `SPEC.md` na raiz: publique-a na issue GitHub principal e espelhe o mesmo corpo em `docs/delivery/specs/DMTE-N.md`, com critérios `AC-NN` e as seções dos critérios de SPEC do Aponta (`docs/agents/engineering-workflow.md`). Agente: `dm_lider`.
+> **Contexto Aponta.** No Aponta a SPEC não vive em `SPEC.md` na raiz: publique-a na issue GitHub principal e espelhe o mesmo corpo em `docs/delivery/specs/GH-N.md`, com critérios `AC-NN` e as seções dos critérios de SPEC do Aponta (`docs/agents/engineering-workflow.md`). Agente: `dm_lider`.
 
 Invoke the spec-driven-development skill.
 

@@ -3,7 +3,7 @@ description: Run the pre-launch checklist via parallel fan-out to specialist per
 disable-model-invocation: true
 ---
 
-> **Contexto Aponta.** No Aponta o líder (`dm_lider`) declara só o estado que a evidência prova (`docs/delivery/WORKFLOW.md`); o `dm_entrega` coloca o PR na fila de merge com `gh pr merge N --squash` quando os gates estão provados (parecer no SHA exato, dois checks verdes no head, PR pronto, título `DMTE-N`, `Entrega:` e `Refs`), nunca com `--admin` ou bypass. O deploy em produção sobe sozinho depois da fila (o environment `production` não tem revisores): acompanhe o run do CD e a versão no ar. Nunca CD, Docker ou `aponta_release.py` contra produção. O PR leva `Entrega: #N` (tickets) e `Refs #SPEC`, nunca `Closes`/`Fixes`: depois do deploy o job `close-issues` do CD fecha os tickets e a SPEC com a última sub-issue. Não feche à mão; confira o fechamento depois do deploy.
+> **Contexto Aponta.** No Aponta o líder (`dm_lider`) declara só o estado que a evidência prova (`docs/delivery/WORKFLOW.md`); o `dm_entrega` coloca o PR na fila de merge com `gh pr merge N --squash` quando os gates estão provados (parecer no SHA exato, dois checks verdes no head, PR pronto, título `#N`, `Entrega:` e `Refs`), nunca com `--admin` ou bypass. O deploy em produção sobe sozinho depois da fila (o environment `production` não tem revisores): acompanhe o run do CD e a versão no ar. Nunca CD, Docker ou `aponta_release.py` contra produção. O PR leva `Entrega: #N` (tickets) e `Refs #SPEC`, nunca `Closes`/`Fixes`: depois do deploy o job `close-issues` do CD fecha os tickets e a SPEC com a última sub-issue. Não feche à mão; confira o fechamento depois do deploy.
 
 Invoke the shipping-and-launch skill.
 
