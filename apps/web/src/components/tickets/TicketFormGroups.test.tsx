@@ -8,11 +8,22 @@ function renderTicket() {
   const client = new QueryClient({
     defaultOptions: { queries: { enabled: false } },
   });
+  client.setQueryData(
+    ['organizations', { active: true }],
+    [{ id: 'client', name: 'Empresa Exemplo' }],
+  );
+  client.setQueryData(
+    ['users'],
+    [{ id: 'user', name: 'Ana Lima', organizationId: 'client' }],
+  );
+  client.setQueryData(['service-desks'], [{ id: 'desk', name: 'Suporte' }]);
+  const onSubmit = vi.fn();
   render(
     <QueryClientProvider client={client}>
-      <TicketForm onSubmit={vi.fn()} />
+      <TicketForm onSubmit={onSubmit} />
     </QueryClientProvider>,
   );
+  return onSubmit;
 }
 
 function group(name: string) {
@@ -52,4 +63,32 @@ it('percorre os dois campos de pessoas antes da mesa pelo teclado', async () => 
   expect(screen.getByPlaceholderText('Buscar usuário...')).toHaveFocus();
   await user.tab();
   expect(screen.getByPlaceholderText('Buscar mesa...')).toHaveFocus();
+});
+
+it('permite enviar depois de limpar Cliente e Solicitante', async () => {
+  const user = userEvent.setup();
+  const onSubmit = renderTicket();
+  for (const [placeholder, option] of [
+    ['Buscar cliente...', 'Empresa Exemplo'],
+    ['Buscar usuário...', 'Ana Lima'],
+  ]) {
+    await user.click(screen.getByPlaceholderText(placeholder));
+    await user.click(screen.getByRole('option', { name: option }));
+  }
+  const people = within(screen.getByRole('group', { name: 'Quem solicita' }));
+  for (const clear of people.getAllByTitle('Limpar seleção'))
+    await user.click(clear);
+  await user.type(screen.getByLabelText(/Título/), 'Exemplo');
+  await user.selectOptions(
+    screen.getByLabelText(/^Mesa/i, { selector: 'select' }),
+    'desk',
+  );
+  const editor = screen
+    .getByTestId('ticket-description')
+    .querySelector<HTMLElement>('[contenteditable=true]')!;
+  editor.innerHTML = '<p>Detalhes do problema.</p>';
+  editor.dispatchEvent(new Event('input', { bubbles: true }));
+  await user.click(screen.getByRole('button', { name: 'Abrir Ticket' }));
+  expect(people.queryAllByRole('alert')).toHaveLength(0);
+  expect(onSubmit).toHaveBeenCalledTimes(1);
 });
