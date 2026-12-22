@@ -1,14 +1,17 @@
 import { test, expect, type Page } from '@playwright/test';
 
 /**
- * Logs in through the real login form as the seeded agent
+ * Logs in through the real login form as a seeded user
  * (apps/api/prisma/seed.ts) and waits for the dashboard to load. AGENT can
  * see and create tickets against any service desk (no CLIENT ownership
  * restriction), which is what these specs need.
  */
-async function loginAsSeededAgent(page: Page) {
+async function loginAsSeededUser(
+  page: Page,
+  account: 'agent' | 'admin' = 'agent',
+) {
   await page.goto('/login');
-  await page.fill('[name="email"]', 'agent@aponta.com');
+  await page.fill('[name="email"]', account + '@aponta.com');
   await page.fill('[name="password"]', 'Password123!');
   await page.click('button[type="submit"]');
   await expect(page).toHaveURL('/');
@@ -18,7 +21,7 @@ test.describe('ticket creation and detail view', () => {
   test('creating a ticket via the real form shows it on its detail page', async ({
     page,
   }) => {
-    await loginAsSeededAgent(page);
+    await loginAsSeededUser(page);
 
     const uniqueTitle = `E2E ticket ${Date.now()}`;
     const description = 'Created by the tickets.spec.ts E2E test.';
@@ -68,7 +71,7 @@ test.describe('ticket creation and detail view', () => {
   test('a freshly created ticket is retrievable by reloading its detail URL', async ({
     page,
   }) => {
-    await loginAsSeededAgent(page);
+    await loginAsSeededUser(page);
 
     const uniqueTitle = `E2E reload ticket ${Date.now()}`;
 
@@ -100,7 +103,7 @@ test.describe('ticket creation and detail view', () => {
   test('GH-370 AC-12: GET /api/tickets/:id and GET /api/tickets do not expose descriptionText', async ({
     page,
   }) => {
-    await loginAsSeededAgent(page);
+    await loginAsSeededUser(page);
 
     const uniqueTitle = `E2E descriptionText ${Date.now()}`;
     await page.goto('/tickets/new');
@@ -142,7 +145,7 @@ test.describe('ticket creation and detail view', () => {
   });
 
   test('an agent can assign a ticket', async ({ page }) => {
-    await loginAsSeededAgent(page);
+    await loginAsSeededUser(page);
 
     const uniqueTitle = `Chamado para atribuição ${Date.now()}`;
     await page.goto('/tickets/new');
@@ -172,4 +175,43 @@ test.describe('ticket creation and detail view', () => {
       page.getByRole('combobox', { name: /atribuído a:/i }),
     ).toHaveValue('Seed Agent');
   });
+});
+
+test('Chamados guarda a ordem das colunas por usuário depois de recarregar', async ({
+  page,
+  browser,
+}) => {
+  await loginAsSeededUser(page);
+  await page.goto('/tickets?view=list');
+  const table = page.getByRole('table', { name: 'Chamados' });
+  const headers = table.getByRole('columnheader');
+  await expect(headers.first()).toHaveText('Número');
+  const title = table.getByRole('columnheader', {
+    name: 'Título',
+    exact: true,
+  });
+  const saved = page.waitForResponse(
+    (response) =>
+      response.url().endsWith('/me/screen-preferences/tickets-list') &&
+      response.request().method() === 'PUT',
+  );
+  await title.dragTo(headers.first(), { targetPosition: { x: 8, y: 12 } });
+  expect((await saved).ok()).toBe(true);
+  await page.reload();
+  await expect(headers.first()).toHaveText('Título');
+  await expect(headers.nth(1)).toHaveText('Número');
+
+  const other = await browser.newPage({ baseURL: new URL(page.url()).origin });
+  try {
+    await loginAsSeededUser(other, 'admin');
+    await other.goto('/tickets?view=list');
+    await expect(
+      other
+        .getByRole('table', { name: 'Chamados' })
+        .getByRole('columnheader')
+        .first(),
+    ).toHaveText('Número');
+  } finally {
+    await other.close();
+  }
 });

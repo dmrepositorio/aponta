@@ -536,6 +536,7 @@ describe('TicketsPage', () => {
     renderDashboard(['/?view=list']);
 
     await screen.findByText('Printer not working');
+    expect(screen.getByTestId('location-probe')).toHaveTextContent('view=list');
     expect(
       screen.queryByRole('heading', { name: 'Aberto' }),
     ).not.toBeInTheDocument();
