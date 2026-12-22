@@ -135,3 +135,9 @@ it('no detalhe de B, a exclusão ignora a antiga marca de A', async () => {
     ids: ['org-b'],
   });
 });
+
+it('ao abrir B pelo nome, a posição no detalhe permite voltar para A', async () => {
+  const user = await selectClients(['Empresa A']);
+  await user.click(screen.getByText('Empresa B'));
+  expect(screen.getByTestId('ez-toolbar-previous-button')).toBeEnabled();
+});
