@@ -127,10 +127,30 @@ def require_executor(compose, sha):
         raise AssertionError(f'Unexpected worker version: {worker.stdout!r}')
 
 
-def exercise(compose, base):
+def exercise(compose, base, journal):
     current = INITIAL
+    def interrupt(url, sha):
+        checks = require_version(url, sha)
+        if url == base and sha == FIRST:
+            raise InterruptedSwitch()
+        return checks
+
+    class InterruptedSwitch(Exception):
+        pass
+
+    # Interrupt after a real reload, before the worker and deployment record.
+    try:
+        rollout(compose, environment(FIRST), FIRST, current, base, interrupt, journal=journal)
+    except InterruptedSwitch:
+        if not journal.is_file():
+            raise AssertionError('Missing recovery journal')
+    else:
+        raise AssertionError('The switch did not reach the injected interruption')
+    require_version(base, FIRST)
+    require_executor(compose, INITIAL)
+
     for sha in (FIRST, SECOND):
-        checks = rollout(compose, environment(sha), sha, current, base, verify)
+        checks = rollout(compose, environment(sha), sha, current, base, verify, journal=journal)
         if not checks or not all(item['ok'] for item in checks):
             raise AssertionError(checks)
         require_version(base, sha)
@@ -179,7 +199,7 @@ def run_project(directory):
         worker = Thread(target=monitor, args=(base, stop, failures, samples))
         worker.start()
         try:
-            exercise(compose, base)
+            exercise(compose, base, directory / "switch.json")
         finally:
             stop.set()
             worker.join()
