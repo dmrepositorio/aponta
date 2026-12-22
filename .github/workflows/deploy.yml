@@ -73,26 +73,40 @@ jobs:
     environment: production
     steps:
       - name: Build once and deploy to production
-        uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5
+        shell: bash
         env:
           DEPLOY_SHA: ${{ needs.resolve.outputs.sha }}
-        with:
-          host: ${{ secrets.DEPLOY_HOST }}
-          username: ${{ secrets.DEPLOY_USER }}
-          key: ${{ secrets.DEPLOY_KEY }}
-          port: 2000
-          envs: DEPLOY_SHA
-          command_timeout: 40m
-          script: |
-            set -e
-            cd /home/hermes/repos/aponta
-            git fetch origin main
-            # A ferramenta roda da árvore exportada do próprio commit, nunca do checkout,
-            # que pode estar em outra branch.
-            release="$HOME/deploy/aponta/releases/$DEPLOY_SHA"
-            mkdir -p "$release"
-            git archive "$DEPLOY_SHA" | tar -x -C "$release"
-            python3 "$release/scripts/aponta_release.py" deploy --sha "$DEPLOY_SHA"
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          [[ "$DEPLOY_SHA" =~ ^[0-9a-f]{40}$ ]]
+          [[ -n "$DEPLOY_HOST" && -n "$DEPLOY_USER" && -n "$DEPLOY_KEY" ]]
+          umask 077
+          dir=$(mktemp -d "$RUNNER_TEMP/aponta-ssh.XXXXXXXX")
+          trap 'rm -rf -- "$dir"' EXIT
+          printf '%s\n' "$DEPLOY_KEY" > "$dir/key"
+          unset DEPLOY_KEY
+          # A chave do host pode ser cadastrada sem alterar a chave de acesso.
+          checking=accept-new
+          if [[ -n "${DEPLOY_KNOWN_HOSTS:-}" ]]; then
+            printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > "$dir/known_hosts"
+            checking=yes
+          fi
+          # Só a conexão TCP admite novas tentativas. Nunca repita a sessão remota.
+          timeout 40m ssh -F /dev/null -T -p 2000 -i "$dir/key" -l "$DEPLOY_USER" \
+            -o BatchMode=yes -o IdentitiesOnly=yes -o ConnectionAttempts=3 -o ConnectTimeout=15 \
+            -o "UserKnownHostsFile=$dir/known_hosts" -o "StrictHostKeyChecking=$checking" \
+            -- "$DEPLOY_HOST" "DEPLOY_SHA=$DEPLOY_SHA bash -seuo pipefail" <<'REMOTE'
+          cd /home/hermes/repos/aponta
+          git fetch origin main
+          release="$HOME/deploy/aponta/releases/$DEPLOY_SHA"
+          mkdir -p "$release"
+          git archive "$DEPLOY_SHA" | tar -x -C "$release"
+          python3 "$release/scripts/aponta_release.py" deploy --sha "$DEPLOY_SHA"
+          REMOTE
 
   # Depois do deploy com smoke verde, as issues das linhas `Entrega: #N` dos PRs publicados fecham
   # sozinhas, e a SPEC pai fecha com a última sub-issue. `Refs` nunca fecha. Ver docs/delivery/RELEASE.md.

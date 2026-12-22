@@ -17,6 +17,7 @@ class RunnerTest(unittest.TestCase):
         self.folder = Path(directory.name)
         self.calls = self.folder / 'calls'
         self.env = {
+            'GITHUB_ACTIONS': 'true', 'RUNNER_ENVIRONMENT': 'github-hosted',
             'PATH': str(self.folder) + os.pathsep + os.environ['PATH'],
             'RUNNER_TEMP': str(self.folder), 'DEPLOY_KEY': 'fake-key',
             'DEPLOY_USER': 'ci', 'DEPLOY_HOST': 'example.invalid', 'DEPLOY_SHA': 'a' * 40,
@@ -52,6 +53,7 @@ class RunnerTest(unittest.TestCase):
             self.assertIn(option, args[0])
         self.assertNotIn('fake-key', args[0] + result.stdout + result.stderr)
         self.assertIn(self.env['DEPLOY_SHA'], args[0])
+        subprocess.run(['bash', '-n', self.folder / 'remote'], check=True)
         self.assertEqual((self.folder / 'remote').read_text().count('aponta_release.py'), 1)
         self.assertFalse(any(path.is_dir() for path in self.folder.iterdir()))
 
@@ -73,15 +75,23 @@ class RunnerTest(unittest.TestCase):
             if [ "$(wc -l < calls)" -lt "$SUCCESS_AT" ]; then exit 17; fi
         """)
         self.stub('sleep', 'exit 0')
-        self.stub('sudo', 'echo "$*" >> admin; cat >/dev/null')
+        self.stub('sudo', '''
+            echo "$*" >> admin
+            if [[ $1 == tee ]]; then cat >> apt-settings; fi
+        ''')
         command = 'bash ' + str(ROOT / 'scripts/install_ci_browser.sh')
         result = self.run_step(command, SUCCESS_AT='2')
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.calls.read_text().splitlines(), ['exec playwright install --with-deps chromium'] * 2)
+        self.assertIn('Dir::Etc::sourceparts "-";', (self.folder / 'apt-settings').read_text())
+        self.assertIn('rm -f -- /etc/apt/apt.conf.d/99aponta-playwright',
+                      (self.folder / 'admin').read_text().splitlines()[-1])
         self.calls.unlink()
         result = self.run_step(command, SUCCESS_AT='4')
         self.assertEqual(result.returncode, 17, result.stderr)
         self.assertEqual(len(self.calls.read_text().splitlines()), 3)
+        self.assertEqual((self.folder / 'admin').read_text().count('rm -f --'), 2)
+        self.assertEqual(self.run_step(command, RUNNER_ENVIRONMENT='self-hosted').returncode, 2)
 
     def test_deadline_notifications_run_even_without_pull_requests(self):
         ci = (WORKFLOWS / 'ci.yml').read_text()
