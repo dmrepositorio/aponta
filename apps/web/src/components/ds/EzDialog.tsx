@@ -78,9 +78,9 @@ export function EzDialog({
         aria-describedby={messageId}
         tabIndex={-1}
         onKeyDown={keepFocusInside}
-        className="relative w-full max-w-sm rounded-[24px] bg-white shadow-2xl focus:outline-none"
+        className="relative flex max-h-[calc(100dvh-2rem)] w-full max-w-sm flex-col overflow-y-auto rounded-[24px] bg-white shadow-2xl focus:outline-none"
       >
-        <div className="flex items-center justify-between border-b border-gray-100 px-6 py-4">
+        <div className="flex shrink-0 items-center justify-between border-b border-gray-100 px-6 py-4">
           <div className="flex items-center gap-2">
             <Icon className={iconClass} />
             <span
@@ -100,13 +100,13 @@ export function EzDialog({
             <X className="h-4 w-4" />
           </button>
         </div>
-        <div className="px-6 py-4 text-[14px] text-gray-700">
+        <div className="overflow-y-auto px-6 py-4 text-[14px] text-gray-700">
           <p className="[overflow-wrap:anywhere]" id={messageId}>
             {message}
           </p>
           {children}
         </div>
-        <div className="flex items-center justify-end gap-3 border-t border-gray-100 bg-gray-90/50 px-6 py-4 rounded-b-[24px]">
+        <div className="flex shrink-0 flex-wrap items-center justify-end gap-3 border-t border-gray-100 bg-gray-90/50 px-6 py-4 rounded-b-[24px]">
           <EzButton
             ref={cancelRef}
             disabled={locked}

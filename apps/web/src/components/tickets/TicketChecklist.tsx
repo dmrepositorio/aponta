@@ -144,6 +144,8 @@ function ChecklistEditor({ ticketId }: { ticketId: string }) {
     toggleItemMutation,
     deleteItemMutation,
   } = useChecklist(ticketId);
+  // A notificação de isPending pode chegar depois do próximo evento de teclado.
+  const [removing, setRemoving] = useState(false);
   const newItemRef = useRef<HTMLInputElement>(null);
   const [removal, setRemoval] = useState<{
     listId: string;
@@ -258,19 +260,21 @@ function ChecklistEditor({ ticketId }: { ticketId: string }) {
           message={`A tarefa “${selectedItem.text}” será removida da lista interna.`}
           confirmLabel="Remover"
           lockWhileLoading
-          confirmLoading={deleteItemMutation.isPending}
+          confirmLoading={removing}
           onCancel={() => {
             setRemoval(null);
             removal.trigger.focus();
           }}
           onConfirm={() => {
-            if (!deleteItemMutation.isPending) {
+            if (!removing) {
+              setRemoving(true);
               deleteItemMutation.mutate(
                 {
                   listId: checklist.id,
                   itemId: selectedItem.id,
                 },
                 {
+                  onSettled: () => setRemoving(false),
                   onSuccess: () => {
                     setRemoval(null);
                     newItemRef.current?.focus();
