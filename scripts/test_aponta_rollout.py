@@ -106,3 +106,26 @@ class ComposeContract(unittest.TestCase):
             self.assertNotIn('published', web['ports'][0])
             self.assertEqual(web['environment']['API_HOST'], 'api-' + slot)
             self.assertFalse(web.get('depends_on'))
+
+
+class ReleaseContract(unittest.TestCase):
+    def test_existing_release_uses_slots_and_records_only_verified_commit(self):
+        from tempfile import TemporaryDirectory
+        import aponta_release as release
+        with TemporaryDirectory() as folder:
+            home = Path(folder)
+            (home / '.env.prod').write_text('WEB_PORT=8090\n')
+            release.mark_deployed(home, 'production', OLD)
+            with patch.object(release, 'export_release'), patch.object(release, 'ordering_errors', return_value=[]), \
+                    patch.object(release, 'image_ids', return_value={'api': 'present'}), \
+                    patch.object(release, 'up') as replace_all, patch.object(release, 'wait_and_smoke'), \
+                    patch.object(slots, 'rollout', side_effect=ValueError('failed candidate')) as switch:
+                result = release.deploy(home, home, home, NEW, False)
+                replace_all.assert_not_called()
+                switch.assert_called_once()
+                self.assertEqual(result, 1)
+                self.assertEqual(release.deployed(home, 'production'), OLD)
+
+    def test_required_check_exercises_continuous_http(self):
+        ci = (Path(__file__).resolve().parents[1] / '.github/workflows/ci.yml').read_text()
+        self.assertIn('python3 scripts/check_rollout_docker.py', ci.split('  testes-web:')[0])
