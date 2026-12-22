@@ -32,8 +32,11 @@ describe('EzDialog', () => {
     expect(btn).not.toHaveClass('text-gray-400');
     expect(btn).toHaveClass('min-h-11');
     expect(btn).toHaveClass('min-w-11');
-    expect(btn).toHaveClass('sm:min-h-9');
-    expect(btn).toHaveClass('sm:min-w-9');
+    expect(btn).toHaveClass('sm:pointer-fine:min-h-9');
+    expect(btn).toHaveClass('sm:pointer-fine:min-w-9');
+    expect(screen.getByRole('button', { name: 'Cancelar' })).toHaveClass(
+      'text-brand-700',
+    );
   });
 
   it('calls onConfirm when confirm button clicked', () => {
@@ -258,4 +261,24 @@ describe('EzDialog', () => {
       expect(document.body.style.overflow).toBe('');
     });
   });
+});
+
+it('limita a altura da confirmação e mantém a mensagem longa rolável', () => {
+  const message = 'Reiniciar serviço '.repeat(180).trim();
+  render(
+    <EzDialog
+      open
+      title="Remover tarefa?"
+      message={message}
+      onConfirm={vi.fn()}
+      onCancel={vi.fn()}
+    />,
+  );
+  expect(screen.getByRole('dialog')).toHaveClass(
+    'max-h-[calc(100dvh-2rem)]',
+    'flex-col',
+  );
+  expect(screen.getByText(message).parentElement).toHaveClass(
+    'overflow-y-auto',
+  );
 });

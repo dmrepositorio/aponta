@@ -1,14 +1,9 @@
-import {
-  ButtonHTMLAttributes,
-  forwardRef,
-  useEffect,
-  useRef,
-  useState,
-} from 'react';
+import { ButtonHTMLAttributes, forwardRef } from 'react';
 import { cn } from './utils';
-import { ChevronDown } from 'lucide-react';
+import { EzActionsButton, type EzActionsButtonAction } from './EzActionsButton';
+import { EzButton } from './EzButton';
 
-export interface EzSplitButtonAction {
+export interface EzSplitButtonAction extends EzActionsButtonAction {
   label: string;
   onClick: () => void;
 }
@@ -29,6 +24,8 @@ export interface EzSplitButtonProps extends Omit<
    * Secondary actions displayed in the dropdown opened by the chevron button.
    */
   actions: EzSplitButtonAction[];
+  /** Enquanto a operação está pendente, as duas partes ficam indisponíveis. */
+  loading?: boolean;
 }
 
 /**
@@ -37,87 +34,29 @@ export interface EzSplitButtonProps extends Omit<
  * of secondary actions.
  */
 export const EzSplitButton = forwardRef<HTMLButtonElement, EzSplitButtonProps>(
-  ({ label, onClick, actions, className, disabled, ...props }, ref) => {
-    const [open, setOpen] = useState(false);
-    const containerRef = useRef<HTMLDivElement>(null);
-
-    useEffect(() => {
-      const handleOutsideClick = (e: MouseEvent) => {
-        if (
-          containerRef.current &&
-          !containerRef.current.contains(e.target as Node)
-        ) {
-          setOpen(false);
-        }
-      };
-      document.addEventListener('mousedown', handleOutsideClick);
-      return () =>
-        document.removeEventListener('mousedown', handleOutsideClick);
-    }, []);
-
-    return (
-      <div ref={containerRef} className={cn('relative inline-flex', className)}>
-        <div className="inline-flex rounded-[24px] overflow-hidden border border-brand-500">
-          <button
-            ref={ref}
-            type="button"
-            disabled={disabled}
-            onClick={onClick}
-            className={cn(
-              'flex items-center justify-center h-[42px] px-4 text-sm font-medium whitespace-nowrap',
-              'bg-brand-500 text-gray-70 hover:bg-brand-700 transition-colors outline-none',
-              'disabled:bg-gray-400 disabled:text-gray-70 disabled:cursor-not-allowed',
-            )}
-            {...props}
-          >
-            {label}
-          </button>
-          <button
-            type="button"
-            disabled={disabled}
-            aria-label="Mais ações"
-            aria-haspopup="menu"
-            aria-expanded={open}
-            onClick={() => setOpen((prev) => !prev)}
-            className={cn(
-              'flex items-center justify-center h-[42px] w-[36px] border-l border-brand-700/40',
-              'bg-brand-500 text-gray-70 hover:bg-brand-700 transition-colors outline-none',
-              'disabled:bg-gray-400 disabled:cursor-not-allowed',
-            )}
-          >
-            <ChevronDown
-              className={cn(
-                'w-4 h-4 transition-transform',
-                open && 'rotate-180',
-              )}
-            />
-          </button>
-        </div>
-
-        {open && (
-          <div
-            role="menu"
-            className="absolute top-[calc(100%+4px)] right-0 min-w-[160px] z-50 bg-white border border-gray-200 rounded-[8px] shadow-lg py-1"
-          >
-            {actions.map((action, index) => (
-              <button
-                key={`${action.label}-${index}`}
-                role="menuitem"
-                type="button"
-                onClick={() => {
-                  action.onClick();
-                  setOpen(false);
-                }}
-                className="flex w-full items-center px-3 py-2 text-sm text-gray-900 hover:bg-gray-90 transition-colors text-left"
-              >
-                {action.label}
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
-    );
-  },
+  (
+    { label, onClick, actions, className, disabled, loading, ...props },
+    ref,
+  ) => (
+    <div className={cn('relative inline-flex max-w-full', className)}>
+      <EzButton
+        {...props}
+        ref={ref}
+        label={label}
+        onClick={onClick}
+        disabled={disabled}
+        loading={loading}
+        className="rounded-r-none focus-visible:z-10"
+      />
+      <EzActionsButton
+        label=""
+        aria-label="Mais ações"
+        disabled={disabled || loading}
+        actions={actions}
+        className="w-9 justify-center rounded-l-none rounded-r-[24px] border-brand-600 border-l-white/50 bg-brand-600 px-0 text-white hover:border-brand-700 hover:bg-brand-700 disabled:bg-gray-400 disabled:border-gray-400 disabled:opacity-100"
+      />
+    </div>
+  ),
 );
 
 EzSplitButton.displayName = 'EzSplitButton';
