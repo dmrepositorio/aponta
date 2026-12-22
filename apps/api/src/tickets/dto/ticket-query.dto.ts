@@ -1,5 +1,6 @@
 import {
   IsEnum,
+  MaxLength,
   IsOptional,
   IsUUID,
   IsString,
@@ -7,7 +8,8 @@ import {
   IsArray,
 } from 'class-validator';
 import { TicketPriority, TicketStatus } from '@prisma/client';
-import { ApiPropertyOptional } from '@nestjs/swagger';
+import { TICKET_FILTER_COLUMNS } from '../ticket-column-filters';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 /** Whitelisted date field for the Busca avançada "Data" filter (D8/Q1). */
 export type TicketDateField = 'createdAt' | 'closedAt';
@@ -36,6 +38,16 @@ export const TICKET_SORT_FIELDS = [
 export type TicketSortField = (typeof TICKET_SORT_FIELDS)[number];
 
 export class TicketQueryDto {
+  @ApiPropertyOptional({
+    description: 'JSON de valores exatos por coluna',
+    example: '{"status":["OPEN"]}',
+    maxLength: 4000,
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(4000)
+  columnFilters?: string;
+
   @ApiPropertyOptional({
     description:
       'Termo de busca textual para encontrar o ticket (título, protocolo ou descrição).',
@@ -227,4 +239,10 @@ export class TicketQueryDto {
   @IsOptional()
   @IsIn(['asc', 'desc'])
   sortDir?: 'asc' | 'desc';
+}
+
+export class TicketColumnValuesQueryDto extends TicketQueryDto {
+  @ApiProperty({ enum: TICKET_FILTER_COLUMNS })
+  @IsIn(TICKET_FILTER_COLUMNS)
+  column!: string;
 }

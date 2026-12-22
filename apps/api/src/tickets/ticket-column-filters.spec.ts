@@ -1,5 +1,7 @@
 import { BadRequestException } from '@nestjs/common';
 import { Role } from '@prisma/client';
+import { ScopeAccess } from '../core/security/scope-access';
+import { SCOPE_KEYS } from '../core/security/scope-resolver';
 import {
   fakeTicketOperationContext,
   ticketOperationAdmin,
@@ -199,3 +201,45 @@ it.each([
     expect(findMany).not.toHaveBeenCalled();
   },
 );
+
+it('aplica o escopo RBAC de leitura própria em ambas as consultas apesar do perfil ADMIN', async () => {
+  const { ctx, list, values, findMany } = setup();
+  ctx.scope = new ScopeAccess(
+    { isRbacPermissionOnly: () => true } as ConstructorParameters<
+      typeof ScopeAccess
+    >[0],
+    {
+      getEffectivePermissions: async (_userId: string) =>
+        new Set<string>([SCOPE_KEYS.TICKETS_OWN]),
+    } as ConstructorParameters<typeof ScopeAccess>[1],
+  );
+  const filters = JSON.stringify({ title: ['A'] });
+  await list(filters);
+  await values('agent', filters);
+  expect(findMany).toHaveBeenCalledTimes(2);
+  for (const [query] of findMany.mock.calls) {
+    expect(query.where).toMatchObject({
+      requesterId: ticketOperationAdmin.id,
+      AND: [{ title: { in: ['A'] } }],
+    });
+  }
+});
+
+it.each([
+  ['number', { protocol: 'AP-1' }, 'AP-1'],
+  ['title', { title: 'Exemplo' }, 'Exemplo'],
+  ['origin', { source: 'WEB' }, 'WEB'],
+  ['priority', { priority: 'HIGH' }, 'HIGH'],
+  ['stage', { stage: { name: 'Triagem' } }, 'Triagem'],
+  ['resourceGroup', { resourceGroup: null }, ''],
+  ['agent', { agent: null }, ''],
+  ['requester', { requester: { name: 'Ana' } }, 'Ana'],
+  [
+    'requesterEmail',
+    { requester: { email: 'a@example.com' } },
+    'a@example.com',
+  ],
+] as const)('expõe o valor exato de %s', async (column, row, value) => {
+  const { values } = setup([row]);
+  expect(await values(column)).toEqual([{ value, count: 1 }]);
+});
