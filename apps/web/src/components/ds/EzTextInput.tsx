@@ -1,3 +1,4 @@
+import { FieldLabel, FieldMessage } from './FieldParts';
 import {
   forwardRef,
   InputHTMLAttributes,
@@ -6,7 +7,7 @@ import {
   useId,
 } from 'react';
 import { fieldHeight, cn, fieldDescriptionIds } from './utils';
-import { AlertCircle, Eye, EyeOff } from 'lucide-react';
+import { Eye, EyeOff } from 'lucide-react';
 
 export interface EzTextInputProps extends Omit<
   InputHTMLAttributes<HTMLInputElement>,
@@ -97,23 +98,13 @@ export const EzTextInput = forwardRef<HTMLInputElement, EzTextInputProps>(
 
     return (
       <div className={cn('flex flex-col w-full gap-1.5', className)}>
-        {label && (
-          <label
-            htmlFor={id}
-            className={cn(
-              'text-[14px] font-medium leading-none mb-0.5 select-none',
-              disabled ? 'text-gray-400' : 'text-gray-900',
-              hasError && 'text-red-700',
-            )}
-          >
-            {label}
-            {required && (
-              <span aria-hidden="true" className="ml-1 text-red-600">
-                *
-              </span>
-            )}
-          </label>
-        )}
+        <FieldLabel
+          id={id}
+          label={label}
+          disabled={disabled}
+          hasError={hasError}
+          required={required}
+        />
 
         <div className={wrapperClasses}>
           {leftIcon && (
@@ -181,25 +172,12 @@ export const EzTextInput = forwardRef<HTMLInputElement, EzTextInputProps>(
           )}
         </div>
 
-        {message && (
-          <div
-            id={messageId}
-            role={hasError ? 'alert' : undefined}
-            className={cn(
-              'flex items-center gap-1.5 text-[12px] font-medium leading-snug mt-0.5',
-              hasError ? 'text-red-700' : 'text-gray-700',
-              disabled && 'text-gray-400',
-            )}
-          >
-            {hasError && (
-              <AlertCircle
-                aria-hidden="true"
-                className="w-3.5 h-3.5 shrink-0"
-              />
-            )}
-            <span>{message}</span>
-          </div>
-        )}
+        <FieldMessage
+          id={messageId}
+          message={message}
+          disabled={disabled}
+          hasError={hasError}
+        />
       </div>
     );
   },
