@@ -68,10 +68,10 @@ FROM nginx:1.27-alpine AS production
 # suffix) before nginx starts, substituting only the env vars explicitly
 # named via NGINX_ENVSUBST_FILTER below (default envsubst would also touch
 # nginx's own built-in $variables like $host/$uri, corrupting the config) —
-# this is how nginx.conf's `${API_PORT}` in the /api/ proxy_pass gets
-# resolved to whatever API_PORT docker-compose.yml sets on the `web`
-# service at container start, instead of a value baked in at build time.
-ENV NGINX_ENVSUBST_FILTER=API_PORT
+# API and uploads must point at the same runtime slot. Outside a slot
+# the original compose service remains the default.
+ENV API_HOST=api
+ENV NGINX_ENVSUBST_FILTER=^API_(HOST|PORT)$
 COPY apps/web/nginx.conf /etc/nginx/templates/default.conf.template
 COPY --from=build /workspace/dist/apps/web /usr/share/nginx/html
 # Commit de que esta imagem foi construída; o deploy confere /version.json contra o commit esperado.
