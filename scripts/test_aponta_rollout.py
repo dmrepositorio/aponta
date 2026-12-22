@@ -86,6 +86,52 @@ class RolloutTests(unittest.TestCase):
         self.assertFalse(any(service.startswith('api-') for service in services))
 
 
+    def test_restore_route_even_if_recovering_executor_fails(self):
+        original = self.execute
+
+        def fail_both(*args, **kwargs):
+            result = original(*args, **kwargs)
+            if args[0][-1] == 'api':
+                result.returncode = 1
+            return result
+
+        self.execute = fail_both
+        with self.assertRaises(ValueError):
+            self.deploy()
+        self.assertEqual(self.events[-2:], [('reload', self.active), ('verify', BASE, OLD)])
+
+    def test_retry_after_interruption_restores_route_before_reusing_slot(self):
+        from tempfile import TemporaryDirectory
+        original = self.verify
+
+        def interrupt(url, version):
+            if url == BASE and version == NEW:
+                raise KeyboardInterrupt()
+            return original(url, version)
+
+        with TemporaryDirectory() as directory, patch('subprocess.run', side_effect=self.execute):
+            journal = Path(directory) / 'pending.json'
+            args = (['docker', 'compose'], {}, NEW, OLD, BASE)
+            self.assertIn('journal', slots.rollout.__code__.co_varnames)
+            with self.assertRaises(KeyboardInterrupt):
+                slots.rollout(*args, interrupt, journal=journal)
+            self.assertTrue(journal.exists())
+            self.events.clear()
+            slots.rollout(*args, original, journal=journal)
+            self.assertEqual(self.events[1], ('reload', self.active))
+            self.assertEqual(self.events[2], ('verify', BASE, OLD))
+
+    def test_repair_broken_active_version_without_stopping_it(self):
+        self.verify = lambda url, sha: [{'ok': sha == NEW}]
+        self.assertTrue(self.deploy())
+
+    def test_legacy_to_legacy_rollback_refuses_to_replace_live_api(self):
+        self.active = '# aponta-slot blue legacy\nserver {}'
+        with self.assertRaises(ValueError):
+            self.deploy(legacy=True)
+        self.assertFalse(any(e[0] == 'command' and 'up' in e[1] for e in self.events))
+
+
 class ComposeContract(unittest.TestCase):
     def test_candidate_services_are_isolated_and_share_uploads(self):
         root = Path(__file__).resolve().parents[1]
