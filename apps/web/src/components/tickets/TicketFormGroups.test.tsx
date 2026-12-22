@@ -104,6 +104,9 @@ it('identifica o editor pelo rótulo visível', () => {
 it('oferece um seletor de arquivo acessível com instrução legível', () => {
   renderTicket();
   const upload = within(screen.getByTestId('ticket-attachments'));
+  expect(upload.getByText(/Formatos aceitos/)).toHaveTextContent(
+    'image/*, .pdf, .doc, .docx',
+  );
   expect(upload.getByText(/Formatos aceitos/)).toHaveClass('text-gray-600');
   const file = upload.getByLabelText(/anexo|arquivo/i, { selector: 'input' });
   expect(file).not.toHaveClass('hidden');
