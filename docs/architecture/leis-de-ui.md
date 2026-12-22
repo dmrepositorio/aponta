@@ -106,3 +106,9 @@ Use **Restaurar colunas** para repor posição, visibilidade e largura. Confirme
 Em **DS → Leis de UI → Listagens → Chamados**, avance até a página 3 para conferir os registros 41 a 45. Troque para 10 linhas e pesquise “Impressora”. A demonstração usa 45 chamados fictícios e filtra localmente. Confira o foco ao atingir a última página e os cartões em celular.
 
 Na aplicação, a API filtra, ordena e pagina a lista. A faixa considera o total informado pelo servidor. Agrupar afeta a página atual. Com até 10 registros e o tamanho padrão de 20, basta a contagem. Uma escolha de 10, 50 ou 100 permanece na URL. Ao aplicar a Busca avançada, a consulta recomeça na primeira página e preserva a visualização, a ordenação e o limite. Voltar sem aplicar recupera a consulta anterior.
+
+### Filtrar valores em Chamados
+
+Na mesma demonstração, abra o funil de **Cliente**, marque Aurora e Boreal e clique em **Aplicar**. A lista mostra oito chamados. Em **Status**, marque Aberto para ver quatro. A aba **Selecionados** permite revisar as marcações. **Cancelar** descarta a edição. **Limpar** remove só a restrição da coluna. O botão acima da lista também permite remover o filtro após ocultar a coluna. No celular, use **Filtrar por coluna**. O menu de **Agrupar por** deve exibir as opções sem dividir palavras mesmo quando o campo fechado exibe “Nenhum”.
+
+A API calcula valores e contagens de todas as páginas acessíveis, mantendo a busca e os filtros das outras colunas. Os campos disponíveis são número, título, cliente, origem, prioridade, status, estágio, mesa de serviço, grupo de recursos, responsável, solicitante e e-mail do solicitante. O parâmetro `columnFilters` admite até 100 valores por coluna e 4.000 caracteres no JSON. Antes de compartilhar um link, confira os valores visíveis na URL. Datas usam o período da busca avançada. SLA, telefone e ramal ficam fora do seletor.
