@@ -53,6 +53,8 @@ describe('EzSplitButton', () => {
         actions={actions}
       />,
     );
-    expect(screen.getByText('Salvar')).toHaveClass('bg-brand-500');
+    const primary = screen.getByRole('button', { name: 'Salvar' });
+    expect(primary).toHaveClass('bg-brand-600');
+    expect(primary).not.toHaveClass('bg-brand-500');
   });
 });
