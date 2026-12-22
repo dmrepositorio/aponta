@@ -117,3 +117,11 @@ it.each([EzActionsButton, EzSplitButton])(
       expect(item).toHaveClass('ez-touch-target');
   },
 );
+
+it('mantém contraste do gatilho sobre o fundo cinza ao passar o mouse', () => {
+  render(<EzActionsButton label="Modelos" actions={actions} />);
+  expect(screen.getByRole('button', { name: 'Modelos' })).toHaveClass(
+    'text-brand-700',
+    'hover:bg-gray-80',
+  );
+});
