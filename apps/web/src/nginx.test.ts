@@ -25,11 +25,17 @@ it.each(['api', 'api-blue', 'api-green'])(
     expect(allowed.test('uri')).toBe(false);
     expect(rendered).toContain('proxy_set_header Host $host;');
     expect(rendered).toContain('try_files $uri $uri/ /index.html;');
-    expect(rendered).toContain(
-      'location /api/ { proxy_pass http://' + host + ':4567/api/;',
-    );
-    expect(rendered).toContain(
-      'location ^~ /uploads/ { proxy_pass http://' + host + ':4567/uploads/;',
-    );
+    expect(allowed.test('api_upstream')).toBe(false);
+    expect(allowed.test('request_uri')).toBe(false);
+    expect(rendered).toContain('resolver 127.0.0.11 valid=1s ipv6=off;');
+    expect(rendered).toContain(`set $api_upstream ${host}:4567;`);
+    for (const location of ['/api/', '^~ /uploads/']) {
+      const block = rendered.split(`location ${location} { `)[1]?.split('}')[0];
+      expect(block).toContain('proxy_pass http://$api_upstream$request_uri;');
+      expect(block).toContain('proxy_set_header Host $host;');
+      expect(block).toContain(
+        'proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;',
+      );
+    }
   },
 );
