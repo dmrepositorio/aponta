@@ -29,11 +29,22 @@ function renderComponent(ticketId = 't1') {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
-  return render(
+  const checklist = (ticketId: string) => (
     <QueryClientProvider client={queryClient}>
       <TicketChecklist ticketId={ticketId} />
-    </QueryClientProvider>,
+    </QueryClientProvider>
   );
+  const view = render(checklist(ticketId));
+  return (nextId: string) => view.rerender(checklist(nextId));
+}
+
+function pauseRequest(method: typeof api.post | typeof api.delete) {
+  let finish!: () => void;
+  const pending = new Promise<{ data: object }>((resolve) => {
+    finish = () => resolve({ data: {} });
+  });
+  vi.mocked(method).mockReturnValueOnce(pending);
+  return finish;
 }
 
 describe('TicketChecklist', () => {
@@ -43,7 +54,7 @@ describe('TicketChecklist', () => {
 
   it('shows the empty state with a button to create the first checklist', async () => {
     vi.mocked(api.get).mockResolvedValue({ data: [] });
-    vi.mocked(api.post).mockResolvedValue({ data: {} });
+    const finish = pauseRequest(api.post);
     const user = userEvent.setup();
     renderComponent();
 
@@ -58,10 +69,14 @@ describe('TicketChecklist', () => {
     );
 
     await waitFor(() => {
+      expect(
+        screen.getByRole('button', { name: /criar lista interna/i }),
+      ).toHaveAttribute('aria-busy', 'true');
       expect(api.post).toHaveBeenCalledWith('/tickets/t1/checklists', {
         title: 'Pré-resolução',
       });
     });
+    finish();
   });
 
   it('renders the first checklist with its items, marking completed ones with strike-through', async () => {
@@ -102,30 +117,78 @@ describe('TicketChecklist', () => {
     });
   });
 
-  it('deletes an item when its trash button is clicked', async () => {
+  async function openRemoval() {
     vi.mocked(api.get).mockResolvedValue({ data: checklistWithItems });
-    vi.mocked(api.delete).mockResolvedValue({ data: {} });
     const user = userEvent.setup();
-    renderComponent();
-
-    await waitFor(() => {
-      expect(screen.getByText('Reiniciar serviço')).toBeInTheDocument();
+    const switchTicket = renderComponent();
+    const trash = await screen.findByRole('button', {
+      name: 'Remover Reiniciar serviço',
     });
+    await user.click(trash);
+    return { user, trash, switchTicket };
+  }
 
-    const items = screen.getAllByRole('listitem');
-    const deleteButton = items[0].querySelector('button')!;
-    await user.click(deleteButton);
+  it('oferece uma ação visível e permite cancelar pelo teclado sem remover', async () => {
+    const { user, trash } = await openRemoval();
+    expect(trash).not.toHaveClass('opacity-0');
+    expect(trash).toHaveClass('ez-touch-target');
+    expect(screen.getByRole('dialog')).toHaveAccessibleDescription(
+      /Reiniciar serviço/,
+    );
+    expect(screen.getByRole('button', { name: 'Cancelar' })).toHaveFocus();
+    await user.keyboard('{Enter}');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(trash).toHaveFocus();
+    expect(api.delete).not.toHaveBeenCalled();
+  });
 
-    await waitFor(() => {
-      expect(api.delete).toHaveBeenCalledWith(
-        '/tickets/t1/checklists/cl-1/items/i1',
-      );
-    });
+  it('remove somente a tarefa confirmada e bloqueia repetição até terminar', async () => {
+    const finish = pauseRequest(api.delete);
+    const { user } = await openRemoval();
+    expect(api.delete).not.toHaveBeenCalled();
+    const confirm = screen.getByRole('button', { name: 'Remover' });
+    await user.dblClick(confirm);
+    expect(confirm).toBeDisabled();
+    expect(confirm).toHaveAttribute('aria-busy', 'true');
+    expect(api.delete).toHaveBeenCalledTimes(1);
+    expect(api.delete).toHaveBeenCalledWith(
+      '/tickets/t1/checklists/cl-1/items/i1',
+    );
+    finish();
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+    );
+  });
+
+  it('permite repetir a remoção após uma falha', async () => {
+    vi.mocked(api.delete)
+      .mockRejectedValueOnce(new Error())
+      .mockResolvedValueOnce({ data: {} });
+    const { user } = await openRemoval();
+    const confirm = screen.getByRole('button', { name: 'Remover' });
+    await user.click(confirm);
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      /tente novamente/i,
+    );
+    await user.click(confirm);
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+    );
+    expect(api.delete).toHaveBeenCalledTimes(2);
+  });
+
+  it('descarta a confirmação ao trocar de chamado mesmo com os mesmos IDs de tarefa', async () => {
+    const { switchTicket } = await openRemoval();
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    switchTicket('t2');
+    await screen.findByText('Reiniciar serviço');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(api.delete).not.toHaveBeenCalled();
   });
 
   it('adds a new pending item via the inline form', async () => {
     vi.mocked(api.get).mockResolvedValue({ data: checklistWithItems });
-    vi.mocked(api.post).mockResolvedValue({ data: {} });
+    const finish = pauseRequest(api.post);
     const user = userEvent.setup();
     renderComponent();
 
@@ -138,6 +201,9 @@ describe('TicketChecklist', () => {
     await user.keyboard('{Enter}');
 
     await waitFor(() => {
+      expect(
+        screen.getByRole('button', { name: 'Adicionar item' }),
+      ).toHaveAttribute('aria-busy', 'true');
       expect(api.post).toHaveBeenCalledWith(
         '/tickets/t1/checklists/cl-1/items',
         {
@@ -145,6 +211,7 @@ describe('TicketChecklist', () => {
         },
       );
     });
+    finish();
   });
 
   it('keeps the submit button disabled when the input is empty', async () => {
