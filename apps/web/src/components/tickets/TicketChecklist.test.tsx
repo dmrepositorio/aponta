@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { api } from '../../lib/api';
@@ -165,6 +165,18 @@ describe('TicketChecklist', () => {
     await waitFor(() =>
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
     );
+  });
+
+  it('bloqueia o cancelamento no instante da confirmação', async () => {
+    const finish = pauseRequest(api.delete);
+    await openRemoval();
+    const confirm = screen.getByRole('button', { name: 'Remover' });
+    fireEvent.click(confirm);
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.getByRole('dialog')).toBeVisible();
+    expect(confirm).toBeDisabled();
+    finish();
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
 
   it('permite repetir a remoção após uma falha', async () => {

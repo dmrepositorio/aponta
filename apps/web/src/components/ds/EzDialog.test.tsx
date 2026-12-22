@@ -262,3 +262,23 @@ describe('EzDialog', () => {
     });
   });
 });
+
+it('limita a altura da confirmação e mantém a mensagem longa rolável', () => {
+  const message = 'Reiniciar serviço '.repeat(180).trim();
+  render(
+    <EzDialog
+      open
+      title="Remover tarefa?"
+      message={message}
+      onConfirm={vi.fn()}
+      onCancel={vi.fn()}
+    />,
+  );
+  expect(screen.getByRole('dialog')).toHaveClass(
+    'max-h-[calc(100dvh-2rem)]',
+    'flex-col',
+  );
+  expect(screen.getByText(message).parentElement).toHaveClass(
+    'overflow-y-auto',
+  );
+});
