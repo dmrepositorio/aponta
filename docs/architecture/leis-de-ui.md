@@ -1,5 +1,7 @@
 # Leis de UI no Design System do Aponta
 
+Veja o [plano de evolução e a cobertura por tela](../delivery/plano-ux.md).
+
 A tarefa de referência é abrir um chamado com uma mão no celular ou pelo teclado no computador. No Storybook, abra **DS → Leis de UI → Novo chamado**. A história **Envio** simula a conclusão. **Recuperação** falha na primeira tentativa para demonstrar como preservar o preenchimento. Os exemplos usam apenas estado local e não criam chamados.
 
 Antes de mudar uma tela, identifique a tarefa e o perfil. Selecione as linhas aplicáveis e confira sempre UX-021 a UX-023. No parecer, registre o que observou, o que falta testar e os motivos de qualquer exceção. A tabela adapta os [23 princípios do Guia de Desenvolvimento](https://github.com/alfredo-maia/ia-skills/blob/76aff9fe38df94c2b5006c4ac7fe7b12970c9f66/skills/guia-frontend/references/pilares.md).
