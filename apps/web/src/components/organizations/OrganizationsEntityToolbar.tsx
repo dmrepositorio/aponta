@@ -19,7 +19,6 @@ interface OrganizationsEntityToolbarProps {
   focusedIndex: number;
   setFocusedIndex: (index: number) => void;
   selectedOrgs: Organization[];
-  setSelectedOrgs: (selected: Organization[]) => void;
   setDeleteTargets: (targets: Organization[]) => void;
   openDetail: (orgId: string) => void;
   backToList: () => void;
@@ -44,7 +43,6 @@ export function OrganizationsEntityToolbar({
   focusedIndex,
   setFocusedIndex,
   selectedOrgs,
-  setSelectedOrgs,
   setDeleteTargets,
   openDetail,
   backToList,
@@ -58,47 +56,29 @@ export function OrganizationsEntityToolbar({
   queryClient,
   toolbarActions,
 }: OrganizationsEntityToolbarProps) {
-  const handlePrevious = () => {
-    if (focusedIndex > 0) {
-      const newIdx = focusedIndex - 1;
-      setFocusedIndex(newIdx);
-      const target = filteredOrgs[newIdx];
-      if (target) {
-        setSelectedOrgs([target]);
-        if (mode === 'form' && detailOrgId) {
-          openDetail(target.id);
-        }
-      }
-    }
+  // Navegar muda o foco. Somente a grade determina os alvos em lote.
+  const navigateTo = (index: number) => {
+    const target = filteredOrgs[index];
+    if (!target) return;
+    setFocusedIndex(index);
+    if (mode === 'form' && detailOrgId) openDetail(target.id);
   };
 
-  const handleNext = () => {
-    if (focusedIndex < filteredOrgs.length - 1) {
-      const newIdx = focusedIndex + 1;
-      setFocusedIndex(newIdx);
-      const target = filteredOrgs[newIdx];
-      if (target) {
-        setSelectedOrgs([target]);
-        if (mode === 'form' && detailOrgId) {
-          openDetail(target.id);
-        }
-      }
-    }
-  };
+  const currentOrg = detailOrgId
+    ? orgDetail?.id === detailOrgId
+      ? orgDetail
+      : filteredOrgs.find((org) => org.id === detailOrgId)
+    : undefined;
+  const targets =
+    mode === 'list' ? selectedOrgs : currentOrg ? [currentOrg] : [];
 
   // DMTE-560: a lixeira exclui de verdade, depois de consultar os vínculos no pop-up do DS.
   const handleDelete = () => {
-    const targets =
-      selectedOrgs.length > 0
-        ? selectedOrgs
-        : detailOrgId && orgDetail
-          ? [orgDetail]
-          : [];
     if (targets.length > 0) setDeleteTargets(targets);
   };
 
   const handleClone = () => {
-    const active = selectedOrgs[0] ?? filteredOrgs[focusedIndex];
+    const active = targets[0] ?? filteredOrgs[focusedIndex];
     if (!active) return;
     setValue('name', `${active.name} (Cópia)`);
     setValue('legalName', active.legalName ?? '');
@@ -130,10 +110,10 @@ export function OrganizationsEntityToolbar({
       isFilterOpen={isFilterPanelOpen}
       onToggleFilter={() => setIsFilterPanelOpen((prev) => !prev)}
       hasPrevious={focusedIndex > 0}
-      onPrevious={handlePrevious}
+      onPrevious={() => navigateTo(focusedIndex - 1)}
       hasNext={focusedIndex < filteredOrgs.length - 1}
-      onNext={handleNext}
-      selectedCount={selectedOrgs.length || (detailOrgId ? 1 : 0)}
+      onNext={() => navigateTo(focusedIndex + 1)}
+      selectedCount={targets.length}
       onDelete={handleDelete}
       onClone={handleClone}
       onRefresh={() => {

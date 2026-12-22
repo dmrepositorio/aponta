@@ -274,7 +274,6 @@ export function OrganizationsPage() {
               focusedIndex={focusedIndex}
               setFocusedIndex={setFocusedIndex}
               selectedOrgs={selectedOrgs}
-              setSelectedOrgs={setSelectedOrgs}
               setDeleteTargets={setDeleteTargets}
               openDetail={openDetail}
               backToList={backToList}
