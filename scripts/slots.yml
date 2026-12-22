@@ -1,0 +1,30 @@
+# Overlay de deploy. A entrada web e o executor api mantêm seus nomes e portas.
+services:
+  api-blue: &http
+    extends:
+      file: docker-compose.yml
+      service: api
+    ports: !reset []
+    depends_on: !reset {}
+    environment:
+      APONTA_HTTP_ONLY: 'true'
+  api-green:
+    <<: *http
+    ports: !reset []
+    depends_on: !reset {}
+  web-blue: &frontend
+    extends:
+      file: docker-compose.yml
+      service: web
+    ports: !override
+      - '127.0.0.1::3000'
+    depends_on: !reset {}
+    environment:
+      API_HOST: api-blue
+  web-green:
+    <<: *frontend
+    ports: !override
+      - '127.0.0.1::3000'
+    depends_on: !reset {}
+    environment:
+      API_HOST: api-green
