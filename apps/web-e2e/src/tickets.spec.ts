@@ -210,6 +210,26 @@ test('Chamados guarda a ordem das colunas por usuário depois de recarregar', as
   const table = page.getByRole('table', { name: 'Chamados' });
   const headers = table.getByRole('columnheader');
   await expect(headers.first()).toHaveText('Número');
+  const groupBy = page.getByRole('combobox', {
+    name: 'Agrupar por',
+    exact: true,
+  });
+  await groupBy.click();
+  const menu = page.getByRole('listbox', { name: 'Agrupar por' });
+  await expect(menu).toBeVisible();
+  // Um campo compacto não deve quebrar os rótulos de agrupamento em sílabas.
+  const wrapped = await menu.getByRole('option').evaluateAll((options) =>
+    options
+      .filter((option) => {
+        const range = document.createRange();
+        range.selectNodeContents(option.querySelector('span')!);
+        return range.getClientRects().length > 1;
+      })
+      .map((option) => option.textContent),
+  );
+  expect(wrapped).toEqual([]);
+  await groupBy.press('Escape');
+  await expect(menu).toBeHidden();
   const title = table.getByRole('columnheader', {
     name: 'Título',
     exact: true,

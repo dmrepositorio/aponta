@@ -170,3 +170,30 @@ it.each(['Enter', 'Escape', 'clique'])(
     expect(screen.getByRole('option')).toHaveTextContent(options[0].label);
   },
 );
+
+it('abre o seletor compacto com espaço para o texto e o indicador junto à borda direita', async () => {
+  const user = userEvent.setup();
+  render(
+    <EzSelect variant="compact" aria-label="Agrupar por">
+      <option>Nenhum</option>
+      <option>Mesa de serviço</option>
+    </EzSelect>,
+  );
+  const field = screen.getByRole('combobox');
+  const anchor = field.closest('.relative')!.parentElement!;
+  const rect = vi
+    .spyOn(anchor, 'getBoundingClientRect')
+    .mockReturnValue(new DOMRect(window.innerWidth - 100, 40, 92, 32));
+  await user.click(field);
+  const menu = screen.getByRole('listbox');
+  expect(menu.parentElement).toBe(anchor);
+  expect(parseFloat(menu.style.width)).toBeGreaterThanOrEqual(180);
+  expect(
+    parseFloat(menu.style.left) + parseFloat(menu.style.width),
+  ).toBeLessThanOrEqual(100);
+  rect.mockReturnValue(new DOMRect(12, 40, 320, 32));
+  window.dispatchEvent(new Event('resize'));
+  expect(menu).toHaveStyle({ width: '320px', left: '0px' });
+  await user.keyboard('{Escape}');
+  expect(field).toHaveFocus();
+});
