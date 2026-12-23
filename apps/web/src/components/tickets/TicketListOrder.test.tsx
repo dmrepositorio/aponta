@@ -410,3 +410,62 @@ it('liga o botão ao grupo de caixas sem anunciar menu de comandos', async () =>
     '8 de 19 colunas visíveis',
   );
 });
+
+it('fecha o seletor ao sair por Tab sem puxar o foco de volta', async () => {
+  await openList();
+  const user = userEvent.setup();
+  showColumns();
+  const boxes = screen.getAllByRole('checkbox');
+  boxes.at(-1)!.focus();
+  await user.tab();
+  expect(
+    screen.getByRole('button', { name: 'Restaurar colunas' }),
+  ).toHaveFocus();
+  expect(
+    screen.queryByRole('group', { name: 'Colunas visíveis' }),
+  ).not.toBeInTheDocument();
+});
+
+it('permite pular o cabeçalho para o primeiro resultado sem abrir o chamado', async () => {
+  await openList();
+  const skip = screen.queryByRole('button', { name: 'Ir para os resultados' });
+  expect(skip).toBeInTheDocument();
+  fireEvent.click(skip!);
+  expect(screen.getByText('Impressora').closest('tr')).toHaveFocus();
+});
+
+it('mostra no cartão o valor da coluna de ordenação que não faz parte do resumo', async () => {
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: query.includes('max-width'),
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  }));
+  try {
+    vi.mocked(api.get).mockResolvedValue({ data: {} });
+    render(
+      <MemoryRouter>
+        <TicketList
+          isLoading={false}
+          sortBy="serviceDeskName"
+          tickets={[
+            {
+              ...tickets[0],
+              serviceDesk: { id: 'desk', name: 'Suporte Geral' },
+            },
+          ]}
+        />
+      </MemoryRouter>,
+    );
+    const card = await screen.findByRole('listitem');
+    expect(card).toHaveTextContent('Suporte Geral');
+    await userEvent
+      .setup()
+      .selectOptions(
+        screen.getByLabelText('Ordenar por', { selector: 'select' }),
+        '',
+      );
+    expect(card).not.toHaveTextContent('Suporte Geral');
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
