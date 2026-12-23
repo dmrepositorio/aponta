@@ -23,6 +23,11 @@ vi.mock('../stores/authStore', () => ({
   })),
 }));
 
+const uncataloguedButton = () =>
+  screen.getByRole('button', { name: /meu problema não está catalogado/i });
+const openTicketButton = () =>
+  screen.getByRole('button', { name: /abrir chamado/i });
+
 const navigateMock = vi.fn();
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
@@ -129,9 +134,7 @@ describe('CreateTicketPage', () => {
         '[class*="max-w-"]',
       ),
     ).toBeNull();
-    await user.click(
-      screen.getByRole('button', { name: /meu problema não está catalogado/i }),
-    );
+    await user.click(uncataloguedButton());
     expect(
       (await screen.findByText('Abrir Chamado')).closest('[class*="max-w-"]'),
     ).toBeNull();
@@ -223,9 +226,7 @@ describe('CreateTicketPage', () => {
     const catalogWidth = maxWidth(
       await screen.findByText('Catálogo de Serviços'),
     );
-    await user.click(
-      screen.getByRole('button', { name: /meu problema não está catalogado/i }),
-    );
+    await user.click(uncataloguedButton());
     const formWidth = maxWidth(await screen.findByText('Abrir Chamado'));
 
     expect(formWidth).toBe(catalogWidth);
@@ -302,7 +303,7 @@ describe('CreateTicketPage', () => {
     editable.innerHTML = '<p>Não acende ao ligar na tomada.</p>';
     editable.dispatchEvent(new Event('input', { bubbles: true }));
 
-    await user.click(screen.getByRole('button', { name: /abrir chamado/i }));
+    await user.click(openTicketButton());
 
     await waitFor(() => {
       expect(api.post).toHaveBeenCalledWith(
@@ -436,9 +437,7 @@ describe('CreateTicketPage', () => {
     renderPage();
 
     await screen.findByText('Catálogo de Serviços');
-    await user.click(
-      screen.getByRole('button', { name: /meu problema não está catalogado/i }),
-    );
+    await user.click(uncataloguedButton());
 
     expect(await screen.findByText('Abrir Chamado')).toBeInTheDocument();
     // Custom/blank item never shows the "Serviço Selecionado" banner.
@@ -466,9 +465,7 @@ describe('CreateTicketPage', () => {
     renderPage();
 
     await screen.findByText('Catálogo de Serviços');
-    await user.click(
-      screen.getByRole('button', { name: /meu problema não está catalogado/i }),
-    );
+    await user.click(uncataloguedButton());
     await screen.findByText('Abrir Chamado');
     await waitFor(() => {
       expect(
@@ -490,7 +487,7 @@ describe('CreateTicketPage', () => {
     editable.innerHTML = '<p>Não acende ao ligar na tomada.</p>';
     editable.dispatchEvent(new Event('input', { bubbles: true }));
 
-    await user.click(screen.getByRole('button', { name: /abrir chamado/i }));
+    await user.click(openTicketButton());
 
     await waitFor(() => expect(api.post).toHaveBeenCalled());
     const sent = vi.mocked(api.post).mock.calls[0][1] as Record<
@@ -521,9 +518,7 @@ describe('CreateTicketPage', () => {
     renderPage();
 
     await screen.findByText('Catálogo de Serviços');
-    await user.click(
-      screen.getByRole('button', { name: /meu problema não está catalogado/i }),
-    );
+    await user.click(uncataloguedButton());
     await screen.findByText('Abrir Chamado');
 
     await user.click(screen.getByLabelText('Voltar para o catálogo'));
@@ -557,7 +552,7 @@ describe('CreateTicketPage', () => {
     editable.innerHTML = '<p>Não acende ao ligar na tomada.</p>';
     editable.dispatchEvent(new Event('input', { bubbles: true }));
 
-    await user.click(screen.getByRole('button', { name: /abrir chamado/i }));
+    await user.click(openTicketButton());
 
     expect(
       await screen.findByText(/falha ao criar o chamado/i),
@@ -614,7 +609,7 @@ describe('CreateTicketPage', () => {
     editable.innerHTML = '<p>Parou de funcionar.</p>';
     editable.dispatchEvent(new Event('input', { bubbles: true }));
 
-    await user.click(screen.getByRole('button', { name: /abrir chamado/i }));
+    await user.click(openTicketButton());
 
     await waitFor(() => {
       expect(api.post).toHaveBeenCalledWith(
@@ -669,7 +664,7 @@ describe('CreateTicketPage', () => {
       await user.upload(fileInput, file);
     }
 
-    await user.click(screen.getByRole('button', { name: /abrir chamado/i }));
+    await user.click(openTicketButton());
 
     await waitFor(() => {
       expect(api.post).toHaveBeenCalledWith(
@@ -913,9 +908,7 @@ describe('CreateTicketPage', () => {
           /chamado criado/i,
         );
         expect(invalidate).toHaveBeenCalledWith({ queryKey: ['tickets'] });
-        expect(
-          screen.getByRole('button', { name: /abrir chamado/i }),
-        ).toBeEnabled();
+        expect(openTicketButton()).toBeEnabled();
       });
 
       it('mantém o catálogo e o Cliente escolhidos e esvazia a descrição', async () => {
@@ -986,9 +979,7 @@ describe('CreateTicketPage', () => {
             }) as never,
         );
 
-        await user.click(
-          screen.getByRole('button', { name: /abrir chamado/i }),
-        );
+        await user.click(openTicketButton());
 
         await waitFor(
           () =>
@@ -1050,7 +1041,7 @@ describe('CreateTicketPage', () => {
       expect(cliente).toBeDisabled();
 
       await fillDescription();
-      await user.click(screen.getByRole('button', { name: /abrir chamado/i }));
+      await user.click(openTicketButton());
       await waitFor(() => {
         expect(api.post).toHaveBeenCalledWith(
           '/tickets',
@@ -1167,7 +1158,7 @@ describe('CreateTicketPage', () => {
       expect(
         screen.queryByText(/exige um item do catálogo/i),
       ).not.toBeInTheDocument();
-      await user.click(screen.getByRole('button', { name: /abrir chamado/i }));
+      await user.click(openTicketButton());
 
       await waitFor(() => {
         expect(api.post).toHaveBeenCalledWith(
@@ -1338,9 +1329,7 @@ describe('CreateTicketPage', () => {
         await fillTicket(user);
         await attach(user, 'evidencia.png');
 
-        await user.click(
-          screen.getByRole('button', { name: /abrir chamado/i }),
-        );
+        await user.click(openTicketButton());
 
         await waitFor(() => {
           expect(navigateMock).toHaveBeenCalledWith('/tickets/t-99', {
@@ -1363,9 +1352,7 @@ describe('CreateTicketPage', () => {
         await fillTicket(user);
         await attach(user, 'a.png', 'b.png', 'c.png');
 
-        await user.click(
-          screen.getByRole('button', { name: /abrir chamado/i }),
-        );
+        await user.click(openTicketButton());
 
         await waitFor(() => {
           expect(navigateMock).toHaveBeenCalledWith('/tickets/t-99', {
@@ -1388,9 +1375,7 @@ describe('CreateTicketPage', () => {
         );
         await user.click(await screen.findByText(/- Pai$/));
 
-        await user.click(
-          screen.getByRole('button', { name: /abrir chamado/i }),
-        );
+        await user.click(openTicketButton());
 
         await waitFor(() => {
           expect(navigateMock).toHaveBeenCalledWith('/tickets/t-99', {
@@ -1433,9 +1418,7 @@ describe('CreateTicketPage', () => {
         await fillTicket(user);
         await attach(user, 'ok.png');
 
-        await user.click(
-          screen.getByRole('button', { name: /abrir chamado/i }),
-        );
+        await user.click(openTicketButton());
 
         await waitFor(() =>
           expect(navigateMock).toHaveBeenCalledWith('/tickets/t-99'),
@@ -1453,9 +1436,7 @@ describe('CreateTicketPage', () => {
         renderPage();
         await fillTicket(user);
 
-        await user.click(
-          screen.getByRole('button', { name: /abrir chamado/i }),
-        );
+        await user.click(openTicketButton());
 
         await waitFor(() => {
           expect(
@@ -1481,9 +1462,7 @@ describe('CreateTicketPage', () => {
         renderPage();
         await fillTicket(user);
 
-        await user.click(
-          screen.getByRole('button', { name: /abrir chamado/i }),
-        );
+        await user.click(openTicketButton());
 
         await waitFor(() => {
           expect(

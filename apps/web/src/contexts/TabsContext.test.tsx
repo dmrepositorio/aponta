@@ -78,7 +78,7 @@ describe('TabsContext', () => {
     const user = userEvent.setup();
     renderApp();
 
-    await user.click(screen.getByLabelText('Fechar Tickets'));
+    await user.click(screen.getByLabelText('Fechar Chamados'));
 
     expect(screen.getByTestId('tab-/')).toHaveTextContent('Chamados');
   });
@@ -102,7 +102,7 @@ describe('TabsContext', () => {
       const user = userEvent.setup();
       renderApp(['/']);
 
-      await user.click(screen.getByLabelText('Fechar Tickets'));
+      await user.click(screen.getByLabelText('Fechar Chamados'));
 
       expect(screen.queryByTestId('tab-/')).not.toBeInTheDocument();
       expect(screen.getByTestId('location-probe')).toHaveTextContent(
@@ -114,7 +114,7 @@ describe('TabsContext', () => {
       const user = userEvent.setup();
       renderApp(['/tickets/t1']);
 
-      await user.click(screen.getByLabelText('Fechar Tickets'));
+      await user.click(screen.getByLabelText('Fechar Chamados'));
 
       expect(screen.queryByTestId('tab-/')).not.toBeInTheDocument();
       expect(screen.getByTestId('location-probe')).toHaveTextContent(
