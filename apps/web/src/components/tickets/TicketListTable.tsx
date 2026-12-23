@@ -19,7 +19,7 @@ import type {
 function headerLabelClass(id: string, manual: boolean) {
   if (manual) return 'truncate';
   // Reserva duas linhas para os vencimentos sem isolar a preposição "de".
-  if (id === 'responseDeadline' || id === 'resolveDeadline') return 'w-24';
+  if (id === 'responseDeadline' || id === 'resolveDeadline') return 'w-16';
   return id === 'serviceDesk' ? 'w-14' : 'max-w-28';
 }
 
@@ -54,7 +54,8 @@ export function TicketListTable({
   const widths = preview ?? columnSizing;
   const manual = Object.keys(widths).length > 0;
   const columnIds = visibleColumns.map((col) => col.id);
-  const { header, frozenStyle } = useFrozenTicketColumns(columnIds);
+  const { header, frozenStyle, revealFocus } =
+    useFrozenTicketColumns(columnIds);
   function commitWidths(next: Record<string, number>) {
     setPreview(undefined);
     onColumnSizingChange(
@@ -102,7 +103,11 @@ export function TicketListTable({
       }
     >
       <thead>
-        <tr ref={header} className="border-b border-gray-200 bg-gray-80">
+        <tr
+          ref={header}
+          onFocusCapture={revealFocus}
+          className="border-b border-gray-200 bg-gray-80"
+        >
           {visibleColumns.map((col, index) => (
             <th
               key={col.id}

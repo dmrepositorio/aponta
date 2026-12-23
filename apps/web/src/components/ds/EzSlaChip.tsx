@@ -11,6 +11,7 @@ export interface EzSlaChipProps {
   deadline?: string | null;
   /** Relógio injetável para testes. */
   now?: Date;
+  paused?: boolean;
   variant?: 'compact' | 'list' | 'detailed';
 }
 
@@ -50,38 +51,44 @@ export function EzSlaChip({
   status,
   deadline,
   now = new Date(),
+  paused = false,
   variant = 'compact',
 }: EzSlaChipProps) {
   if (!status) return null;
 
   const { text, className } = STATE[status];
   const kindLabel = kind === 'response' ? 'Resposta' : 'Resolução';
-  const visibleKind =
-    kind === 'resolve' && variant === 'list' ? 'Solução' : kindLabel;
+  const visibleKind = kind === 'resolve' ? 'Solução' : 'Resposta';
   const shortLabel = kind === 'response' ? 'Resp.' : 'Solução';
   const Icon = kind === 'response' ? MessageCircle : CheckCircle2;
   const remaining = deadline
     ? new Date(deadline).getTime() - now.getTime()
     : null;
   const time = remaining === null ? null : formatRemaining(remaining);
-  const label =
-    time === null
-      ? `${kindLabel}: ${text}`
-      : status === 'BREACHED'
-        ? `${kindLabel}: ${text} há ${time}`
-        : `${kindLabel}: ${text}, vence em ${time}`;
-
   const readableTime = time?.replace(/^(\d+)d$/, (_, days) =>
     days === '1' ? '1 dia' : days + ' dias',
   );
   const duration = variant === 'detailed' ? readableTime : time;
-  const description = !duration
-    ? visibleKind + ': ' + text
-    : status === 'BREACHED'
-      ? visibleKind + ' vencida há ' + duration
-      : visibleKind +
-        (status === 'AT_RISK' ? ' em risco · ' : ' em ') +
-        duration;
+  const pausedTime =
+    paused && duration && status !== 'BREACHED'
+      ? duration + (duration === '1 dia' ? ' restante' : ' restantes')
+      : null;
+  const label = pausedTime
+    ? `${kindLabel}: ${text}, SLA pausado, ${pausedTime}`
+    : time === null
+      ? `${kindLabel}: ${text}`
+      : status === 'BREACHED'
+        ? `${kindLabel}: ${text} há ${time}`
+        : `${kindLabel}: ${text}, vence em ${time}`;
+  const description = pausedTime
+    ? visibleKind + ' · ' + pausedTime
+    : !duration
+      ? visibleKind + ': ' + text
+      : status === 'BREACHED'
+        ? visibleKind + ' vencida há ' + duration
+        : visibleKind +
+          (status === 'AT_RISK' ? ' em risco · ' : ' em ') +
+          duration;
 
   return (
     <span
@@ -89,7 +96,9 @@ export function EzSlaChip({
       title={label}
       className={cn(
         'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[12px] font-medium leading-none',
-        className,
+        pausedTime && status === 'ON_TRACK'
+          ? 'bg-gray-100 text-gray-700'
+          : className,
       )}
     >
       <Icon aria-hidden="true" className="h-3 w-3" />

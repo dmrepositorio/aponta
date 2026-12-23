@@ -45,6 +45,10 @@ export function TicketListColumnMenu({
           aria-label="Colunas visíveis"
           className="absolute right-0 z-40 mt-1 max-h-[min(24rem,60dvh)] w-56 overflow-y-auto overscroll-contain rounded-control border border-gray-200 bg-white p-2 shadow-popover"
         >
+          <p className="mb-1 border-b border-gray-200 px-1 pb-2 text-xs leading-4 text-gray-600">
+            Clique no título para ordenar. Arraste o cabeçalho para mover a
+            coluna ou a borda para ajustar a largura.
+          </p>
           {columns.map((col) => (
             <label
               key={col.id}

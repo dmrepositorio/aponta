@@ -144,6 +144,11 @@ test.describe('ticket creation and detail view', () => {
     });
     const ticketId = page.url().split('/').pop() as string;
 
+    // Finish the first GET before listening for the reload. Chromium discards
+    // response bodies from the previous document on navigation.
+    await expect(
+      page.getByRole('heading', { name: uniqueTitle }),
+    ).toBeVisible();
     const detailResponse = page.waitForResponse(
       (r) =>
         r.request().method() === 'GET' &&
@@ -343,7 +348,7 @@ test('mantém os filtros alinhados aos títulos da grade com 13 colunas', async 
     'Solicitante',
     'Criado em',
     'Atualizado em',
-    'Vencimento de atendimento',
+    'Prazo de resposta',
   ]) {
     await page.getByRole('checkbox', { name, exact: true }).check();
   }

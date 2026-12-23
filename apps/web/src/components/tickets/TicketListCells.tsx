@@ -46,11 +46,15 @@ export function TicketSlaCell({
     return <span className="text-gray-400">—</span>;
   return (
     <div className="flex flex-col items-start gap-1 tabular-nums sm:whitespace-nowrap">
+      {ticket.slaPausedAt && (
+        <EzTag label="Pausado" variant="gray" className="whitespace-nowrap" />
+      )}
       <EzSlaChip
         kind="response"
         status={ticket.responseSlaStatus}
         deadline={effectiveDeadline(ticket.responseDeadline, ticket, now)}
         now={now}
+        paused={Boolean(ticket.slaPausedAt)}
         variant={detailed ? 'detailed' : 'list'}
       />
       <EzSlaChip
@@ -58,11 +62,9 @@ export function TicketSlaCell({
         status={ticket.resolveSlaStatus}
         deadline={effectiveDeadline(ticket.resolveDeadline, ticket, now)}
         now={now}
+        paused={Boolean(ticket.slaPausedAt)}
         variant={detailed ? 'detailed' : 'list'}
       />
-      {ticket.slaPausedAt && (
-        <EzTag label="Pausado" variant="gray" className="whitespace-nowrap" />
-      )}
     </div>
   );
 }

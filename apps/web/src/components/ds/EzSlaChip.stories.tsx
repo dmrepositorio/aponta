@@ -70,3 +70,7 @@ export const PrazoNoCartao: Story = {
 export const PrazoNaLista: Story = {
   args: { ...Vencido.args, variant: 'list' },
 };
+
+export const SaldoPausado: Story = {
+  args: { ...DentroDoPrazo.args, variant: 'detailed', paused: true },
+};
