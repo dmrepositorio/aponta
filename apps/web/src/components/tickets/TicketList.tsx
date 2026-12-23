@@ -199,6 +199,7 @@ export function TicketListView({
 
   // Mesmo contrato de abrir o ticket para a linha da tabela e para o cartão.
   const openProps = (ticket: Ticket) => ({
+    'data-ticket-result': '',
     tabIndex: 0,
     'aria-keyshortcuts': 'Enter',
     onKeyDown: (event: KeyboardEvent<HTMLElement>) => {
@@ -229,6 +230,7 @@ export function TicketListView({
   ) => (
     <button
       type="button"
+      data-ticket-group=""
       aria-expanded={isExpanded}
       onClick={() => toggleGroup(groupKey)}
       className="flex w-full cursor-pointer items-center gap-2 rounded-control text-left text-[13px] font-semibold text-gray-900 outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
@@ -251,7 +253,25 @@ export function TicketListView({
   );
 
   return (
-    <div className="space-y-2">
+    <div className="relative space-y-2 [&>button:first-child]:mb-0">
+      {tickets.length > 0 && (
+        <button
+          type="button"
+          className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:rounded-control focus:bg-white focus:px-3 focus:py-2 focus:text-brand-800 focus:ring-2 focus:ring-brand-600"
+          onClick={(event) => {
+            const list = event.currentTarget.parentElement;
+            const firstResult = list?.querySelector<HTMLElement>(
+              '[data-ticket-result]',
+            );
+            const firstGroup = list?.querySelector<HTMLElement>(
+              'button[data-ticket-group]',
+            );
+            (firstResult ?? firstGroup)?.focus();
+          }}
+        >
+          Ir para os resultados
+        </button>
+      )}
       <TicketListToolbar
         resetColumns={preferences.resetColumns}
         config={config}
@@ -285,6 +305,11 @@ export function TicketListView({
         />
       ) : isNarrow ? (
         <TicketListCards
+          sortColumn={sortableColumns.find(
+            (col) =>
+              col.sortField ===
+              (sort.field === 'agentId' ? 'agentName' : sort.field),
+          )}
           isGrouped={isGrouped}
           groups={groups}
           collapsedGroups={collapsedGroups}
