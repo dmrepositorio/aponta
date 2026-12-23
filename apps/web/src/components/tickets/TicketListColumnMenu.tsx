@@ -34,19 +34,7 @@ export function TicketListColumnMenu({
 }) {
   const groupId = useId();
   return (
-    <div
-      ref={columnMenuRef}
-      className="relative"
-      onBlur={(event) => {
-        // Uma reordenação também pode tirar o foco por um instante, sem destino.
-        if (
-          event.relatedTarget &&
-          !event.currentTarget.contains(event.relatedTarget)
-        ) {
-          setIsColumnMenuOpen(false);
-        }
-      }}
-    >
+    <div ref={columnMenuRef} className="relative">
       <button
         ref={columnButtonRef}
         type="button"

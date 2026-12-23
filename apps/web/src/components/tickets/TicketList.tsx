@@ -115,12 +115,17 @@ export function TicketListView({
 
   useEffect(() => {
     if (!isColumnMenuOpen) return undefined;
-    const closeOnOutsideClick = (event: globalThis.MouseEvent) => {
+    const closeOutside = (event: Event) => {
       if (columnMenuRef.current?.contains(event.target as Node)) return;
       setIsColumnMenuOpen(false);
     };
-    document.addEventListener('mousedown', closeOnOutsideClick);
-    return () => document.removeEventListener('mousedown', closeOnOutsideClick);
+    document.addEventListener('mousedown', closeOutside);
+    // No blur, o foco ainda pode estar no body e a camada de Esc o devolveria ao botão.
+    document.addEventListener('focusin', closeOutside);
+    return () => {
+      document.removeEventListener('mousedown', closeOutside);
+      document.removeEventListener('focusin', closeOutside);
+    };
   }, [isColumnMenuOpen]);
   const [sort, setSort] = useState<{ field?: string; dir: 'asc' | 'desc' }>({
     field: initialSortBy,
