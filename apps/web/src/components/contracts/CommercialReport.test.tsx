@@ -472,4 +472,7 @@ it('limpa contrato e competência sem apagar a edição de custo', async () => {
   expect(contract).toHaveValue('');
   expect(month).toHaveValue('');
   expect(cost).toHaveValue(50);
+  expect(
+    screen.getByRole('combobox', { name: 'Contrato gerencial' }),
+  ).toHaveFocus();
 });

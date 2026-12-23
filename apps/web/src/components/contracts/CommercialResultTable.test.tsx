@@ -97,6 +97,7 @@ it.each([
     expect(button.closest('th')).toHaveAttribute('aria-sort', 'descending');
     await user.click(screen.getByRole('button', { name: 'Restaurar ordem' }));
     expect(names()).toBe('BZÁD');
+    expect(button).toHaveFocus();
     expect(rows.map((r) => r.contractId)).toEqual(['b', 'z', 'a', 'd']);
   },
 );
