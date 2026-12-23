@@ -1,4 +1,5 @@
 // Tabela de pré-apontamentos do cronômetro, com a paginação (issue 674).
+import './ticketWorklogs.css';
 import type { PreAppointment } from '../../hooks/usePreAppointments';
 import { EzGridWrapper, EzPagination } from '../ds';
 import { PRE_APPOINTMENTS_PAGE_SIZE } from './ticketWorklogsFormat';
@@ -34,8 +35,8 @@ export function TicketWorklogsPreAppointments({
       </span>
       <EzGridWrapper
         tableLabel="Pré-apontamentos"
-        className="rounded-[6px]"
-        tableClassName="text-[12px]"
+        className="worklog-frame rounded-[6px]"
+        tableClassName="worklog-pre sm:min-w-0 text-[12px]"
       >
         <thead>
           <tr className="bg-gray-80/80 border-b border-gray-200 text-gray-500 text-[11px] font-medium">

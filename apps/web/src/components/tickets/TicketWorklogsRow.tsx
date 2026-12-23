@@ -54,18 +54,24 @@ export function TicketWorklogsRow({
       : wl.startTime.slice(0, 10).split('-').reverse().join('/');
   const formattedRange = `${formatTimeOfDay(wl.startTime, wl.timeConvention)} - ${formatTimeOfDay(wl.endTime, wl.timeConvention)}`;
 
+  const reference = `${wl.author?.name || 'Técnico'}, ${formattedDate}, ${formattedRange}`;
+  const detailsLabel = isRowExpanded
+    ? 'Recolher detalhes'
+    : 'Expandir detalhes';
   return (
     <Fragment>
       <tr
         data-testid={`worklog-item-${wl.id}`}
-        className="hover:bg-gray-80/60 transition-colors group"
+        className="worklog-entry hover:bg-gray-80/60 transition-colors group"
       >
         <td className="py-3 px-3 text-center">
           <button
             type="button"
             onClick={() => toggleRow(wl.id)}
-            className="p-1 text-gray-400 hover:text-gray-700 rounded cursor-pointer"
-            title={isRowExpanded ? 'Recolher detalhes' : 'Expandir detalhes'}
+            className="ez-touch-target ez-focus inline-grid size-8 place-items-center text-gray-600 hover:text-gray-700 rounded cursor-pointer"
+            title={detailsLabel}
+            aria-expanded={isRowExpanded}
+            aria-label={`${detailsLabel} · ${reference}`}
           >
             {isRowExpanded ? (
               <ChevronUp className="w-3.5 h-3.5" />
@@ -98,10 +104,18 @@ export function TicketWorklogsRow({
         </td>
 
         <td className="py-3 px-3 text-gray-600">
+          <span aria-hidden="true" className="worklog-caption">
+            Atendimento
+          </span>
           {formatAttendanceType(wl.attendanceType)}
         </td>
 
-        <td className="py-3 px-3 text-gray-400">Nenhum</td>
+        <td className="py-3 px-3 text-gray-600">
+          <span aria-hidden="true" className="worklog-caption">
+            Deslocamento
+          </span>
+          Nenhum
+        </td>
 
         <td className="py-3 px-3">
           <EzTag
@@ -151,8 +165,9 @@ export function TicketWorklogsRow({
               data-testid={`worklog-delete-button-${wl.id}`}
               onClick={() => handleDelete(wl.id)}
               disabled={deleteMutation.isPending}
-              className="p-1.5 text-gray-400 hover:text-red-600 rounded hover:bg-red-100 transition-colors shrink-0 cursor-pointer"
+              className="ez-touch-target ez-focus inline-grid size-8 place-items-center text-gray-600 hover:text-red-600 rounded hover:bg-red-100 transition-colors shrink-0 cursor-pointer"
               title="Excluir apontamento"
+              aria-label={`Excluir apontamento · ${reference}`}
             >
               <Trash2 className="w-4 h-4" />
             </button>
