@@ -424,3 +424,46 @@ test('mantém os filtros alinhados aos títulos da grade com 13 colunas', async 
   await page.getByRole('button', { name: 'Restaurar colunas' }).click();
   await expect(headers).toHaveCount(8);
 });
+
+test('Chamados preserva a ordem por teclado e limpa somente a ordenação oculta', async ({
+  page,
+}) => {
+  await loginAsSeededUser(page);
+  await page.goto('/tickets?view=list&limit=10&sortBy=priority&sortDir=desc');
+  const open = page.getByRole('button', { name: 'Exibir colunas' });
+  const first = page
+    .getByRole('table', { name: 'Chamados' })
+    .getByRole('columnheader')
+    .first();
+  const saved = () =>
+    page.waitForResponse(
+      (response) =>
+        response.url().endsWith('/me/screen-preferences/tickets-list') &&
+        response.request().method() === 'PUT',
+    );
+  await expect(first).toHaveText('Número');
+  await open.click();
+  const title = page.getByRole('checkbox', { name: 'Título', exact: true });
+  await page
+    .getByRole('checkbox', { name: 'Prioridade', exact: true })
+    .uncheck();
+  const update = saved();
+  await title.press('Alt+ArrowUp');
+  await expect(title).toBeFocused();
+  await expect(first).toHaveText('Título');
+  expect((await update).ok()).toBe(true);
+  await page.reload();
+  await expect(first).toHaveText('Título');
+  await expect(
+    page.getByRole('columnheader', { name: 'Prioridade' }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByText('Prioridade · decrescente', { exact: true }),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Limpar ordenação' }).click();
+  await expect(page).not.toHaveURL(/sortBy=|sortDir=/);
+  await expect(page).toHaveURL(/limit=10/);
+  const reset = saved();
+  await page.getByRole('button', { name: 'Restaurar colunas' }).click();
+  expect((await reset).ok()).toBe(true);
+});
