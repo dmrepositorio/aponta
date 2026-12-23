@@ -456,3 +456,23 @@ describe('CommercialReport', () => {
     );
   });
 });
+
+it('limpa contrato e competência sem apagar a edição de custo', async () => {
+  stubApiGet();
+  renderReport();
+  const contract = screen.getByLabelText('Contrato gerencial', {
+    selector: 'select',
+  });
+  const month = document.querySelector('#commercial-month')!;
+  const cost = document.querySelector('#cost-hourly')!;
+  fireEvent.change(contract, { target: { value: 'c1' } });
+  fireEvent.change(month, { target: { value: '2026-10' } });
+  fireEvent.change(cost, { target: { value: '50' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Limpar filtros' }));
+  expect(contract).toHaveValue('');
+  expect(month).toHaveValue('');
+  expect(cost).toHaveValue(50);
+  expect(
+    screen.getByRole('combobox', { name: 'Contrato gerencial' }),
+  ).toHaveFocus();
+});
