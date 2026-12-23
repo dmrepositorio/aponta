@@ -1,128 +1,17 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../lib/api';
-import {
-  EzAlert,
-  EzButton,
-  EzComboBox,
-  EzEmptyCard,
-  EzGridWrapper,
-  EzSpinner,
-  EzTextInput,
-} from '../ds';
-import { contractMoney } from './ContractViews';
+import { EzAlert, EzButton, EzComboBox, EzSpinner, EzTextInput } from '../ds';
+import { contractMoney } from './contractLabels';
 import { brasiliaWallClockIso } from '../../lib/billingTime';
 
-export interface CommercialResult {
-  contractId: string;
-  contractName: string;
-  organizationId: string;
-  organizationName: string;
-  type: string;
-  period: string;
-  effortMinutes: number;
-  bonusMinutes: number;
-  knownCostCents: number;
-  unknownCostMinutes: number;
-  incrementalRevenueCents: number;
-  unknownRevenueMinutes: number;
-  fixedRevenueCents: number | null;
-  totalRevenueCents: number | null;
-  resultCents: number | null;
-  status: string;
-  estimatedMinutes: number | null;
-  remainingEstimateMinutes: number | null;
-  projectPriceCents: number | null;
-  hasIncompleteCosts: boolean;
-}
+import {
+  CommercialResultTable,
+  type CommercialResult,
+} from './CommercialResultTable';
+export { CommercialResultTable, type CommercialResult };
 const money = (cents: number | null) =>
   contractMoney(cents == null ? null : cents / 100);
-export function CommercialResultTable({ rows }: { rows: CommercialResult[] }) {
-  if (!rows.length) return <EzEmptyCard title="Nenhum contrato no período." />;
-  return (
-    <EzGridWrapper tableLabel="Resultado gerencial por contrato">
-      <thead>
-        <tr>
-          {[
-            'Contrato / empresa',
-            'Esforço / bonificação',
-            'Receita gerencial',
-            'Custo conhecido',
-            'Resultado operacional estimado',
-          ].map((label) => (
-            <th key={label} className="p-3 text-left">
-              {label}
-            </th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map((row) => (
-          <tr key={`${row.contractId}-${row.period}`} className="border-t">
-            <td className="p-3">
-              {row.contractName}
-              <span className="block text-sm text-gray-500">
-                {row.organizationName} ·{' '}
-                {row.period === 'all' ? 'Projeto completo' : row.period}
-              </span>
-            </td>
-            <td className="p-3">
-              {row.effortMinutes / 60}h / {row.bonusMinutes / 60}h
-              {row.remainingEstimateMinutes != null && (
-                <span className="block text-sm">
-                  Estimativa restante: {row.remainingEstimateMinutes / 60}h
-                </span>
-              )}
-            </td>
-            <td className="p-3">
-              {money(row.totalRevenueCents)}
-              <span className="block text-sm">
-                Fixa: {money(row.fixedRevenueCents)} · Incremental:{' '}
-                {money(row.incrementalRevenueCents)}
-              </span>
-              {row.unknownRevenueMinutes > 0 && (
-                <span className="block">
-                  Receita incompleta: {row.unknownRevenueMinutes} min
-                </span>
-              )}
-              {row.status === 'PARTIAL_MONTH_REVENUE_PENDING' && (
-                <span className="block">
-                  Mês parcial: receita aguardando definição comercial.
-                </span>
-              )}
-              {row.status === 'PROJECT_MONTH_REVENUE_UNALLOCATED' && (
-                <span className="block">
-                  Preço global do empreito sem rateio mensal.
-                </span>
-              )}
-            </td>
-            <td className="p-3">
-              {money(row.knownCostCents)}
-              {row.hasIncompleteCosts && (
-                <span className="block text-amber-700">
-                  Custo incompleto: {row.unknownCostMinutes} min sem custo
-                  cadastrado.
-                </span>
-              )}
-            </td>
-            <td className="p-3">
-              {row.resultCents == null
-                ? 'Resultado desconhecido'
-                : money(row.resultCents)}
-              {row.type === 'FIXED_PROJECT' && (
-                <span className="block text-sm">
-                  Saldo parcial do projeto. Sem previsão de custo restante, não
-                  representa resultado final.
-                </span>
-              )}
-            </td>
-          </tr>
-        ))}
-      </tbody>
-    </EzGridWrapper>
-  );
-}
-
 interface CostRate {
   id: string;
   userId: string;
@@ -135,6 +24,7 @@ export function CommercialReport({
 }: {
   contracts: { id: string; name?: string | null }[];
 }) {
+  const filters = useRef<HTMLDivElement>(null);
   const [contractId, setContractId] = useState('');
   const [month, setMonth] = useState('');
   const [userId, setUserId] = useState('');
@@ -181,14 +71,14 @@ export function CommercialReport({
     },
   });
   return (
-    <div className="space-y-5">
+    <div className="commercial-report space-y-5">
       <EzAlert variant="info">
         Indicadores internos e informativos. Receita contratada não é
         recebimento; resultado operacional não inclui impostos ou despesas
         gerais. Custos ausentes deixam o resultado desconhecido. Preço de
         empreito e mensalidade entram uma vez, sem repetição por apontamento.
       </EzAlert>
-      <div className="flex flex-wrap gap-4">
+      <div ref={filters} className="commercial-filters grid items-start gap-3">
         <EzComboBox
           id="commercial-contract"
           label="Contrato gerencial"
@@ -210,6 +100,21 @@ export function CommercialReport({
           onChange={(event) => setMonth(event.target.value)}
           message="Em branco: mês atual para contratos mensais/avulsos; empreito no total do projeto."
         />
+        <EzButton
+          type="button"
+          size="medium"
+          variant="tertiary"
+          className="self-start justify-self-start text-brand-700"
+          label="Limpar filtros"
+          disabled={!contractId && !month}
+          onClick={() => {
+            setContractId('');
+            setMonth('');
+            filters.current
+              ?.querySelector<HTMLElement>('[role="combobox"]')
+              ?.focus();
+          }}
+        />
       </div>
       {report.isLoading && <EzSpinner label="Carregando resultado..." />}
       {report.isError && (
@@ -226,7 +131,7 @@ export function CommercialReport({
         {costs.isError && (
           <EzAlert variant="error">Erro ao consultar custos.</EzAlert>
         )}
-        <ul>
+        <ul className="space-y-1 text-sm text-gray-700 [overflow-wrap:anywhere]">
           {costs.data?.map((rate) => (
             <li key={rate.id}>
               {rate.user.name} · {money(rate.hourlyCostCents)}/h · desde{' '}
@@ -239,7 +144,7 @@ export function CommercialReport({
         {/* #908: noValidate deixa o aviso da tela valer; sem ele o Chrome barra 100,123 com a mensagem nativa. */}
         <form
           noValidate
-          className="flex flex-wrap items-end gap-3"
+          className="commercial-cost grid items-start gap-3"
           onSubmit={(event) => {
             event.preventDefault();
             if (
