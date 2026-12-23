@@ -213,7 +213,7 @@ describe('TicketForm', () => {
     const { onSubmit } = renderForm();
     await waitFor(() => expect(api.get).toHaveBeenCalledWith('/service-desks'));
 
-    await user.click(screen.getByRole('button', { name: /abrir ticket/i }));
+    await user.click(screen.getByRole('button', { name: /abrir chamado/i }));
 
     expect(
       await screen.findByText(/descrição é obrigatória/i),
@@ -238,13 +238,13 @@ describe('TicketForm', () => {
     });
   });
 
-  it('submits without saveAndNew when the primary "Abrir Ticket" button is clicked', async () => {
+  it('submits without saveAndNew when the primary "Abrir chamado" button is clicked', async () => {
     const user = userEvent.setup();
     const { onSubmit } = renderForm();
     await waitFor(() => expect(api.get).toHaveBeenCalledWith('/service-desks'));
 
     await fillRequiredFields(user);
-    await user.click(screen.getByRole('button', { name: /abrir ticket/i }));
+    await user.click(screen.getByRole('button', { name: /abrir chamado/i }));
 
     await waitFor(() => {
       expect(onSubmit).toHaveBeenCalled();
@@ -399,7 +399,7 @@ describe('TicketForm', () => {
       screen.getByText(/anexos \(obrigatório nesta mesa\)/i),
     ).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: /abrir ticket/i }));
+    await user.click(screen.getByRole('button', { name: /abrir chamado/i }));
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
@@ -418,7 +418,7 @@ describe('TicketForm', () => {
       screen.queryByText(/exige um item do catálogo/i),
     ).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: /abrir ticket/i }));
+    await user.click(screen.getByRole('button', { name: /abrir chamado/i }));
     await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
   });
 
@@ -461,7 +461,7 @@ describe('GH-444 (F3-12): TicketForm', () => {
       );
       await fillRequiredFields(user);
 
-      await user.click(screen.getByRole('button', { name: /abrir ticket/i }));
+      await user.click(screen.getByRole('button', { name: /abrir chamado/i }));
 
       await waitFor(() => {
         expect(
@@ -483,7 +483,7 @@ describe('GH-444 (F3-12): TicketForm', () => {
       );
       await fillRequiredFields(user);
 
-      await user.click(screen.getByRole('button', { name: /abrir ticket/i }));
+      await user.click(screen.getByRole('button', { name: /abrir chamado/i }));
 
       await waitFor(() => {
         const upload = screen
@@ -522,7 +522,7 @@ describe('GH-444 (F3-12): TicketForm', () => {
         expect(api.get).toHaveBeenCalledWith('/service-desks'),
       );
       await fillRequiredFields(user);
-      await user.click(screen.getByRole('button', { name: /abrir ticket/i }));
+      await user.click(screen.getByRole('button', { name: /abrir chamado/i }));
       await waitFor(() => {
         expect(
           screen.queryByText(/anexe ao menos um arquivo/i),
@@ -540,7 +540,7 @@ describe('GH-444 (F3-12): TicketForm', () => {
         screen.queryByText(/anexe ao menos um arquivo/i),
       ).not.toBeInTheDocument();
 
-      await user.click(screen.getByRole('button', { name: /abrir ticket/i }));
+      await user.click(screen.getByRole('button', { name: /abrir chamado/i }));
       await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
     });
   });

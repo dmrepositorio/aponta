@@ -35,7 +35,7 @@ export function TicketListEmptyState({
           variant="primary"
           size="small"
           label="Abrir chamado"
-          onClick={() => openInTab('/tickets/new', 'Novo ticket')}
+          onClick={() => openInTab('/tickets/new', 'Novo chamado')}
         />
       }
     />

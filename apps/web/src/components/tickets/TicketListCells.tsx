@@ -33,33 +33,50 @@ export function TicketNumberLink({ ticket }: { ticket: Ticket }) {
 }
 
 /** Selos de prazo da linha (mesmos do Kanban) e "Pausado" quando o relógio do SLA está parado. */
-export function TicketSlaCell({ ticket }: { ticket: Ticket }) {
+export function TicketSlaCell({
+  ticket,
+  detailed = false,
+}: {
+  ticket: Ticket;
+  detailed?: boolean;
+}) {
   const now = new Date();
   const hasChips = Boolean(ticket.responseSlaStatus || ticket.resolveSlaStatus);
   if (!hasChips && !ticket.slaPausedAt)
     return <span className="text-gray-400">—</span>;
   return (
-    <div className="flex flex-wrap items-center gap-1">
+    <div className="flex flex-col items-start gap-1 tabular-nums sm:whitespace-nowrap">
+      {ticket.slaPausedAt && (
+        <EzTag label="Pausado" variant="gray" className="whitespace-nowrap" />
+      )}
       <EzSlaChip
         kind="response"
         status={ticket.responseSlaStatus}
         deadline={effectiveDeadline(ticket.responseDeadline, ticket, now)}
         now={now}
+        paused={Boolean(ticket.slaPausedAt)}
+        variant={detailed ? 'detailed' : 'list'}
       />
       <EzSlaChip
         kind="resolve"
         status={ticket.resolveSlaStatus}
         deadline={effectiveDeadline(ticket.resolveDeadline, ticket, now)}
         now={now}
+        paused={Boolean(ticket.slaPausedAt)}
+        variant={detailed ? 'detailed' : 'list'}
       />
-      {ticket.slaPausedAt && (
-        <EzTag label="Pausado" variant="gray" className="whitespace-nowrap" />
-      )}
     </div>
   );
 }
 
 export function renderDateTime(value: string | null | undefined): ReactNode {
   if (!value) return <span className="text-gray-400">—</span>;
-  return <span>{formatDateTime(value)}</span>;
+  return (
+    <time
+      dateTime={value}
+      className="inline-block w-min whitespace-normal text-[12px] leading-[18px] tabular-nums text-gray-600 first-line:text-[13px] first-line:text-gray-700"
+    >
+      {formatDateTime(value)}
+    </time>
+  );
 }

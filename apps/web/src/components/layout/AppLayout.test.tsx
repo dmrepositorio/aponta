@@ -91,7 +91,7 @@ describe('AppLayout', () => {
       expect(dialog).toBeInTheDocument();
       expect(
         within(dialog as HTMLElement).queryByRole('button', {
-          name: 'Tickets',
+          name: 'Chamados',
         }),
       ).toBeInTheDocument();
       expect(
@@ -246,17 +246,17 @@ describe('AppLayout', () => {
       const nav = () => within(screen.getByTestId('desktop-sidebar'));
 
       await user.click(nav().getByRole('button', { name: 'Dashboard' }));
-      expect(tabNames()).toEqual(['Tickets', 'Dashboard']);
+      expect(tabNames()).toEqual(['Chamados', 'Dashboard']);
       expect(screen.getByRole('tab', { name: /Dashboard/ })).toHaveAttribute(
         'aria-selected',
         'true',
       );
 
-      await user.click(nav().getByRole('button', { name: 'Tickets' }));
+      await user.click(nav().getByRole('button', { name: 'Chamados' }));
       expect(screen.getByTestId('page-content')).toBeInTheDocument();
       await user.click(nav().getByRole('button', { name: 'Dashboard' }));
 
-      expect(tabNames()).toEqual(['Tickets', 'Dashboard']);
+      expect(tabNames()).toEqual(['Chamados', 'Dashboard']);
       expect(screen.getByRole('tab', { name: /Dashboard/ })).toHaveAttribute(
         'aria-selected',
         'true',
@@ -264,7 +264,7 @@ describe('AppLayout', () => {
       expect(screen.getByTestId('dashboard-page')).toBeInTheDocument();
     });
 
-    it('DMTE-501 AC-03: "Tickets" in the sidebar reopens the tab after it was closed, without duplicating', async () => {
+    it('DMTE-501 AC-03: "Chamados" in the sidebar reopens the tab after it was closed, without duplicating', async () => {
       sessionStorage.clear();
       const user = userEvent.setup();
       renderLayout();
@@ -272,33 +272,33 @@ describe('AppLayout', () => {
 
       await user.click(nav.getByRole('button', { name: 'Dashboard' }));
       await user.click(
-        within(screen.getByRole('tab', { name: 'Tickets' })).getByRole(
+        within(screen.getByRole('tab', { name: 'Chamados' })).getByRole(
           'button',
           { name: 'Fechar aba' },
         ),
       );
       expect(tabNames()).toEqual(['Dashboard']);
 
-      await user.click(nav.getByRole('button', { name: 'Tickets' }));
-      expect(tabNames()).toEqual(['Dashboard', 'Tickets']);
-      expect(screen.getByRole('tab', { name: 'Tickets' })).toHaveAttribute(
+      await user.click(nav.getByRole('button', { name: 'Chamados' }));
+      expect(tabNames()).toEqual(['Dashboard', 'Chamados']);
+      expect(screen.getByRole('tab', { name: 'Chamados' })).toHaveAttribute(
         'aria-selected',
         'true',
       );
       expect(screen.getByTestId('page-content')).toBeInTheDocument();
 
-      await user.click(nav.getByRole('button', { name: 'Tickets' }));
-      expect(tabNames()).toEqual(['Dashboard', 'Tickets']);
+      await user.click(nav.getByRole('button', { name: 'Chamados' }));
+      expect(tabNames()).toEqual(['Dashboard', 'Chamados']);
     });
 
-    it('does not open an extra tab for "Tickets" (fixed tab); tickets keep opening their own tabs', async () => {
+    it('does not open an extra tab for "Chamados" (fixed tab); tickets keep opening their own tabs', async () => {
       sessionStorage.clear();
       const user = userEvent.setup();
       renderLayout();
       const nav = within(screen.getByTestId('desktop-sidebar'));
-      await user.click(nav.getByRole('button', { name: 'Tickets' }));
-      await user.click(nav.getByRole('button', { name: 'Tickets' }));
-      expect(tabNames()).toEqual(['Tickets']);
+      await user.click(nav.getByRole('button', { name: 'Chamados' }));
+      await user.click(nav.getByRole('button', { name: 'Chamados' }));
+      expect(tabNames()).toEqual(['Chamados']);
     });
   });
 });

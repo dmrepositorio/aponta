@@ -1507,7 +1507,7 @@ test.describe(`RBAC: matriz de acesso por grupo padrao, flag ${PERMISSION_ONLY ?
         await expect(
           view
             .locator('nav')
-            .getByRole('button', { name: 'Tickets', exact: true }),
+            .getByRole('button', { name: 'Chamados', exact: true }),
         ).toBeVisible();
         for (const item of items) {
           const entry = view

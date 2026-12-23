@@ -47,7 +47,7 @@ describe('App', () => {
     render(<App />);
 
     expect(
-      await screen.findByRole('heading', { name: 'Tickets' }),
+      await screen.findByRole('heading', { name: 'Chamados' }),
     ).toBeInTheDocument();
   });
 
@@ -63,7 +63,7 @@ describe('App', () => {
 
     render(<App />);
 
-    const heading = await screen.findByRole('heading', { name: 'Tickets' });
+    const heading = await screen.findByRole('heading', { name: 'Chamados' });
     expect(heading).toBeInTheDocument();
   });
 });

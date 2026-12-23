@@ -26,9 +26,9 @@ test.describe('ticket creation and detail view', () => {
     const uniqueTitle = `E2E ticket ${Date.now()}`;
     const description = 'Created by the tickets.spec.ts E2E test.';
 
-    // "Novo Ticket" is a highlighted action BUTTON in the DS sidebar, not a
+    // "Novo chamado" is a highlighted action BUTTON in the DS sidebar, not a
     // plain NavLink (Issue #48's acceptance criteria).
-    await page.getByRole('button', { name: 'Novo Ticket' }).click();
+    await page.getByRole('button', { name: 'Novo chamado' }).click();
     await expect(page).toHaveURL('/tickets/new');
     await expect(page.locator('#ticket-service-desk')).toBeVisible();
 
@@ -43,7 +43,7 @@ test.describe('ticket creation and detail view', () => {
       .locator('#ticket-service-desk')
       .selectOption({ label: 'General Support' });
     await page.locator('#ticket-priority').selectOption({ label: 'Alta' });
-    await page.getByRole('button', { name: 'Abrir Ticket' }).click();
+    await page.getByRole('button', { name: 'Abrir chamado' }).click();
 
     // POST /api/tickets succeeds -> navigate(`/tickets/${ticket.id}`).
     await expect(page).toHaveURL(/\/tickets\/[0-9a-f-]{36}$/, {
@@ -83,7 +83,7 @@ test.describe('ticket creation and detail view', () => {
     await page
       .locator('#ticket-service-desk')
       .selectOption({ label: 'General Support' });
-    await page.getByRole('button', { name: 'Abrir Ticket' }).click();
+    await page.getByRole('button', { name: 'Abrir chamado' }).click();
     await expect(page).toHaveURL(/\/tickets\/[0-9a-f-]{36}$/, {
       timeout: 10000,
     });
@@ -138,12 +138,17 @@ test.describe('ticket creation and detail view', () => {
     await page
       .locator('#ticket-service-desk')
       .selectOption({ label: 'General Support' });
-    await page.getByRole('button', { name: 'Abrir Ticket' }).click();
+    await page.getByRole('button', { name: 'Abrir chamado' }).click();
     await expect(page).toHaveURL(/\/tickets\/[0-9a-f-]{36}$/, {
       timeout: 10000,
     });
     const ticketId = page.url().split('/').pop() as string;
 
+    // Finish the first GET before listening for the reload. Chromium discards
+    // response bodies from the previous document on navigation.
+    await expect(
+      page.getByRole('heading', { name: uniqueTitle }),
+    ).toBeVisible();
     const detailResponse = page.waitForResponse(
       (r) =>
         r.request().method() === 'GET' &&
@@ -180,7 +185,7 @@ test.describe('ticket creation and detail view', () => {
     await page
       .locator('#ticket-service-desk')
       .selectOption({ label: 'General Support' });
-    await page.getByRole('button', { name: 'Abrir Ticket' }).click();
+    await page.getByRole('button', { name: 'Abrir chamado' }).click();
     await expect(page).toHaveURL(/\/tickets\/[0-9a-f-]{36}$/, {
       timeout: 10000,
     });
@@ -327,4 +332,95 @@ test('Chamados guarda a ordem das colunas por usuário depois de recarregar', as
   await expect(headers.first()).toHaveText('Número');
   await expect(client).toHaveAttribute('aria-sort', 'ascending');
   expect(await title.evaluate((el) => el.style.width)).toBe('');
+});
+
+test('mantém os filtros alinhados aos títulos da grade com 13 colunas', async ({
+  page,
+}) => {
+  await loginAsSeededUser(page);
+  await page.goto('/tickets?view=list');
+  const table = page.getByRole('table', { name: 'Chamados' });
+  await expect(table).toBeVisible();
+  const columns = page.getByRole('button', { name: 'Exibir colunas' });
+  await columns.click();
+  for (const name of [
+    'Mesa de serviço',
+    'Solicitante',
+    'Criado em',
+    'Atualizado em',
+    'Prazo de resposta',
+  ]) {
+    await page.getByRole('checkbox', { name, exact: true }).check();
+  }
+  await columns.click();
+  const headers = table.getByRole('columnheader');
+  await expect(headers).toHaveCount(13);
+  await page.evaluate(() => document.fonts.ready.then(() => true));
+  for (const width of [1594, 1440, 768]) {
+    await page.setViewportSize({ width, height: 800 });
+    const result = await headers.evaluateAll((cells) =>
+      cells.map((cell) => {
+        const [sort, filter] = Array.from(
+          cell.querySelectorAll('button'),
+          (button) => button.getBoundingClientRect(),
+        );
+        return {
+          height: cell.getBoundingClientRect().height,
+          offset: filter
+            ? Math.abs(filter.y + filter.height / 2 - sort.y - sort.height / 2)
+            : 0,
+        };
+      }),
+    );
+    expect(Math.max(...result.map((cell) => cell.offset))).toBeLessThanOrEqual(
+      1,
+    );
+    expect(Math.max(...result.map((cell) => cell.height))).toBeLessThanOrEqual(
+      52,
+    );
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(width);
+  }
+  const frozen = await table.evaluate((grid) => {
+    const scroller = grid.parentElement!;
+    const cells = Array.from(
+      grid.querySelectorAll('th, tbody tr:first-child td'),
+    );
+    const before = cells.map((cell) => cell.getBoundingClientRect().x);
+    scroller.scrollLeft = 180;
+    const shifts = cells.map((cell, index) =>
+      Math.round(before[index] - cell.getBoundingClientRect().x),
+    );
+    scroller.scrollLeft = 0;
+    return shifts;
+  });
+  expect(frozen.slice(0, 3)).toEqual([0, 0, 180]);
+  expect(frozen.slice(13, 16)).toEqual([0, 0, 180]);
+  // O navegador pode considerar o botão visível mesmo atrás de uma célula fixa.
+  const sortStatus = table.getByRole('button', { name: 'Status', exact: true });
+  const filterStatus = table.getByRole('button', {
+    name: 'Filtrar Status',
+    exact: true,
+  });
+  await filterStatus.focus();
+  await table.evaluate((grid) => {
+    const scroller = grid.parentElement!;
+    const cells = grid.querySelectorAll('th');
+    const status = grid.querySelector('th[aria-label="Status"] button')!;
+    scroller.scrollLeft +=
+      status.getBoundingClientRect().right -
+      cells[1].getBoundingClientRect().right -
+      3;
+  });
+  await page.keyboard.press('Shift+Tab');
+  await expect(sortStatus).toBeFocused();
+  const edge = await headers
+    .nth(1)
+    .evaluate((cell) => cell.getBoundingClientRect().right);
+  expect(
+    await sortStatus.evaluate((btn) => btn.getBoundingClientRect().left),
+  ).toBeGreaterThanOrEqual(edge);
+  await page.getByRole('button', { name: 'Restaurar colunas' }).click();
+  await expect(headers).toHaveCount(8);
 });

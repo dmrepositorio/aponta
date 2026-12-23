@@ -135,7 +135,7 @@ describe('TicketsPage', () => {
     renderDashboard();
 
     expect(
-      screen.getByRole('heading', { level: 1, name: 'Tickets' }),
+      screen.getByRole('heading', { level: 1, name: 'Chamados' }),
     ).toBeInTheDocument();
 
     expect(await screen.findByText('Printer not working')).toBeInTheDocument();
@@ -237,7 +237,7 @@ describe('TicketsPage', () => {
     expect(await screen.findByText('Printer not working')).toBeInTheDocument();
   });
 
-  it('shows the "Tickets" title and hides the view toggle entirely for CLIENT users (AC2)', async () => {
+  it('shows the "Chamados" title and hides the view toggle entirely for CLIENT users (AC2)', async () => {
     useAuthStore.setState({
       token: 'tok',
       user: {
@@ -251,7 +251,7 @@ describe('TicketsPage', () => {
     renderDashboard();
 
     expect(
-      await screen.findByRole('heading', { name: 'Tickets' }),
+      await screen.findByRole('heading', { name: 'Chamados' }),
     ).toBeInTheDocument();
     expect(
       screen.queryByRole('button', { name: 'Kanban' }),
@@ -693,7 +693,7 @@ describe('TicketsPage', () => {
     }
 
     const fechados = () =>
-      screen.getByRole('button', { name: /^Tickets fechados/ });
+      screen.getByRole('button', { name: /^Chamados fechados/ });
     const autorizacoes = () =>
       screen.getByRole('button', { name: /^Autorizações/ });
     const url = () => screen.getByTestId('location-probe');
@@ -705,7 +705,7 @@ describe('TicketsPage', () => {
       ['CLIENT_MASTER', true],
       ['CLIENT', false],
     ] as [Role, boolean][])(
-      'DMTE-503 AC-01: %s vê Tickets fechados e Autorizações=%s no modo Lista',
+      'DMTE-503 AC-01: %s vê Chamados fechados e Autorizações=%s no modo Lista',
       async (role, seesAuthorizations) => {
         loginAs(role);
         mockTickets();
@@ -723,7 +723,7 @@ describe('TicketsPage', () => {
       },
     );
 
-    it('DMTE-503 AC-02: Tickets fechados pede closedOnly sem status, grava na URL e desliga no segundo clique', async () => {
+    it('DMTE-503 AC-02: Chamados fechados pede closedOnly sem status, grava na URL e desliga no segundo clique', async () => {
       loginAs('ADMIN');
       mockTickets();
       const user = userEvent.setup();
@@ -752,7 +752,7 @@ describe('TicketsPage', () => {
       expect(fechados()).toHaveAttribute('aria-pressed', 'false');
     });
 
-    it('DMTE-503 AC-03: Autorizações pede status PENDING_APPROVAL sem closedOnly e troca com Tickets fechados', async () => {
+    it('DMTE-503 AC-03: Autorizações pede status PENDING_APPROVAL sem closedOnly e troca com Chamados fechados', async () => {
       loginAs('ADMIN');
       mockTickets();
       const user = userEvent.setup();
@@ -780,7 +780,7 @@ describe('TicketsPage', () => {
     });
 
     it.each([
-      ['Tickets fechados', fechados, { closedOnly: 'true' }],
+      ['Chamados fechados', fechados, { closedOnly: 'true' }],
       ['Autorizações', autorizacoes, { status: 'PENDING_APPROVAL' }],
     ] as [string, () => HTMLElement, Record<string, string>][])(
       'DMTE-503 AC-02/AC-03: %s desliga Abertos, Pausados, Vencidos e Não atendidos, que a API sobrepõe ao status',
@@ -882,7 +882,7 @@ describe('TicketsPage', () => {
         await screen.findByRole('heading', { name: 'Aberto' }),
       ).toBeInTheDocument();
       expect(
-        screen.queryByRole('button', { name: /^Tickets fechados/ }),
+        screen.queryByRole('button', { name: /^Chamados fechados/ }),
       ).not.toBeInTheDocument();
       expect(
         screen.queryByRole('button', { name: /^Autorizações/ }),

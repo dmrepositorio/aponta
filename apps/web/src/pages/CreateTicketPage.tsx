@@ -240,7 +240,9 @@ export function CreateTicketPage() {
   if (catalogLoading) {
     return (
       <div className="space-y-4 pt-4">
-        <h1 className="text-[20px] font-semibold text-gray-900">Novo Ticket</h1>
+        <h1 className="text-[20px] font-semibold text-gray-900">
+          Novo chamado
+        </h1>
         <EzSpinner label="Carregando catálogo…" />
       </div>
     );

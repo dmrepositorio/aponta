@@ -2,7 +2,7 @@
 // recolhidos e o contrato de abrir o chamado ficam na TicketList, que os usa também na tabela
 // (issue 649, divisão da TicketList sem mudar comportamento).
 import type { Ticket } from '../../hooks/useTickets';
-import { TicketStatusTag } from './TicketTags';
+import { TicketPriorityTag, TicketStatusTag } from './TicketTags';
 import { TicketNumberLink, TicketSlaCell } from './TicketListCells';
 import type {
   TicketListGroupHeaderRenderer,
@@ -24,23 +24,28 @@ export function TicketListCards({
   tickets: Ticket[];
   openProps: TicketListOpenProps;
 }) {
-  // Cartão (< 640 px): número, status, título e SLA. Os dados vêm do mesmo modelo da linha.
+  // Cartão (< 640 px): número, status, cliente, prioridade, título e SLA. Os dados vêm do mesmo modelo da linha.
   const renderCard = (ticket: Ticket) => (
     <li
       key={ticket.id}
       {...openProps(ticket)}
       className="cursor-pointer space-y-2 rounded-control border border-gray-200 bg-white p-3 hover:bg-grid-row-hover focus-within:bg-grid-row-hover focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-500"
     >
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <TicketNumberLink ticket={ticket} />
         <TicketStatusTag status={ticket.status} />
       </div>
       <p className="break-words text-[14px] font-medium text-gray-900">
         {ticket.title}
       </p>
-      <div className="flex flex-wrap items-center gap-2 text-[12px] text-gray-600">
-        <span>SLA</span>
-        <TicketSlaCell ticket={ticket} />
+      <div className="flex flex-wrap items-center gap-2 text-[13px] text-gray-700">
+        <TicketPriorityTag priority={ticket.priority} />
+        <span className="min-w-0 [overflow-wrap:anywhere]">
+          {ticket.requester?.organization?.name || 'Sem cliente informado'}
+        </span>
+      </div>
+      <div className="text-[12px] text-gray-600">
+        <TicketSlaCell ticket={ticket} detailed />
       </div>
     </li>
   );

@@ -233,3 +233,84 @@ it.each([
     expect(header).toHaveAttribute('aria-sort', dir + 'ending');
   }
 });
+
+it('desfaz a restauração de colunas e mantém o agrupamento após reabrir', async () => {
+  preferences.set('ana', {
+    groupBy: 'status',
+    grid: {
+      columnOrder: ['title', 'number'],
+      columnVisibility: { client: false },
+      columnSizing: { title: 310 },
+    },
+  });
+  const view = await openList();
+  fireEvent.click(screen.getByRole('button', { name: 'Restaurar colunas' }));
+  expect(labels()[0]).toBe('Número');
+  const undo = screen.queryByRole('button', { name: /Desfazer/ });
+  expect(undo).toBeInTheDocument();
+  fireEvent.click(undo!);
+  view.unmount();
+  await openList();
+  expect(labels()[0]).toBe('Título');
+  expect(labels()).not.toContain('Cliente');
+  expect(screen.getByRole('columnheader', { name: 'Título' })).toHaveStyle({
+    width: '310px',
+  });
+  expect(preferences.get('ana')).toMatchObject({ groupBy: 'status' });
+});
+
+it('mostra cliente, prioridade e prazo legível no cartão sem depender de hover', async () => {
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: query.includes('max-width'),
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  }));
+  try {
+    vi.mocked(api.get).mockResolvedValue({ data: {} });
+    render(
+      <MemoryRouter>
+        <TicketList
+          isLoading={false}
+          tickets={[
+            {
+              ...tickets[0],
+              priority: 'CRITICAL',
+              requester: {
+                id: 'r',
+                name: 'Ana',
+                email: 'ana@example.org',
+                organizationId: 'o',
+                organization: { id: 'o', name: 'Aurora' },
+              },
+              responseSlaStatus: 'BREACHED',
+              responseDeadline: new Date(
+                Date.now() - 4 * 86400000,
+              ).toISOString(),
+            },
+            tickets[1],
+          ]}
+        />
+      </MemoryRouter>,
+    );
+    const [card, other] = await screen.findAllByRole('listitem');
+    expect.soft(card).toHaveTextContent('Aurora');
+    expect.soft(card).toHaveTextContent('Crítica');
+    expect.soft(card).toHaveTextContent('Resposta vencida há 4 dias');
+    expect(other).not.toHaveTextContent('Aurora');
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+it('descarta o desfazer após outra edição das colunas', async () => {
+  await openList();
+  fireEvent.click(screen.getByRole('button', { name: 'Restaurar colunas' }));
+  expect(
+    screen.getByRole('button', { name: 'Desfazer restauração' }),
+  ).toBeVisible();
+  drag('Título', 'Número', 'before');
+  expect(labels()[0]).toBe('Título');
+  expect(
+    screen.queryByRole('button', { name: /Desfazer/ }),
+  ).not.toBeInTheDocument();
+});

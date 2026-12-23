@@ -63,3 +63,14 @@ export const NoCartao: Story = {
     </div>
   ),
 };
+
+export const PrazoNoCartao: Story = {
+  args: { ...Vencido.args, variant: 'detailed' },
+};
+export const PrazoNaLista: Story = {
+  args: { ...Vencido.args, variant: 'list' },
+};
+
+export const SaldoPausado: Story = {
+  args: { ...DentroDoPrazo.args, variant: 'detailed', paused: true },
+};

@@ -459,8 +459,8 @@ describe('TicketKanban', () => {
     });
   });
 
-  describe('colapsar colunas e abrir novo ticket (TiFlux parity)', () => {
-    it('shows a collapse toggle and an "Abrir novo ticket" link on every expanded column (fallback por status; Resolvido e Fechado abrem recolhidos, DMTE-527 AC-07)', async () => {
+  describe('colapsar colunas e abrir novo chamado (TiFlux parity)', () => {
+    it('shows a collapse toggle and an "Abrir novo chamado" link on every expanded column (fallback por status; Resolvido e Fechado abrem recolhidos, DMTE-527 AC-07)', async () => {
       await renderKanban({
         tickets: [baseTicket],
         isLoading: false,
@@ -469,7 +469,7 @@ describe('TicketKanban', () => {
 
       expect(screen.getAllByTestId(/^collapse-column-/)).toHaveLength(7);
       const newTicketLinks = screen.getAllByRole('link', {
-        name: /abrir novo ticket/i,
+        name: /abrir novo chamado/i,
       });
       expect(newTicketLinks).toHaveLength(7);
       expect(newTicketLinks[0]).toHaveAttribute('href', '/tickets/new');
@@ -532,7 +532,7 @@ describe('TicketKanban', () => {
       );
     });
 
-    it('does not show "Abrir novo ticket" for CLIENT role users', async () => {
+    it('does not show "Abrir novo chamado" for CLIENT role users', async () => {
       useAuthStore.setState({
         token: 'tok',
         user: {
@@ -545,7 +545,7 @@ describe('TicketKanban', () => {
       await renderKanban({ tickets: [], isLoading: false, isError: false });
 
       expect(
-        screen.queryByRole('link', { name: /abrir novo ticket/i }),
+        screen.queryByRole('link', { name: /abrir novo chamado/i }),
       ).not.toBeInTheDocument();
     });
 

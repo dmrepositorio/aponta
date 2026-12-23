@@ -27,7 +27,7 @@ const STORAGE_KEY = 'aponta_tabs';
 const HOME_TAB: AppTab = {
   id: '/',
   path: '/',
-  title: 'Tickets',
+  title: 'Chamados',
 };
 
 function loadTabs(): AppTab[] {

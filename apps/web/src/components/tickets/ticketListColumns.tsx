@@ -41,7 +41,7 @@ export const COLUMNS: ColumnDef[] = [
     sortField: 'title',
     defaultVisible: true,
     render: (t) => (
-      <span className="block min-w-[14rem] font-medium text-gray-900">
+      <span className="block min-w-[13rem] [overflow-wrap:anywhere] font-medium text-gray-900">
         {t.title}
       </span>
     ),
@@ -154,14 +154,14 @@ export const COLUMNS: ColumnDef[] = [
   },
   {
     id: 'responseDeadline',
-    label: 'Vencimento de atendimento',
+    label: 'Prazo de resposta',
     sortField: 'responseDeadline',
     defaultVisible: false,
     render: (t) => renderDateTime(t.responseDeadline),
   },
   {
     id: 'resolveDeadline',
-    label: 'Vencimento de solução',
+    label: 'Prazo de solução',
     sortField: 'resolveDeadline',
     defaultVisible: false,
     render: (t) => renderDateTime(t.resolveDeadline),

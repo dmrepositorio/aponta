@@ -6,7 +6,7 @@ import { NAV_ITEMS } from './Sidebar';
 
 /**
  * Workspace tab strip (TiFlux parity): shows every internally-opened tab
- * (the "Tickets" home tab plus any ticket/Busca avançada tabs opened
+ * (the "Chamados" home tab plus any ticket/Busca avançada tabs opened
  * via `useOpenInTab`). Any tab closes except the last one left.
  * Only reflects react-router navigation — it never
  * mounts more than the currently-active route's page (see SPEC R5).

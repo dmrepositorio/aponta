@@ -360,7 +360,7 @@ export function TicketForm({
             type="submit"
             variant="primary"
             disabled={isSubmitting}
-            label={isSubmitting ? 'Enviando...' : 'Abrir Ticket'}
+            label={isSubmitting ? 'Enviando...' : 'Abrir chamado'}
             className="w-full sm:w-auto"
           />
         </div>

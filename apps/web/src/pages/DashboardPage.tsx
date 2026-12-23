@@ -123,7 +123,10 @@ export function DashboardPage() {
             align="right"
             className="bg-brand-600 text-white border-brand-600 hover:bg-brand-700 h-[var(--control-height-md)] min-h-11 rounded-lg lg:min-h-0"
             actions={[
-              { label: 'Novo Ticket', onClick: () => navigate('/tickets/new') },
+              {
+                label: 'Novo chamado',
+                onClick: () => navigate('/tickets/new'),
+              },
             ]}
           />
         </div>

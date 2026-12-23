@@ -23,11 +23,11 @@ function renderHeader(
 }
 
 describe('TicketsHeader (D3)', () => {
-  it('shows "Tickets" as the title, in that position, with Lista/Kanban, Buscar and Busca avançada (AC2)', () => {
+  it('shows "Chamados" as the title, in that position, with Lista/Kanban, Buscar and Busca avançada (AC2)', () => {
     renderHeader();
 
     expect(
-      screen.getByRole('heading', { name: 'Tickets' }),
+      screen.getByRole('heading', { name: 'Chamados' }),
     ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Lista' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Kanban' })).toBeInTheDocument();
@@ -133,11 +133,11 @@ describe('TicketsHeader: escala de altura e quebra em telas estreitas (DMTE-527 
     expect(container.innerHTML).not.toContain('--control-height-md');
   });
 
-  it('AC-01: o título "Tickets" usa o token de 36 px a partir de sm', () => {
+  it('AC-01: o título "Chamados" usa o token de 36 px a partir de sm', () => {
     renderHeader();
     expect(
       heightContractProblems(
-        screen.getByRole('heading', { name: 'Tickets' }).className,
+        screen.getByRole('heading', { name: 'Chamados' }).className,
         'toolbar',
         { touchFloor: false },
       ),
@@ -172,7 +172,7 @@ describe('TicketsHeader: escala de altura e quebra em telas estreitas (DMTE-527 
 
   it('AC-03: título e Lista/Kanban continuam juntos na primeira linha', () => {
     renderHeader();
-    const title = screen.getByRole('heading', { name: 'Tickets' });
+    const title = screen.getByRole('heading', { name: 'Chamados' });
     expect(
       commonAncestor(
         title,
@@ -225,4 +225,12 @@ describe('TicketsHeader: escala de altura e quebra em telas estreitas (DMTE-527 
     expect(input).toHaveAttribute('aria-keyshortcuts', '/');
     expect(input).toHaveAttribute('title', expect.stringContaining('/'));
   });
+});
+
+it('identifica Chamados e informa os termos aceitos na busca', () => {
+  renderHeader();
+  expect.soft(screen.getByRole('heading')).toHaveTextContent('Chamados');
+  const search = screen.getByRole('searchbox');
+  expect.soft(search).toHaveAttribute('placeholder', 'Título ou número');
+  expect.soft(search).toHaveClass('placeholder:text-gray-500');
 });

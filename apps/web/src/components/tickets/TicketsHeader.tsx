@@ -16,7 +16,7 @@ interface TicketsHeaderProps {
 }
 
 /**
- * Cabeçalho do painel de Tickets (SPEC DMTE-137 D3): esquerda "Tickets" +
+ * Cabeçalho do painel de Tickets (SPEC DMTE-137 D3): esquerda "Chamados" +
  * alternância Lista/Kanban (oculta para CLIENT, que não tem Kanban);
  * direita campo Buscar (texto livre, debounced) + botão Busca avançada.
  */
@@ -76,7 +76,7 @@ export function TicketsHeader({
     <div className="flex flex-wrap items-center justify-between gap-3 sm:gap-4">
       <div className="flex shrink-0 items-center gap-4">
         <h1 className="flex items-center text-[20px] font-semibold text-gray-900 sm:h-[var(--control-height-toolbar)]">
-          Tickets
+          Chamados
         </h1>
         {!isClient && (
           <EzSegmented
@@ -107,10 +107,10 @@ export function TicketsHeader({
             name="search"
             autoComplete="off"
             aria-busy={isSearching}
-            placeholder="Buscar…"
+            placeholder="Título ou número"
             value={searchText}
             onChange={(event) => setSearchText(event.target.value)}
-            className="w-full rounded-control max-sm:h-11 sm:h-[var(--control-height-toolbar)] lg:w-56 border border-gray-200 bg-white pl-8 pr-3 text-[13px] text-gray-900 placeholder:text-gray-400 focus:border-brand-600 focus:outline-none focus:ring-1 focus:ring-brand-600"
+            className="w-full rounded-control max-sm:h-11 sm:h-[var(--control-height-toolbar)] lg:w-56 border border-gray-200 bg-white pl-8 pr-3 text-[13px] text-gray-900 placeholder:text-gray-500 focus:border-brand-600 focus:outline-none focus:ring-1 focus:ring-brand-600"
           />
         </div>
         <button
