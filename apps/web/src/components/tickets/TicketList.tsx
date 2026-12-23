@@ -7,7 +7,7 @@ import {
 } from 'react';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import type { Ticket } from '../../hooks/useTickets';
-import { EzSpinner } from '../ds';
+import { EzSpinner, resolveGridVisibility } from '../ds';
 import { useUserScreenConfig } from '../../hooks/useUserScreenConfig';
 import { useOpenInTab } from '../../contexts/TabsContext';
 import { useAuthStore } from '../../stores/authStore';
@@ -34,7 +34,10 @@ interface TicketListProps {
   totalPages?: number;
   sortBy?: string;
   sortDir?: 'asc' | 'desc';
-  onSortChange?: (sortBy: string, sortDir: 'asc' | 'desc') => void;
+  onSortChange?: (
+    sortBy: string | undefined,
+    sortDir: 'asc' | 'desc' | undefined,
+  ) => void;
   /** Há filtro ativo na tela: o vazio vira "nenhum resultado" com "Redefinir filtros", em vez de "nenhum chamado ainda". */
   hasFilters?: boolean;
   onResetFilters?: () => void;
@@ -112,12 +115,17 @@ export function TicketListView({
 
   useEffect(() => {
     if (!isColumnMenuOpen) return undefined;
-    const closeOnOutsideClick = (event: globalThis.MouseEvent) => {
+    const closeOutside = (event: Event) => {
       if (columnMenuRef.current?.contains(event.target as Node)) return;
       setIsColumnMenuOpen(false);
     };
-    document.addEventListener('mousedown', closeOnOutsideClick);
-    return () => document.removeEventListener('mousedown', closeOnOutsideClick);
+    document.addEventListener('mousedown', closeOutside);
+    // No blur, o foco ainda pode estar no body e a camada de Esc o devolveria ao botão.
+    document.addEventListener('focusin', closeOutside);
+    return () => {
+      document.removeEventListener('mousedown', closeOutside);
+      document.removeEventListener('focusin', closeOutside);
+    };
   }, [isColumnMenuOpen]);
   const [sort, setSort] = useState<{ field?: string; dir: 'asc' | 'desc' }>({
     field: initialSortBy,
@@ -133,7 +141,11 @@ export function TicketListView({
 
   const sortableColumns = columns.filter((col) => col.sortField);
   const handleSortFieldChange = (field: string) => {
-    if (!field) return;
+    if (!field) {
+      setSort({ dir: 'asc' });
+      onSortChange?.(undefined, undefined);
+      return;
+    }
     setSort((prev) => ({ field, dir: prev.dir }));
     onSortChange?.(field, sort.dir);
   };
@@ -161,9 +173,21 @@ export function TicketListView({
     );
   }
 
-  const visibleColumns = columns.filter(
-    (col) => config.grid.columnVisibility[col.id] !== false,
+  const visibility = resolveGridVisibility(
+    columns,
+    config.grid.columnVisibility,
+    'number',
   );
+  const visibleColumns = columns.filter((col) => visibility[col.id] !== false);
+  function reorderVisible(ids: string[]) {
+    // Reordenar apenas os espaços visíveis mantém os ocultos na posição escolhida.
+    const visible = new Set(ids);
+    let index = 0;
+    setColumnOrder(
+      columns.map((col) => (visible.has(col.id) ? ids[index++] : col.id)),
+    );
+  }
+
   const groupOption =
     GROUP_OPTIONS.find((g) => g.id === config.groupBy) ?? GROUP_OPTIONS[0];
   const isGrouped = groupOption.id !== 'none';
@@ -180,6 +204,7 @@ export function TicketListView({
 
   // Mesmo contrato de abrir o ticket para a linha da tabela e para o cartão.
   const openProps = (ticket: Ticket) => ({
+    'data-ticket-result': '',
     tabIndex: 0,
     'aria-keyshortcuts': 'Enter',
     onKeyDown: (event: KeyboardEvent<HTMLElement>) => {
@@ -210,6 +235,7 @@ export function TicketListView({
   ) => (
     <button
       type="button"
+      data-ticket-group=""
       aria-expanded={isExpanded}
       onClick={() => toggleGroup(groupKey)}
       className="flex w-full cursor-pointer items-center gap-2 rounded-control text-left text-[13px] font-semibold text-gray-900 outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
@@ -232,7 +258,25 @@ export function TicketListView({
   );
 
   return (
-    <div className="space-y-2">
+    <div className="relative space-y-2 [&>button:first-child]:mb-0">
+      {tickets.length > 0 && (
+        <button
+          type="button"
+          className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:rounded-control focus:bg-white focus:px-3 focus:py-2 focus:text-brand-800 focus:ring-2 focus:ring-brand-600"
+          onClick={(event) => {
+            const list = event.currentTarget.parentElement;
+            const firstResult = list?.querySelector<HTMLElement>(
+              '[data-ticket-result]',
+            );
+            const firstGroup = list?.querySelector<HTMLElement>(
+              'button[data-ticket-group]',
+            );
+            (firstResult ?? firstGroup)?.focus();
+          }}
+        >
+          Ir para os resultados
+        </button>
+      )}
       <TicketListToolbar
         resetColumns={preferences.resetColumns}
         config={config}
@@ -248,6 +292,8 @@ export function TicketListView({
         isColumnMenuOpen={isColumnMenuOpen}
         setIsColumnMenuOpen={setIsColumnMenuOpen}
         columns={columns}
+        visibility={visibility}
+        onOrderChange={reorderVisible}
         setColumnVisibility={setColumnVisibility}
         sort={sort}
         handleSortFieldChange={handleSortFieldChange}
@@ -264,6 +310,11 @@ export function TicketListView({
         />
       ) : isNarrow ? (
         <TicketListCards
+          sortColumn={sortableColumns.find(
+            (col) =>
+              col.sortField ===
+              (sort.field === 'agentId' ? 'agentName' : sort.field),
+          )}
           isGrouped={isGrouped}
           groups={groups}
           collapsedGroups={collapsedGroups}
@@ -280,16 +331,7 @@ export function TicketListView({
             ),
           )}
           onColumnSizingChange={preferences.setColumnSizing}
-          onColumnOrderChange={(ids) => {
-            // Reordenar apenas os espaços visíveis mantém os ocultos na posição escolhida.
-            const visible = new Set(ids);
-            let index = 0;
-            setColumnOrder(
-              columns.map((col) =>
-                visible.has(col.id) ? ids[index++] : col.id,
-              ),
-            );
-          }}
+          onColumnOrderChange={reorderVisible}
           sort={sort}
           handleSortClick={handleSortClick}
           isGrouped={isGrouped}

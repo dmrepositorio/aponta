@@ -1,3 +1,4 @@
+import { COLUMNS } from './ticketListColumns';
 import {
   cleanup,
   fireEvent,
@@ -313,4 +314,158 @@ it('descarta o desfazer após outra edição das colunas', async () => {
   expect(
     screen.queryByRole('button', { name: /Desfazer/ }),
   ).not.toBeInTheDocument();
+});
+
+const showColumns = () =>
+  fireEvent.click(screen.getByRole('button', { name: 'Exibir colunas' }));
+const checkbox = (name: string) => screen.getByRole('checkbox', { name });
+
+it('impede ocultar a última coluna e explica o limite', async () => {
+  await openList();
+  showColumns();
+  for (const name of labels().slice(1)) fireEvent.click(checkbox(name!));
+  expect(checkbox('Número')).toBeDisabled();
+  expect(
+    screen.getByText('Mantenha pelo menos uma coluna visível.'),
+  ).toBeVisible();
+  fireEvent.click(checkbox('Cliente'));
+  expect(checkbox('Número')).toBeEnabled();
+});
+
+it('recupera Número em preferências vazias após aplicar permissões, sem gravar na leitura', async () => {
+  preferences.set('ana', {
+    grid: {
+      columnVisibility: Object.fromEntries(
+        COLUMNS.map((col) => [col.id, Boolean(col.staffOnly)]),
+      ),
+    },
+  });
+  useAuthStore.setState({
+    user: { sub: 'ana', role: 'CLIENT', email: 'ana@example.org' },
+  });
+  vi.mocked(api.get).mockResolvedValue({ data: preferences.get('ana') });
+  render(
+    <MemoryRouter>
+      <TicketList tickets={tickets} isLoading={false} />
+    </MemoryRouter>,
+  );
+  await screen.findByRole('table');
+  expect(
+    screen.queryAllByRole('columnheader').map((h) => h.textContent),
+  ).toEqual(['Número']);
+  showColumns();
+  expect(checkbox('Número')).toBeChecked();
+  expect(api.put).not.toHaveBeenCalled();
+  fireEvent.click(checkbox('Cliente'));
+  expect(labels()).toEqual(['Número', 'Cliente']);
+});
+
+it('sinaliza títulos ordenáveis e permite limpar a ordem da coluna oculta', async () => {
+  const { onSortChange } = await openList();
+  const button = screen.getByRole('button', { name: 'Prioridade' });
+  expect.soft(button).toHaveClass('decoration-dotted');
+  fireEvent.click(button);
+  showColumns();
+  fireEvent.click(checkbox('Prioridade'));
+  showColumns();
+  expect(labels()).not.toContain('Prioridade');
+  expect(screen.queryByText('Prioridade · crescente')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Limpar ordenação' }));
+  expect(onSortChange).toHaveBeenLastCalledWith(undefined, undefined);
+  expect(screen.queryByText('Prioridade · crescente')).not.toBeInTheDocument();
+  expect(labels()).not.toContain('Prioridade');
+});
+
+it('move com Alt e setas, conserva foco, limites e espaços ocultos após reabrir', async () => {
+  preferences.set('ana', { grid: { columnVisibility: { title: false } } });
+  const view = await openList();
+  showColumns();
+  const client = checkbox('Cliente');
+  client.focus();
+  fireEvent.keyDown(client, { key: 'ArrowUp', altKey: true });
+  expect(labels().slice(0, 2)).toEqual(['Cliente', 'Número']);
+  expect(client).toHaveFocus();
+  expect(screen.getByRole('status')).toHaveTextContent(
+    'Cliente na posição 1 de 7',
+  );
+  fireEvent.keyDown(client, { key: 'ArrowUp', altKey: true });
+  fireEvent.keyDown(client, { key: 'ArrowDown' });
+  expect(labels()[0]).toBe('Cliente');
+  expect(view.onSortChange).not.toHaveBeenCalled();
+  view.unmount();
+  await openList();
+  showColumns();
+  fireEvent.click(checkbox('Título'));
+  expect(labels().slice(0, 3)).toEqual(['Cliente', 'Título', 'Número']);
+});
+
+it('liga o botão ao grupo de caixas sem anunciar menu de comandos', async () => {
+  await openList();
+  showColumns();
+  const button = screen.getByRole('button', { name: 'Exibir colunas' });
+  const group = screen.getByRole('group', { name: 'Colunas visíveis' });
+  expect(button).toHaveAttribute('aria-controls', group.id);
+  expect(button).not.toHaveAttribute('aria-haspopup');
+  expect(within(group).getByRole('status')).toHaveTextContent(
+    '8 de 19 colunas visíveis',
+  );
+});
+
+it('fecha o seletor ao sair por Tab sem puxar o foco de volta', async () => {
+  await openList();
+  const user = userEvent.setup();
+  showColumns();
+  const boxes = screen.getAllByRole('checkbox');
+  boxes.at(-1)!.focus();
+  await user.tab();
+  expect(
+    screen.getByRole('button', { name: 'Restaurar colunas' }),
+  ).toHaveFocus();
+  expect(
+    screen.queryByRole('group', { name: 'Colunas visíveis' }),
+  ).not.toBeInTheDocument();
+});
+
+it('permite pular o cabeçalho para o primeiro resultado sem abrir o chamado', async () => {
+  await openList();
+  const skip = screen.queryByRole('button', { name: 'Ir para os resultados' });
+  expect(skip).toBeInTheDocument();
+  fireEvent.click(skip!);
+  expect(screen.getByText('Impressora').closest('tr')).toHaveFocus();
+});
+
+it('mostra no cartão o valor da coluna de ordenação que não faz parte do resumo', async () => {
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: query.includes('max-width'),
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  }));
+  try {
+    vi.mocked(api.get).mockResolvedValue({ data: {} });
+    render(
+      <MemoryRouter>
+        <TicketList
+          isLoading={false}
+          sortBy="serviceDeskName"
+          tickets={[
+            {
+              ...tickets[0],
+              serviceDesk: { id: 'desk', name: 'Suporte Geral' },
+            },
+          ]}
+        />
+      </MemoryRouter>,
+    );
+    const card = await screen.findByRole('listitem');
+    expect(card).toHaveTextContent('Suporte Geral');
+    await userEvent
+      .setup()
+      .selectOptions(
+        screen.getByLabelText('Ordenar por', { selector: 'select' }),
+        '',
+      );
+    expect(card).not.toHaveTextContent('Suporte Geral');
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });

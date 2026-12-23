@@ -144,7 +144,7 @@ export function TicketListTable({
                         ? 'Ordenar em ordem decrescente'
                         : 'Ordenar em ordem crescente')
                     }
-                    className="inline-flex min-h-7 min-w-0 max-w-full cursor-pointer items-center gap-1 rounded-control text-left outline-none hover:text-brand-700 hover:underline focus-visible:text-brand-700 focus-visible:ring-2 focus-visible:ring-brand-500"
+                    className="inline-flex min-h-7 min-w-0 max-w-full cursor-pointer items-center gap-1 rounded-control text-left underline decoration-dotted decoration-gray-400 underline-offset-4 outline-none hover:text-brand-700 hover:decoration-solid focus-visible:text-brand-700 focus-visible:ring-2 focus-visible:ring-brand-500"
                   >
                     <span className={headerLabelClass(col.id, manual)}>
                       {col.label}
