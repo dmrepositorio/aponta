@@ -2,6 +2,7 @@
 // Só recebe props: a ordenação, os grupos recolhidos e o contrato de abrir o chamado ficam na
 // TicketList (issue 649, divisão da TicketList sem mudar comportamento).
 import { EzColumnResizeHandle } from '../ds/EzColumnResizeHandle';
+import { TicketColumnFilterButton } from './TicketColumnFilters';
 import { Fragment, useState } from 'react';
 import { ArrowDown, ArrowUp } from 'lucide-react';
 import type { Ticket } from '../../hooks/useTickets';
@@ -94,6 +95,7 @@ export function TicketListTable({
               key={col.id}
               {...columnDragProps(col.id)}
               style={manual ? { width: widths[col.id] ?? 150 } : undefined}
+              aria-label={col.label}
               aria-sort={
                 col.sortField && col.sortField === sort.field
                   ? sort.dir === 'asc'
@@ -131,6 +133,7 @@ export function TicketListTable({
               ) : (
                 col.label
               )}
+              <TicketColumnFilterButton id={col.id} label={col.label} />
               <EzColumnResizeHandle
                 id={col.id}
                 columnIds={columnIds}

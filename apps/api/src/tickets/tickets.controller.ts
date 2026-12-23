@@ -14,7 +14,10 @@ import {
 import { TicketsService } from './tickets.service';
 import { CreateTicketDto } from './dto/create-ticket.dto';
 import { UpdateTicketDto } from './dto/update-ticket.dto';
-import { TicketQueryDto } from './dto/ticket-query.dto';
+import {
+  TicketColumnValuesQueryDto,
+  TicketQueryDto,
+} from './dto/ticket-query.dto';
 import { AssignTicketDto } from './dto/assign-ticket.dto';
 import { ChangeStatusDto } from './dto/change-status.dto';
 import { ChangeTicketStageDto } from '../service-desks/dto/ticket-stage.dto';
@@ -70,6 +73,14 @@ export class TicketsController {
   })
   findAll(@Query() query: TicketQueryDto, @Req() req: AuthenticatedRequest) {
     return this.ticketsService.findAll(query, req.user);
+  }
+
+  @Get('column-values')
+  columnValues(
+    @Query() query: TicketColumnValuesQueryDto,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    return this.ticketsService.columnValues(query, req.user);
   }
 
   @Get(':id')

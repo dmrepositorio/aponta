@@ -10,7 +10,7 @@ import {
   TicketSlaCell,
 } from './TicketListCells';
 
-const sourceLabels: Record<string, string> = {
+export const sourceLabels: Record<string, string> = {
   WEB: 'Web',
   EMAIL: 'E-mail',
   WHATSAPP: 'WhatsApp',

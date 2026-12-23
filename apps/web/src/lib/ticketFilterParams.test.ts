@@ -84,3 +84,18 @@ it.each(['requesterPhone', 'requesterExtension', 'sla', 'invalido'])(
     ).toEqual({});
   },
 );
+
+it.each(['2.5', '-1', 'Infinity', '9007199254740991', '1e7'])(
+  'ignora página inválida %s e limite sem suporte',
+  (page) => {
+    expect(
+      parseFiltersFromSearchParams(new URLSearchParams({ page, limit: '110' })),
+    ).toEqual({});
+  },
+);
+it('mantém o limite ao compartilhar a página', () => {
+  const filters = { page: 3, limit: 50 };
+  expect(parseFiltersFromSearchParams(filtersToSearchParams(filters))).toEqual(
+    filters,
+  );
+});

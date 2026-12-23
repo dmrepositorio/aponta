@@ -4,7 +4,7 @@ import { createPortal } from 'react-dom';
 import { useGridPopover } from './useGridPopover';
 import { useEscapeLayer } from '../../hooks/useEscapeLayer';
 import { Search, X } from 'lucide-react';
-import { cn } from './utils';
+import { cn, searchKey } from './utils';
 
 /* =========================================================================
    1. EXCEL-STYLE COLUMN FILTER POPOVER (Sankhya Parity with Tabs)
@@ -12,7 +12,10 @@ import { cn } from './utils';
 interface EzColumnFilterPopoverProps {
   triggerElement: HTMLElement | null | undefined;
   columnTitle: string;
-  uniqueValues: { value: string; count: number }[];
+  uniqueValues: { value: string; count: number; label?: string }[];
+  loading?: boolean;
+  loadError?: string;
+  validateSelection?: (values: string[]) => string | undefined;
   currentFilter: string[] | undefined;
   onApply: (selectedValues: string[] | undefined) => void;
   onClose: () => void;
@@ -24,6 +27,9 @@ export function EzColumnFilterPopover({
   uniqueValues,
   currentFilter,
   onApply,
+  loading,
+  loadError,
+  validateSelection,
   onClose: dismiss,
 }: EzColumnFilterPopoverProps) {
   const allValues = useMemo(
@@ -48,8 +54,8 @@ export function EzColumnFilterPopover({
       list = list.filter((v) => selected.has(v.value));
     }
     if (!search.trim()) return list;
-    const lower = search.toLowerCase();
-    return list.filter((v) => v.value.toLowerCase().includes(lower));
+    const lower = searchKey(search.trim());
+    return list.filter((v) => searchKey(v.label ?? v.value).includes(lower));
   }, [uniqueValues, activeTab, selected, search]);
 
   const isAllVisibleSelected =
@@ -77,8 +83,9 @@ export function EzColumnFilterPopover({
     });
   };
 
+  const invalid = validateSelection?.(Array.from(selected));
   const handleApply = () => {
-    if (selected.size === allValues.length) {
+    if (!validateSelection && selected.size === allValues.length) {
       onApply(undefined);
     } else {
       onApply(Array.from(selected));
@@ -146,7 +153,7 @@ export function EzColumnFilterPopover({
               : 'border-transparent text-gray-600 hover:text-gray-700',
           )}
         >
-          Filtrados ({selected.size})
+          {validateSelection ? 'Selecionados' : 'Filtrados'} ({selected.size})
         </button>
       </div>
 
@@ -182,7 +189,11 @@ export function EzColumnFilterPopover({
       </div>
 
       <div className="max-h-40 overflow-y-auto space-y-0.5 pr-1 text-[12px] border-y border-gray-100 py-1.5">
-        {visibleValues.length === 0 ? (
+        {loading ? (
+          <p role="status">Carregando valores…</p>
+        ) : loadError ? (
+          <p role="alert">{loadError}</p>
+        ) : visibleValues.length === 0 ? (
           <div className="text-gray-600 text-center py-2 text-[12px]">
             Nenhum valor encontrado
           </div>
@@ -200,8 +211,11 @@ export function EzColumnFilterPopover({
                   data-testid={`ez-grid-column-filter-item-${item.value}`}
                   className="w-3.5 h-3.5 rounded border-gray-300 text-brand-600 accent-brand-600 focus:ring-brand-500 cursor-pointer"
                 />
-                <span className="truncate text-gray-700" title={item.value}>
-                  {item.value}
+                <span
+                  className="truncate text-gray-700"
+                  title={item.label ?? item.value}
+                >
+                  {item.label ?? item.value}
                 </span>
               </div>
               <span className="text-gray-600 text-[11px] shrink-0">
@@ -212,6 +226,11 @@ export function EzColumnFilterPopover({
         )}
       </div>
 
+      {invalid && !loading && !loadError && (
+        <p role="status" className="text-xs text-gray-700">
+          {invalid}
+        </p>
+      )}
       <div className="flex flex-wrap items-center justify-between gap-1 pt-1">
         <button
           type="button"
@@ -231,9 +250,10 @@ export function EzColumnFilterPopover({
           </button>
           <button
             type="button"
+            disabled={Boolean(loading || loadError || invalid)}
             onClick={handleApply}
             data-testid="ez-grid-column-filter-apply"
-            className="ez-touch-target ez-focus text-[12px] text-white bg-brand-600 hover:bg-brand-700 px-3 py-1 rounded-[6px] font-medium shadow-sm transition-colors cursor-pointer"
+            className="ez-touch-target ez-focus text-[12px] text-white bg-brand-600 hover:bg-brand-700 disabled:opacity-50 disabled:cursor-not-allowed px-3 py-1 rounded-[6px] font-medium shadow-sm transition-colors cursor-pointer"
           >
             Aplicar
           </button>

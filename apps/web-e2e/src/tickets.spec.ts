@@ -98,6 +98,30 @@ test.describe('ticket creation and detail view', () => {
       page.getByRole('heading', { name: uniqueTitle }),
     ).toBeVisible();
     expect(page.url()).toBe(detailUrl);
+
+    const params = new URLSearchParams({
+      view: 'list',
+      search: uniqueTitle,
+      limit: '10',
+      sortBy: 'title',
+      sortDir: 'asc',
+    });
+    await page.goto('/tickets?' + params);
+    const row = page.getByRole('row').filter({ hasText: uniqueTitle });
+    await expect(row).toBeVisible();
+    await page.getByRole('button', { name: 'Busca avançada' }).click();
+    await expect(page.getByLabel('Busca livre')).toHaveValue(uniqueTitle);
+    await page.getByRole('button', { name: 'Buscar', exact: true }).click();
+    await expect(row).toBeVisible();
+    const resultUrl = page.url();
+    expect(Object.fromEntries(new URL(resultUrl).searchParams)).toEqual(
+      Object.fromEntries(params),
+    );
+    await row.press('Enter');
+    await expect(page).toHaveURL(detailUrl);
+    await page.getByRole('link', { name: 'Voltar', exact: true }).click();
+    await expect(page).toHaveURL(resultUrl);
+    await expect(row).toBeVisible();
   });
 
   test('GH-370 AC-12: GET /api/tickets/:id and GET /api/tickets do not expose descriptionText', async ({
@@ -186,6 +210,26 @@ test('Chamados guarda a ordem das colunas por usuário depois de recarregar', as
   const table = page.getByRole('table', { name: 'Chamados' });
   const headers = table.getByRole('columnheader');
   await expect(headers.first()).toHaveText('Número');
+  const groupBy = page.getByRole('combobox', {
+    name: 'Agrupar por',
+    exact: true,
+  });
+  await groupBy.click();
+  const menu = page.getByRole('listbox', { name: 'Agrupar por' });
+  await expect(menu).toBeVisible();
+  // Um campo compacto não deve quebrar os rótulos de agrupamento em sílabas.
+  const wrapped = await menu.getByRole('option').evaluateAll((options) =>
+    options
+      .filter((option) => {
+        const range = document.createRange();
+        range.selectNodeContents(option.querySelector('span')!);
+        return range.getClientRects().length > 1;
+      })
+      .map((option) => option.textContent),
+  );
+  expect(wrapped).toEqual([]);
+  await groupBy.press('Escape');
+  await expect(menu).toBeHidden();
   const title = table.getByRole('columnheader', {
     name: 'Título',
     exact: true,
@@ -236,12 +280,33 @@ test('Chamados guarda a ordem das colunas por usuário depois de recarregar', as
       new URL(response.url()).pathname.endsWith('/tickets') &&
       new URL(response.url()).searchParams.get('sortBy') === 'organizationName',
   );
-  await client.getByRole('button').click();
+  await client.getByRole('button', { name: 'Cliente', exact: true }).click();
   expect((await sorted).ok()).toBe(true);
   await expect(page).toHaveURL(/sortBy=organizationName/);
   await expect(page).toHaveURL(/sortDir=asc/);
   await page.reload();
   await expect(client).toHaveAttribute('aria-sort', 'ascending');
+  await table.getByRole('button', { name: 'Filtrar Status' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Filtrar Status' });
+  await dialog.getByRole('checkbox', { name: /Aberto/ }).check();
+  const filtered = page.waitForResponse((response) => {
+    const url = new URL(response.url());
+    return (
+      url.pathname.endsWith('/tickets') && url.searchParams.has('columnFilters')
+    );
+  });
+  await dialog.getByRole('button', { name: 'Aplicar' }).click();
+  const result = await (await filtered).json();
+  expect(result.data.length).toBeGreaterThan(0);
+  expect(
+    result.data.every((row: { status: string }) => row.status === 'OPEN'),
+  ).toBe(true);
+  await page.reload();
+  await expect(
+    table.getByRole('button', { name: 'Filtrar Status' }),
+  ).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: /Remover filtro Status/ }).click();
+  await expect(page).not.toHaveURL(/columnFilters/);
   const other = await browser.newPage({ baseURL: new URL(page.url()).origin });
   try {
     await loginAsSeededUser(other, 'admin');

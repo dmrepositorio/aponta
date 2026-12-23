@@ -18,9 +18,51 @@ export function EzEntityGridPagination<T>({
   handlePageSizeChange: (e: React.ChangeEvent<HTMLSelectElement>) => void;
   resolvedPageSizeOptions: number[];
 }) {
-  const totalCount = table.getFilteredRowModel().rows.length;
-  const currentPageIndex = table.getState().pagination.pageIndex;
-  const currentPageSize = table.getState().pagination.pageSize;
+  return (
+    <EzGridPagination
+      tableLabel={tableLabel}
+      totalCount={table.getFilteredRowModel().rows.length}
+      currentPageIndex={table.getState().pagination.pageIndex}
+      currentPageSize={table.getState().pagination.pageSize}
+      pageCount={table.getPageCount()}
+      handlePageSizeChange={handlePageSizeChange}
+      resolvedPageSizeOptions={resolvedPageSizeOptions}
+      onPrevious={() => table.previousPage()}
+      onNext={() => table.nextPage()}
+      canPrevious={table.getCanPreviousPage()}
+      canNext={table.getCanNextPage()}
+    />
+  );
+}
+
+// As listas remotas recebem a faixa da API. Não filtrar ou paginar os registros novamente.
+export function EzGridPagination({
+  tableLabel,
+  currentPageIndex,
+  currentPageSize,
+  totalCount,
+  pageCount,
+  canPrevious,
+  canNext,
+  onPrevious,
+  onNext,
+  handlePageSizeChange,
+  resolvedPageSizeOptions,
+  busy = false,
+}: {
+  tableLabel?: string;
+  currentPageIndex: number;
+  currentPageSize: number;
+  totalCount: number;
+  pageCount: number;
+  canPrevious: boolean;
+  canNext: boolean;
+  onPrevious: () => void;
+  onNext: () => void;
+  handlePageSizeChange: (e: React.ChangeEvent<HTMLSelectElement>) => void;
+  resolvedPageSizeOptions: number[];
+  busy?: boolean;
+}) {
   const recordStart =
     totalCount === 0 ? 0 : currentPageIndex * currentPageSize + 1;
   const recordEnd =
@@ -77,7 +119,7 @@ export function EzEntityGridPagination<T>({
             {recordCountText}
           </span>
           <span>
-            Página {currentPageIndex + 1} de {Math.max(table.getPageCount(), 1)}
+            Página {currentPageIndex + 1} de {Math.max(pageCount, 1)}
           </span>
         </div>
         <div className="flex gap-2">
@@ -86,10 +128,12 @@ export function EzEntityGridPagination<T>({
             type="button"
             aria-label="Página anterior"
             title="Página anterior"
-            disabled={!table.getCanPreviousPage()}
+            disabled={!canPrevious}
+            aria-disabled={busy || undefined}
             onClick={(event) => {
+              if (busy) return;
               activated.current = event.currentTarget;
-              table.previousPage();
+              onPrevious();
             }}
             className={pageButton}
           >
@@ -100,10 +144,12 @@ export function EzEntityGridPagination<T>({
             type="button"
             aria-label="Próxima página"
             title="Próxima página"
-            disabled={!table.getCanNextPage()}
+            disabled={!canNext}
+            aria-disabled={busy || undefined}
             onClick={(event) => {
+              if (busy) return;
               activated.current = event.currentTarget;
-              table.nextPage();
+              onNext();
             }}
             className={pageButton}
           >

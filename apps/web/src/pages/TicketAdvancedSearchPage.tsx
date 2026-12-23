@@ -42,6 +42,7 @@ const EMPTY_FORM = {
   dateField: 'createdAt' as 'createdAt' | 'closedAt',
   dateFrom: '',
   dateTo: '',
+  search: '',
   number: '',
   titleContains: '',
   status: '' as StatusFieldValue,
@@ -68,6 +69,7 @@ function formFromFilters(filters: TicketFiltersInput): AdvancedSearchForm {
     dateField: filters.dateField ?? EMPTY_FORM.dateField,
     dateFrom: filters.dateFrom ?? '',
     dateTo: filters.dateTo ?? '',
+    search: filters.search ?? '',
     number: filters.number ?? '',
     titleContains: filters.titleContains ?? '',
     status,
@@ -86,6 +88,8 @@ function formFromFilters(filters: TicketFiltersInput): AdvancedSearchForm {
 
 function filtersFromForm(form: AdvancedSearchForm): TicketFiltersInput {
   const filters: TicketFiltersInput = {};
+  const search = form.search.trim();
+  if (search) filters.search = search;
   if (form.number) filters.number = form.number;
   if (form.titleContains) filters.titleContains = form.titleContains;
   if (form.status === 'OPEN_SHORTCUT') filters.notClosed = true;
@@ -100,10 +104,9 @@ function filtersFromForm(form: AdvancedSearchForm): TicketFiltersInput {
   if (form.dateFrom) filters.dateFrom = form.dateFrom;
   if (form.dateTo) filters.dateTo = form.dateTo;
   if (form.dateFrom || form.dateTo) filters.dateField = form.dateField;
-  if (form.mine) filters.mine = true;
-  if (form.unassigned) filters.unassigned = true;
-  if (form.paused) filters.paused = true;
-  if (form.overdue) filters.overdue = true;
+  for (const key of ['mine', 'unassigned', 'paused', 'overdue'] as const) {
+    if (form[key]) filters[key] = true;
+  }
   return filters;
 }
 
@@ -118,11 +121,10 @@ export function TicketAdvancedSearchPage() {
   const isClient = user?.role === 'CLIENT';
   const isClientMaster = user?.role === 'CLIENT_MASTER';
   const location = useLocation();
-  const [form, setForm] = useState<AdvancedSearchForm>(() =>
-    formFromFilters(
-      parseFiltersFromSearchParams(new URLSearchParams(location.search)),
-    ),
+  const [initialFilters] = useState(() =>
+    parseFiltersFromSearchParams(new URLSearchParams(location.search)),
   );
+  const [form, setForm] = useState(() => formFromFilters(initialFilters));
   const [submitAttempted, setSubmitAttempted] = useState(false);
 
   const {
@@ -177,11 +179,17 @@ export function TicketAdvancedSearchPage() {
   const handleSearch = (event: React.FormEvent) => {
     event.preventDefault();
     if (dateRangeInvalid) return;
-    if (!hasAnyFilter) {
+    // Remover o último termo da lista é uma ação válida mesmo sem outros filtros.
+    if (!hasAnyFilter && !initialFilters.search) {
       setSubmitAttempted(true);
       return;
     }
-    navigate(`/?${filtersToSearchParams(filters).toString()}`);
+    const { sortBy, sortDir, limit, columnFilters } = initialFilters;
+    const refined = { ...filters, sortBy, sortDir, limit, columnFilters };
+    const params = filtersToSearchParams(refined);
+    const view = new URLSearchParams(location.search).get('view');
+    if (view === 'list' || view === 'kanban') params.set('view', view);
+    navigate({ pathname: '/', search: params.toString() });
   };
 
   const handleClear = () => {
@@ -192,7 +200,7 @@ export function TicketAdvancedSearchPage() {
   return (
     <div className="space-y-6">
       <Link
-        to="/"
+        to={{ pathname: '/', search: location.search }}
         className="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-gray-900"
       >
         <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Voltar para Tickets
@@ -244,6 +252,17 @@ export function TicketAdvancedSearchPage() {
             />
           </div>
 
+          {initialFilters.search && (
+            <EzTextInput
+              id="adv-search-query"
+              label="Busca livre"
+              type="search"
+              value={form.search}
+              onChange={(e) =>
+                setForm((f) => ({ ...f, search: e.target.value }))
+              }
+            />
+          )}
           <EzTextInput
             id="adv-search-number"
             label="Número do ticket"

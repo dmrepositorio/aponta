@@ -5,12 +5,14 @@ import { CurrentUserPayload } from './decorators/current-user.decorator';
 import {
   TICKET_SORT_FIELDS,
   TicketQueryDto,
+  TicketColumnValuesQueryDto,
   TicketSortField,
 } from './dto/ticket-query.dto';
 import {
   TicketOperationContext,
   ticketWhereFor,
 } from './ticket-operation-context';
+import { columnConditions, columnRule } from './ticket-column-filters';
 import { decorateWithSlaStatus } from './ticket-sla';
 
 /** Mirrors ReportsService's CLOSED_STATUSES — a closed/resolved ticket is
@@ -81,14 +83,13 @@ function ticketListOrder(query: TicketQueryDto): TicketOrder | TicketOrder[] {
   return [column, { id: 'asc' }];
 }
 
-export async function findTickets(
+async function listWhere(
   ctx: TicketOperationContext,
   query: TicketQueryDto,
   currentUser: CurrentUserPayload,
-): Promise<{
-  data: Ticket[];
-  meta: { total: number; page: number; limit: number; totalPages: number };
-}> {
+  omitColumn?: string,
+) {
+  const conditions = columnConditions(query.columnFilters, omitColumn);
   const baseWhere = await ticketWhereFor(ctx, currentUser);
   const where: Prisma.TicketWhereInput = { ...baseWhere };
   // `requester` is the one key both TenantHelper (CLIENT_MASTER's org
@@ -210,6 +211,25 @@ export async function findTickets(
     where.status = { in: CLOSED_STATUSES };
   }
 
+  if (wantsOverdue && !where.status) where.status = { notIn: CLOSED_STATUSES };
+  return conditions.length
+    ? {
+        ...where,
+        AND: [...(where.AND ? [where.AND].flat() : []), ...conditions],
+      }
+    : where;
+}
+
+export async function findTickets(
+  ctx: TicketOperationContext,
+  query: TicketQueryDto,
+  currentUser: CurrentUserPayload,
+): Promise<{
+  data: Ticket[];
+  meta: { total: number; page: number; limit: number; totalPages: number };
+}> {
+  const where = await listWhere(ctx, query, currentUser);
+  const wantsOverdue = query.overdue === 'true';
   const page = Math.max(parseInt(query.page ?? '1', 10) || 1, 1);
   const limit = Math.min(
     Math.max(parseInt(query.limit ?? '20', 10) || 20, 1),
@@ -228,10 +248,6 @@ export async function findTickets(
     // already-closed tickets at the DB level (decorateWithSlaStatus
     // never flags those as BREACHED anyway), fetch the candidate set,
     // then filter + paginate in memory.
-    if (!where.status) {
-      where.status = { notIn: CLOSED_STATUSES };
-    }
-
     const candidates = await ctx.prisma.ticket.findMany({
       where,
       orderBy,
@@ -280,4 +296,42 @@ export async function findTickets(
       totalPages: Math.max(Math.ceil(total / limit), 1),
     },
   };
+}
+
+export async function findTicketColumnValues(
+  ctx: TicketOperationContext,
+  query: TicketColumnValuesQueryDto,
+  currentUser: CurrentUserPayload,
+) {
+  const rule = columnRule(query.column);
+  const where = await listWhere(ctx, query, currentUser, query.column);
+  const overdue = query.overdue === 'true';
+  // A consulta não carrega corpo, anexos ou contatos privados. Só vencidos precisam dos campos do SLA.
+  const select: Prisma.TicketSelect = { ...rule.select };
+  if (overdue)
+    Object.assign(select, {
+      status: true,
+      createdAt: true,
+      responseDeadline: true,
+      resolveDeadline: true,
+      slaAccumulatedPauseTime: true,
+      slaPausedAt: true,
+    } satisfies Prisma.TicketSelect);
+  const rows = await ctx.prisma.ticket.findMany({ where, select });
+  const counts = new Map<string, number>();
+  for (const row of rows) {
+    if (overdue) {
+      const ticket = decorateWithSlaStatus(row);
+      if (
+        ticket.responseSlaStatus !== 'BREACHED' &&
+        ticket.resolveSlaStatus !== 'BREACHED'
+      )
+        continue;
+    }
+    const value = rule.value(row) ?? '';
+    counts.set(value, (counts.get(value) ?? 0) + 1);
+  }
+  return Array.from(counts, ([value, count]) => ({ value, count })).sort(
+    (a, b) => a.value.localeCompare(b.value, 'pt-BR'),
+  );
 }

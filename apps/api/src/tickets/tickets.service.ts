@@ -4,7 +4,10 @@ import { Prisma, Ticket, TicketStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateTicketDto } from './dto/create-ticket.dto';
 import { UpdateTicketDto } from './dto/update-ticket.dto';
-import { TicketQueryDto } from './dto/ticket-query.dto';
+import {
+  TicketColumnValuesQueryDto,
+  TicketQueryDto,
+} from './dto/ticket-query.dto';
 import { CurrentUserPayload } from './decorators/current-user.decorator';
 import { MaskAccess } from '../comments/mask-access';
 import { TicketTransitionAccess } from './ticket-transition-access';
@@ -12,7 +15,7 @@ import { ScopeAccess } from '../core/security/scope-access';
 import { DeskAccess } from '../service-desks/desk-access';
 import { TicketOperationContext } from './ticket-operation-context';
 import { createTicket } from './ticket-creation';
-import { findTickets } from './ticket-list-query';
+import { findTicketColumnValues, findTickets } from './ticket-list-query';
 import { allowedStatusesForReader, findTicketDetail } from './ticket-detail';
 import {
   assignTicket,
@@ -87,6 +90,13 @@ export class TicketsService {
   /** Protocolo AP-<ano>-NNNN na mesma transação do insert; ver `ticket-creation.ts`. */
   create(dto: CreateTicketDto, user: CurrentUserPayload): Promise<Ticket> {
     return createTicket(this.operations, dto, user);
+  }
+
+  columnValues(
+    query: TicketColumnValuesQueryDto,
+    currentUser: CurrentUserPayload,
+  ) {
+    return findTicketColumnValues(this.operations, query, currentUser);
   }
 
   findAll(

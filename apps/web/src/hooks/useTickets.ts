@@ -1,4 +1,9 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import {
+  serializeTicketColumnFilters,
+  type TicketFilterColumn,
+  type TicketColumnFilters,
+} from '../lib/ticketColumnFilters';
 import { api } from '../lib/api';
 
 export type TicketStatus =
@@ -106,12 +111,14 @@ export interface TicketsPage {
 }
 
 export interface TicketFiltersInput {
+  columnFilters?: TicketColumnFilters;
   serviceDeskId?: string;
   organizationId?: string;
   status?: TicketStatus;
   priority?: TicketPriority;
   search?: string;
   page?: number;
+  limit?: number;
   /** "Meus" KPI: tickets assigned to the current user. */
   mine?: boolean;
   /** "Não atendidos" KPI: open tickets with no agent assigned. */
@@ -145,102 +152,64 @@ export interface TicketFiltersInput {
   sortDir?: 'asc' | 'desc';
 }
 
+function ticketQueryParams(filters: TicketFiltersInput) {
+  const params: Record<string, string | string[] | number> = {
+    page: filters.page ?? 1,
+    limit: filters.limit ?? 20,
+  };
+  const columnFilters = serializeTicketColumnFilters(filters.columnFilters);
+  if (columnFilters) params.columnFilters = columnFilters;
+  if (filters.agentIds?.length) params.agentIds = filters.agentIds;
+
+  for (const key of [
+    'serviceDeskId',
+    'organizationId',
+    'status',
+    'priority',
+    'search',
+    'number',
+    'titleContains',
+    'requesterQuery',
+    'agentId',
+    'stageId',
+    'dateField',
+    'dateFrom',
+    'dateTo',
+    'sortBy',
+    'sortDir',
+  ] as const) {
+    const value = filters[key];
+    if (value) params[key] = value;
+  }
+  for (const key of [
+    'mine',
+    'unassigned',
+    'paused',
+    'overdue',
+    'notClosed',
+    'closedOnly',
+  ] as const) {
+    if (filters[key]) params[key] = 'true';
+  }
+  return params;
+}
+
 /**
  * Fetches the visible ticket queue via `GET /tickets` (Task 5, extended in
  * Issue #08 with search + pagination). Filters are optional and map
  * directly to the endpoint's query params; the server already scopes
  * results by role (CLIENTs only see their own tickets), so no client-side
  * filtering is applied. The filter values are part of the query key
- * (normalized with `?? null` so `undefined` and "no filter" hash the
- * same), which makes Tanstack Query cache and refetch per filter+page
- * combination.
+ * (omitted when inactive so `undefined` and "no filter" hash the same),
+ * which makes Tanstack Query cache and refetch per filter+page combination.
  */
 export function useTickets(filters: TicketFiltersInput = {}) {
-  const {
-    serviceDeskId,
-    organizationId,
-    status,
-    priority,
-    search,
-    page,
-    mine,
-    unassigned,
-    paused,
-    overdue,
-    notClosed,
-    closedOnly,
-    number,
-    titleContains,
-    requesterQuery,
-    agentId,
-    agentIds,
-    stageId,
-    dateField,
-    dateFrom,
-    dateTo,
-    sortBy,
-    sortDir,
-  } = filters;
-
+  const params = ticketQueryParams(filters);
   return useQuery({
-    queryKey: [
-      'tickets',
-      {
-        serviceDeskId: serviceDeskId ?? null,
-        organizationId: organizationId ?? null,
-        status: status ?? null,
-        priority: priority ?? null,
-        search: search ?? null,
-        page: page ?? 1,
-        mine: mine ?? false,
-        unassigned: unassigned ?? false,
-        paused: paused ?? false,
-        overdue: overdue ?? false,
-        notClosed: notClosed ?? false,
-        closedOnly: closedOnly ?? false,
-        number: number ?? null,
-        titleContains: titleContains ?? null,
-        requesterQuery: requesterQuery ?? null,
-        agentId: agentId ?? null,
-        agentIds: agentIds ?? null,
-        stageId: stageId ?? null,
-        dateField: dateField ?? null,
-        dateFrom: dateFrom ?? null,
-        dateTo: dateTo ?? null,
-        sortBy: sortBy ?? null,
-        sortDir: sortDir ?? null,
-      },
-    ],
+    queryKey: ['tickets', params],
     queryFn: async () => {
-      const { data } = await api.get<TicketsPage>('/tickets', {
-        params: {
-          ...(serviceDeskId ? { serviceDeskId } : {}),
-          ...(organizationId ? { organizationId } : {}),
-          ...(status ? { status } : {}),
-          ...(priority ? { priority } : {}),
-          ...(search ? { search } : {}),
-          ...(mine ? { mine: 'true' } : {}),
-          ...(unassigned ? { unassigned: 'true' } : {}),
-          ...(paused ? { paused: 'true' } : {}),
-          ...(overdue ? { overdue: 'true' } : {}),
-          ...(notClosed ? { notClosed: 'true' } : {}),
-          ...(closedOnly ? { closedOnly: 'true' } : {}),
-          ...(number ? { number } : {}),
-          ...(titleContains ? { titleContains } : {}),
-          ...(requesterQuery ? { requesterQuery } : {}),
-          ...(agentId ? { agentId } : {}),
-          ...(agentIds && agentIds.length > 0 ? { agentIds } : {}),
-          ...(stageId ? { stageId } : {}),
-          ...(dateField ? { dateField } : {}),
-          ...(dateFrom ? { dateFrom } : {}),
-          ...(dateTo ? { dateTo } : {}),
-          ...(sortBy ? { sortBy } : {}),
-          ...(sortDir ? { sortDir } : {}),
-          page: page ?? 1,
-          limit: 20,
-        },
-      });
-      return data;
+      const response = await api.get<TicketsPage>('/tickets', { params });
+      return response.data;
     },
     // Ao refiltrar ou trocar de página a tela segue mostrando o resultado anterior (marcado como
     // ocupado) até o novo chegar, em vez de trocar a tabela por um spinner.
@@ -252,6 +221,19 @@ export function useTickets(filters: TicketFiltersInput = {}) {
       data: Array.isArray(page?.data) ? page.data : [],
     }),
   });
+}
+
+export async function fetchTicketColumnValues(
+  filters: TicketFiltersInput,
+  column: TicketFilterColumn,
+): Promise<{ value: string; count: number }[]> {
+  const response = await api.get<{ value: string; count: number }[]>(
+    '/tickets/column-values',
+    {
+      params: { ...ticketQueryParams(filters), column },
+    },
+  );
+  return response.data;
 }
 
 export default useTickets;

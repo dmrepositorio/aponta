@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { api } from '../lib/api';
-import { useTickets } from './useTickets';
+import { fetchTicketColumnValues, useTickets } from './useTickets';
 
 vi.mock('../lib/api', () => ({
   api: { get: vi.fn() },
@@ -130,4 +130,46 @@ describe('useTickets (Busca avançada params, D8/T3)', () => {
     expect(params).not.toHaveProperty('sortBy');
     expect(params).not.toHaveProperty('sortDir');
   });
+});
+
+it('usa os mesmos parâmetros para a fila e os valores da coluna e recarrega ao trocar a seleção', async () => {
+  vi.mocked(api.get)
+    .mockReset()
+    .mockResolvedValue({ data: { data: [] } });
+  const filters = {
+    columnFilters: { client: ['São José', ''], status: ['OPEN'] },
+    agentIds: ['a'],
+    mine: true,
+    page: 3,
+    limit: 10,
+    sortBy: 'title',
+    search: 'wifi',
+  };
+  const { result, rerender } = renderHook((input) => useTickets(input), {
+    wrapper,
+    initialProps: filters,
+  });
+  await waitFor(() => expect(result.current.isSuccess).toBe(true));
+  const params = {
+    ...filters,
+    mine: 'true',
+    columnFilters: JSON.stringify(filters.columnFilters),
+  };
+  expect(api.get).toHaveBeenLastCalledWith('/tickets', { params });
+  const values = [
+    { value: '', count: 3 },
+    { value: 'São José', count: 5 },
+  ];
+  vi.mocked(api.get).mockResolvedValueOnce({ data: values });
+  expect(await fetchTicketColumnValues(filters, 'client')).toEqual(values);
+  expect(api.get).toHaveBeenLastCalledWith('/tickets/column-values', {
+    params: { ...params, column: 'client' },
+  });
+  const columnFilters = { client: ['Beta'], status: ['OPEN'] };
+  rerender({ ...filters, columnFilters });
+  await waitFor(() =>
+    expect(api.get).toHaveBeenLastCalledWith('/tickets', {
+      params: { ...params, columnFilters: JSON.stringify(columnFilters) },
+    }),
+  );
 });

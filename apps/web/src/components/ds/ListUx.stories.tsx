@@ -7,6 +7,16 @@ import {
 } from 'react-router-dom';
 import type { Ticket } from '../../hooks/useTickets';
 import type { UserScreenConfig } from '../../hooks/useUserScreenConfig';
+import {
+  TicketColumnFilterProvider,
+  TicketColumnFilterSummary,
+} from '../tickets/TicketColumnFilters';
+import {
+  ticketFilterColumns,
+  type TicketFilterColumn,
+  type TicketColumnFilters,
+} from '../../lib/ticketColumnFilters';
+import { TicketListPagination } from '../tickets/TicketListPagination';
 import { TicketListView } from '../tickets/TicketList';
 import { DEFAULT_COLUMN_VISIBILITY } from '../tickets/ticketListColumns';
 import type { Meta, StoryObj } from '@storybook/react-vite';
@@ -137,16 +147,19 @@ export default {
 
 export const Organizacoes: StoryObj<typeof ClientList> = {};
 
-const samples: Ticket[] = [
+const subjects = [
   'Impressora sem conexão',
   'Acesso ao portal',
   'Atualizar cadastro',
   'Configurar monitor',
   'Restaurar arquivo',
-].map((title, index) => ({
+];
+const samples: Ticket[] = Array.from({ length: 45 }, (_, index) => ({
   id: String(index),
-  protocol: 'AP-2026-000' + (index + 1),
-  title,
+  protocol: 'AP-2026-' + String(index + 1).padStart(4, '0'),
+  title:
+    subjects[index % subjects.length] +
+    (index >= subjects.length ? ' · ' + (index + 1) : ''),
   description: '',
   status: index % 2 ? 'IN_PROGRESS' : 'OPEN',
   priority: index % 2 ? 'HIGH' : 'MEDIUM',
@@ -156,8 +169,8 @@ const samples: Ticket[] = [
     id: 'user-' + index,
     name: 'Pessoa ' + (index + 1),
     email: 'pessoa' + index + '@example.org',
-    organizationId: clients[index].id,
-    organization: clients[index],
+    organizationId: clients[index % clients.length].id,
+    organization: clients[index % clients.length],
   },
   agentId: null,
   serviceDeskId: 'desk',
@@ -182,6 +195,25 @@ function TicketPreview() {
   );
 }
 
+function sampleValue(ticket: Ticket, column: TicketFilterColumn) {
+  return (
+    {
+      number: ticket.protocol,
+      title: ticket.title,
+      client: ticket.requester?.organization?.name,
+      origin: ticket.source,
+      priority: ticket.priority,
+      status: ticket.status,
+      stage: ticket.stage?.name,
+      serviceDesk: ticket.serviceDesk?.displayName ?? ticket.serviceDesk?.name,
+      resourceGroup: ticket.resourceGroup,
+      agent: ticket.agent?.name,
+      requester: ticket.requester?.name,
+      requesterEmail: ticket.requester?.email,
+    }[column] ?? ''
+  );
+}
+
 function TicketDemo() {
   const [config, setConfig] = useState<UserScreenConfig>({
     grid: { columnVisibility: DEFAULT_COLUMN_VISIBILITY, density: 'compact' },
@@ -192,6 +224,43 @@ function TicketDemo() {
     collapsed: {},
   });
   const [items, setItems] = useState(samples);
+  const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(20);
+  const [columnFilters, setColumnFilters] = useState<TicketColumnFilters>();
+  function updateColumns(next?: TicketColumnFilters) {
+    setColumnFilters(next);
+    setPage(1);
+  }
+  const searched = items.filter((ticket) =>
+    [ticket.title, ticket.protocol]
+      .join(' ')
+      .toLocaleLowerCase('pt-BR')
+      .includes(search.trim().toLocaleLowerCase('pt-BR')),
+  );
+  function matching(except?: TicketFilterColumn) {
+    return searched.filter((item) =>
+      ticketFilterColumns.every(
+        (key) =>
+          key === except ||
+          !columnFilters?.[key] ||
+          columnFilters[key].includes(sampleValue(item, key)),
+      ),
+    );
+  }
+  async function loadValues(column: TicketFilterColumn) {
+    const counts = new Map<string, number>();
+    for (const ticket of matching(column)) {
+      const key = sampleValue(ticket, column);
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
+    return Array.from(counts, ([value, count]) => ({ value, count })).sort(
+      (a, b) => a.value.localeCompare(b.value, 'pt-BR'),
+    );
+  }
+  const filtered = matching();
+  const totalPages = Math.max(1, Math.ceil(filtered.length / limit));
+
   return (
     <MemoryRouter initialEntries={['/tickets']}>
       <main className="min-h-dvh w-full bg-gray-80 p-2 sm:p-5 lg:p-8">
@@ -200,71 +269,111 @@ function TicketDemo() {
           <p className="mb-5 mt-1 text-sm text-gray-700">
             <span className="hidden sm:inline">
               Arraste o cabeçalho para mover a coluna ou a borda direita para
-              ajustar a largura. Clique no nome para ordenar.{' '}
+              ajustar a largura. Clique no nome para ordenar e no funil para
+              filtrar.{' '}
             </span>
             Dados fictícios. As mudanças duram até recarregar a demonstração.
           </p>
-          <TicketListView
-            tickets={items}
-            isLoading={false}
-            onSortChange={(field, direction) => {
-              const value = (ticket: Ticket) =>
-                String(
-                  (
-                    {
-                      organizationName: ticket.requester?.organization?.name,
-                      stageName: ticket.stage?.name,
-                      agentName: ticket.agent?.name,
-                      serviceDeskName: ticket.serviceDesk?.name,
-                      requesterName: ticket.requester?.name,
-                      requesterEmail: ticket.requester?.email,
-                    } as Record<string, unknown>
-                  )[field] ??
-                    ticket[field as keyof Ticket] ??
-                    '',
+          <div className="mb-4 max-w-sm">
+            <EzTextInput
+              type="search"
+              label="Buscar chamado"
+              placeholder="Título ou número"
+              leftIcon={<Search aria-hidden="true" size={16} />}
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setPage(1);
+              }}
+            />
+          </div>
+          <TicketColumnFilterSummary
+            filters={columnFilters}
+            onChange={updateColumns}
+          />
+          <TicketColumnFilterProvider
+            filters={columnFilters}
+            onChange={updateColumns}
+            load={loadValues}
+          >
+            <TicketListView
+              totalPages={totalPages}
+              hasFilters={Boolean(search || columnFilters)}
+              onResetFilters={() => {
+                updateColumns();
+                setSearch('');
+                setPage(1);
+              }}
+              tickets={filtered.slice((page - 1) * limit, page * limit)}
+              isLoading={false}
+              onSortChange={(field, direction) => {
+                setPage(1);
+                const value = (ticket: Ticket) =>
+                  String(
+                    (
+                      {
+                        organizationName: ticket.requester?.organization?.name,
+                        stageName: ticket.stage?.name,
+                        agentName: ticket.agent?.name,
+                        serviceDeskName: ticket.serviceDesk?.name,
+                        requesterName: ticket.requester?.name,
+                        requesterEmail: ticket.requester?.email,
+                      } as Record<string, unknown>
+                    )[field] ??
+                      ticket[field as keyof Ticket] ??
+                      '',
+                  );
+                setItems(
+                  [...samples].sort(
+                    (a, b) =>
+                      value(a).localeCompare(value(b), 'pt-BR') *
+                      (direction === 'asc' ? 1 : -1),
+                  ),
                 );
-              setItems(
-                [...samples].sort(
-                  (a, b) =>
-                    value(a).localeCompare(value(b), 'pt-BR') *
-                    (direction === 'asc' ? 1 : -1),
-                ),
-              );
-            }}
-            preferences={{
-              config,
-              isLoading: false,
-              setColumnSizing: (columnSizing) =>
-                setConfig((prev) => ({
-                  ...prev,
-                  grid: { ...prev.grid, columnSizing },
-                })),
-              resetColumns: () =>
-                setConfig((prev) => ({
-                  ...prev,
-                  grid: {
-                    density: prev.grid.density,
-                    columnVisibility: DEFAULT_COLUMN_VISIBILITY,
-                  },
-                })),
-              setColumnOrder: (columnOrder) =>
-                setConfig((prev) => ({
-                  ...prev,
-                  grid: { ...prev.grid, columnOrder },
-                })),
-              setGroupBy: (groupBy) =>
-                setConfig((prev) => ({ ...prev, groupBy })),
-              setColumnVisibility: (next) =>
-                setConfig((prev) => ({
-                  ...prev,
-                  grid: {
-                    ...prev.grid,
-                    columnVisibility:
-                      typeof next === 'function'
-                        ? next(prev.grid.columnVisibility)
-                        : next,
-                  },
-                })),
+              }}
+              preferences={{
+                config,
+                isLoading: false,
+                setColumnSizing: (columnSizing) =>
+                  setConfig((prev) => ({
+                    ...prev,
+                    grid: { ...prev.grid, columnSizing },
+                  })),
+                resetColumns: () =>
+                  setConfig((prev) => ({
+                    ...prev,
+                    grid: {
+                      density: prev.grid.density,
+                      columnVisibility: DEFAULT_COLUMN_VISIBILITY,
+                    },
+                  })),
+                setColumnOrder: (columnOrder) =>
+                  setConfig((prev) => ({
+                    ...prev,
+                    grid: { ...prev.grid, columnOrder },
+                  })),
+                setGroupBy: (groupBy) =>
+                  setConfig((prev) => ({ ...prev, groupBy })),
+                setColumnVisibility: (next) =>
+                  setConfig((prev) => ({
+                    ...prev,
+                    grid: {
+                      ...prev.grid,
+                      columnVisibility:
+                        typeof next === 'function'
+                          ? next(prev.grid.columnVisibility)
+                          : next,
+                    },
+                  })),
+              }}
+            />
+          </TicketColumnFilterProvider>
+          <TicketListPagination
+            meta={{ page, limit, totalPages, total: filtered.length }}
+            page={page}
+            onChange={(next, size) => {
+              setLimit(size);
+              setPage(next);
             }}
           />
           <Routes>
