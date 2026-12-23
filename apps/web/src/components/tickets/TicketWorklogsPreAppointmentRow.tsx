@@ -33,6 +33,8 @@ export function TicketWorklogsPreAppointmentRow({
     item.author?.email?.split('@')[0] ||
     user?.email?.split('@')[0] ||
     'Técnico';
+  const day = brasiliaDatePtBr(new Date(item.beginning));
+  const reference = `${attendant}, ${day}, ${item.initTime}`;
   return (
     <tr data-testid="worklog-pre-appointment-row">
       <td className="py-1.5 px-2">
@@ -49,18 +51,24 @@ export function TicketWorklogsPreAppointmentRow({
         </div>
       </td>
       <td className="py-1.5 px-2 text-gray-700" data-testid="worklog-pre-date">
-        {brasiliaDatePtBr(new Date(item.beginning))}
+        {day}
       </td>
       <td
         className="py-1.5 px-2 font-mono text-gray-800"
         data-testid="worklog-pre-start"
       >
+        <span aria-hidden="true" className="worklog-caption">
+          Início
+        </span>
         {item.initTime}
       </td>
       <td
         className="py-1.5 px-2 font-mono text-gray-800"
         data-testid="worklog-pre-end"
       >
+        <span aria-hidden="true" className="worklog-caption">
+          Fim
+        </span>
         {item.endTime || '--'}
         {item.lockedReason && (
           <span
@@ -72,15 +80,16 @@ export function TicketWorklogsPreAppointmentRow({
         )}
       </td>
       <td className="py-1.5 px-2 text-right">
-        <div className="inline-flex items-center gap-0.5">
+        <div className="inline-flex items-center gap-2">
           {isRunning &&
             (timerPaused ? (
               <button
                 type="button"
                 data-testid="worklog-pre-resume-btn"
                 onClick={handleResumeTimer}
-                className="p-1 text-green-600 hover:bg-green-100 rounded cursor-pointer"
+                className="ez-touch-target ez-focus inline-grid size-8 place-items-center text-green-800 hover:bg-green-100 rounded cursor-pointer"
                 title="Retomar"
+                aria-label={`Retomar · ${reference}`}
               >
                 <Play className="w-3.5 h-3.5 fill-current" />
               </button>
@@ -89,8 +98,9 @@ export function TicketWorklogsPreAppointmentRow({
                 type="button"
                 data-testid="worklog-pre-pause-btn"
                 onClick={handlePauseTimer}
-                className="p-1 text-yellow-600 hover:bg-yellow-100 rounded cursor-pointer"
+                className="ez-touch-target ez-focus inline-grid size-8 place-items-center text-yellow-800 hover:bg-yellow-100 rounded cursor-pointer"
                 title="Pausar"
+                aria-label={`Pausar · ${reference}`}
               >
                 <Pause className="w-3.5 h-3.5 fill-current" />
               </button>
@@ -100,8 +110,9 @@ export function TicketWorklogsPreAppointmentRow({
               type="button"
               data-testid="worklog-pre-convert-btn"
               onClick={() => handleOpenFromPre(item)}
-              className="p-1 text-brand-700 hover:bg-brand-50 rounded cursor-pointer"
+              className="ez-touch-target ez-focus inline-grid size-8 place-items-center text-brand-700 hover:bg-brand-50 rounded cursor-pointer"
               title="Abrir apontamento com estes horários"
+              aria-label={`Abrir apontamento com estes horários · ${reference}`}
             >
               <CheckCircle2 className="w-3.5 h-3.5" />
             </button>
@@ -111,8 +122,9 @@ export function TicketWorklogsPreAppointmentRow({
               type="button"
               data-testid="worklog-pre-delete-btn"
               onClick={() => void handleCancelTimer(item.id)}
-              className="p-1 text-gray-400 hover:text-red-600 hover:bg-red-100 rounded cursor-pointer"
+              className="ez-touch-target ez-focus inline-grid size-8 place-items-center text-gray-600 hover:text-red-600 hover:bg-red-100 rounded cursor-pointer"
               title="Remover pré-apontamento"
+              aria-label={`Remover pré-apontamento · ${reference}`}
             >
               <Trash2 className="w-3.5 h-3.5" />
             </button>

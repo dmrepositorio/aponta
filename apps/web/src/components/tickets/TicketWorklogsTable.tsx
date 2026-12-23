@@ -1,4 +1,5 @@
 // Tabela do histórico de apontamentos: cabeçalho com a ordenação, linhas e totais (issue 674).
+import './ticketWorklogs.css';
 import type { Dispatch, SetStateAction } from 'react';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import type { Worklog } from '../../hooks/useWorklogs';
@@ -35,21 +36,26 @@ export function TicketWorklogsTable({
     // conhece essa classe e deixaria os 12px do wrapper junto (issue 704).
     <EzGridWrapper
       tableLabel="Apontamentos do chamado"
-      className="rounded-[var(--radius-control)]"
-      tableClassName="text-[13px]"
+      className="worklog-frame rounded-[var(--radius-control)]"
+      tableClassName="worklog-history sm:min-w-0 text-[13px]"
     >
       <thead>
         <tr className="bg-gray-80/80 border-b border-gray-200 text-gray-500 text-[12px] font-medium">
-          <th className="py-2.5 px-3 w-8"></th>
+          <th className="py-2.5 px-3 w-8">
+            <span className="sr-only">Detalhes</span>
+          </th>
           <th className="py-2.5 px-3">Atendente</th>
-          <th className="py-2.5 px-3">
+          <th
+            aria-sort={sortDir === 'asc' ? 'ascending' : 'descending'}
+            className="py-2.5 px-3"
+          >
             <button
               type="button"
               data-testid="worklog-sort-day-btn"
               onClick={() =>
                 setSortDir((prev) => (prev === 'asc' ? 'desc' : 'asc'))
               }
-              className="inline-flex items-center gap-1 hover:text-gray-800 cursor-pointer"
+              className="ez-touch-target ez-focus inline-flex items-center gap-1 underline decoration-dotted underline-offset-4 hover:text-gray-800 cursor-pointer"
             >
               Data do apontamento
               {sortDir === 'asc' ? (

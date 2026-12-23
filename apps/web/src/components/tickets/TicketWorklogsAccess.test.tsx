@@ -1,0 +1,84 @@
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { expect, it, vi } from 'vitest';
+import type { Worklog } from '../../hooks/useWorklogs';
+import { TicketWorklogsHistoryToolbar } from './TicketWorklogsHistoryToolbar';
+import { TicketWorklogsPreAppointments } from './TicketWorklogsPreAppointments';
+
+const record: Worklog = {
+  id: 'wl1',
+  author: { id: 'a', name: 'Ana', email: 'ana@example.test' },
+  authorId: 'a',
+  ticketId: 't',
+  startTime: '2026-12-01T13:00:00Z',
+  endTime: '2026-12-01T14:00:00Z',
+  createdAt: '2026-12-01T14:00:00Z',
+  minutes: 60,
+  description: 'Atendimento',
+  attendanceType: 'REMOTE',
+  billable: true,
+  valuationType: 'CONTRACT',
+  value: null,
+};
+
+it('indica os filtros ativos e devolve foco ao fechar com Escape', async () => {
+  const user = userEvent.setup();
+  render(
+    <TicketWorklogsHistoryToolbar
+      worklogs={[record]}
+      filterAuthorId="a"
+      filterAttendance="REMOTE"
+      authorOptions={[['a', 'Ana']]}
+      setFilterAuthorId={vi.fn()}
+      setFilterAttendance={vi.fn()}
+      toggleExpandAll={vi.fn()}
+      allRowsExpanded={false}
+    />,
+  );
+  const trigger = screen.getByTestId('worklog-filter-funnel-btn');
+  expect(trigger).toHaveAttribute('aria-expanded', 'false');
+  expect(trigger).toHaveTextContent('2');
+  await user.click(trigger);
+  expect(trigger).toHaveAttribute(
+    'aria-controls',
+    screen.getByTestId('worklog-filter-popover').id,
+  );
+  await user.click(screen.getByRole('combobox', { name: 'Atendente' }));
+  await user.keyboard('{Escape}');
+  expect(trigger).toHaveAttribute('aria-expanded', 'true');
+  await user.keyboard('{Escape}');
+  expect(trigger).toHaveFocus();
+  expect(trigger).toHaveAttribute('aria-expanded', 'false');
+});
+
+it('identifica horário e atendente ao converter ou remover um pré-apontamento', () => {
+  const item = {
+    ...record,
+    beginning: record.startTime,
+    ending: record.endTime,
+    initTime: '10:00',
+    endTime: '11:00',
+  };
+  render(
+    <TicketWorklogsPreAppointments
+      preAppointments={[item]}
+      pagedPreAppointments={[item]}
+      prePage={1}
+      preTotalPages={1}
+      setPrePage={vi.fn()}
+      running={null}
+      timerPaused={false}
+      handleResumeTimer={vi.fn()}
+      handlePauseTimer={vi.fn()}
+      handleOpenFromPre={vi.fn()}
+      handleCancelTimer={vi.fn()}
+      user={null}
+    />,
+  );
+  expect(screen.getByTestId('worklog-pre-convert-btn')).toHaveAccessibleName(
+    /Abrir apontamento.*Ana.*10:00/,
+  );
+  expect(screen.getByTestId('worklog-pre-delete-btn')).toHaveAccessibleName(
+    /Remover pré-apontamento.*Ana.*10:00/,
+  );
+});
