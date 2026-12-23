@@ -61,14 +61,12 @@ export function TicketSlaCell({ ticket }: { ticket: Ticket }) {
 
 export function renderDateTime(value: string | null | undefined): ReactNode {
   if (!value) return <span className="text-gray-400">—</span>;
-  const [date, time] = formatDateTime(value).split(' ');
   return (
     <time
       dateTime={value}
-      className="inline-flex flex-col text-[13px] leading-[18px] tabular-nums"
+      className="inline-block w-min whitespace-normal text-[12px] leading-[18px] tabular-nums text-gray-600 first-line:text-[13px] first-line:text-gray-700"
     >
-      <span className="whitespace-nowrap">{date}</span>{' '}
-      <span className="text-[12px] text-gray-600">{time}</span>
+      {formatDateTime(value)}
     </time>
   );
 }
