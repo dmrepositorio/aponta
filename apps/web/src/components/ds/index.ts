@@ -38,6 +38,7 @@ export * from './EzList';
 export * from './EzCardItem';
 export * from './EzTile';
 export * from './EzGrid';
+export * from './EzGridColumnList';
 export * from './EzDoubleList';
 export * from './EzEntityGrid';
 export * from './EzPageLayout';

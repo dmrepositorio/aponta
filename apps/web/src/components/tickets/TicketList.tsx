@@ -7,7 +7,7 @@ import {
 } from 'react';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import type { Ticket } from '../../hooks/useTickets';
-import { EzSpinner } from '../ds';
+import { EzSpinner, resolveGridVisibility } from '../ds';
 import { useUserScreenConfig } from '../../hooks/useUserScreenConfig';
 import { useOpenInTab } from '../../contexts/TabsContext';
 import { useAuthStore } from '../../stores/authStore';
@@ -34,7 +34,10 @@ interface TicketListProps {
   totalPages?: number;
   sortBy?: string;
   sortDir?: 'asc' | 'desc';
-  onSortChange?: (sortBy: string, sortDir: 'asc' | 'desc') => void;
+  onSortChange?: (
+    sortBy: string | undefined,
+    sortDir: 'asc' | 'desc' | undefined,
+  ) => void;
   /** Há filtro ativo na tela: o vazio vira "nenhum resultado" com "Redefinir filtros", em vez de "nenhum chamado ainda". */
   hasFilters?: boolean;
   onResetFilters?: () => void;
@@ -133,7 +136,11 @@ export function TicketListView({
 
   const sortableColumns = columns.filter((col) => col.sortField);
   const handleSortFieldChange = (field: string) => {
-    if (!field) return;
+    if (!field) {
+      setSort({ dir: 'asc' });
+      onSortChange?.(undefined, undefined);
+      return;
+    }
     setSort((prev) => ({ field, dir: prev.dir }));
     onSortChange?.(field, sort.dir);
   };
@@ -161,9 +168,21 @@ export function TicketListView({
     );
   }
 
-  const visibleColumns = columns.filter(
-    (col) => config.grid.columnVisibility[col.id] !== false,
+  const visibility = resolveGridVisibility(
+    columns,
+    config.grid.columnVisibility,
+    'number',
   );
+  const visibleColumns = columns.filter((col) => visibility[col.id] !== false);
+  function reorderVisible(ids: string[]) {
+    // Reordenar apenas os espaços visíveis mantém os ocultos na posição escolhida.
+    const visible = new Set(ids);
+    let index = 0;
+    setColumnOrder(
+      columns.map((col) => (visible.has(col.id) ? ids[index++] : col.id)),
+    );
+  }
+
   const groupOption =
     GROUP_OPTIONS.find((g) => g.id === config.groupBy) ?? GROUP_OPTIONS[0];
   const isGrouped = groupOption.id !== 'none';
@@ -248,6 +267,8 @@ export function TicketListView({
         isColumnMenuOpen={isColumnMenuOpen}
         setIsColumnMenuOpen={setIsColumnMenuOpen}
         columns={columns}
+        visibility={visibility}
+        onOrderChange={reorderVisible}
         setColumnVisibility={setColumnVisibility}
         sort={sort}
         handleSortFieldChange={handleSortFieldChange}
@@ -280,16 +301,7 @@ export function TicketListView({
             ),
           )}
           onColumnSizingChange={preferences.setColumnSizing}
-          onColumnOrderChange={(ids) => {
-            // Reordenar apenas os espaços visíveis mantém os ocultos na posição escolhida.
-            const visible = new Set(ids);
-            let index = 0;
-            setColumnOrder(
-              columns.map((col) =>
-                visible.has(col.id) ? ids[index++] : col.id,
-              ),
-            );
-          }}
+          onColumnOrderChange={reorderVisible}
           sort={sort}
           handleSortClick={handleSortClick}
           isGrouped={isGrouped}

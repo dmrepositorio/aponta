@@ -912,15 +912,15 @@ describe('F3-11: menu de colunas, grupos e cartões da Lista', () => {
     });
   });
 
-  it('TKT-11: "Exibir colunas" expõe aria-haspopup e aria-expanded, e Esc fecha o menu devolvendo o foco ao botão', async () => {
+  it('TKT-11: "Exibir colunas" expõe aria-controls e aria-expanded, e Esc fecha o menu devolvendo o foco ao botão', async () => {
     const user = userEvent.setup();
     await renderList();
     const button = screen.getByRole('button', { name: 'Exibir colunas' });
-    expect(button).toHaveAttribute('aria-haspopup', 'true');
     expect(button).toHaveAttribute('aria-expanded', 'false');
 
     await user.click(button);
     expect(button).toHaveAttribute('aria-expanded', 'true');
+    expect(button).toHaveAttribute('aria-controls');
     expect(
       screen.getByRole('checkbox', { name: 'Responsável' }),
     ).toBeInTheDocument();

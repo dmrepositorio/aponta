@@ -368,6 +368,10 @@ function TicketDemo({ detailed = false }: { detailed?: boolean }) {
               isLoading={false}
               onSortChange={(field, direction) => {
                 setPage(1);
+                if (!field) {
+                  setItems(initialTickets);
+                  return;
+                }
                 const value = (ticket: Ticket) =>
                   String(
                     (

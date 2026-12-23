@@ -2,7 +2,7 @@
 // a ordenação. Só recebe props: a preferência da tela, a ordenação, os grupos recolhidos e o menu
 // ficam na TicketList, que também os usa na tabela e nos cartões (issue 649, sem mudar comportamento).
 import { useState } from 'react';
-import { RotateCcw, Undo2 } from 'lucide-react';
+import { RotateCcw, Undo2, X } from 'lucide-react';
 import type { Dispatch, RefObject, SetStateAction } from 'react';
 import type { Ticket } from '../../hooks/useTickets';
 import type {
@@ -32,6 +32,8 @@ export function TicketListToolbar({
   isColumnMenuOpen,
   setIsColumnMenuOpen,
   columns,
+  visibility,
+  onOrderChange,
   setColumnVisibility,
   sort,
   handleSortFieldChange,
@@ -53,6 +55,8 @@ export function TicketListToolbar({
   isColumnMenuOpen: boolean;
   setIsColumnMenuOpen: Dispatch<SetStateAction<boolean>>;
   columns: ColumnDef[];
+  visibility: Record<string, boolean>;
+  onOrderChange: (ids: string[]) => void;
   setColumnVisibility: ScreenConfigHook['setColumnVisibility'];
   sort: TicketListSort;
   handleSortFieldChange: (field: string) => void;
@@ -60,6 +64,9 @@ export function TicketListToolbar({
   handleSortDirChange: (dir: 'asc' | 'desc') => void;
   totalPages?: number;
 }) {
+  const ordered = sortableColumns.find((col) => col.sortField === sort.field);
+  const sortLabel =
+    sort.field === 'agentId' ? 'Responsável (ID)' : ordered?.label;
   const [reset, setReset] = useState<{
     before: UserScreenConfig['grid'];
     after: UserScreenConfig['grid'];
@@ -103,6 +110,29 @@ export function TicketListToolbar({
         </EzSelect>
       </div>
 
+      {sortLabel && !isNarrow && (
+        <div className="inline-flex max-w-full items-center gap-1 rounded-control bg-brand-50 pl-2 text-[13px] text-brand-800">
+          <span className="sr-only">Ordenação</span>
+          <span>
+            {sortLabel} · {sort.dir === 'asc' ? 'crescente' : 'decrescente'}
+          </span>
+          {ordered && visibility[ordered.id] === false && (
+            <span className="text-xs">(oculta)</span>
+          )}
+          <button
+            type="button"
+            aria-label="Limpar ordenação"
+            title="Voltar à ordem padrão"
+            className="ez-focus ez-touch-target inline-flex size-8 shrink-0 items-center justify-center rounded-control hover:bg-brand-100"
+            onClick={() => {
+              handleSortFieldChange('');
+              columnButtonRef.current?.focus();
+            }}
+          >
+            <X size={14} aria-hidden="true" />
+          </button>
+        </div>
+      )}
       {isGrouped && tickets.length > 0 && (
         <button
           type="button"
@@ -122,7 +152,8 @@ export function TicketListToolbar({
             isColumnMenuOpen={isColumnMenuOpen}
             setIsColumnMenuOpen={setIsColumnMenuOpen}
             columns={columns}
-            config={config}
+            visibility={visibility}
+            onOrderChange={onOrderChange}
             setColumnVisibility={setColumnVisibility}
           />
           <button
@@ -161,9 +192,12 @@ export function TicketListToolbar({
             value={sort.field ?? ''}
             onChange={(e) => handleSortFieldChange(e.target.value)}
           >
-            <option value="" disabled>
-              Ordenar por
+            <option value="">
+              {sort.field ? 'Ordem padrão' : 'Ordenar por'}
             </option>
+            {sort.field === 'agentId' && (
+              <option value="agentId">Responsável (ID)</option>
+            )}
             {sortableColumns.map((col) => (
               <option key={col.id} value={col.sortField}>
                 {col.label}
