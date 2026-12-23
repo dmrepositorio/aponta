@@ -124,7 +124,7 @@ export function TicketWorklogsHistoryToolbar({
               <EzButton
                 type="button"
                 variant="tertiary"
-                className="ez-touch-target justify-self-start"
+                className="ez-touch-target justify-self-start text-brand-700"
                 size="small"
                 label="Limpar filtros"
                 onClick={() => {

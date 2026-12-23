@@ -151,7 +151,7 @@ export function TicketWorklogsRow({
                       wl.valueCents != null ? wl.valueCents / 100 : wl.value,
                     )}
               </span>
-              <span className="text-[10px] text-gray-400">
+              <span className="text-[11px] text-gray-600">
                 ({valuationTypeLabels[wl.valuationType]})
               </span>
             </div>
