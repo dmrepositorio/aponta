@@ -328,3 +328,55 @@ test('Chamados guarda a ordem das colunas por usuário depois de recarregar', as
   await expect(client).toHaveAttribute('aria-sort', 'ascending');
   expect(await title.evaluate((el) => el.style.width)).toBe('');
 });
+
+test('mantém os filtros alinhados aos títulos da grade com 13 colunas', async ({
+  page,
+}) => {
+  await loginAsSeededUser(page);
+  await page.goto('/tickets?view=list');
+  const table = page.getByRole('table', { name: 'Chamados' });
+  await expect(table).toBeVisible();
+  const columns = page.getByRole('button', { name: 'Exibir colunas' });
+  await columns.click();
+  for (const name of [
+    'Mesa de serviço',
+    'Solicitante',
+    'Criado em',
+    'Atualizado em',
+    'Vencimento de atendimento',
+  ]) {
+    await page.getByRole('checkbox', { name, exact: true }).check();
+  }
+  await columns.click();
+  const headers = table.getByRole('columnheader');
+  await expect(headers).toHaveCount(13);
+  await page.evaluate(() => document.fonts.ready.then(() => true));
+  for (const width of [1594, 1440, 768]) {
+    await page.setViewportSize({ width, height: 800 });
+    const result = await headers.evaluateAll((cells) =>
+      cells.map((cell) => {
+        const [sort, filter] = Array.from(
+          cell.querySelectorAll('button'),
+          (button) => button.getBoundingClientRect(),
+        );
+        return {
+          height: cell.getBoundingClientRect().height,
+          offset: filter
+            ? Math.abs(filter.y + filter.height / 2 - sort.y - sort.height / 2)
+            : 0,
+        };
+      }),
+    );
+    expect(Math.max(...result.map((cell) => cell.offset))).toBeLessThanOrEqual(
+      1,
+    );
+    expect(Math.max(...result.map((cell) => cell.height))).toBeLessThanOrEqual(
+      52,
+    );
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(width);
+  }
+  await page.getByRole('button', { name: 'Restaurar colunas' }).click();
+  await expect(headers).toHaveCount(8);
+});
