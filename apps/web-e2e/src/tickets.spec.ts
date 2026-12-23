@@ -463,6 +463,16 @@ test('Chamados preserva a ordem por teclado e limpa somente a ordenação oculta
   await page.getByRole('button', { name: 'Limpar ordenação' }).click();
   await expect(page).not.toHaveURL(/sortBy=|sortDir=/);
   await expect(page).toHaveURL(/limit=10/);
+  await open.click();
+  await page
+    .getByRole('group', { name: 'Colunas visíveis' })
+    .getByRole('checkbox')
+    .last()
+    .press('Tab');
+  await expect(
+    page.getByRole('button', { name: 'Restaurar colunas' }),
+  ).toBeFocused();
+  await expect(open).toHaveAttribute('aria-expanded', 'false');
   const reset = saved();
   await page.getByRole('button', { name: 'Restaurar colunas' }).click();
   expect((await reset).ok()).toBe(true);
