@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 import { PrismaClient, Role } from '@prisma/client';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { createHmac, randomUUID } from 'node:crypto';
@@ -252,6 +252,8 @@ test.describe('worklog advances the ticket through desk-configured stages (real 
         table.locator('tbody button[aria-expanded=true]'),
       ).toHaveCount(1);
 
+      await verifyWorklogColumns(page);
+
       const updated = await request.get(`/api/tickets/${ids.ticket}`, {
         headers,
       });
@@ -293,3 +295,56 @@ test.describe('worklog advances the ticket through desk-configured stages (real 
     }
   });
 });
+
+async function verifyWorklogColumns(page: Page) {
+  const grid = page.getByRole('table', { name: 'Apontamentos do chamado' });
+  const duration = grid.getByRole('button', { name: 'Duração' });
+  await duration.click();
+  await expect(grid.locator('th[aria-sort]')).toHaveText('Duração');
+  await expect(grid.locator('tbody button[aria-expanded=true]')).toHaveCount(1);
+  await expect(
+    grid.getByRole('button', { name: 'Valor', exact: true }),
+  ).toHaveCount(0);
+  const handle = grid.getByTestId('ez-entity-grid-resize-handle-author');
+  await expect(handle).toBeHidden();
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await expect(handle).toBeVisible();
+  await handle.scrollIntoViewIfNeeded();
+  const widths = () =>
+    grid
+      .locator('thead th')
+      .evaluateAll((cells) =>
+        cells.map((c) => c.getBoundingClientRect().width),
+      );
+  const initial = await widths();
+  const save = () =>
+    page.waitForResponse(
+      (r) =>
+        r.url().endsWith('/me/screen-preferences/ticket-worklogs') &&
+        r.request().method() === 'PUT',
+    );
+  const update = save();
+  const rect = (await handle.boundingBox())!;
+  await page.mouse.move(rect.x + 4, rect.y + 10);
+  await page.mouse.down();
+  await page.mouse.move(rect.x + 68, rect.y + 10, { steps: 5 });
+  await page.mouse.up();
+  expect((await update).ok()).toBe(true);
+  const resized = await widths();
+  initial.forEach((width, index) =>
+    expect(
+      Math.abs(resized[index] - width - (index === 1 ? 64 : 0)),
+    ).toBeLessThan(1),
+  );
+  await page.reload();
+  await page.getByRole('tab', { name: 'Apontamentos', exact: true }).click();
+  const restore = page.getByRole('button', { name: 'Restaurar larguras' });
+  await expect(restore).toBeVisible();
+  expect(await widths()).toEqual(resized);
+  const reset = save();
+  await restore.click();
+  expect((await reset).ok()).toBe(true);
+  await expect(restore).toBeHidden();
+  await page.setViewportSize({ width: 390, height: 800 });
+  await expect(handle).toBeHidden();
+}

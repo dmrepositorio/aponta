@@ -38,6 +38,8 @@ No Chromium, a grade de Chamados em 1440 e 768 px acompanhou o ajuste de +48 e �
 
 A etapa [6.3 — filtros e paginação](specs/GH-955.md) foi publicada pelo [PR #957](https://github.com/dmrepositorio/aponta/pull/957). Na validação com 13 colunas, os filtros quebravam para outra linha. O [PR #960](https://github.com/dmrepositorio/aponta/pull/960) publicou a [revisão de legibilidade](specs/GH-958.md). Antes do inventário 6.4, o [controle de colunas](specs/GH-961.md) protege a última coluna, sinaliza a ordenação e permite reorganizar a grade pelo teclado.
 
+Na etapa 6.4, o [PR #965](https://github.com/dmrepositorio/aponta/pull/965) adaptou filtros e ações de apontamentos a painéis estreitos. O [histórico de apontamentos](specs/GH-966.md) recebe ordenação e ajuste de largura por usuário. Pré-apontamentos mantém cinco itens por página e ações de cronômetro, sem personalização de colunas. A próxima revisão é a do relatório comercial.
+
 ## Pendências dos testes de usuário
 
 Reproduzir na versão vigente antes de alterar código. Reutilizar as issues de origem. Se houver risco de perda de dados ou acesso indevido, reavaliar a prioridade antes da próxima entrega.

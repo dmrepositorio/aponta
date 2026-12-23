@@ -22,6 +22,7 @@ import {
 import type { Ticket } from '../../hooks/useTickets';
 import { createWorklogSubmit } from './createWorklogSubmit';
 import { PRE_APPOINTMENTS_PAGE_SIZE, toISO } from './ticketWorklogsFormat';
+import type { WorklogOrder, WorklogSortField } from './ticketWorklogOrder';
 import { summarizeWorklogs } from './ticketWorklogsSummary';
 import { TicketWorklogFormModal } from './TicketWorklogFormModal';
 import { TicketWorklogsHeader } from './TicketWorklogsHeader';
@@ -170,7 +171,23 @@ export function TicketWorklogs({
   // DMTE-462 T5: motivo explicado quando o lançamento salvo ficou pendente de liberação.
   const [approvalNotice, setApprovalNotice] = useState<string | null>(null);
   const [expandedRows, setExpandedRows] = useState<Record<string, boolean>>({});
-  const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
+  const [order, setOrder] = useState<WorklogOrder>({
+    sortField: 'day',
+    sortDir: 'desc',
+  });
+  const visibleOrder: WorklogOrder =
+    order.sortField === 'value' && !canViewValues
+      ? { sortField: 'day', sortDir: 'desc' }
+      : order;
+  function sortHistory(field: WorklogSortField) {
+    setOrder({
+      sortField: field,
+      sortDir:
+        visibleOrder.sortField === field && visibleOrder.sortDir === 'asc'
+          ? 'desc'
+          : 'asc',
+    });
+  }
   const [filterAuthorId, setFilterAuthorId] = useState<string>('');
   const [filterAttendance, setFilterAttendance] = useState<'' | AttendanceType>(
     '',
@@ -205,7 +222,7 @@ export function TicketWorklogs({
   } = summarizeWorklogs(worklogs, {
     filterAuthorId,
     filterAttendance,
-    sortDir,
+    ...visibleOrder,
     expandedRows,
   });
 
@@ -350,8 +367,7 @@ export function TicketWorklogs({
           isLoading={isLoading}
           isError={isError}
           worklogs={worklogs}
-          sortDir={sortDir}
-          setSortDir={setSortDir}
+          order={{ ...visibleOrder, onSort: sortHistory }}
           visibleWorklogs={visibleWorklogs}
           visibleTotalMinutes={visibleTotalMinutes}
           visibleTotalValue={visibleTotalValue}

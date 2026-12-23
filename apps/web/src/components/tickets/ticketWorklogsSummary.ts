@@ -1,6 +1,11 @@
 // Totais, autores, filtro e ordenação do histórico de apontamentos (issue 674). Era o trecho de contas do
 // componente, recalculado a cada render como antes.
 import type { AttendanceType, Worklog } from '../../hooks/useWorklogs';
+import {
+  compareWorklogs,
+  worklogAmount,
+  type WorklogOrder,
+} from './ticketWorklogOrder';
 
 export function summarizeWorklogs(
   worklogs: Worklog[],
@@ -8,11 +13,12 @@ export function summarizeWorklogs(
     filterAuthorId,
     filterAttendance,
     sortDir,
+    sortField,
     expandedRows,
-  }: {
+  }: WorklogOrder & {
     filterAuthorId: string;
     filterAttendance: '' | AttendanceType;
-    sortDir: 'asc' | 'desc';
+
     expandedRows: Record<string, boolean>;
   },
 ) {
@@ -47,12 +53,7 @@ export function summarizeWorklogs(
         return false;
       return true;
     })
-    .slice()
-    .sort((a, b) => {
-      const delta =
-        new Date(a.startTime).getTime() - new Date(b.startTime).getTime();
-      return sortDir === 'asc' ? delta : -delta;
-    });
+    .sort((a, b) => compareWorklogs(a, b, { sortField, sortDir }));
 
   const visibleTotalMinutes = visibleWorklogs.reduce(
     (acc, wl) => acc + wl.minutes,
@@ -62,11 +63,7 @@ export function summarizeWorklogs(
     (wl) => wl.valueCents == null && wl.value == null,
   )
     ? null
-    : visibleWorklogs.reduce(
-        (acc, wl) =>
-          acc + (wl.valueCents != null ? wl.valueCents / 100 : (wl.value ?? 0)),
-        0,
-      );
+    : visibleWorklogs.reduce((acc, wl) => acc + (worklogAmount(wl) ?? 0), 0);
   const allRowsExpanded =
     visibleWorklogs.length > 0 &&
     visibleWorklogs.every((wl) => Boolean(expandedRows[wl.id]));

@@ -5,6 +5,8 @@ import type { Worklog } from '../../hooks/useWorklogs';
 import { TicketWorklogsHistoryToolbar } from './TicketWorklogsHistoryToolbar';
 import { TicketWorklogsPreAppointments } from './TicketWorklogsPreAppointments';
 
+import { summarizeWorklogs } from './ticketWorklogsSummary';
+
 const record: Worklog = {
   id: 'wl1',
   author: { id: 'a', name: 'Ana', email: 'ana@example.test' },
@@ -82,3 +84,49 @@ it('identifica horário e atendente ao converter ou remover um pré-apontamento'
     /Remover pré-apontamento.*Ana.*10:00/,
   );
 });
+
+const logs = [
+  {
+    ...record,
+    id: 'b',
+    minutes: 120,
+    author: { ...record.author, name: 'Bruno' },
+    value: 2,
+  },
+  {
+    ...record,
+    id: 'z',
+    minutes: 9,
+    author: { ...record.author, name: 'Zélia' },
+    valueCents: 1000,
+    attendanceType: 'ON_SITE' as const,
+    billable: false,
+  },
+  { ...record, id: 'a', author: { ...record.author, name: 'Álvaro' } },
+];
+it.each([
+  ['author', 'asc', 'abz'],
+  ['duration', 'asc', 'zab'],
+  ['duration', 'desc', 'baz'],
+  ['attendance', 'asc', 'zba'],
+  ['billing', 'desc', 'zba'],
+  ['value', 'asc', 'bza'],
+  ['value', 'desc', 'zba'],
+] as const)(
+  'ordena %s %s mantendo totais e valores desconhecidos no fim',
+  (sortField, sortDir, expectedOrder) => {
+    const result = summarizeWorklogs(logs, {
+      sortField,
+      sortDir,
+      expandedRows: {},
+      filterAttendance: '',
+      filterAuthorId: '',
+    });
+    expect(result.visibleWorklogs.map((w) => w.id).join('')).toBe(
+      expectedOrder,
+    );
+    expect(result.visibleTotalMinutes).toBe(189);
+    expect(result.visibleTotalValue).toBeNull();
+    expect(logs.map((w) => w.id).join('')).toBe('bza');
+  },
+);

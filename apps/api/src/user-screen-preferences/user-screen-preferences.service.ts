@@ -14,6 +14,7 @@ const SCREENS = [
   'contracts',
   'service-desks',
   'tickets-list',
+  'ticket-worklogs',
   'tickets-kanban',
 ];
 const MAX_BODY_BYTES = 64 * 1024;
