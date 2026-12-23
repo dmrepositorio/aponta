@@ -156,6 +156,7 @@ describe('Preferências de tela por usuário (HTTP)', () => {
       'contracts',
       'service-desks',
       'tickets-list',
+      'ticket-worklogs',
       'tickets-kanban',
     ])('AC-11: a tela %s é aceita no PUT e relida no GET', async (screen) => {
       expect(
