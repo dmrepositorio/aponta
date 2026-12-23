@@ -25,7 +25,7 @@ function renderDashboard() {
       <MemoryRouter initialEntries={['/']}>
         <Routes>
           <Route path="/" element={<DashboardPage />} />
-          <Route path="/tickets/new" element={<p>Tela de novo ticket</p>} />
+          <Route path="/tickets/new" element={<p>Tela de novo chamado</p>} />
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>,
@@ -91,7 +91,7 @@ describe('DashboardPage', () => {
     expect(modoTv).toHaveTextContent('Em breve');
   });
 
-  it('AC-12: "Ações > Novo Ticket" navigates inside the app without reloading the page', async () => {
+  it('AC-12: "Ações > Novo chamado" navigates inside the app without reloading the page', async () => {
     vi.mocked(api.get).mockResolvedValue({
       data: {
         openCount: 0,
@@ -107,9 +107,9 @@ describe('DashboardPage', () => {
 
     await screen.findByText(/bom te ver de volta/i);
     await user.click(screen.getByRole('button', { name: /ações/i }));
-    await user.click(screen.getByRole('menuitem', { name: /novo ticket/i }));
+    await user.click(screen.getByRole('menuitem', { name: /novo chamado/i }));
 
-    expect(await screen.findByText('Tela de novo ticket')).toBeInTheDocument();
+    expect(await screen.findByText('Tela de novo chamado')).toBeInTheDocument();
   });
 
   it('renders the Resumo de tickets KPI row from ticketSummary', async () => {

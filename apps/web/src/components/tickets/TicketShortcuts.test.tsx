@@ -42,7 +42,7 @@ describe('TicketShortcuts: altura por faixa (DMTE-527 AC-01)', () => {
     );
     const buttons = [
       screen.getByRole('button', { name: /Autorizações/ }),
-      screen.getByRole('button', { name: /Tickets fechados/ }),
+      screen.getByRole('button', { name: /Chamados fechados/ }),
     ];
     for (const button of buttons) {
       expect(heightContractProblems(button.className, 'compact')).toEqual([]);

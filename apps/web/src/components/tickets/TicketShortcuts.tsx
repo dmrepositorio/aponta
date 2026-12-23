@@ -169,7 +169,7 @@ export function TicketShortcuts({
         }
       >
         <TicketCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
-        Tickets fechados
+        Chamados fechados
       </button>
     </div>
   );

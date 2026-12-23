@@ -138,7 +138,7 @@ export function TicketKanbanCard({
               className="-my-1.5 -mr-1.5 h-8 w-8"
               options={[
                 {
-                  label: 'Abrir ticket',
+                  label: 'Abrir chamado',
                   onClick: () => openInTab(path, tabTitle),
                 },
                 {

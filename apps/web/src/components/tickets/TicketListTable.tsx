@@ -1,3 +1,4 @@
+import { useFrozenTicketColumns } from './useFrozenTicketColumns';
 // Tabela da lista de chamados (640 px ou mais): cabeçalho com ordenação e linhas, agrupadas ou não.
 // Só recebe props: a ordenação, os grupos recolhidos e o contrato de abrir o chamado ficam na
 // TicketList (issue 649, divisão da TicketList sem mudar comportamento).
@@ -19,7 +20,7 @@ function headerLabelClass(id: string, manual: boolean) {
   if (manual) return 'truncate';
   // Reserva duas linhas para os vencimentos sem isolar a preposição "de".
   if (id === 'responseDeadline' || id === 'resolveDeadline') return 'w-24';
-  return id === 'serviceDesk' ? 'max-w-20' : 'max-w-28';
+  return id === 'serviceDesk' ? 'w-14' : 'max-w-28';
 }
 
 export function TicketListTable({
@@ -53,6 +54,7 @@ export function TicketListTable({
   const widths = preview ?? columnSizing;
   const manual = Object.keys(widths).length > 0;
   const columnIds = visibleColumns.map((col) => col.id);
+  const { header, frozenStyle } = useFrozenTicketColumns(columnIds);
   function commitWidths(next: Record<string, number>) {
     setPreview(undefined);
     onColumnSizingChange(
@@ -72,11 +74,12 @@ export function TicketListTable({
     <tr
       key={ticket.id}
       {...openProps(ticket)}
-      className="cursor-pointer border-b border-gray-100 last:border-0 hover:bg-grid-row-hover focus-within:bg-grid-row-hover focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-500"
+      className="bg-white cursor-pointer border-b border-gray-100 last:border-0 hover:bg-grid-row-hover focus-within:bg-grid-row-hover focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-500"
     >
-      {visibleColumns.map((col) => (
+      {visibleColumns.map((col, index) => (
         <td
           key={col.id}
+          style={frozenStyle(index)}
           className="px-2 py-2 text-[13px] leading-5 text-gray-700"
         >
           {col.render(ticket)}
@@ -99,12 +102,15 @@ export function TicketListTable({
       }
     >
       <thead>
-        <tr className="border-b border-gray-200 bg-gray-80">
-          {visibleColumns.map((col) => (
+        <tr ref={header} className="border-b border-gray-200 bg-gray-80">
+          {visibleColumns.map((col, index) => (
             <th
               key={col.id}
               {...columnDragProps(col.id)}
-              style={manual ? { width: widths[col.id] ?? 150 } : undefined}
+              style={{
+                ...frozenStyle(index),
+                width: manual ? (widths[col.id] ?? 150) : undefined,
+              }}
               aria-label={col.label}
               aria-sort={
                 col.sortField && col.sortField === sort.field
@@ -113,7 +119,7 @@ export function TicketListTable({
                     : 'descending'
                   : undefined
               }
-              className={`min-w-[48px] px-2 text-left align-middle text-[12px] font-semibold leading-4 text-gray-700 [&_[data-resizing]]:border-brand-600 ${columnDragClass}`}
+              className={`isolate min-w-[48px] px-2 text-left align-middle text-[12px] font-semibold leading-4 text-gray-700 [&_[data-resizing]]:border-brand-600 ${columnDragClass}`}
             >
               <div
                 className={

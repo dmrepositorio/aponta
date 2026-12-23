@@ -399,14 +399,14 @@ function TicketDemo({ detailed = false }: { detailed?: boolean }) {
                     ...prev,
                     grid: { ...prev.grid, columnSizing },
                   })),
-                resetColumns: () =>
-                  setConfig((prev) => ({
-                    ...prev,
-                    grid: {
-                      density: prev.grid.density,
-                      columnVisibility: DEFAULT_COLUMN_VISIBILITY,
-                    },
-                  })),
+                resetColumns: (source) => {
+                  const grid = source ?? {
+                    density: config.grid.density,
+                    columnVisibility: DEFAULT_COLUMN_VISIBILITY,
+                  };
+                  setConfig((prev) => ({ ...prev, grid }));
+                  return grid;
+                },
                 setColumnOrder: (columnOrder) =>
                   setConfig((prev) => ({
                     ...prev,

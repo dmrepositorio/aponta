@@ -1,7 +1,8 @@
 // Barra da lista de chamados: "Agrupar por", recolher/expandir grupos, menu de colunas e, no celular,
 // a ordenação. Só recebe props: a preferência da tela, a ordenação, os grupos recolhidos e o menu
 // ficam na TicketList, que também os usa na tabela e nos cartões (issue 649, sem mudar comportamento).
-import { RotateCcw } from 'lucide-react';
+import { useState } from 'react';
+import { RotateCcw, Undo2 } from 'lucide-react';
 import type { Dispatch, RefObject, SetStateAction } from 'react';
 import type { Ticket } from '../../hooks/useTickets';
 import type {
@@ -59,6 +60,20 @@ export function TicketListToolbar({
   handleSortDirChange: (dir: 'asc' | 'desc') => void;
   totalPages?: number;
 }) {
+  const [reset, setReset] = useState<{
+    before: UserScreenConfig['grid'];
+    after: UserScreenConfig['grid'];
+  }>();
+  // Uma nova edição ou a troca de usuário substitui a grade. Nunca desfazer sobre ela.
+  const canUndo = reset?.after === config.grid;
+  function toggleReset() {
+    if (reset && canUndo) {
+      resetColumns(reset.before);
+      setReset(undefined);
+    } else {
+      setReset({ before: config.grid, after: resetColumns() });
+    }
+  }
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
       <div className="flex items-center gap-2">
@@ -113,11 +128,24 @@ export function TicketListToolbar({
           <button
             type="button"
             className="ez-touch-target inline-flex h-[var(--control-height-compact)] items-center gap-1.5 rounded-control px-2 text-[13px] font-medium text-gray-600 hover:bg-gray-100 focus-visible:ring-2 focus-visible:ring-brand-500"
-            title="Restaurar ordem, larguras e visibilidade das colunas"
-            onClick={resetColumns}
+            title={
+              canUndo
+                ? 'Desfazer restauração das colunas'
+                : 'Restaurar ordem, larguras e visibilidade das colunas'
+            }
+            onClick={toggleReset}
           >
-            <RotateCcw aria-hidden="true" className="size-3.5" /> Restaurar
-            colunas
+            {canUndo ? (
+              <>
+                <Undo2 aria-hidden="true" className="size-3.5" /> Desfazer
+                restauração
+              </>
+            ) : (
+              <>
+                <RotateCcw aria-hidden="true" className="size-3.5" /> Restaurar
+                colunas
+              </>
+            )}
           </button>
         </div>
       )}

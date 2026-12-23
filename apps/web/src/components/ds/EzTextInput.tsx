@@ -130,7 +130,7 @@ export const EzTextInput = forwardRef<HTMLInputElement, EzTextInputProps>(
             aria-invalid={hasError || undefined}
             aria-describedby={describedBy}
             className={cn(
-              'flex-1 w-full bg-transparent border-none outline-none text-[14px] text-gray-900 placeholder:text-gray-400 h-full',
+              'flex-1 w-full bg-transparent border-none outline-none text-[14px] text-gray-900 placeholder:text-gray-500 h-full',
               // Padding adjustments based on icons presence
               !leftIcon && 'pl-4',
               !(rightIcon || isPassword) && 'pr-4',

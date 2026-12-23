@@ -178,14 +178,14 @@ describe('TicketKanbanCard (D7)', () => {
     expect(footer.className).toMatch(/justify-between/);
   });
 
-  it('has a menu with only "Abrir ticket" and "Abrir em nova aba interna" (no apontamento/play)', async () => {
+  it('has a menu with only "Abrir chamado" and "Abrir em nova aba interna" (no apontamento/play)', async () => {
     const user = userEvent.setup();
     renderCard();
 
     await user.click(screen.getByRole('button', { name: /mais ações/i }));
 
     expect(
-      screen.getByRole('menuitem', { name: 'Abrir ticket' }),
+      screen.getByRole('menuitem', { name: 'Abrir chamado' }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole('menuitem', { name: 'Abrir em nova aba interna' }),
@@ -366,7 +366,7 @@ describe('DMTE-528: alvo do menu e legenda do chip de SLA no cartão', () => {
     expect(button).toHaveClass('h-8', 'w-8');
     await userEvent.click(button);
     expect(
-      screen.getByRole('menuitem', { name: 'Abrir ticket' }),
+      screen.getByRole('menuitem', { name: 'Abrir chamado' }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole('menuitem', { name: 'Abrir em nova aba interna' }),

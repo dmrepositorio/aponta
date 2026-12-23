@@ -11,6 +11,7 @@ export interface EzSlaChipProps {
   deadline?: string | null;
   /** Relógio injetável para testes. */
   now?: Date;
+  variant?: 'compact' | 'list' | 'detailed';
 }
 
 /** Pares [texto, fundo] de token por estado; o teste confere contraste AA (4.5:1). */
@@ -49,11 +50,14 @@ export function EzSlaChip({
   status,
   deadline,
   now = new Date(),
+  variant = 'compact',
 }: EzSlaChipProps) {
   if (!status) return null;
 
   const { text, className } = STATE[status];
   const kindLabel = kind === 'response' ? 'Resposta' : 'Resolução';
+  const visibleKind =
+    kind === 'resolve' && variant === 'list' ? 'Solução' : kindLabel;
   const shortLabel = kind === 'response' ? 'Resp.' : 'Solução';
   const Icon = kind === 'response' ? MessageCircle : CheckCircle2;
   const remaining = deadline
@@ -67,6 +71,18 @@ export function EzSlaChip({
         ? `${kindLabel}: ${text} há ${time}`
         : `${kindLabel}: ${text}, vence em ${time}`;
 
+  const readableTime = time?.replace(/^(\d+)d$/, (_, days) =>
+    days === '1' ? '1 dia' : days + ' dias',
+  );
+  const duration = variant === 'detailed' ? readableTime : time;
+  const description = !duration
+    ? visibleKind + ': ' + text
+    : status === 'BREACHED'
+      ? visibleKind + ' vencida há ' + duration
+      : visibleKind +
+        (status === 'AT_RISK' ? ' em risco · ' : ' em ') +
+        duration;
+
   return (
     <span
       aria-label={label}
@@ -77,9 +93,15 @@ export function EzSlaChip({
       )}
     >
       <Icon aria-hidden="true" className="h-3 w-3" />
-      {shortLabel}
-      {time !== null &&
-        ` ${remaining !== null && remaining < 0 ? `-${time}` : time}`}
+      {variant === 'compact' ? (
+        <>
+          {shortLabel}
+          {time !== null &&
+            ` ${remaining !== null && remaining < 0 ? `-${time}` : time}`}
+        </>
+      ) : (
+        description
+      )}
     </span>
   );
 }

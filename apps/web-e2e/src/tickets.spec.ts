@@ -26,9 +26,9 @@ test.describe('ticket creation and detail view', () => {
     const uniqueTitle = `E2E ticket ${Date.now()}`;
     const description = 'Created by the tickets.spec.ts E2E test.';
 
-    // "Novo Ticket" is a highlighted action BUTTON in the DS sidebar, not a
+    // "Novo chamado" is a highlighted action BUTTON in the DS sidebar, not a
     // plain NavLink (Issue #48's acceptance criteria).
-    await page.getByRole('button', { name: 'Novo Ticket' }).click();
+    await page.getByRole('button', { name: 'Novo chamado' }).click();
     await expect(page).toHaveURL('/tickets/new');
     await expect(page.locator('#ticket-service-desk')).toBeVisible();
 
@@ -43,7 +43,7 @@ test.describe('ticket creation and detail view', () => {
       .locator('#ticket-service-desk')
       .selectOption({ label: 'General Support' });
     await page.locator('#ticket-priority').selectOption({ label: 'Alta' });
-    await page.getByRole('button', { name: 'Abrir Ticket' }).click();
+    await page.getByRole('button', { name: 'Abrir chamado' }).click();
 
     // POST /api/tickets succeeds -> navigate(`/tickets/${ticket.id}`).
     await expect(page).toHaveURL(/\/tickets\/[0-9a-f-]{36}$/, {
@@ -83,7 +83,7 @@ test.describe('ticket creation and detail view', () => {
     await page
       .locator('#ticket-service-desk')
       .selectOption({ label: 'General Support' });
-    await page.getByRole('button', { name: 'Abrir Ticket' }).click();
+    await page.getByRole('button', { name: 'Abrir chamado' }).click();
     await expect(page).toHaveURL(/\/tickets\/[0-9a-f-]{36}$/, {
       timeout: 10000,
     });
@@ -138,7 +138,7 @@ test.describe('ticket creation and detail view', () => {
     await page
       .locator('#ticket-service-desk')
       .selectOption({ label: 'General Support' });
-    await page.getByRole('button', { name: 'Abrir Ticket' }).click();
+    await page.getByRole('button', { name: 'Abrir chamado' }).click();
     await expect(page).toHaveURL(/\/tickets\/[0-9a-f-]{36}$/, {
       timeout: 10000,
     });
@@ -180,7 +180,7 @@ test.describe('ticket creation and detail view', () => {
     await page
       .locator('#ticket-service-desk')
       .selectOption({ label: 'General Support' });
-    await page.getByRole('button', { name: 'Abrir Ticket' }).click();
+    await page.getByRole('button', { name: 'Abrir chamado' }).click();
     await expect(page).toHaveURL(/\/tickets\/[0-9a-f-]{36}$/, {
       timeout: 10000,
     });

@@ -69,9 +69,9 @@ describe('TabsContext', () => {
     sessionStorage.clear();
   });
 
-  it('starts with the "Tickets" tab for the root path', () => {
+  it('starts with the "Chamados" tab for the root path', () => {
     renderApp();
-    expect(screen.getByTestId('tab-/')).toHaveTextContent('Tickets');
+    expect(screen.getByTestId('tab-/')).toHaveTextContent('Chamados');
   });
 
   it('DMTE-501 AC-01: closeTab on the only remaining tab does not remove it', async () => {
@@ -80,15 +80,15 @@ describe('TabsContext', () => {
 
     await user.click(screen.getByLabelText('Fechar Tickets'));
 
-    expect(screen.getByTestId('tab-/')).toHaveTextContent('Tickets');
+    expect(screen.getByTestId('tab-/')).toHaveTextContent('Chamados');
   });
 
-  describe('DMTE-501 AC-02: fechar a aba "Tickets"', () => {
+  describe('DMTE-501 AC-02: fechar a aba "Chamados"', () => {
     beforeEach(() => {
       sessionStorage.setItem(
         'aponta_tabs',
         JSON.stringify([
-          { id: '/', path: '/', title: 'Tickets' },
+          { id: '/', path: '/', title: 'Chamados' },
           {
             id: '/tickets/t1',
             path: '/tickets/t1',
@@ -98,7 +98,7 @@ describe('TabsContext', () => {
       );
     });
 
-    it('DMTE-501 AC-02: closing the active "Tickets" tab goes to its neighbor', async () => {
+    it('DMTE-501 AC-02: closing the active "Chamados" tab goes to its neighbor', async () => {
       const user = userEvent.setup();
       renderApp(['/']);
 
@@ -110,7 +110,7 @@ describe('TabsContext', () => {
       );
     });
 
-    it('DMTE-501 AC-02: closing "Tickets" while another tab is active keeps the current route', async () => {
+    it('DMTE-501 AC-02: closing "Chamados" while another tab is active keeps the current route', async () => {
       const user = userEvent.setup();
       renderApp(['/tickets/t1']);
 

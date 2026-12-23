@@ -290,14 +290,18 @@ export function useUserScreenConfig(
     [update],
   );
 
-  const resetColumns = useCallback(() => {
-    const { columnVisibility, columnOrder, columnSizing } =
-      defaultsRef.current.grid;
-    update((prev) => ({
-      ...prev,
-      grid: { ...prev.grid, columnVisibility, columnOrder, columnSizing },
-    }));
-  }, [update]);
+  const resetColumns = useCallback(
+    (source?: UserScreenConfig['grid']) => {
+      const { columnVisibility, columnOrder, columnSizing } =
+        source ?? defaultsRef.current.grid;
+      update((prev) => ({
+        ...prev,
+        grid: { ...prev.grid, columnVisibility, columnOrder, columnSizing },
+      }));
+      return configRef.current.grid;
+    },
+    [update],
+  );
 
   const setDensity = useCallback(
     (density: 'compact' | 'comfortable') =>

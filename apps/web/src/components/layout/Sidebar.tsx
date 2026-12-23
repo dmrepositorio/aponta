@@ -32,7 +32,7 @@ import {
 // breve" badge, so the final order is already correct once they ship.
 export const NAV_ITEMS = [
   { to: '/dashboard', label: 'Dashboard', icon: <LayoutDashboard /> },
-  { to: '/', label: 'Tickets', icon: <Ticket /> },
+  { to: '/', label: 'Chamados', icon: <Ticket /> },
   { to: '/chats', label: 'Chats', icon: <MessageSquare />, disabled: true },
   {
     to: '/organizations',
@@ -92,7 +92,7 @@ const ROLE_VISIBILITY: Record<string, string[]> = {
   ADMIN: NAV_ITEMS.map((i) => i.label),
   AGENT_MASTER: [
     'Dashboard',
-    'Tickets',
+    'Chamados',
     'Chats',
     'Contratos',
     'Relatórios',
@@ -103,7 +103,7 @@ const ROLE_VISIBILITY: Record<string, string[]> = {
   ],
   AGENT: [
     'Dashboard',
-    'Tickets',
+    'Chamados',
     'Chats',
     'Contratos',
     'Relatórios',
@@ -113,17 +113,17 @@ const ROLE_VISIBILITY: Record<string, string[]> = {
     'Configurações',
   ],
   CLIENT_MASTER: [
-    'Tickets',
+    'Chamados',
     'Contratos',
     'Relatórios',
     'Agenda',
     'Conhecimentos',
     'Configurações',
   ],
-  CLIENT: ['Tickets', 'Conhecimentos', 'Configurações'],
+  CLIENT: ['Chamados', 'Conhecimentos', 'Configurações'],
 };
 
-const DEFAULT_VISIBILITY = ['Tickets', 'Conhecimentos', 'Configurações'];
+const DEFAULT_VISIBILITY = ['Chamados', 'Conhecimentos', 'Configurações'];
 
 interface SidebarProps {
   /** Dentro do menu retrátil do celular: sempre expandido e sem o botão de recolher. */
@@ -144,7 +144,7 @@ export function Sidebar({ inDrawer = false, onNavigate }: SidebarProps = {}) {
     onNavigate?.();
   };
 
-  // Toda opção abre a própria aba ou foca a que já está aberta; "Tickets" reabre se foi
+  // Toda opção abre a própria aba ou foca a que já está aberta; "Chamados" reabre se foi
   // fechada (DMTE-457, DMTE-501).
   const goToItem = (to: string, label: string) => {
     openInTab(to, label);
@@ -190,9 +190,9 @@ export function Sidebar({ inDrawer = false, onNavigate }: SidebarProps = {}) {
           className="w-full"
           leftIcon={Plus}
           onClick={() => go('/tickets/new')}
-          label={collapsed ? undefined : 'Novo Ticket'}
-          aria-label="Novo Ticket"
-          title="Novo Ticket"
+          label={collapsed ? undefined : 'Novo chamado'}
+          aria-label="Novo chamado"
+          title="Novo chamado"
         />
       </div>
 

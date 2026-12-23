@@ -60,7 +60,7 @@ it('descarta a data cancelada e restaura o estado inicial sem alterações', asy
 
 it('empilha as ações no celular e mantém o cartão e a quebra de linha em telas maiores', () => {
   renderActions();
-  const submit = screen.getByRole('button', { name: 'Abrir Ticket' });
+  const submit = screen.getByRole('button', { name: 'Abrir chamado' });
   expect(submit.parentElement).toHaveClass(
     'flex-col',
     'sm:flex-row',

@@ -33,24 +33,32 @@ export function TicketNumberLink({ ticket }: { ticket: Ticket }) {
 }
 
 /** Selos de prazo da linha (mesmos do Kanban) e "Pausado" quando o relógio do SLA está parado. */
-export function TicketSlaCell({ ticket }: { ticket: Ticket }) {
+export function TicketSlaCell({
+  ticket,
+  detailed = false,
+}: {
+  ticket: Ticket;
+  detailed?: boolean;
+}) {
   const now = new Date();
   const hasChips = Boolean(ticket.responseSlaStatus || ticket.resolveSlaStatus);
   if (!hasChips && !ticket.slaPausedAt)
     return <span className="text-gray-400">—</span>;
   return (
-    <div className="flex flex-col items-start gap-1 whitespace-nowrap tabular-nums">
+    <div className="flex flex-col items-start gap-1 tabular-nums sm:whitespace-nowrap">
       <EzSlaChip
         kind="response"
         status={ticket.responseSlaStatus}
         deadline={effectiveDeadline(ticket.responseDeadline, ticket, now)}
         now={now}
+        variant={detailed ? 'detailed' : 'list'}
       />
       <EzSlaChip
         kind="resolve"
         status={ticket.resolveSlaStatus}
         deadline={effectiveDeadline(ticket.resolveDeadline, ticket, now)}
         now={now}
+        variant={detailed ? 'detailed' : 'list'}
       />
       {ticket.slaPausedAt && (
         <EzTag label="Pausado" variant="gray" className="whitespace-nowrap" />

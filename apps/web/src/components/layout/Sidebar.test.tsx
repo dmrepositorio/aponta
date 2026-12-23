@@ -57,7 +57,7 @@ describe('Sidebar', () => {
     loginAs('CLIENT');
     renderSidebar();
 
-    expect(screen.getByText('Tickets')).toBeInTheDocument();
+    expect(screen.getByText('Chamados')).toBeInTheDocument();
     expect(screen.getByText('Conhecimentos')).toBeInTheDocument();
     expect(screen.getByText('Configurações')).toBeInTheDocument();
     expect(screen.queryByText('Cofre de Senhas')).not.toBeInTheDocument();
@@ -72,7 +72,7 @@ describe('Sidebar', () => {
 
     const expectedOrder = [
       'Dashboard',
-      'Tickets',
+      'Chamados',
       'Chats',
       'Clientes',
       'Mesa',
@@ -123,16 +123,16 @@ describe('Sidebar', () => {
   it('falls back to the base menu when there is no logged-in user', () => {
     renderSidebar();
 
-    expect(screen.getByText('Tickets')).toBeInTheDocument();
+    expect(screen.getByText('Chamados')).toBeInTheDocument();
     expect(screen.getByText('Conhecimentos')).toBeInTheDocument();
     expect(screen.queryByText('Cofre de Senhas')).not.toBeInTheDocument();
   });
 
-  it('always renders the "Novo Ticket" action button as a highlighted button, not a nav link', () => {
+  it('always renders the "Novo chamado" action button as a highlighted button, not a nav link', () => {
     loginAs('ADMIN');
     renderSidebar();
 
-    const button = screen.getByRole('button', { name: /novo ticket/i });
+    const button = screen.getByRole('button', { name: /novo chamado/i });
     expect(button).toBeInTheDocument();
   });
 
@@ -151,11 +151,11 @@ describe('Sidebar', () => {
     expect(reportsButton?.className).toContain('bg-brand-100');
   });
 
-  it('keeps the "Tickets" item the same size whether active or not (DMTE-35: no width shift on click)', () => {
+  it('keeps the "Chamados" item the same size whether active or not (DMTE-35: no width shift on click)', () => {
     loginAs('ADMIN');
 
     const { rerender } = renderSidebar('/');
-    const activeButton = screen.getByText('Tickets').closest('button');
+    const activeButton = screen.getByText('Chamados').closest('button');
     const activeClasses = new Set(activeButton?.className.split(/\s+/));
 
     rerender(
@@ -169,7 +169,7 @@ describe('Sidebar', () => {
         </MemoryRouter>
       </QueryClientProvider>,
     );
-    const inactiveButton = screen.getByText('Tickets').closest('button');
+    const inactiveButton = screen.getByText('Chamados').closest('button');
     const inactiveClasses = new Set(inactiveButton?.className.split(/\s+/));
 
     // Padding, font weight and sizing classes must be identical active vs inactive —
@@ -213,12 +213,12 @@ describe('Sidebar', () => {
     expect(mockNavigate).toHaveBeenCalledWith('/schedule');
   });
 
-  it('navigates to /tickets/new when "Novo Ticket" is clicked', async () => {
+  it('navigates to /tickets/new when "Novo chamado" is clicked', async () => {
     const user = userEvent.setup();
     loginAs('ADMIN');
     renderSidebar();
 
-    await user.click(screen.getByRole('button', { name: /novo ticket/i }));
+    await user.click(screen.getByRole('button', { name: /novo chamado/i }));
     expect(mockNavigate).toHaveBeenCalledWith('/tickets/new');
   });
 

@@ -279,6 +279,7 @@ it('mostra cliente, prioridade e prazo legível no cartão sem depender de hover
                 id: 'r',
                 name: 'Ana',
                 email: 'ana@example.org',
+                organizationId: 'o',
                 organization: { id: 'o', name: 'Aurora' },
               },
               responseSlaStatus: 'BREACHED',
@@ -299,4 +300,17 @@ it('mostra cliente, prioridade e prazo legível no cartão sem depender de hover
   } finally {
     vi.unstubAllGlobals();
   }
+});
+
+it('descarta o desfazer após outra edição das colunas', async () => {
+  await openList();
+  fireEvent.click(screen.getByRole('button', { name: 'Restaurar colunas' }));
+  expect(
+    screen.getByRole('button', { name: 'Desfazer restauração' }),
+  ).toBeVisible();
+  drag('Título', 'Número', 'before');
+  expect(labels()[0]).toBe('Título');
+  expect(
+    screen.queryByRole('button', { name: /Desfazer/ }),
+  ).not.toBeInTheDocument();
 });

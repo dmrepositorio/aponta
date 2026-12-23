@@ -88,7 +88,7 @@ it('permite enviar depois de limpar Cliente e Solicitante', async () => {
     .querySelector<HTMLElement>('[contenteditable=true]')!;
   editor.innerHTML = '<p>Detalhes do problema.</p>';
   editor.dispatchEvent(new Event('input', { bubbles: true }));
-  await user.click(screen.getByRole('button', { name: 'Abrir Ticket' }));
+  await user.click(screen.getByRole('button', { name: 'Abrir chamado' }));
   expect(people.queryAllByRole('alert')).toHaveLength(0);
   expect(onSubmit).toHaveBeenCalledTimes(1);
 });
