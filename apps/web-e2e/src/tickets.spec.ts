@@ -377,6 +377,21 @@ test('mantém os filtros alinhados aos títulos da grade com 13 colunas', async 
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBeLessThanOrEqual(width);
   }
+  const frozen = await table.evaluate((grid) => {
+    const scroller = grid.parentElement!;
+    const cells = Array.from(
+      grid.querySelectorAll('th, tbody tr:first-child td'),
+    );
+    const before = cells.map((cell) => cell.getBoundingClientRect().x);
+    scroller.scrollLeft = 180;
+    const shifts = cells.map((cell, index) =>
+      Math.round(before[index] - cell.getBoundingClientRect().x),
+    );
+    scroller.scrollLeft = 0;
+    return shifts;
+  });
+  expect(frozen.slice(0, 3)).toEqual([0, 0, 180]);
+  expect(frozen.slice(13, 16)).toEqual([0, 0, 180]);
   await page.getByRole('button', { name: 'Restaurar colunas' }).click();
   await expect(headers).toHaveCount(8);
 });

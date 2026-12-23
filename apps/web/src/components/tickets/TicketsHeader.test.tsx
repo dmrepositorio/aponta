@@ -226,3 +226,11 @@ describe('TicketsHeader: escala de altura e quebra em telas estreitas (DMTE-527 
     expect(input).toHaveAttribute('title', expect.stringContaining('/'));
   });
 });
+
+it('identifica Chamados e informa os termos aceitos na busca', () => {
+  renderHeader();
+  expect.soft(screen.getByRole('heading')).toHaveTextContent('Chamados');
+  const search = screen.getByRole('searchbox');
+  expect.soft(search).toHaveAttribute('placeholder', 'Título ou número');
+  expect.soft(search).toHaveClass('placeholder:text-gray-500');
+});
