@@ -119,3 +119,19 @@ describe('EzSlaChip (AC-06)', () => {
     }
   });
 });
+
+it('descreve saldo pausado sem prometer um vencimento em curso', () => {
+  render(
+    <EzSlaChip
+      kind="response"
+      status="ON_TRACK"
+      now={NOW}
+      deadline={at(7 * H)}
+      variant="detailed"
+      paused
+    />,
+  );
+  expect(screen.getByLabelText(/pausado/i)).toHaveTextContent(
+    'Resposta · 7h00 restantes',
+  );
+});

@@ -392,6 +392,30 @@ test('mantém os filtros alinhados aos títulos da grade com 13 colunas', async 
   });
   expect(frozen.slice(0, 3)).toEqual([0, 0, 180]);
   expect(frozen.slice(13, 16)).toEqual([0, 0, 180]);
+  // O navegador pode considerar o botão visível mesmo atrás de uma célula fixa.
+  const sortStatus = table.getByRole('button', { name: 'Status', exact: true });
+  const filterStatus = table.getByRole('button', {
+    name: 'Filtrar Status',
+    exact: true,
+  });
+  await filterStatus.focus();
+  await table.evaluate((grid) => {
+    const scroller = grid.parentElement!;
+    const cells = grid.querySelectorAll('th');
+    const status = grid.querySelector('th[aria-label="Status"] button')!;
+    scroller.scrollLeft +=
+      status.getBoundingClientRect().right -
+      cells[1].getBoundingClientRect().right -
+      3;
+  });
+  await page.keyboard.press('Shift+Tab');
+  await expect(sortStatus).toBeFocused();
+  const edge = await headers
+    .nth(1)
+    .evaluate((cell) => cell.getBoundingClientRect().right);
+  expect(
+    await sortStatus.evaluate((btn) => btn.getBoundingClientRect().left),
+  ).toBeGreaterThanOrEqual(edge);
   await page.getByRole('button', { name: 'Restaurar colunas' }).click();
   await expect(headers).toHaveCount(8);
 });
