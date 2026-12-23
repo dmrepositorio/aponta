@@ -5,6 +5,8 @@ import type { Worklog } from '../../hooks/useWorklogs';
 import { TicketWorklogsHistoryToolbar } from './TicketWorklogsHistoryToolbar';
 import { TicketWorklogsPreAppointments } from './TicketWorklogsPreAppointments';
 
+import { summarizeWorklogs } from './ticketWorklogsSummary';
+
 const record: Worklog = {
   id: 'wl1',
   author: { id: 'a', name: 'Ana', email: 'ana@example.test' },
@@ -82,8 +84,6 @@ it('identifica horário e atendente ao converter ou remover um pré-apontamento'
     /Remover pré-apontamento.*Ana.*10:00/,
   );
 });
-
-import { summarizeWorklogs } from './ticketWorklogsSummary';
 
 const logs = [
   {

@@ -92,15 +92,13 @@ export function TicketWorklogsRow({
           </div>
         </td>
 
-        <td className="py-3 px-3 whitespace-nowrap">
-          <div className="flex items-center gap-2">
-            <span className="text-gray-700">
-              {formattedDate} {formattedRange}
-            </span>
-            <span className="inline-flex items-center px-2 py-0.5 rounded-[4px] text-[11px] font-mono font-bold text-white bg-brand-600">
-              {formatDurationBadge(wl.minutes)}
-            </span>
-          </div>
+        <td className="worklog-date py-3 px-3 text-gray-700">
+          {formattedDate} {formattedRange}
+        </td>
+        <td className="worklog-duration py-3 px-3">
+          <span className="inline-flex items-center px-2 py-0.5 rounded-[4px] text-[11px] font-mono font-bold text-white bg-brand-600">
+            {formatDurationBadge(wl.minutes)}
+          </span>
         </td>
 
         <td className="py-3 px-3 text-gray-600">
@@ -176,7 +174,7 @@ export function TicketWorklogsRow({
       </tr>
       {isRowExpanded && (
         <tr data-testid={`worklog-detail-${wl.id}`} className="bg-gray-80/70">
-          <td colSpan={canViewValues ? 8 : 7} className="px-4 py-3">
+          <td colSpan={canViewValues ? 9 : 8} className="px-4 py-3">
             <div className="text-[12px] bg-white p-3 rounded-[6px] border border-gray-200 text-gray-800">
               <span className="text-[11px] font-semibold text-gray-500 uppercase tracking-wider block mb-2">
                 Detalhamento das atividades

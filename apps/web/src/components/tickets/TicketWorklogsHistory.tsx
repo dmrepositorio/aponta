@@ -1,5 +1,6 @@
 // Área do histórico: aviso de liberação pendente, carregando, erro, vazio e a tabela (issue 674).
 import type { Dispatch, SetStateAction } from 'react';
+import type { WorklogOrderControls } from './ticketWorklogOrder';
 import type { Worklog } from '../../hooks/useWorklogs';
 import { EzAlert, EzSpinner } from '../ds';
 import type { WorklogRowActions } from './TicketWorklogsRow';
@@ -11,8 +12,7 @@ export function TicketWorklogsHistory({
   isLoading,
   isError,
   worklogs,
-  sortDir,
-  setSortDir,
+  order,
   visibleWorklogs,
   visibleTotalMinutes,
   visibleTotalValue,
@@ -30,8 +30,7 @@ export function TicketWorklogsHistory({
   isLoading: boolean;
   isError: boolean;
   worklogs: Worklog[];
-  sortDir: 'asc' | 'desc';
-  setSortDir: Dispatch<SetStateAction<'asc' | 'desc'>>;
+  order: WorklogOrderControls;
   visibleWorklogs: Worklog[];
   visibleTotalMinutes: number;
   visibleTotalValue: number | null;
@@ -68,8 +67,7 @@ export function TicketWorklogsHistory({
 
       {!isLoading && !isError && worklogs.length > 0 && (
         <TicketWorklogsTable
-          sortDir={sortDir}
-          setSortDir={setSortDir}
+          order={order}
           visibleWorklogs={visibleWorklogs}
           visibleTotalMinutes={visibleTotalMinutes}
           visibleTotalValue={visibleTotalValue}
