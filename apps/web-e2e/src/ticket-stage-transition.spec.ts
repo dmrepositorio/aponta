@@ -218,6 +218,40 @@ test.describe('worklog advances the ticket through desk-configured stages (real 
       const worklog = await savedLog;
       expect(worklog.status(), await worklog.text()).toBe(201);
 
+      // A barra e as linhas precisam caber na área útil do chamado, mesmo com o painel lateral.
+      const sortDay = page.getByTestId('worklog-sort-day-btn');
+      await expect(sortDay).toBeVisible();
+      await page.setViewportSize({ width: 320, height: 800 });
+      const filters = page.getByTestId('worklog-filter-funnel-btn');
+      await filters.click();
+      const panel = page.getByTestId('worklog-filter-popover');
+      await expect(panel).toBeVisible();
+      const bounds = await panel.boundingBox();
+      expect(bounds!.x).toBeGreaterThanOrEqual(0);
+      expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(320);
+      await filters.press('Escape');
+      await expect(filters).toBeFocused();
+      const table = page.getByRole('table', {
+        name: 'Apontamentos do chamado',
+      });
+      expect(
+        await table.evaluate(
+          (el) => el.scrollWidth <= el.parentElement!.clientWidth,
+        ),
+      ).toBe(true);
+      await sortDay.click();
+      await expect(table.locator('th[aria-sort]')).toHaveAttribute(
+        'aria-sort',
+        'ascending',
+      );
+      const expand = table
+        .getByRole('button', { name: /Expandir detalhes/ })
+        .first();
+      await expand.click();
+      await expect(
+        table.locator('tbody button[aria-expanded=true]'),
+      ).toHaveCount(1);
+
       const updated = await request.get(`/api/tickets/${ids.ticket}`, {
         headers,
       });
