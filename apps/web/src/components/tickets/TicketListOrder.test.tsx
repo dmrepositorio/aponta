@@ -398,3 +398,15 @@ it('move com Alt e setas, conserva foco, limites e espaços ocultos após reabri
   fireEvent.click(checkbox('Título'));
   expect(labels().slice(0, 3)).toEqual(['Cliente', 'Título', 'Número']);
 });
+
+it('liga o botão ao grupo de caixas sem anunciar menu de comandos', async () => {
+  await openList();
+  showColumns();
+  const button = screen.getByRole('button', { name: 'Exibir colunas' });
+  const group = screen.getByRole('group', { name: 'Colunas visíveis' });
+  expect(button).toHaveAttribute('aria-controls', group.id);
+  expect(button).not.toHaveAttribute('aria-haspopup');
+  expect(within(group).getByRole('status')).toHaveTextContent(
+    '8 de 19 colunas visíveis',
+  );
+});
