@@ -15,6 +15,13 @@ import type {
   TicketListSort,
 } from './ticketListTypes';
 
+function headerLabelClass(id: string, manual: boolean) {
+  if (manual) return 'truncate';
+  // Reserva duas linhas para os vencimentos sem isolar a preposição "de".
+  if (id === 'responseDeadline' || id === 'resolveDeadline') return 'w-24';
+  return id === 'serviceDesk' ? 'max-w-20' : 'max-w-28';
+}
+
 export function TicketListTable({
   visibleColumns,
   columnSizing,
@@ -68,7 +75,10 @@ export function TicketListTable({
       className="cursor-pointer border-b border-gray-100 last:border-0 hover:bg-grid-row-hover focus-within:bg-grid-row-hover focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-500"
     >
       {visibleColumns.map((col) => (
-        <td key={col.id} className="px-3 py-2 text-[13px] text-gray-700">
+        <td
+          key={col.id}
+          className="px-2 py-2 text-[13px] leading-5 text-gray-700"
+        >
           {col.render(ticket)}
         </td>
       ))}
@@ -103,37 +113,49 @@ export function TicketListTable({
                     : 'descending'
                   : undefined
               }
-              className={`min-w-[48px] px-3 py-2 text-[12px] font-semibold text-gray-600 ${columnDragClass}`}
+              className={`min-w-[48px] px-2 text-left align-middle text-[12px] font-semibold leading-4 text-gray-700 [&_[data-resizing]]:border-brand-600 ${columnDragClass}`}
             >
-              {col.sortField ? (
-                <button
-                  type="button"
-                  onClick={() => handleSortClick(col.sortField as string)}
-                  title={
-                    col.sortField === sort.field && sort.dir === 'asc'
-                      ? 'Ordenar em ordem decrescente'
-                      : 'Ordenar em ordem crescente'
-                  }
-                  className="inline-flex max-w-full cursor-pointer items-center gap-1 rounded-control outline-none hover:text-gray-900 focus-visible:ring-2 focus-visible:ring-brand-500"
-                >
-                  {col.label}
-                  {col.sortField !== sort.field && (
-                    <span
-                      aria-hidden="true"
-                      className="text-gray-600 after:content-['↕']"
-                    />
-                  )}
-                  {col.sortField === sort.field &&
-                    (sort.dir === 'asc' ? (
-                      <ArrowUp aria-hidden="true" className="h-3 w-3" />
-                    ) : (
-                      <ArrowDown aria-hidden="true" className="h-3 w-3" />
-                    ))}
-                </button>
-              ) : (
-                col.label
-              )}
-              <TicketColumnFilterButton id={col.id} label={col.label} />
+              <div
+                className={
+                  manual && widths[col.id] < 80
+                    ? 'flex min-h-11 flex-col items-start justify-center'
+                    : 'flex min-h-11 items-center justify-between gap-1'
+                }
+              >
+                {col.sortField ? (
+                  <button
+                    type="button"
+                    onClick={() => handleSortClick(col.sortField as string)}
+                    title={
+                      col.label +
+                      ' · ' +
+                      (col.sortField === sort.field && sort.dir === 'asc'
+                        ? 'Ordenar em ordem decrescente'
+                        : 'Ordenar em ordem crescente')
+                    }
+                    className="inline-flex min-h-7 min-w-0 max-w-full cursor-pointer items-center gap-1 rounded-control text-left outline-none hover:text-brand-700 hover:underline focus-visible:text-brand-700 focus-visible:ring-2 focus-visible:ring-brand-500"
+                  >
+                    <span className={headerLabelClass(col.id, manual)}>
+                      {col.label}
+                    </span>
+                    {col.sortField === sort.field &&
+                      (sort.dir === 'asc' ? (
+                        <ArrowUp
+                          aria-hidden="true"
+                          className="h-3.5 w-3.5 shrink-0 text-brand-700"
+                        />
+                      ) : (
+                        <ArrowDown
+                          aria-hidden="true"
+                          className="h-3.5 w-3.5 shrink-0 text-brand-700"
+                        />
+                      ))}
+                  </button>
+                ) : (
+                  col.label
+                )}
+                <TicketColumnFilterButton id={col.id} label={col.label} />
+              </div>
               <EzColumnResizeHandle
                 id={col.id}
                 columnIds={columnIds}

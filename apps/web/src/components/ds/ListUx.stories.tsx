@@ -181,14 +181,42 @@ const samples: Ticket[] = Array.from({ length: 45 }, (_, index) => ({
   updatedAt: '2026-01-01',
 }));
 
-function TicketPreview() {
+function detailedTickets(): Ticket[] {
+  const now = Date.now();
+  const hoursFromNow = (hours: number) =>
+    new Date(now + hours * 3600000).toISOString();
+  return samples.slice(0, 3).map((ticket, index) => {
+    const paused = index === 2;
+    return {
+      ...ticket,
+      title: [
+        'Ajustes nas configurações gerais',
+        'Como melhorar o desempenho da consulta de pedidos no portal?',
+        'Acesso ao portal',
+      ][index],
+      priority: paused ? 'MEDIUM' : index ? 'CRITICAL' : 'HIGH',
+      status: paused ? 'PENDING_SANKHYA' : 'ESCALATED',
+      stage: { id: '2', name: 'Pendente', isInitial: false, isFinal: false },
+      serviceDesk: { id: 'desk', name: 'Suporte Geral' },
+      createdAt: hoursFromNow(-120 - index * 72),
+      updatedAt: hoursFromNow(-24 - index * 12),
+      responseDeadline: hoursFromNow(paused ? -5 : -96 - index * 72),
+      resolveDeadline: hoursFromNow(paused ? 11 : -88 - index * 72),
+      responseSlaStatus: paused ? 'ON_TRACK' : 'BREACHED',
+      resolveSlaStatus: paused ? 'ON_TRACK' : 'BREACHED',
+      slaPausedAt: paused ? hoursFromNow(-12) : null,
+    };
+  });
+}
+
+function TicketPreview({ tickets }: { tickets: Ticket[] }) {
   const { id } = useParams();
   const navigate = useNavigate();
   return (
     <EzModal
       isOpen
       onClose={() => navigate(-1)}
-      title={samples.find((ticket) => ticket.id === id)?.title}
+      title={tickets.find((ticket) => ticket.id === id)?.title}
     >
       <p>Chamado de demonstração.</p>
     </EzModal>
@@ -214,16 +242,29 @@ function sampleValue(ticket: Ticket, column: TicketFilterColumn) {
   );
 }
 
-function TicketDemo() {
+function TicketDemo({ detailed = false }: { detailed?: boolean }) {
+  const [initialTickets] = useState(() =>
+    detailed ? detailedTickets() : samples,
+  );
+  const columnVisibility = detailed
+    ? {
+        ...DEFAULT_COLUMN_VISIBILITY,
+        serviceDesk: true,
+        requester: true,
+        createdAt: true,
+        updatedAt: true,
+        responseDeadline: true,
+      }
+    : DEFAULT_COLUMN_VISIBILITY;
   const [config, setConfig] = useState<UserScreenConfig>({
-    grid: { columnVisibility: DEFAULT_COLUMN_VISIBILITY, density: 'compact' },
+    grid: { columnVisibility, density: 'compact' },
     groupBy: 'none',
     viewMode: 'GRID',
     form: { layout: 'CASCADE' },
     savedFilters: [],
     collapsed: {},
   });
-  const [items, setItems] = useState(samples);
+  const [items, setItems] = useState(initialTickets);
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(20);
@@ -263,30 +304,49 @@ function TicketDemo() {
 
   return (
     <MemoryRouter initialEntries={['/tickets']}>
-      <main className="min-h-dvh w-full bg-gray-80 p-2 sm:p-5 lg:p-8">
-        <section className="rounded-xl border border-gray-200 bg-white p-3 sm:p-6">
-          <h1 className="text-xl font-semibold text-gray-900">Chamados</h1>
-          <p className="mb-5 mt-1 text-sm text-gray-700">
-            <span className="hidden sm:inline">
-              Arraste o cabeçalho para mover a coluna ou a borda direita para
-              ajustar a largura. Clique no nome para ordenar e no funil para
-              filtrar.{' '}
-            </span>
-            Dados fictícios. As mudanças duram até recarregar a demonstração.
-          </p>
-          <div className="mb-4 max-w-sm">
-            <EzTextInput
-              type="search"
-              label="Buscar chamado"
-              placeholder="Título ou número"
-              leftIcon={<Search aria-hidden="true" size={16} />}
-              value={search}
-              onChange={(e) => {
-                setSearch(e.target.value);
-                setPage(1);
-              }}
-            />
-          </div>
+      <main
+        className={
+          detailed
+            ? 'min-h-dvh bg-gray-80 p-2 sm:p-4'
+            : 'min-h-dvh w-full bg-gray-80 p-2 sm:p-5 lg:p-8'
+        }
+      >
+        <section
+          className={
+            detailed
+              ? ''
+              : 'rounded-xl border border-gray-200 bg-white p-3 sm:p-6'
+          }
+        >
+          <header className="mb-4 flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h1 className="text-xl font-semibold text-gray-900">Chamados</h1>
+              <p className="mt-1 text-sm text-gray-700">
+                {!detailed && (
+                  <span className="hidden sm:inline">
+                    Arraste o cabeçalho para mover a coluna ou a borda direita
+                    para ajustar a largura. Clique no nome para ordenar e no
+                    funil para filtrar.{' '}
+                  </span>
+                )}
+                Dados fictícios. As mudanças duram até recarregar a
+                demonstração.
+              </p>
+            </div>
+            <div className="w-full max-w-sm">
+              <EzTextInput
+                type="search"
+                label="Buscar chamado"
+                placeholder="Título ou número"
+                leftIcon={<Search aria-hidden="true" size={16} />}
+                value={search}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setPage(1);
+                }}
+              />
+            </div>
+          </header>
           <TicketColumnFilterSummary
             filters={columnFilters}
             onChange={updateColumns}
@@ -324,7 +384,7 @@ function TicketDemo() {
                       '',
                   );
                 setItems(
-                  [...samples].sort(
+                  [...initialTickets].sort(
                     (a, b) =>
                       value(a).localeCompare(value(b), 'pt-BR') *
                       (direction === 'asc' ? 1 : -1),
@@ -378,7 +438,10 @@ function TicketDemo() {
           />
           <Routes>
             <Route path="/tickets" element={null} />
-            <Route path="/tickets/:id" element={<TicketPreview />} />
+            <Route
+              path="/tickets/:id"
+              element={<TicketPreview tickets={items} />}
+            />
           </Routes>
         </section>
       </main>
@@ -387,4 +450,9 @@ function TicketDemo() {
 }
 export const Chamados: StoryObj<typeof ClientList> = {
   render: () => <TicketDemo />,
+};
+
+export const ChamadosDetalhado: StoryObj<typeof ClientList> = {
+  name: 'Chamados · 13 colunas',
+  render: () => <TicketDemo detailed />,
 };

@@ -1,5 +1,6 @@
 // Menu "Exibir colunas" da lista de chamados. Só recebe props: o estado aberto/fechado e as refs ficam
 // na TicketList, que fecha o menu com Esc e com clique fora (issue 649, sem mudar comportamento).
+import { Columns3 } from 'lucide-react';
 import type { Dispatch, RefObject, SetStateAction } from 'react';
 import type {
   UserScreenConfig,
@@ -34,15 +35,15 @@ export function TicketListColumnMenu({
         aria-haspopup="true"
         aria-expanded={isColumnMenuOpen}
         onClick={() => setIsColumnMenuOpen((prev) => !prev)}
-        className="max-sm:h-11 sm:h-[var(--control-height-compact)] rounded-control border border-gray-200 bg-white px-3 text-[13px] font-medium text-gray-700 hover:bg-gray-90"
+        className="ez-focus ez-touch-target inline-flex items-center gap-2 max-sm:h-11 sm:h-[var(--control-height-compact)] rounded-control border border-gray-200 bg-white px-3 text-[13px] font-medium text-gray-700 hover:bg-gray-90"
       >
-        Exibir colunas
+        <Columns3 aria-hidden="true" className="size-4" /> Exibir colunas
       </button>
       {isColumnMenuOpen && (
         <div
           role="group"
           aria-label="Colunas visíveis"
-          className="absolute z-10 mt-1 w-56 rounded-control border border-gray-200 bg-white p-2 shadow-popover"
+          className="absolute right-0 z-40 mt-1 max-h-[min(24rem,60dvh)] w-56 overflow-y-auto overscroll-contain rounded-control border border-gray-200 bg-white p-2 shadow-popover"
         >
           {columns.map((col) => (
             <label

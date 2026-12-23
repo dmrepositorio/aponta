@@ -68,10 +68,10 @@ const filterShortcuts: {
 ];
 
 const buttonClass = (active: boolean) =>
-  `inline-flex max-sm:h-11 sm:h-[var(--control-height-compact)] min-w-0 items-center gap-2 rounded-control border px-3 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 ${
+  `inline-flex ez-touch-target max-sm:h-11 sm:h-[var(--control-height-compact)] min-w-0 items-center gap-2 rounded-control border px-3 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 ${
     active
       ? 'border-brand-600 bg-brand-100/50 text-brand-700'
-      : 'border-gray-200 bg-white text-gray-700 hover:bg-gray-90'
+      : 'border-transparent text-gray-700 hover:bg-gray-100 hover:text-gray-900'
   }`;
 
 /**
@@ -114,7 +114,7 @@ export function TicketShortcuts({
     <div
       role="group"
       aria-label="Atalhos da lista"
-      className="flex flex-wrap items-center gap-2"
+      className="flex flex-wrap items-center gap-1 border-b border-gray-200 pb-2"
     >
       {canAuthorize && (
         <button

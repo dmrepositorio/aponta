@@ -65,7 +65,7 @@ export function TicketColumnFilterButton({
       onClick={(event) =>
         ctx.open({ column: id, trigger: event.currentTarget })
       }
-      className="ez-focus ez-touch-target inline-flex items-center justify-center gap-1 rounded-control p-1.5 align-middle text-gray-600 hover:bg-gray-100 aria-pressed:bg-brand-100 aria-pressed:text-brand-700"
+      className="ez-focus ez-touch-target inline-flex shrink-0 items-center justify-center gap-1 rounded-control p-1.5 align-middle text-gray-500 hover:bg-gray-100 hover:text-gray-900 aria-pressed:bg-brand-100 aria-pressed:text-brand-700"
     >
       <Filter
         size={14}

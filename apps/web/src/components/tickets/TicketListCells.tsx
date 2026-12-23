@@ -39,7 +39,7 @@ export function TicketSlaCell({ ticket }: { ticket: Ticket }) {
   if (!hasChips && !ticket.slaPausedAt)
     return <span className="text-gray-400">—</span>;
   return (
-    <div className="flex flex-wrap items-center gap-1">
+    <div className="flex flex-col items-start gap-1 whitespace-nowrap tabular-nums">
       <EzSlaChip
         kind="response"
         status={ticket.responseSlaStatus}
@@ -61,5 +61,14 @@ export function TicketSlaCell({ ticket }: { ticket: Ticket }) {
 
 export function renderDateTime(value: string | null | undefined): ReactNode {
   if (!value) return <span className="text-gray-400">—</span>;
-  return <span>{formatDateTime(value)}</span>;
+  const [date, time] = formatDateTime(value).split(' ');
+  return (
+    <time
+      dateTime={value}
+      className="inline-flex flex-col text-[13px] leading-[18px] tabular-nums"
+    >
+      <span className="whitespace-nowrap">{date}</span>{' '}
+      <span className="text-[12px] text-gray-600">{time}</span>
+    </time>
+  );
 }

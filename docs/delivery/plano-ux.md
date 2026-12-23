@@ -36,7 +36,7 @@ Há 11 usos diretos de `EzGridWrapper` fora do DS, em dez arquivos. O painel de 
 
 No Chromium, a grade de Chamados em 1440 e 768 px acompanhou o ajuste de +48 e −60 px com mouse e toque simulado. As demais larguras permaneceram estáveis. Cartões conferidos em 320 e 390 px. Sem validação em aparelho físico. A API aceita preferências anteriores. A gravação da largura ocorre ao fim do gesto.
 
-A etapa [6.3 — filtros e paginação](specs/GH-955.md) segue em revisão na [#955](https://github.com/dmrepositorio/aponta/issues/955) e na [#956](https://github.com/dmrepositorio/aponta/issues/956). Conferidos faixa, mudança de tamanho, pesquisa e foco no Storybook em 320, 390, 768 e 1440 px. A entrega seguinte é o inventário 6.4.
+A etapa [6.3 — filtros e paginação](specs/GH-955.md) foi publicada pelo [PR #957](https://github.com/dmrepositorio/aponta/pull/957). Na validação com 13 colunas, os filtros quebravam para outra linha. A [revisão de legibilidade](specs/GH-958.md) cobre o alinhamento do cabeçalho, a organização dos comandos e a leitura de datas e prazos antes do inventário 6.4.
 
 ## Pendências dos testes de usuário
 

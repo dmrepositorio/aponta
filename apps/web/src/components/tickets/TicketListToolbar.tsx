@@ -1,6 +1,7 @@
 // Barra da lista de chamados: "Agrupar por", recolher/expandir grupos, menu de colunas e, no celular,
 // a ordenação. Só recebe props: a preferência da tela, a ordenação, os grupos recolhidos e o menu
 // ficam na TicketList, que também os usa na tabela e nos cartões (issue 649, sem mudar comportamento).
+import { RotateCcw } from 'lucide-react';
 import type { Dispatch, RefObject, SetStateAction } from 'react';
 import type { Ticket } from '../../hooks/useTickets';
 import type {
@@ -59,31 +60,33 @@ export function TicketListToolbar({
   totalPages?: number;
 }) {
   return (
-    <div className="flex flex-wrap items-center gap-3">
-      <label
-        htmlFor="ticket-list-group-by"
-        className="text-[13px] font-medium text-gray-700"
-      >
-        Agrupar por
-      </label>
-      <EzSelect
-        id="ticket-list-group-by"
-        aria-label="Agrupar por"
-        variant="compact"
-        className="w-auto"
-        value={config.groupBy || 'none'}
-        onChange={(e) => {
-          // Ao escolher o agrupamento, todos os grupos começam expandidos.
-          setCollapsedGroups(new Set());
-          setGroupBy(e.target.value);
-        }}
-      >
-        {GROUP_OPTIONS.map((opt) => (
-          <option key={opt.id} value={opt.id}>
-            {opt.label}
-          </option>
-        ))}
-      </EzSelect>
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+      <div className="flex items-center gap-2">
+        <label
+          htmlFor="ticket-list-group-by"
+          className="text-[13px] font-medium text-gray-700"
+        >
+          Agrupar por
+        </label>
+        <EzSelect
+          id="ticket-list-group-by"
+          aria-label="Agrupar por"
+          variant="compact"
+          className="w-auto"
+          value={config.groupBy || 'none'}
+          onChange={(e) => {
+            // Ao escolher o agrupamento, todos os grupos começam expandidos.
+            setCollapsedGroups(new Set());
+            setGroupBy(e.target.value);
+          }}
+        >
+          {GROUP_OPTIONS.map((opt) => (
+            <option key={opt.id} value={opt.id}>
+              {opt.label}
+            </option>
+          ))}
+        </EzSelect>
+      </div>
 
       {isGrouped && tickets.length > 0 && (
         <button
@@ -97,7 +100,7 @@ export function TicketListToolbar({
 
       {/* Nos cartões as colunas não existem: o menu de colunas não teria efeito. */}
       {!isNarrow && (
-        <>
+        <div className="ml-auto flex items-center gap-1">
           <TicketListColumnMenu
             columnMenuRef={columnMenuRef}
             columnButtonRef={columnButtonRef}
@@ -109,13 +112,14 @@ export function TicketListToolbar({
           />
           <button
             type="button"
-            className="min-h-9 rounded-control px-2 text-sm text-gray-700 hover:bg-gray-100 focus-visible:ring-2 focus-visible:ring-brand-500"
+            className="ez-touch-target inline-flex h-[var(--control-height-compact)] items-center gap-1.5 rounded-control px-2 text-[13px] font-medium text-gray-600 hover:bg-gray-100 focus-visible:ring-2 focus-visible:ring-brand-500"
             title="Restaurar ordem, larguras e visibilidade das colunas"
             onClick={resetColumns}
           >
-            Restaurar colunas
+            <RotateCcw aria-hidden="true" className="size-3.5" /> Restaurar
+            colunas
           </button>
-        </>
+        </div>
       )}
 
       {isNarrow && <TicketMobileColumnFilters />}
