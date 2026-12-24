@@ -322,3 +322,34 @@ it('cancela somente o pedido pendente, preservando histórico e rejeitando dispu
     ConflictException,
   );
 });
+
+it('não atribui ao novo solicitante o pedido pendente feito ao anterior', async () => {
+  const { service, db } = setup();
+  db.ticketAcceptance.findFirst.mockResolvedValue({
+    id: 'r1',
+    mode: 'REMOTE',
+    status: 'PENDING',
+    requesterId: 'anterior',
+    requestedBy: { name: 'Técnico' },
+  });
+  const response = await service.read('t', staff);
+  expect(response.requesterName).toBe('Solicitante anterior');
+  expect(response.acceptance).not.toHaveProperty('requesterId');
+  expect(response.acceptance).toMatchObject({
+    id: 'r1',
+    requestedByName: 'Técnico',
+  });
+  expect(
+    db.ticketAcceptance.findFirst.mock.calls[0][0].select.requesterId,
+  ).toBe(true);
+});
+
+it('não propaga argumentos de assinatura em exceção de escrita para o logger', async () => {
+  const { service, db } = setup();
+  db.ticketAcceptance.create.mockRejectedValue(
+    new Error('strokes: [[dados da assinatura]]'),
+  );
+  await expect(service.create('t', signed, staff)).rejects.toThrow(
+    'Não foi possível registrar o aceite.',
+  );
+});
