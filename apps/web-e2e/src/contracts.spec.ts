@@ -190,6 +190,13 @@ test.describe('contracts and recorded valuation (real API/Postgres)', () => {
         valueCents: 6000,
         contractId,
       });
+      await page.getByRole('tab', { name: 'Valorização' }).click();
+      const valuation = page.getByTestId('tab-panel-valorizacao');
+      await expect(valuation).toContainText('30 min de franquia');
+      await expect(valuation).toContainText('30 min excedentes');
+      await expect(valuation.getByRole('listitem')).toHaveCount(1);
+      await expect(valuation.getByRole('listitem')).toContainText('R$ 60,00');
+      await expect(valuation).not.toContainText('R$ 160,00');
       const billing = await request.get(
         `/api/reports/billing?contractId=${contractId}`,
         { headers },
