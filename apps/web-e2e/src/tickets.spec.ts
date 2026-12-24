@@ -187,6 +187,14 @@ test.describe('ticket creation and detail view', () => {
     await expect(
       page.getByRole('combobox', { name: /atribuído a:/i }),
     ).toHaveValue('Seed Agent');
+
+    // Confirm that the persisted assignment is visible through the audit API.
+    await page.getByRole('tab', { name: 'Histórico' }).click();
+    await expect(
+      page
+        .getByRole('list', { name: 'Alterações do chamado' })
+        .getByText(/Chamado (re)?atribuído/),
+    ).toBeVisible();
   });
 });
 

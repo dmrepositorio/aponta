@@ -702,29 +702,18 @@ describe('TicketDetailPage', () => {
       renderPage();
 
       await openHistory();
+      expect(screen.getByRole('heading', { name: /histórico/i })).toBeVisible();
       expect(
         await screen.findByText(/aberto.*em andamento/i),
       ).toBeInTheDocument();
-      expect((await screen.findAllByText(/Agente Smith/)).length).toBeGreaterThan(0);
+      expect(
+        (await screen.findAllByText(/Agente Smith/)).length,
+      ).toBeGreaterThan(0);
     });
 
     it('shows an empty-state message when there is no audit history yet', async () => {
       setRole('AGENT');
-      vi.mocked(api.get).mockImplementation((url: string) => {
-        if (url === '/tickets/t-1') {
-          return Promise.resolve({ data: ticket });
-        }
-        if (url === '/tickets/t-1/comments') {
-          return Promise.resolve({ data: [] });
-        }
-        if (url === '/users/agents?deskId=sd-1') {
-          return Promise.resolve({ data: mockAgents });
-        }
-        if (url === '/tickets/t-1/audits') {
-          return Promise.resolve({ data: [] });
-        }
-        return Promise.reject(new Error(`Unexpected GET ${url}`));
-      });
+      mockApi();
       renderPage();
 
       await openHistory();
@@ -793,7 +782,9 @@ describe('TicketDetailPage', () => {
           screen.queryByText(/nenhuma alteração registrada/i),
         ).not.toBeInTheDocument();
       });
-      expect((await screen.findAllByText(/Agente Smith/)).length).toBeGreaterThan(0);
+      expect(
+        (await screen.findAllByText(/Agente Smith/)).length,
+      ).toBeGreaterThan(0);
     });
   });
 

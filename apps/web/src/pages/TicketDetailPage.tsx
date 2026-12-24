@@ -8,16 +8,13 @@ import {
   useSearchParams,
 } from 'react-router-dom';
 import { isAxiosError } from 'axios';
-import { ArrowLeft, PlayCircle, Square } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import { CommentForm } from '../components/tickets/CommentForm';
 import { TicketComments } from '../components/tickets/TicketComments';
 import { TicketDetail } from '../components/tickets/TicketDetail';
 import { TicketAttachments } from '../components/tickets/TicketAttachments';
 import { TicketCsat } from '../components/tickets/TicketCsat';
-import {
-  formatTimerSeconds,
-  TicketWorklogs,
-} from '../components/tickets/TicketWorklogs';
+import { TicketWorklogs } from '../components/tickets/TicketWorklogs';
 import {
   TicketDetailCategoryPanel,
   TicketDetailServiceTypePanel,
@@ -25,14 +22,18 @@ import {
   TicketDetailValuationPanel,
   TicketDetailSignaturePanel,
   TicketDetailGithubPanel,
-  TicketDetailHistoryPanel,
 } from '../components/ticket-detail/TicketDetailStaticPanels';
+import { TicketHeader } from '../components/ticket-detail/TicketHeader';
+import { TicketHistory } from '../components/ticket-detail/TicketHistory';
 import { useActivityTimer } from '../hooks/useActivityTimer';
 import { useEscapeLayer } from '../hooks/useEscapeLayer';
 import { useTicket } from '../hooks/useTicket';
 import { Ticket } from '../hooks/useTickets';
 import { useAuthStore } from '../stores/authStore';
-import { useEffectivePermissions } from '../hooks/usePermissions';
+import {
+  useEffectivePermissions,
+  useHasPermission,
+} from '../hooks/usePermissions';
 import { api } from '../lib/api';
 import {
   EzAlert,
@@ -76,9 +77,17 @@ export function TicketDetailPage() {
   const user = useAuthStore((state) => state.user);
 
   const initialTab = searchParams.get('tab') || 'geral';
-  const [activeTab, setActiveTab] = useState<string>(initialTab);
+  const [selectedTab, setActiveTab] = useState<string>(initialTab);
   const [isWorklogModalOpen, setIsWorklogModalOpen] = useState<boolean>(false);
-  const activityTimer = useActivityTimer(id || '');
+  const isClient =
+    !user || user.role === 'CLIENT' || user.role === 'CLIENT_MASTER';
+  const canLog = useHasPermission('CREATE_EDIT_WORKLOGS');
+  const showTimer =
+    !isClient &&
+    canLog &&
+    !!ticket &&
+    isTicketSectionEnabled(ticket, 'WORKLOGS');
+  const activityTimer = useActivityTimer(showTimer ? ticket.id : '');
   const [timerError, setTimerError] = useState('');
   // DMTE-560: excluir ticket só aparece para quem tem DELETE_TICKETS no grupo (sem bypass de ADMIN).
   const canDeleteTickets =
@@ -163,7 +172,6 @@ export function TicketDetailPage() {
     );
   }
 
-  const isClient = user?.role === 'CLIENT';
   const sectionOn = (key: string) => isTicketSectionEnabled(ticket, key);
 
   const tabs: EzTabItem[] = (
@@ -196,7 +204,13 @@ export function TicketDetailPage() {
           { id: 'github', label: 'GitHub', section: 'GITHUB' },
           { id: 'historico', label: 'Histórico', section: 'HISTORY' },
         ]
-  ).filter((tab) => sectionOn(tab.section));
+  ).filter(
+    (tab) =>
+      sectionOn(tab.section) && (tab.section !== 'WORKLOGS' || showTimer),
+  );
+  const activeTab = tabs.some((tab) => tab.id === selectedTab)
+    ? selectedTab
+    : String(tabs[0]?.id ?? '');
 
   return (
     <div className="space-y-4">
@@ -227,95 +241,45 @@ export function TicketDetailPage() {
       </Link>
 
       <div className="bg-white rounded-control border border-gray-200 overflow-hidden shadow-xs">
-        {/* Card Header com as ações (cronômetro, apontar, excluir). Protocolo e título ficam só no h1 de TicketDetail (GH-446 DET-10). */}
-        <div className="flex flex-wrap items-center justify-end gap-3 px-6 py-4 border-b border-gray-200 bg-white">
-          <div className="flex items-center gap-2">
-            {!isClient && (
-              <div
-                className="flex items-center gap-2"
-                data-testid="ticket-header-timer"
-              >
-                {activityTimer.timerActive && (
-                  <span
-                    className="font-mono text-[13px] font-semibold text-gray-700"
-                    data-testid="ticket-header-timer-display"
-                  >
-                    {formatTimerSeconds(activityTimer.timerSeconds)}
-                  </span>
-                )}
-                {!activityTimer.timerActive ? (
-                  <button
-                    type="button"
-                    data-testid="ticket-header-play-btn"
-                    onClick={() => {
-                      setTimerError('');
-                      void activityTimer
-                        .handleStartTimer()
-                        .catch((error: Error) => {
-                          setTimerError(error.message);
-                          setActiveTab('apontamentos');
-                          setIsWorklogModalOpen(true);
-                        });
-                    }}
-                    title="Inicia um pré-apontamento: o horário de início fica salvo e o fim é preenchido ao parar"
-                    aria-label="Iniciar apontamento"
-                    className="inline-flex items-center justify-center gap-1.5 min-h-[42px] px-3 rounded-control text-sm font-medium text-brand-600 hover:bg-brand-50 border border-transparent hover:border-brand-200 cursor-pointer"
-                  >
-                    <PlayCircle className="w-6 h-6" aria-hidden="true" />
-                    Iniciar apontamento
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    data-testid="ticket-header-stop-btn"
-                    onClick={activityTimer.handleStopTimer}
-                    title="Parar pré-apontamento"
-                    aria-label="Parar pré-apontamento"
-                    className="inline-flex items-center justify-center gap-1.5 min-h-[42px] px-3 rounded-control text-sm font-medium text-red-600 hover:bg-red-100 border border-transparent hover:border-red-200 cursor-pointer"
-                  >
-                    <Square
-                      className="w-4 h-4 fill-current"
-                      aria-hidden="true"
-                    />
-                    Parar
-                  </button>
-                )}
-              </div>
-            )}
-            {canDeleteTickets && (
-              <EzButton
-                type="button"
-                variant="secondary"
-                size="small"
-                label="Excluir ticket"
-                onClick={() => setDeleteOpen(true)}
-              />
-            )}
-          </div>
-        </div>
-
+        <TicketHeader
+          key={ticket.id}
+          ticket={ticket}
+          timer={showTimer ? activityTimer : undefined}
+          onDelete={canDeleteTickets ? () => setDeleteOpen(true) : undefined}
+          onTimerError={setTimerError}
+          onChooseContract={() => {
+            setActiveTab('apontamentos');
+            setIsWorklogModalOpen(true);
+          }}
+        />
         {/* Tabs Bar */}
         <div className="px-6 border-b border-gray-200 bg-white">
-          <EzTabs
-            tabs={tabs}
-            activeTab={activeTab}
-            onChange={(tabId) => setActiveTab(String(tabId))}
-          />
+          {tabs.length ? (
+            <EzTabs
+              tabs={tabs}
+              activeTab={activeTab}
+              onChange={(tabId) => setActiveTab(String(tabId))}
+            />
+          ) : (
+            <p className="py-4">Nenhuma seção disponível para este chamado.</p>
+          )}
         </div>
 
         {/* Tab Panels */}
         <div className="p-6">
           {/* Tab: Informações gerais */}
-          <div
-            className={activeTab === 'geral' ? 'space-y-6' : 'hidden'}
-            data-testid="tab-panel-geral"
-          >
-            <TicketDetail ticket={ticket} />
-            {ticket.serviceDesk?.evaluationEnabled !== false && (
-              <TicketCsat ticket={ticket} />
-            )}
-            <TicketAttachments ticketId={ticket.id} />
-          </div>
+          {sectionOn('GENERAL_INFO') && (
+            <div
+              className={activeTab === 'geral' ? 'space-y-6' : 'hidden'}
+              data-testid="tab-panel-geral"
+            >
+              <TicketDetail ticket={ticket} />
+              {ticket.serviceDesk?.evaluationEnabled !== false && (
+                <TicketCsat ticket={ticket} />
+              )}
+              <TicketAttachments ticketId={ticket.id} />
+            </div>
+          )}
 
           {/* Tab: Categoria */}
           {!isClient && sectionOn('CATEGORY') && (
@@ -328,7 +292,7 @@ export function TicketDetailPage() {
           )}
 
           {/* Tab: Apontamentos (Worklog) */}
-          {!isClient && sectionOn('WORKLOGS') && (
+          {showTimer && (
             <div
               className={activeTab === 'apontamentos' ? 'block' : 'hidden'}
               data-testid="tab-panel-apontamentos"
@@ -385,9 +349,7 @@ export function TicketDetailPage() {
           )}
 
           {/* Tab: Histórico */}
-          {!isClient && sectionOn('HISTORY') && (
-            <TicketDetailHistoryPanel activeTab={activeTab} />
-          )}
+          {activeTab === 'historico' && <TicketHistory ticketId={ticket.id} />}
         </div>
       </div>
       <EzDialog

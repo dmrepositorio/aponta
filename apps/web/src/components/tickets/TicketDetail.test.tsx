@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { api } from '../../lib/api';
 import type { Ticket } from '../../hooks/useTickets';
 import { useAuthStore } from '../../stores/authStore';
+import { TicketHistory } from '../ticket-detail/TicketHistory';
 import { TicketDetail } from './TicketDetail';
 
 vi.mock('../../lib/api', () => ({
@@ -59,14 +60,18 @@ function mockGets() {
   });
 }
 
-function renderDetail(current: Ticket = ticket) {
+function renderDetail(current: Ticket = ticket, history = false) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
   return render(
     <QueryClientProvider client={queryClient}>
       <MemoryRouter>
-        <TicketDetail ticket={current} />
+        {history ? (
+          <TicketHistory ticketId={current.id} />
+        ) : (
+          <TicketDetail ticket={current} />
+        )}
       </MemoryRouter>
     </QueryClientProvider>,
   );
@@ -182,13 +187,13 @@ describe('TicketDetail', () => {
   });
 
   it('GH-446 DET-02: histórico mostra a data em dd/mm/aaaa HH:mm no fuso de Brasília, sem UTC', async () => {
-    renderDetail();
+    renderDetail(ticket, true);
 
     await waitFor(() =>
       expect(screen.getAllByText(/Agent Smith/).length).toBeGreaterThan(0),
     );
     expect(
-      await screen.findByText(/30\/09\/2026 11:00/, { selector: 'li span' }),
+      await screen.findByText(/30\/09\/2026 11:00/, { selector: 'li time' }),
     ).toBeInTheDocument();
     expect(screen.queryByText(/UTC/)).not.toBeInTheDocument();
   });

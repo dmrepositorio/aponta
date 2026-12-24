@@ -4,7 +4,7 @@ import { api } from '../../lib/api';
 import { formatDateTime } from '../../lib/formatDateTime';
 import { useAuthStore } from '../../stores/authStore';
 import type { Ticket, TicketStatus } from '../../hooks/useTickets';
-import { priorityLabels, statusLabels } from './TicketCard';
+import { statusLabels } from './TicketCard';
 import { TicketPriorityTag, TicketStatusTag } from './TicketTags';
 import { SlaBadge } from './SlaBadge';
 import { SlaProgress } from './SlaProgress';
@@ -12,55 +12,6 @@ import { TicketChecklist } from './TicketChecklist';
 import { TicketParentChild } from './TicketParent';
 import { RichContentView } from './RichContentView';
 import { EzAlert, EzDialog, EzSearchSelect, EzSelect, EzToast } from '../ds';
-
-interface TicketAudit {
-  id: string;
-  action: string;
-  prevVal: string | null;
-  newVal: string | null;
-  createdAt: string;
-  user: { name: string } | null;
-}
-
-/**
- * Human-readable (pt-BR) labels for status/priority raw enum values, so
- * the audit trail shows "Aberto" rather than "OPEN" where applicable.
- */
-function auditValueLabel(raw: string | null): string {
-  if (raw === null) {
-    return 'Nenhum';
-  }
-  if (raw in statusLabels) {
-    return statusLabels[raw as TicketStatus];
-  }
-  if (raw in priorityLabels) {
-    return priorityLabels[raw as keyof typeof priorityLabels];
-  }
-  return raw;
-}
-
-/**
- * Renders a single audit entry as a plain-language sentence, e.g.
- * "Status alterado de Aberto para Em Andamento".
- */
-function describeAudit(audit: TicketAudit): string {
-  const prev = auditValueLabel(audit.prevVal);
-  const next = auditValueLabel(audit.newVal);
-  switch (audit.action) {
-    case 'STATUS_CHANGED':
-      return `Status alterado de ${prev} para ${next}`;
-    case 'PRIORITY_CHANGED':
-      return `Prioridade alterada de ${prev} para ${next}`;
-    case 'ASSIGNED':
-      return audit.prevVal
-        ? 'Chamado reatribuído a outro atendente'
-        : 'Chamado atribuído a um atendente';
-    case 'SERVICE_DESK_CHANGED':
-      return 'Chamado movido para outro departamento';
-    default:
-      return audit.action;
-  }
-}
 
 /** Status finais: escolher um deles pede confirmação. */
 const CONFIRMED_STATUSES: TicketStatus[] = ['RESOLVED', 'CLOSED'];
@@ -135,15 +86,6 @@ export function TicketDetail({ ticket }: TicketDetailProps) {
     enabled: isAgentOrAdmin,
   });
 
-  const { data: audits = [] } = useQuery({
-    queryKey: ['tickets', ticket.id, 'audits'],
-    queryFn: async () => {
-      const res = await api.get<TicketAudit[]>(`/tickets/${ticket.id}/audits`);
-      return res.data;
-    },
-    enabled: isAgentOrAdmin,
-  });
-
   const [notice, setNotice] = useState<string | null>(null);
   useEffect(() => {
     if (!notice) return undefined;
@@ -212,57 +154,46 @@ export function TicketDetail({ ticket }: TicketDetailProps) {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
-        <div className="min-w-0 space-y-1">
-          <span className="font-mono text-xs text-gray-500">
-            {ticket.protocol}
-          </span>
-          <h1 className="break-words text-xl font-bold text-gray-900 sm:text-2xl">
-            {ticket.title}
-          </h1>
-        </div>
-        <div className="flex shrink-0 flex-col items-start gap-2 sm:items-end">
-          <div className="flex items-center gap-2">
-            {user?.role === 'CLIENT' ? (
-              <TicketStatusTag status={ticket.status} />
-            ) : (
-              <EzSelect
-                id="ticket-status"
-                aria-label="Status"
-                variant="compact"
-                className="w-auto min-w-[10rem]"
-                value={ticket.status}
-                disabled={statusMutation.isPending}
-                onChange={(e) =>
-                  handleStatusChange(e.target.value as TicketStatus)
-                }
-              >
-                {statusOptions.map((st) => (
-                  <option key={st} value={st}>
-                    {statusLabels[st]}
-                  </option>
-                ))}
-              </EzSelect>
-            )}
-            <TicketPriorityTag priority={ticket.priority} />
-          </div>
-
-          {isAgentOrAdmin && (
-            <AssigneePicker
-              options={agents.map((agent) => ({
-                value: agent.id,
-                label: agent.name,
-              }))}
-              value={ticket.agentId || ''}
-              disabled={assignMutation.isPending || unassignMutation.isPending}
-              hasAssignee={!!ticket.agentId}
-              onAssign={(agentId) => assignMutation.mutate(agentId)}
-              onUnassign={() => unassignMutation.mutate()}
-            />
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2">
+          {!isAgentOrAdmin ? (
+            <TicketStatusTag status={ticket.status} />
+          ) : (
+            <EzSelect
+              id="ticket-status"
+              aria-label="Status"
+              variant="compact"
+              className="w-auto min-w-[10rem]"
+              value={ticket.status}
+              disabled={statusMutation.isPending}
+              onChange={(e) =>
+                handleStatusChange(e.target.value as TicketStatus)
+              }
+            >
+              {statusOptions.map((st) => (
+                <option key={st} value={st}>
+                  {statusLabels[st]}
+                </option>
+              ))}
+            </EzSelect>
           )}
+          <TicketPriorityTag priority={ticket.priority} />
         </div>
-      </div>
 
+        {isAgentOrAdmin && (
+          <AssigneePicker
+            options={agents.map((agent) => ({
+              value: agent.id,
+              label: agent.name,
+            }))}
+            value={ticket.agentId || ''}
+            disabled={assignMutation.isPending || unassignMutation.isPending}
+            hasAssignee={!!ticket.agentId}
+            onAssign={(agentId) => assignMutation.mutate(agentId)}
+            onUnassign={() => unassignMutation.mutate()}
+          />
+        )}
+      </div>
       <div className="text-sm text-gray-900">
         <RichContentView content={ticket.description} />
       </div>
@@ -331,33 +262,6 @@ export function TicketDetail({ ticket }: TicketDetailProps) {
         <>
           <TicketChecklist ticketId={ticket.id} />
           <TicketParentChild ticket={ticket} />
-
-          <section className="space-y-2">
-            <h2 className="text-lg font-semibold text-gray-900">Histórico</h2>
-            {audits.length === 0 ? (
-              <p className="text-sm text-gray-500">
-                Nenhuma alteração registrada ainda.
-              </p>
-            ) : (
-              <ul className="space-y-2 text-sm">
-                {audits.map((audit) => (
-                  <li
-                    key={audit.id}
-                    className="flex items-start justify-between gap-4 rounded-lg border border-gray-200 bg-white px-3 py-2"
-                  >
-                    <span className="text-gray-900">
-                      {describeAudit(audit)}
-                    </span>
-                    <span className="shrink-0 text-right text-xs text-gray-500">
-                      {audit.user?.name ?? 'Sistema'}
-                      <br />
-                      {formatDateTime(audit.createdAt)}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
         </>
       )}
     </div>
