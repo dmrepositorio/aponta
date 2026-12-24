@@ -96,9 +96,9 @@ it('consulta sob demanda e salva na Agenda sem permitir trocar o chamado', async
   const modal = within(await screen.findByRole('dialog'));
   expect(modal.getByText(/AP-1/)).toBeVisible();
   expect(modal.queryByLabelText('Desvincular chamado')).toBeNull();
-  expect(
-    modal.getByRole('combobox', { name: 'Tipo de Evento' }),
-  ).toBeDisabled();
+  expect(modal.queryByRole('combobox', { name: 'Tipo de Evento' })).toBeNull();
+  expect(modal.queryByLabelText('Título')).toBeNull();
+  expect(modal.getByText('Rede da matriz')).toBeVisible();
   await user.click(modal.getByRole('button', { name: 'Salvar' }));
   expect(await screen.findByText('Ana')).toBeVisible();
   expect(api.post).toHaveBeenCalledWith(
