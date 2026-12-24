@@ -1,5 +1,8 @@
 import type { ReactNode } from 'react';
-import { useEffectivePermissions } from '../hooks/usePermissions';
+import {
+  canViewVaultAudit,
+  useEffectivePermissions,
+} from '../hooks/usePermissions';
 import {
   EzButton,
   EzEmptyCard,
@@ -26,7 +29,13 @@ export function RequirePermission({
   title,
   children,
 }: RequirePermissionProps) {
-  const { data: perms, isError, refetch } = useEffectivePermissions();
+  const {
+    data: perms,
+    isError,
+    refetch,
+    isFetchedAfterMount,
+  } = useEffectivePermissions();
+  const audit = permission === 'VIEW_PASSWORD_VAULT_AUDIT';
   if (isError) {
     return (
       <EzPageLayout header={<EzPageHeader title={title} />}>
@@ -44,7 +53,8 @@ export function RequirePermission({
       </EzPageLayout>
     );
   }
-  if (!perms) {
+  // A auditoria carrega atendentes ao montar. Não iniciar a consulta com uma autorização em cache.
+  if (!perms || (audit && !isFetchedAfterMount)) {
     return (
       <EzPageLayout header={<EzPageHeader title={title} />}>
         <div className="p-8">
@@ -54,9 +64,11 @@ export function RequirePermission({
     );
   }
   // Lote 4a (#554): com flag ligada, só permissão; desligada, bypass de ADMIN preservado.
-  const hasAccess = perms.isRbacPermissionOnly
-    ? perms.permissions.includes(permission)
-    : perms.isAdmin || perms.permissions.includes(permission);
+  const hasAccess = audit
+    ? canViewVaultAudit(perms)
+    : perms.isRbacPermissionOnly
+      ? perms.permissions.includes(permission)
+      : perms.isAdmin || perms.permissions.includes(permission);
   if (!hasAccess) {
     return (
       <EzPageLayout header={<EzPageHeader title={title} />}>
