@@ -21,7 +21,7 @@ function Panel({ failed = false, invalid = false }) {
   return (
     <ReportsBillingTab
       billingQ={{ data: rows, isError: failed } as Props['billingQ']}
-      contractsQ={{ data: [] } as unknown as Props['contractsQ']}
+      contractsQ={{ data: [] }}
       contractId=""
       startMonth=""
       endMonth=""

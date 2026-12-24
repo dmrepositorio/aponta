@@ -58,6 +58,7 @@ export function SortableTh({
   return (
     <th
       scope="col"
+      aria-label={label}
       aria-sort={
         active ? (sort.dir === 'asc' ? 'ascending' : 'descending') : undefined
       }

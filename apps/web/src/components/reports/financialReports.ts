@@ -104,14 +104,24 @@ function billingLine(name: string, r: BillingAmounts) {
     r.unknownValuationCount,
   ];
 }
+export function billingTotals(rows: BillingItem[]) {
+  const sum = (field: keyof BillingAmounts) =>
+    rows.reduce((acc, r) => acc + r[field], 0);
+  return {
+    billableMinutes: sum('billableMinutes'),
+    nonBillableMinutes: sum('nonBillableMinutes'),
+    coveredMinutes: sum('coveredMinutes'),
+    excessMinutes: sum('excessMinutes'),
+    totalValueCents: sum('totalValueCents'),
+    unknownValuationCount: sum('unknownValuationCount'),
+  };
+}
 export function billingReport(
   rows: BillingItem[],
   contract: string,
   start: string,
   end: string,
 ): FinancialReport {
-  const sum = (field: keyof BillingAmounts) =>
-    rows.reduce((acc, r) => acc + r[field], 0);
   return {
     title: 'Faturamento Base',
     file: 'faturamento-base',
@@ -135,13 +145,6 @@ export function billingReport(
       { label: 'Sem valorização', width: 22 },
     ],
     rows: rows.map((r) => billingLine(r.organizationName, r)),
-    totals: billingLine('Total', {
-      billableMinutes: sum('billableMinutes'),
-      nonBillableMinutes: sum('nonBillableMinutes'),
-      coveredMinutes: sum('coveredMinutes'),
-      excessMinutes: sum('excessMinutes'),
-      totalValueCents: sum('totalValueCents'),
-      unknownValuationCount: sum('unknownValuationCount'),
-    }),
+    totals: billingLine('Total', billingTotals(rows)),
   };
 }
