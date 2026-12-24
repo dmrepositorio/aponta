@@ -43,6 +43,7 @@ export function TicketFormContentFields({
     >
       <EzTextInput
         id="ticket-title"
+        data-escape-page="true"
         label="Título (Assunto)"
         {...register('title')}
         hasError={!!errors.title}
