@@ -11,6 +11,8 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { api } from '../../lib/api';
 import { useRevealCredential, useVaultCredentials } from '../../hooks/useVault';
 import { useVaultSecretReveal } from './useVaultSecretReveal';
+import { VaultCopyButton } from './VaultCopyButton';
+import { VaultFeedbackArea } from './VaultFeedbackArea';
 import { VaultCredentialsToolbar } from './VaultCredentialsToolbar';
 
 vi.mock('../../lib/api', () => ({ api: { post: vi.fn(), get: vi.fn() } }));
@@ -119,5 +121,51 @@ it('descarta a mensagem de falha de uma cópia de URL da pasta anterior', async 
     writing.reject(new Error('denied'));
     await copy;
   });
+  expect(result.current.feedback).toBeNull();
+});
+
+it('confirma no botão sem depender de hover e sem deslocar a lista', () => {
+  const props = {
+    title: 'Copiar senha',
+    label: 'Copiar senha de Exemplo',
+    onClick: vi.fn(),
+  };
+  const view = render(<VaultCopyButton {...props} copied={false} />);
+  const button = screen.getByRole('button');
+  button.focus();
+  expect(screen.queryByRole('tooltip')).toBeNull();
+  view.rerender(<VaultCopyButton {...props} copied />);
+  expect(screen.getByRole('tooltip')).toHaveTextContent('Copiado');
+  expect(button).toHaveFocus();
+  view.rerender(<VaultCopyButton {...props} copied={false} />);
+  expect(screen.queryByRole('tooltip')).toBeNull();
+});
+
+it('mantém apenas o anúncio acessível de sucesso e deixa os erros visíveis', () => {
+  const props = { announcement: '', showFeedback: vi.fn() };
+  const view = render(
+    <VaultFeedbackArea
+      {...props}
+      feedback={{ kind: 'success', text: 'Senha copiada' }}
+    />,
+  );
+  expect(screen.getByText('Senha copiada')).toHaveClass('sr-only');
+  view.rerender(
+    <VaultFeedbackArea
+      {...props}
+      feedback={{ kind: 'error', text: 'Falha ao copiar' }}
+    />,
+  );
+  expect(screen.getByText('Falha ao copiar')).toBeVisible();
+});
+
+it('descarta a confirmação ao trocar de contexto', async () => {
+  const { result } = prepareCopy();
+  await act(async () =>
+    result.current.handleCopyUrl('demo', 'https://example.org'),
+  );
+  expect(result.current.copiedKey).toBe('demo:url');
+  act(() => result.current.hideAllFields());
+  expect(result.current.copiedKey).toBeNull();
   expect(result.current.feedback).toBeNull();
 });
