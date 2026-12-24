@@ -18,12 +18,12 @@ import { TicketWorklogs } from '../components/tickets/TicketWorklogs';
 import {
   TicketDetailCategoryPanel,
   TicketDetailServiceTypePanel,
-  TicketDetailValuationPanel,
   TicketDetailSignaturePanel,
   TicketDetailGithubPanel,
 } from '../components/ticket-detail/TicketDetailStaticPanels';
 import { TicketHeader } from '../components/ticket-detail/TicketHeader';
 import { TicketAppointments } from '../components/ticket-detail/TicketAppointments';
+import { TicketValuation } from '../components/ticket-detail/TicketValuation';
 import { TicketHistory } from '../components/ticket-detail/TicketHistory';
 import { useActivityTimer } from '../hooks/useActivityTimer';
 import { useEscapeLayer } from '../hooks/useEscapeLayer';
@@ -92,8 +92,9 @@ export function TicketDetailPage() {
   const activityTimer = useActivityTimer(showTimer ? ticket.id : '');
   const [timerError, setTimerError] = useState('');
   // DMTE-560: excluir ticket só aparece para quem tem DELETE_TICKETS no grupo (sem bypass de ADMIN).
-  const canDeleteTickets =
-    useEffectivePermissions().data?.canDeleteTickets === true;
+  const permissions = useEffectivePermissions().data;
+  const canDeleteTickets = permissions?.canDeleteTickets === true;
+  const canViewValuation = canLog && permissions?.canViewTicketValues === true;
   const queryClient = useQueryClient();
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -210,6 +211,7 @@ export function TicketDetailPage() {
     (tab) =>
       sectionOn(tab.section) &&
       (tab.section !== 'APPOINTMENTS' || canViewSchedule || canSchedule) &&
+      (tab.section !== 'VALUATION' || canViewValuation) &&
       (tab.section !== 'WORKLOGS' || showTimer),
   );
   const activeTab = tabs.some((tab) => tab.id === selectedTab)
@@ -343,8 +345,8 @@ export function TicketDetailPage() {
           )}
 
           {/* Tab: Valorização */}
-          {!isClient && sectionOn('VALUATION') && (
-            <TicketDetailValuationPanel activeTab={activeTab} />
+          {activeTab === 'valorizacao' && (
+            <TicketValuation ticketId={ticket.id} />
           )}
 
           {/* Tab: Assinatura eletrônica */}

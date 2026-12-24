@@ -2,8 +2,13 @@
 // reexporta o que já era público.
 import type { ActivityTimer } from '../../hooks/useActivityTimer';
 import type { Ticket } from '../../hooks/useTickets';
-import type { AttendanceType, ValuationType } from '../../hooks/useWorklogs';
+import type {
+  AttendanceType,
+  ValuationType,
+  Worklog,
+} from '../../hooks/useWorklogs';
 import {
+  brasiliaDatePtBr,
   brasiliaDateString,
   brasiliaTimeString,
   storedIsoToWallClock,
@@ -93,3 +98,11 @@ export type WorklogTimerControls = Pick<
   | 'handleStopTimer'
   | 'handleCancelTimer'
 >;
+
+export function formatWorklogDate(
+  wl: Pick<Worklog, 'timeConvention' | 'startTime'>,
+) {
+  return wl.timeConvention === 'UTC'
+    ? brasiliaDatePtBr(new Date(wl.startTime))
+    : wl.startTime.slice(0, 10).split('-').reverse().join('/');
+}

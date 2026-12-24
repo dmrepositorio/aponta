@@ -28,7 +28,11 @@ export interface Worklog {
   valuationSnapshot?: {
     contractName?: string | null;
     contractId?: string;
-    segments?: { coveredMinutes?: number; excessMinutes?: number }[];
+    segments?: {
+      amountCents?: number | null;
+      coveredMinutes?: number;
+      excessMinutes?: number;
+    }[];
   } | null;
   ticketId: string;
   authorId: string;

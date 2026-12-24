@@ -3,12 +3,12 @@
 import { Fragment } from 'react';
 import { ChevronDown, ChevronUp, Trash2, User } from 'lucide-react';
 import type { useDeleteWorklog, Worklog } from '../../hooks/useWorklogs';
-import { brasiliaDatePtBr } from '../../lib/brasiliaTime';
 import { WorklogValuation } from '../contracts/WorklogValuation';
 import { EzTag } from '../ds';
 import { RichContentView } from './RichContentView';
 import {
   formatAttendanceType,
+  formatWorklogDate,
   formatDurationBadge,
   formatTimeOfDay,
   formatWorklogValue,
@@ -48,10 +48,7 @@ export function TicketWorklogsRow({
 }: WorklogRowActions & { wl: Worklog }) {
   const canDelete = isAdmin || wl.authorId === user?.sub;
   const isRowExpanded = Boolean(expandedRows[wl.id]);
-  const formattedDate =
-    wl.timeConvention === 'UTC'
-      ? brasiliaDatePtBr(new Date(wl.startTime))
-      : wl.startTime.slice(0, 10).split('-').reverse().join('/');
+  const formattedDate = formatWorklogDate(wl);
   const formattedRange = `${formatTimeOfDay(wl.startTime, wl.timeConvention)} - ${formatTimeOfDay(wl.endTime, wl.timeConvention)}`;
 
   const reference = `${wl.author?.name || 'Técnico'}, ${formattedDate}, ${formattedRange}`;
