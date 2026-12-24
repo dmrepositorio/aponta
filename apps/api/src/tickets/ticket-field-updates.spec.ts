@@ -275,13 +275,45 @@ describe('assignTicket (#605)', () => {
 });
 
 describe('findTicketAudits (#605)', () => {
-  it('chamado inexistente: 404', async () => {
-    const { ctx } = fakeTicketOperationContext({
-      ticket: { findUnique: jest.fn().mockResolvedValue(null) },
+  it('nega chamado inexistente ou fora do escopo antes de consultar eventos', async () => {
+    const { ctx, findOne, prisma } = fakeTicketOperationContext({
+      ticket: { findUnique: jest.fn().mockResolvedValue({ id: 't1' }) },
+      ticketAudit: { findMany: jest.fn().mockResolvedValue([]) },
     });
-    await expect(findTicketAudits(ctx, 't1')).rejects.toBeInstanceOf(
+    findOne.mockRejectedValue(new NotFoundException());
+    await expect(findTicketAudits(ctx, 't1', admin)).rejects.toBeInstanceOf(
       NotFoundException,
     );
+    expect(findOne).toHaveBeenCalledWith('t1', admin);
+    expect(prisma.ticketAudit.findMany).not.toHaveBeenCalled();
+  });
+
+  it.each([Role.CLIENT, Role.CLIENT_MASTER])(
+    'oculta o histórico interno de %s',
+    async (role) => {
+      const { ctx, prisma } = fakeTicketOperationContext({
+        ticket: { findUnique: jest.fn().mockResolvedValue({}) },
+        ticketAudit: { findMany: jest.fn().mockResolvedValue([]) },
+      });
+      await expect(
+        findTicketAudits(ctx, 't1', { ...admin, role }),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(prisma.ticketAudit.findMany).not.toHaveBeenCalled();
+    },
+  );
+
+  it('respeita a seção desativada na mesa', async () => {
+    const { ctx, findOne, prisma } = fakeTicketOperationContext({
+      ticket: { findUnique: jest.fn().mockResolvedValue({}) },
+      ticketAudit: { findMany: jest.fn().mockResolvedValue([]) },
+    });
+    findOne.mockResolvedValue({
+      serviceDesk: { ticketSections: [{ key: 'HISTORY', enabled: false }] },
+    });
+    await expect(findTicketAudits(ctx, 't1', admin)).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+    expect(prisma.ticketAudit.findMany).not.toHaveBeenCalled();
   });
 
   it('devolve a trilha do mais antigo ao mais novo, com o nome de quem agiu', async () => {
@@ -290,7 +322,7 @@ describe('findTicketAudits (#605)', () => {
       ticket: { findUnique: jest.fn().mockResolvedValue({ id: 't1' }) },
       ticketAudit: { findMany: jest.fn().mockResolvedValue(trail) },
     });
-    await expect(findTicketAudits(ctx, 't1')).resolves.toBe(trail);
+    await expect(findTicketAudits(ctx, 't1', admin)).resolves.toBe(trail);
     expect(prisma.ticketAudit.findMany).toHaveBeenCalledWith({
       where: { ticketId: 't1' },
       orderBy: { createdAt: 'asc' },

@@ -316,12 +316,16 @@ describe('TicketsController', () => {
   });
 
   describe('findAudits', () => {
-    it('delegates to the service (any authenticated role can read the trail)', async () => {
+    it('passes the reader to the service for the ticket visibility check', async () => {
       mockTicketsService.findAudits.mockResolvedValue([]);
 
-      await controller.findAudits('t1');
+      const req = { user: { id: 'agent-1', role: Role.AGENT } };
+      await controller.findAudits('t1', req);
 
-      expect(mockTicketsService.findAudits).toHaveBeenCalledWith('t1');
+      expect(mockTicketsService.findAudits).toHaveBeenCalledWith(
+        't1',
+        req.user,
+      );
     });
 
     it('is not restricted to any permission (service/guard handles visibility upstream via findOne)', () => {
