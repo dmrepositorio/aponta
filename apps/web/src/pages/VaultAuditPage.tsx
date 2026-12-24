@@ -1,13 +1,17 @@
-import { FormEvent, useState } from 'react';
+import { FormEvent, useRef, useState } from 'react';
+import './vaultAudit.css';
 import axios from 'axios';
+import { Search } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
   useVaultAudit,
   useVaultAgents,
   VaultAuditFilters,
+  VaultAuditLogEntry,
   CredentialAction,
 } from '../hooks/useVaultAudit';
 import {
+  EzAlert,
   EzButton,
   EzCardItem,
   EzComboBox,
@@ -101,30 +105,26 @@ export function VaultAuditPage() {
   const [applied, setApplied] = useState<DraftFilters | null>(null);
   const [page, setPage] = useState(1);
 
+  const endDate = useRef<HTMLInputElement>(null);
+  const inverted = Boolean(draft.from && draft.to && draft.from > draft.to);
+
   const setField = (field: keyof DraftFilters) => (value: string) =>
     setDraft((current) => ({ ...current, [field]: value }));
 
-  const filters: VaultAuditFilters = {
-    from: applied?.from ? brasiliaDayStartIso(applied.from) : undefined,
-    to: applied?.to ? brasiliaDayEndIso(applied.to) : undefined,
-    actorId: applied?.actorId || undefined,
-    action: applied?.action ? (applied.action as CredentialAction) : undefined,
-    query: applied?.query || undefined,
-    page,
-    limit: PAGE_SIZE,
-  };
-
   const agentsQuery = useVaultAgents();
-  const auditQuery = useVaultAudit(filters, applied !== null);
 
   const agents = agentsQuery.data ?? [];
   const agentName = (id: string) =>
-    agents.find((agent) => agent.id === id)?.name ?? id;
+    agents.find((agent) => agent.id === id)?.name ?? 'Nome indisponível';
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
+    if (inverted) {
+      endDate.current?.focus();
+      return;
+    }
     setPage(1);
-    setApplied(draft);
+    setApplied({ ...draft, query: draft.query.trim() });
   };
 
   const handleClear = () => {
@@ -132,12 +132,6 @@ export function VaultAuditPage() {
     setApplied(null);
     setPage(1);
   };
-
-  const logs = auditQuery.data?.data ?? [];
-  const meta = auditQuery.data?.meta;
-  const forbidden =
-    axios.isAxiosError(auditQuery.error) &&
-    auditQuery.error.response?.status === 403;
 
   return (
     <EzPageLayout
@@ -149,15 +143,34 @@ export function VaultAuditPage() {
         />
       }
     >
-      <div className="space-y-6">
+      <div className="audit-panel space-y-4">
         <p className="text-[13px] text-gray-600">
           O endereço IP de origem e o horário de cada ação são registrados e
           exibidos na tabela abaixo (horário de Brasília).
         </p>
 
         <EzCardItem flat className="p-4">
+          {agentsQuery.isError && (
+            <EzAlert
+              variant="error"
+              className="mb-3"
+              action={
+                <EzButton
+                  type="button"
+                  variant="secondary"
+                  size="small"
+                  loading={agentsQuery.isFetching}
+                  onClick={() => void agentsQuery.refetch()}
+                >
+                  Recarregar atendentes
+                </EzButton>
+              }
+            >
+              Não foi possível carregar os atendentes.
+            </EzAlert>
+          )}
           <form onSubmit={handleSubmit} aria-label="Filtros da auditoria">
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
+            <div className="audit-filters grid gap-4">
               <EzDateInput
                 label="Data (de)"
                 value={draft.from}
@@ -165,11 +178,20 @@ export function VaultAuditPage() {
               />
               <EzDateInput
                 label="Data (até)"
+                ref={endDate}
+                hasError={inverted}
+                message={
+                  inverted
+                    ? 'A data final deve ser igual ou posterior à inicial.'
+                    : undefined
+                }
                 value={draft.to}
                 onChange={(e) => setField('to')(e.target.value)}
               />
               <EzComboBox
                 label="Atendente"
+                searchPlaceholder="Buscar atendente"
+                disabled={agentsQuery.isError}
                 value={draft.actorId}
                 onChange={(e) => setField('actorId')(e.target.value)}
               >
@@ -195,23 +217,19 @@ export function VaultAuditPage() {
               <EzTextInput
                 id="vault-audit-query"
                 label="Buscar (cofre, pasta ou senha)"
-                placeholder="Nome do cofre, pasta ou senha..."
+                placeholder="Buscar por nome"
+                leftIcon={<Search size={16} aria-hidden="true" />}
                 value={draft.query}
                 onChange={(e) => setField('query')(e.target.value)}
-                className="md:col-span-2"
+                className="audit-search"
               />
-              <div className="flex items-end gap-2">
-                <EzButton
-                  type="submit"
-                  label="Exibir"
-                  className="w-full md:w-auto"
-                />
+              <div className="audit-actions flex flex-wrap items-end gap-2">
+                <EzButton type="submit" label="Exibir" />
                 <EzButton
                   type="button"
                   variant="secondary"
                   label="Limpar filtros"
                   onClick={handleClear}
-                  className="w-full md:w-auto"
                 />
               </div>
             </div>
@@ -222,112 +240,167 @@ export function VaultAuditPage() {
           <EzEmptyCard title="Defina os filtros e clique em Exibir para consultar a auditoria." />
         )}
 
-        {applied && auditQuery.isLoading && (
-          <div className="flex justify-center p-8">
-            <EzSpinner label="Carregando auditoria..." />
-          </div>
-        )}
-
-        {applied && auditQuery.isError && (
-          <EzErrorCard
-            variant="error"
-            title={
-              forbidden
-                ? 'Apenas administradores acessam a auditoria.'
-                : 'Erro ao carregar a auditoria do cofre.'
-            }
-            onRetry={() => void auditQuery.refetch()}
+        {applied && (
+          <AuditResults
+            page={page}
+            applied={applied}
+            agentName={agentName}
+            setPage={setPage}
           />
-        )}
-
-        {applied && !auditQuery.isLoading && !auditQuery.isError && (
-          <EzCardItem flat className="overflow-hidden">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 px-4 py-2 text-[13px] text-gray-600">
-              {/* Durante a transição a tabela ainda mostra a consulta anterior: o rótulo e o total só
-                aparecem quando descrevem os dados exibidos. */}
-              {auditQuery.isPlaceholderData ? (
-                <span role="status">Atualizando resultados...</span>
-              ) : (
-                <>
-                  <span>
-                    Filtros aplicados: {describeFilters(applied, agentName)}
-                  </span>
-                  {meta && (
-                    <span>
-                      {meta.total === 1
-                        ? '1 registro'
-                        : `${meta.total} registros`}
-                    </span>
-                  )}
-                </>
-              )}
-            </div>
-            <div
-              aria-busy={auditQuery.isPlaceholderData || undefined}
-              className={
-                auditQuery.isPlaceholderData
-                  ? 'opacity-60 transition-opacity'
-                  : 'transition-opacity'
-              }
-            >
-              {!logs.length ? (
-                <EzEmptyCard title="Nenhum registro de auditoria encontrado para os filtros selecionados." />
-              ) : (
-                // O cartão em volta já tem borda e cantos: o wrapper entra sem os dele (#696).
-                <EzGridWrapper
-                  tableLabel="Registros da auditoria do cofre"
-                  className="rounded-none border-0 text-[14px]"
-                >
-                  <thead className="bg-gray-90/60 text-gray-600">
-                    <tr>
-                      <th className="px-4 py-2 font-medium">Data/Hora</th>
-                      <th className="px-4 py-2 font-medium">Atendente</th>
-                      <th className="px-4 py-2 font-medium">Ação</th>
-                      <th className="px-4 py-2 font-medium">
-                        Cofre / Pasta / Senha
-                      </th>
-                      <th className="px-4 py-2 font-medium">IP</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-gray-100">
-                    {logs.map((log) => (
-                      <tr key={log.id} className="hover:bg-gray-90/40">
-                        <td className="px-4 py-3 text-gray-700">
-                          {formatDateTime(log.createdAt)}
-                        </td>
-                        <td className="px-4 py-3 text-gray-700">
-                          {log.actorName}
-                        </td>
-                        <td className="px-4 py-3 text-gray-700">
-                          {actionLabel(log.action)}
-                        </td>
-                        <td className="px-4 py-3 font-medium text-gray-900">
-                          {log.targetName}
-                        </td>
-                        <td className="px-4 py-3 text-gray-500">
-                          {log.ipAddress ?? '—'}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </EzGridWrapper>
-              )}
-            </div>
-
-            {meta && meta.totalPages > 1 && (
-              <div className="flex justify-end border-t border-gray-100 px-4 py-3">
-                <EzPagination
-                  currentPage={meta.page}
-                  totalPages={meta.totalPages}
-                  totalItems={meta.total}
-                  pageSize={meta.limit}
-                  onChange={setPage}
-                />
-              </div>
-            )}
-          </EzCardItem>
         )}
       </div>
     </EzPageLayout>
+  );
+}
+
+function auditFilters(applied: DraftFilters, page: number): VaultAuditFilters {
+  return {
+    from: applied.from ? brasiliaDayStartIso(applied.from) : undefined,
+    to: applied.to ? brasiliaDayEndIso(applied.to) : undefined,
+    actorId: applied.actorId || undefined,
+    action: applied.action ? (applied.action as CredentialAction) : undefined,
+    query: applied.query || undefined,
+    page,
+    limit: PAGE_SIZE,
+  };
+}
+
+function AuditResults({
+  page,
+  applied,
+  agentName,
+  setPage,
+}: {
+  page: number;
+  applied: DraftFilters;
+  agentName: (id: string) => string;
+  setPage: (page: number) => void;
+}) {
+  const auditQuery = useVaultAudit(auditFilters(applied, page), true);
+  const logs = auditQuery.data?.data ?? [];
+  const meta = auditQuery.data?.meta;
+  const forbidden =
+    axios.isAxiosError(auditQuery.error) &&
+    auditQuery.error.response?.status === 403;
+
+  return (
+    <>
+      {auditQuery.isLoading && (
+        <div className="flex justify-center p-8">
+          <EzSpinner label="Carregando auditoria..." />
+        </div>
+      )}
+
+      {auditQuery.isError && (
+        <EzErrorCard
+          variant="error"
+          title={
+            forbidden
+              ? 'Sem permissão para consultar a auditoria.'
+              : 'Erro ao carregar a auditoria do cofre.'
+          }
+          onRetry={forbidden ? undefined : () => void auditQuery.refetch()}
+        />
+      )}
+
+      {!auditQuery.isLoading && !auditQuery.isError && (
+        <EzCardItem flat className="overflow-hidden">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 px-4 py-2 text-[13px] text-gray-600">
+            {/* Durante a transição a tabela ainda mostra a consulta anterior: o rótulo e o total só
+                aparecem quando descrevem os dados exibidos. */}
+            {auditQuery.isPlaceholderData ? (
+              <span role="status">Atualizando resultados...</span>
+            ) : (
+              <>
+                <span>
+                  Filtros aplicados: {describeFilters(applied, agentName)}
+                </span>
+                {meta && (
+                  <span>
+                    {meta.total === 1
+                      ? '1 registro'
+                      : `${meta.total} registros`}
+                  </span>
+                )}
+              </>
+            )}
+          </div>
+          <div
+            aria-busy={auditQuery.isPlaceholderData || undefined}
+            className={
+              auditQuery.isPlaceholderData
+                ? 'opacity-60 transition-opacity'
+                : 'transition-opacity'
+            }
+          >
+            {!logs.length ? (
+              <EzEmptyCard title="Nenhum registro de auditoria encontrado para os filtros selecionados." />
+            ) : (
+              <AuditTable logs={logs} />
+            )}
+          </div>
+
+          {meta && meta.totalPages > 1 && (
+            <div className="audit-pagination flex justify-end border-t border-gray-100 px-4 py-3">
+              <EzPagination
+                currentPage={meta.page}
+                totalPages={meta.totalPages}
+                totalItems={meta.total}
+                pageSize={meta.limit}
+                onChange={setPage}
+              />
+            </div>
+          )}
+        </EzCardItem>
+      )}
+    </>
+  );
+}
+
+const columns: { label: string; read: (log: VaultAuditLogEntry) => string }[] =
+  [
+    { label: 'Data/Hora', read: (log) => formatDateTime(log.createdAt) },
+    { label: 'Atendente', read: (log) => log.actorName },
+    { label: 'Ação', read: (log) => actionLabel(log.action) },
+    { label: 'Cofre / Pasta / Senha', read: (log) => log.targetName },
+    { label: 'IP', read: (log) => log.ipAddress ?? '—' },
+  ];
+
+function AuditTable({ logs }: { logs: VaultAuditLogEntry[] }) {
+  // O cartão em volta já tem borda e cantos: o wrapper entra sem os dele (#696).
+  return (
+    <EzGridWrapper
+      tableLabel="Registros da auditoria do cofre"
+      className="rounded-none border-0 text-[14px]"
+      tableClassName="audit-table table-fixed sm:min-w-0"
+    >
+      <thead className="bg-gray-90/60 text-gray-700">
+        <tr>
+          {columns.map((column) => (
+            <th
+              key={column.label}
+              scope="col"
+              className="px-4 py-2 font-medium"
+            >
+              {column.label}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody className="divide-y divide-gray-100">
+        {logs.map((log) => (
+          <tr key={log.id} className="hover:bg-gray-90/40">
+            {columns.map((column) => (
+              <td key={column.label} className="px-4 py-3 text-gray-700">
+                <span aria-hidden="true" className="audit-field">
+                  {column.label}
+                </span>
+                {column.read(log)}
+              </td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </EzGridWrapper>
   );
 }

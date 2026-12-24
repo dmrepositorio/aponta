@@ -454,10 +454,8 @@ describe('VaultAuditPage — erro com causa e nova tentativa (AUD-04)', () => {
     expect(
       await screen.findByText(/sem permissão para consultar a auditoria/i),
     ).toBeInTheDocument();
-    expect(screen.queryByText("Tentar novamente")).toBeNull();
-    expect(
-      screen.queryByText(/erro ao carregar a auditoria/i),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByText('Tentar novamente')).toBeNull();
+    expect(screen.queryByText(/erro ao carregar a auditoria/i)).toBeNull();
   });
 
   it('falha genérica oferece Tentar novamente, que consulta de novo', async () => {

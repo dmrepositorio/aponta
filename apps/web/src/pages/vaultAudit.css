@@ -1,0 +1,83 @@
+.audit-panel {
+  container: audit / inline-size;
+  overflow-wrap: anywhere;
+}
+.audit-filters {
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+}
+.audit-actions {
+  align-self: end;
+}
+.audit-actions button {
+  flex: 1 0 auto;
+}
+.audit-table td:first-child,
+.audit-table td:last-child {
+  font-variant-numeric: tabular-nums;
+}
+.audit-table td:nth-child(4) {
+  font-weight: 500;
+  color: var(--color-gray-900);
+}
+.audit-field {
+  display: none;
+}
+.audit-pagination nav,
+.audit-pagination nav > div {
+  min-width: 0;
+  flex-wrap: wrap;
+}
+@container audit (width >= 32rem) {
+  .audit-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container audit (width >= 56rem) {
+  .audit-filters {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .audit-search,
+  .audit-actions {
+    grid-column: span 2;
+  }
+  .audit-actions button {
+    flex: initial;
+  }
+  .audit-table th:first-child {
+    width: 11rem;
+  }
+  .audit-table th:nth-child(4) {
+    width: 24%;
+  }
+}
+/* A largura útil varia com a navegação lateral. O cabeçalho continua disponível para leitores de tela. */
+@container audit (width < 56rem) {
+  .audit-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .audit-table tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    padding-block: 0.5rem;
+  }
+  .audit-table td {
+    display: grid;
+    grid-template-columns: 36% minmax(0, 1fr);
+    gap: 0.75rem;
+    padding-block: 0.375rem;
+  }
+  .audit-field {
+    display: block;
+    color: var(--color-gray-600);
+    font-size: 0.8125rem;
+    font-weight: 500;
+  }
+  .audit-table td:first-child {
+    font-weight: 600;
+  }
+}

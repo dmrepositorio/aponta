@@ -81,7 +81,7 @@ it('busca o atendente sem acentos e filtra pelo identificador escolhido', async 
   expect(calls()).toHaveLength(0);
   await user.click(screen.getByRole('button', { name: 'Exibir' }));
   await screen.findByText('Portal');
-  expect(calls()[0][1]?.params.actorId).toBe('a');
+  expect(calls()[0][1]).toMatchObject({ params: { actorId: 'a' } });
 });
 
 it('oferece nova tentativa para a lista de atendentes sem consultar eventos', async () => {
