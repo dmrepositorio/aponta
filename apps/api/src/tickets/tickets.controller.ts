@@ -89,8 +89,8 @@ export class TicketsController {
   }
 
   @Get(':id/audits')
-  findAudits(@Param('id') id: string) {
-    return this.ticketsService.findAudits(id);
+  findAudits(@Param('id') id: string, @Req() req: AuthenticatedRequest) {
+    return this.ticketsService.findAudits(id, req.user);
   }
 
   @Patch(':id')

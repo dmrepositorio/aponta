@@ -187,8 +187,8 @@ export class TicketsService {
     );
   }
 
-  findAudits(id: string) {
-    return findTicketAudits(this.operations, id);
+  findAudits(id: string, currentUser: CurrentUserPayload) {
+    return findTicketAudits(this.operations, id, currentUser);
   }
 
   updateParent(

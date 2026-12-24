@@ -3,7 +3,7 @@ import {
   ForbiddenException,
   NotFoundException,
 } from '@nestjs/common';
-import { Prisma, Ticket, TicketPriority } from '@prisma/client';
+import { Prisma, Role, Ticket, TicketPriority } from '@prisma/client';
 import { CurrentUserPayload } from './decorators/current-user.decorator';
 import { UpdateTicketDto } from './dto/update-ticket.dto';
 import { ticketDescriptionFields } from './ticket-description-fields';
@@ -240,9 +240,21 @@ export async function changeTicketServiceDesk(
 export async function findTicketAudits(
   ctx: TicketOperationContext,
   id: string,
+  currentUser: CurrentUserPayload,
 ) {
-  const existing = await ctx.prisma.ticket.findUnique({ where: { id } });
-  if (!existing) {
+  // A trilha interna respeita a visibilidade do detalhe nos dois modos de permissão.
+  const ticket = await ctx.findOne(id, currentUser);
+  const sections = (
+    ticket as Ticket & {
+      serviceDesk?: { ticketSections?: { key: string; enabled: boolean }[] };
+    }
+  ).serviceDesk?.ticketSections;
+  const staff = [Role.AGENT, Role.AGENT_MASTER, Role.ADMIN] as Role[];
+  if (
+    !staff.includes(currentUser.role) ||
+    (sections?.length &&
+      !sections.some((section) => section.key === 'HISTORY' && section.enabled))
+  ) {
     throw new NotFoundException(`Ticket with ID ${id} not found`);
   }
 
