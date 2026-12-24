@@ -9,7 +9,19 @@ export class WorkloadReportItemDto {
   totalMinutes!: number;
 }
 
+export class BillingEntryDto {
+  @ApiProperty() period!: string;
+  @ApiProperty() contract!: string;
+  @ApiProperty() source!: string;
+  @ApiProperty() kind!: string;
+  @ApiProperty() minutes!: number;
+  @ApiProperty({ type: Number, nullable: true }) amountCents!: number | null;
+}
 export class BillingReportItemDto {
+  @ApiPropertyOptional() chargesHidden?: boolean;
+  @ApiPropertyOptional() monthlyFeeCents?: number;
+  @ApiPropertyOptional() quarterlyBilling?: boolean;
+  @ApiPropertyOptional({ type: [BillingEntryDto] }) entries?: BillingEntryDto[];
   @ApiProperty()
   organizationId!: string;
   @ApiProperty()
@@ -24,7 +36,7 @@ export class BillingReportItemDto {
   excessMinutes!: number;
   @ApiProperty({
     description:
-      'Soma dos valores conhecidos em centavos; não inclui mensalidade',
+      'Soma dos valores conhecidos em centavos; inclui mensalidades na visão customer',
   })
   totalValueCents!: number;
   @ApiProperty({

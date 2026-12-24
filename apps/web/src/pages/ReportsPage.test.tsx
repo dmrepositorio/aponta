@@ -217,11 +217,10 @@ describe('ReportsPage', () => {
       await screen.findByRole('tab', { name: /faturamento base/i }),
     );
 
-    await waitFor(() => {
-      expect(screen.getByText('Empresa A')).toBeInTheDocument();
-    });
+    expect(await screen.findByText('Empresa A')).toBeInTheDocument();
     expect(api.get).toHaveBeenCalledWith('/reports/billing', {
       params: {
+        view: 'customer',
         contractId: undefined,
         startDate: undefined,
         endDate: undefined,

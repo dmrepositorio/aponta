@@ -40,7 +40,7 @@ A etapa [6.3 — filtros e paginação](specs/GH-955.md) foi publicada pelo [PR 
 
 Na etapa 6.4, o [PR #965](https://github.com/dmrepositorio/aponta/pull/965) adaptou filtros e ações de apontamentos a painéis estreitos. O [histórico de apontamentos](specs/GH-966.md) recebe ordenação e ajuste de largura por usuário. Pré-apontamentos mantém cinco itens por página e ações de cronômetro, sem personalização de colunas. No [relatório comercial](specs/GH-969.md), as cinco colunas mantêm largura automática, com ordenação local para comparar contratos e cartões quando o painel fica estreito. Essa adaptação foi publicada pelo [PR #971](https://github.com/dmrepositorio/aponta/pull/971). O [PR #974](https://github.com/dmrepositorio/aponta/pull/974) publicou a exportação em PDF e Excel no Resultado gerencial e no Faturamento Base.
 
-Em [Faturamento Base](specs/GH-975.md), manter sete colunas com largura definida pelo painel, indicadores rotulados por cliente em telas estreitas e totais na última linha. A ordenação local vale também para a exportação. A próxima revisão é a de Carga de Trabalho.
+Em [Faturamento Base](specs/GH-975.md), manter sete colunas com largura definida pelo painel, indicadores rotulados por cliente em telas estreitas e totais na última linha. A ordenação local vale também para a exportação. Antes de Carga de Trabalho, a [consolidação por cliente](specs/GH-978.md) reúne mensalidades e lançamentos por competência. A memória de cálculo acompanha a tela, o PDF e o Excel. Meses parciais e empreitadas sem competência definida ficam pendentes de conferência.
 
 ## Pendências dos testes de usuário
 

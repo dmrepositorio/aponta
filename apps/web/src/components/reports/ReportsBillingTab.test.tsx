@@ -90,3 +90,62 @@ it('permite filtrar um cliente e conferir a composição sem incluir outros no t
     /Total.*0,00/,
   );
 });
+
+it('abre a composição do cliente e mostra pendências separadas da soma', async () => {
+  const user = userEvent.setup();
+  const item = {
+    ...rows[0],
+    monthlyFeeCents: 10000,
+    totalValueCents: 12345,
+    quarterlyBilling: true,
+    entries: [
+      {
+        period: '2026-11',
+        contract: 'Suporte',
+        kind: 'Mensalidade',
+        minutes: 0,
+        source: '',
+        amountCents: 10000,
+      },
+      {
+        period: '2026-11',
+        contract: 'Suporte',
+        kind: 'Excedente',
+        minutes: 60,
+        source: 'AP-123',
+        amountCents: 2345,
+      },
+      {
+        period: 'A definir',
+        contract: 'Projeto',
+        kind: 'Empreitada sem competência',
+        minutes: 0,
+        source: '',
+        amountCents: null,
+      },
+    ],
+  };
+  render(
+    <ReportsBillingTab
+      billingQ={{ data: [item], isError: false } as Props['billingQ']}
+      contractsQ={{ data: [] }}
+      contractId=""
+      startMonth=""
+      endMonth=""
+      rangeInvalid={false}
+      updateParams={vi.fn()}
+      billingSort={null}
+      setBillingSort={vi.fn()}
+    />,
+  );
+  expect(screen.getByText('Cobrança trimestral')).toBeInTheDocument();
+  await user.click(
+    screen.getByRole('button', { name: 'Ver composição de Zulu' }),
+  );
+  const modal = screen.getByRole('dialog');
+  expect(modal).toHaveTextContent(/Subtotal conhecido.*123,45/);
+  expect(modal).toHaveTextContent(/AP-123/);
+  expect(modal).toHaveTextContent('Pendente');
+  await user.keyboard('{Escape}');
+  expect(screen.queryByRole('dialog')).toBeNull();
+});

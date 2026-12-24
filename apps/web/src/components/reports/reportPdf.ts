@@ -25,7 +25,13 @@ function table(report: FinancialReport) {
     : report.columns.map((c) => c.label);
   const widths = commercial
     ? ['*', 99, 122, 82, 100, 155]
-    : ['*', 64, 65, 66, 60, 60, 90, 72];
+    : report.file === 'composicao'
+      ? ['*', 68, 114, 72, 109, 48, 80, 56]
+      : ['*', 64, 65, 66, 60, 60, 90, 72];
+  const left = (i: number) =>
+    i === 0 ||
+    (commercial && i === 5) ||
+    (report.file === 'composicao' && i < 5);
   function line(row: ReportCell[], index: number, total = false): TableCell[] {
     const v = row.map((value, i) =>
       display(value, commercial, report.columns[i].format),
@@ -49,7 +55,7 @@ function table(report: FinancialReport) {
         { text: main, bold: total || i === 0 || (commercial && i === 4) },
         ...details.map((text) => ({ text, color: '#425D59', fontSize: 8 })),
       ],
-      alignment: i === 0 || (commercial && i === 5) ? 'left' : 'right',
+      alignment: left(i) ? 'left' : 'right',
       fillColor: total ? '#D4EFE6' : index % 2 ? '#F1F7F5' : '#FFFFFF',
     }));
   }
@@ -58,7 +64,7 @@ function table(report: FinancialReport) {
     bold: true,
     color: '#FFFFFF',
     fillColor: '#096954',
-    alignment: i === 0 || (commercial && i === 5) ? 'left' : 'right',
+    alignment: left(i) ? 'left' : 'right',
   }));
   const body = [header, ...report.rows.map((r, i) => line(r, i))];
   if (report.totals) body.push(line(report.totals, 0, true));
@@ -104,5 +110,14 @@ export function generate(report: FinancialReport) {
       { text: report.note, margin: [0, 12, 0, 0], color: '#425D59' },
     ],
   };
+  const detail = report.details;
+  if (detail && Array.isArray(definition.content)) {
+    definition.content.push(
+      { text: detail.title, pageBreak: 'before', bold: true, fontSize: 18 },
+      { text: detail.context, margin: [0, 5, 0, 10] },
+      { table: table(detail), layout: 'lightHorizontalLines' },
+      { text: detail.note, margin: [0, 12, 0, 0] },
+    );
+  }
   return pdfMake.createPdf(definition).getBlob();
 }

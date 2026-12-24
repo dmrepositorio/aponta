@@ -8,6 +8,17 @@ export interface WorkloadItem {
 }
 
 export interface BillingItem {
+  chargesHidden?: boolean;
+  monthlyFeeCents?: number;
+  quarterlyBilling?: boolean;
+  entries?: {
+    period: string;
+    contract: string;
+    kind: string;
+    source: string;
+    minutes: number;
+    amountCents: number | null;
+  }[];
   organizationId: string;
   organizationName: string;
   billableMinutes: number;
@@ -171,10 +182,10 @@ export function useReportBilling(
   filters: { contractId?: string; startDate?: string; endDate?: string } = {},
 ) {
   return useQuery({
-    queryKey: ['reports', 'billing', filters],
+    queryKey: ['reports', 'billing', 'customer', filters],
     queryFn: async () => {
       const { data } = await api.get<BillingItem[]>('/reports/billing', {
-        params: filters,
+        params: { ...filters, view: 'customer' },
       });
       return data;
     },

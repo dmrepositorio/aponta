@@ -98,3 +98,24 @@
     display: none;
   }
 }
+
+@container billing (width >= 44rem) {
+  .billing-filters[data-clients='true'] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .billing-filters[data-clients='true'] > button {
+    margin-top: 0;
+    justify-self: start;
+  }
+}
+@container billing (width >= 62rem) {
+  .billing-filters[data-clients='true'] {
+    grid-template-columns: repeat(2, minmax(0, 1.2fr)) repeat(
+        2,
+        minmax(0, 1fr)
+      ) auto;
+  }
+  .billing-filters[data-clients='true'] > button {
+    margin-top: 1.5rem;
+  }
+}

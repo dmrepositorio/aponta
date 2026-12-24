@@ -1,7 +1,15 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsDateString, IsOptional, IsUUID } from 'class-validator';
+import { IsDateString, IsIn, IsOptional, IsUUID } from 'class-validator';
 
 export class BillingFilterDto {
+  @ApiPropertyOptional({
+    enum: ['customer'],
+    description: 'Consolidar mensalidades e lançamentos por cliente',
+  })
+  @IsOptional()
+  @IsIn(['customer'])
+  view?: 'customer';
+
   @ApiPropertyOptional({ description: 'Contrato vinculado ao apontamento' })
   @IsOptional()
   @IsUUID()

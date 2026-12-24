@@ -1,8 +1,13 @@
-import { useRef } from 'react';
+import { BillingDetails } from './BillingDetails';
+import { useRef, useState } from 'react';
 import { ArrowDown, ArrowUp } from 'lucide-react';
 import './reportsBilling.css';
 import { ReportExport } from './ReportExport';
-import { billingReport, billingTotals } from './financialReports';
+import {
+  billingReport,
+  billingTotals,
+  billingTotalLabel,
+} from './financialReports';
 import axios from 'axios';
 import type { useReportBilling, BillingItem } from '../../hooks/useReports';
 import type { useContracts } from '../../hooks/useContracts';
@@ -111,15 +116,20 @@ export function ReportsBillingTab({
   }
   const Arrow = billingSort?.dir === 'desc' ? ArrowDown : ArrowUp;
   const ready = !rangeInvalid && !billingQ.isError && !billingQ.isLoading;
+  const [client, setClient] = useState('');
+  const clients = billingQ.data ?? [];
+  const showClients = ready && (clients.length > 1 || !!client);
+  const chargesHidden = clients.some((row) => row.chargesHidden);
+  const selected = clients.find((row) => row.organizationId === client);
   const sorted = sortRows(
-    billingQ.data ?? [],
+    client ? clients.filter((row) => row.organizationId === client) : clients,
     billingSort,
     BILLING_SORT_VALUES,
   );
   const contract = contractsQ.data?.find((item) => item.id === contractId);
   const contractName = contractId
     ? contract?.name || contract?.organization?.name || 'Contrato selecionado'
-    : 'Todos os contratos';
+    : 'Contratos e avulsos';
   return (
     <section
       ref={panel}
@@ -127,23 +137,55 @@ export function ReportsBillingTab({
       aria-label="Faturamento por cliente"
     >
       <p className="text-sm text-gray-600">
-        Valores informativos dos apontamentos, sem emissão de cobrança ou
-        mensalidade. Ciclos mensais em America/Sao_Paulo; valores históricos
-        preservados.
+        {chargesHidden
+          ? 'Acesso somente aos apontamentos. Mensalidades não incluídas.'
+          : 'Mensalidades e apontamentos por cliente. Sem mês final, as mensalidades vão até o mês atual.'}{' '}
+        Ciclos no horário de São Paulo, sem emissão de cobrança.
       </p>
-      <div className="billing-filters grid items-start gap-3">
+      <div
+        className="billing-filters grid items-start gap-3"
+        data-clients={showClients}
+      >
+        {showClients && (
+          <div className="min-w-0">
+            <EzComboBox
+              id="billing-client"
+              label="Cliente"
+              value={client}
+              onChange={(event) => setClient(event.target.value)}
+            >
+              <option value="">Todos os clientes</option>
+              {client && !selected && (
+                <option value={client}>Cliente sem dados neste período</option>
+              )}
+              {clients.map((row) => (
+                <option key={row.organizationId} value={row.organizationId}>
+                  {row.organizationName}
+                </option>
+              ))}
+            </EzComboBox>
+          </div>
+        )}
+
         <EzComboBox
           id="billing-contract"
           label="Contrato"
           value={contractId}
-          onChange={(event) => updateParams({ contrato: event.target.value })}
+          onChange={(event) => {
+            updateParams({ contrato: event.target.value });
+          }}
         >
-          <option value="">Todos os contratos</option>
-          {contractsQ.data?.map((contract) => (
-            <option key={contract.id} value={contract.id}>
-              {contract.name || contract.organization?.name || contract.id}
-            </option>
-          ))}
+          <option value="">Contratos e avulsos</option>
+          {contractsQ.data
+            ?.filter(
+              (c) =>
+                !client || c.organizationId === client || c.id === contractId,
+            )
+            .map((contract) => (
+              <option key={contract.id} value={contract.id}>
+                {contract.name || contract.organization?.name || contract.id}
+              </option>
+            ))}
         </EzComboBox>
         <EzTextInput
           id="billing-start-month"
@@ -174,6 +216,12 @@ export function ReportsBillingTab({
           </EzButton>
         )}
       </div>
+      {contractId && (
+        <p className="text-sm text-gray-700">
+          Exibindo apenas o contrato selecionado. Selecione “Contratos e
+          avulsos” para conferir o total do cliente.
+        </p>
+      )}
       {billingQ.isError && (
         <EzAlert
           variant="error"
@@ -199,7 +247,7 @@ export function ReportsBillingTab({
           <EzSpinner label="Carregando faturamento..." />
         </div>
       )}
-      {ready && billingQ.data?.length === 0 && (
+      {ready && billingQ.data && !sorted.length && (
         <EzEmptyCard
           title="Nenhum dado financeiro no período."
           description="Amplie o período ou escolha outro contrato."
@@ -223,7 +271,19 @@ export function ReportsBillingTab({
               <ReportExport
                 count={sorted.length}
                 report={() =>
-                  billingReport(sorted, contractName, startMonth, endMonth)
+                  billingReport(
+                    sorted,
+                    [
+                      selected?.organizationName,
+                      contractId
+                        ? 'Somente contrato ' + contractName
+                        : contractName,
+                    ]
+                      .filter(Boolean)
+                      .join(' • '),
+                    startMonth,
+                    endMonth,
+                  )
                 }
               />
             </div>
@@ -302,16 +362,25 @@ export function ReportsBillingTab({
                   key={item.organizationId}
                   name={item.organizationName}
                   amounts={item}
+                  item={item}
                 />
               ))}
             </tbody>
             <tfoot className="border-t-2 border-gray-200 bg-gray-90 font-semibold">
-              <BillingRow name="Total" amounts={billingTotals(sorted)} total />
+              <BillingRow
+                name={billingTotalLabel(sorted)}
+                amounts={billingTotals(sorted)}
+                total
+              />
             </tfoot>
           </EzGridWrapper>
           <ul className="space-y-1 text-[13px] text-gray-600">
             <li id={LEGEND_KNOWN_ID}>
-              Valor conhecido: soma dos valores calculados dos apontamentos.
+              Valor conhecido: soma dos valores apurados{' '}
+              {chargesHidden
+                ? 'dos apontamentos'
+                : 'de mensalidades e apontamentos'}
+              . Itens pendentes ficam fora da soma.
             </li>
             <li id={LEGEND_UNKNOWN_ID}>
               Sem valorização: quantidade de apontamentos sem valor calculado.
@@ -327,10 +396,12 @@ function BillingRow({
   name,
   amounts,
   total = false,
+  item,
 }: {
   name: string;
   amounts: ReturnType<typeof billingTotals>;
   total?: boolean;
+  item?: BillingItem;
 }) {
   const values: Record<BillingMetric, string | number> = {
     billable: formatHours(amounts.billableMinutes),
@@ -346,7 +417,8 @@ function BillingRow({
   return (
     <tr className={total ? undefined : 'hover:bg-gray-90'}>
       <th scope="row" className="text-left font-semibold">
-        {name}
+        {name && <span>{name}</span>}
+        {item && <BillingDetails item={item} />}
       </th>
       {BILLING_COLUMNS.map(({ key, label, describedBy }) => (
         <td
@@ -363,6 +435,15 @@ function BillingRow({
             }
           >
             {values[key]}
+            {key === 'value' && item?.monthlyFeeCents != null && (
+              <span className="block text-xs font-normal text-gray-600">
+                Mensalidades: {formatBrl(item.monthlyFeeCents)}
+                <span className="block">
+                  Apontamentos:{' '}
+                  {formatBrl(item.totalValueCents - item.monthlyFeeCents)}
+                </span>
+              </span>
+            )}
           </span>
         </td>
       ))}
