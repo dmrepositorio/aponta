@@ -1,4 +1,4 @@
-import type { BillingItem } from '../../hooks/useReports';
+import type { BillingItem, WorkloadItem } from '../../hooks/useReports';
 import type { CommercialResult } from '../contracts/CommercialResultTable';
 
 export type ReportCell = string | number;
@@ -198,5 +198,28 @@ export function billingReport(
     ],
     rows: rows.map((r) => billingLine(r.organizationName, r)),
     totals: billingLine(billingTotalLabel(rows), billingTotals(rows)),
+  };
+}
+
+export const workloadMinutes = (rows: WorkloadItem[]) =>
+  rows.reduce((sum, item) => sum + item.totalMinutes, 0);
+
+export function workloadReport(
+  rows: WorkloadItem[],
+  filter: string,
+): FinancialReport {
+  return {
+    title: 'Carga de trabalho por atendente',
+    file: 'carga-de-trabalho',
+    context:
+      'Todo o histórico disponível' +
+      (filter ? ' · Busca por “' + filter + '”' : ''),
+    note: 'Total calculado em minutos, antes do arredondamento das horas.',
+    columns: [
+      { label: 'Atendente', width: 55 },
+      { label: 'Tempo apontado', width: 28, format: hours },
+    ],
+    rows: rows.map((item) => [item.agentName, time(item.totalMinutes)]),
+    totals: [filter ? 'Total filtrado' : 'Total', time(workloadMinutes(rows))],
   };
 }
