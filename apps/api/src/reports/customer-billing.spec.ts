@@ -105,3 +105,90 @@ it('não mostra contratos de outra organização nem ao filtrar pelo ID', async 
     }),
   );
 });
+
+it('mantém apenas consumo se faltar a permissão financeira de contratos', async () => {
+  const findMany = jest.fn().mockResolvedValue([monthly('A', 100000)]);
+  const service = new ReportsService(
+    { contract: { findMany }, worklog: { findMany: async () => [log] } } as any,
+    {
+      canViewTicketValues: async () => true,
+      getEffectivePermissions: async () =>
+        new Set([
+          'VIEW_ADMIN_REPORTS',
+          'VIEW_CLIENT_CONSUMPTION_STATEMENT_REPORT',
+        ]),
+      hasPermission: async () => false,
+    } as any,
+    { isRbacPermissionOnly: () => true } as any,
+  );
+  const result = await service.getBilling(admin, filters);
+  expect(findMany).not.toHaveBeenCalled();
+  expect(result).toMatchObject([
+    { totalValueCents: 30000, chargesHidden: true },
+  ]);
+});
+
+it('preserva zero e marca mudança intramês e empreitada como pendentes', async () => {
+  const changed = monthly('Parcial', 50000);
+  changed.terms.push({
+    ...changed.terms[0],
+    effectiveFrom: new Date('2026-01-12'),
+  });
+  const project = monthly('Projeto', 50000);
+  project.terms[0].type = 'FIXED_PROJECT';
+  const { service } = setup(
+    [monthly('Zero', 0), changed, project],
+    [{ ...log, valueCents: null }],
+  );
+  const result = await service.getBilling(admin, filters);
+  expect(result).toMatchObject([
+    {
+      totalValueCents: 0,
+      unknownValuationCount: 1,
+      entries: expect.arrayContaining([
+        expect.objectContaining({ contract: 'Zero', amountCents: 0 }),
+        expect.objectContaining({ contract: 'Parcial', amountCents: null }),
+        expect.objectContaining({
+          contract: 'Projeto',
+          amountCents: null,
+          period: 'A definir',
+        }),
+      ]),
+    },
+  ]);
+});
+
+it('não transforma o fim de uma modalidade mensal no meio do mês em mensalidade zero', async () => {
+  const changed = monthly('Migrado', 50000);
+  changed.terms.push({
+    ...changed.terms[0],
+    type: 'HOURLY',
+    effectiveFrom: new Date('2026-01-12'),
+  });
+  const { service } = setup([changed]);
+  expect(await service.getBilling(admin, filters)).toMatchObject([
+    {
+      totalValueCents: 0,
+      entries: [{ contract: 'Migrado', amountCents: null }],
+    },
+  ]);
+});
+it('preserva mês encerrado e separa clientes homônimos mesmo após suspensão', async () => {
+  const first = monthly('A', 50000);
+  const second = { ...monthly('B', 10000), organizationId: 'b' };
+  first.lifecycleEvents.push({
+    ...state,
+    active: false,
+    effectiveFrom: new Date(endDate),
+  });
+  const { service } = setup([first, second]);
+  expect(
+    await service.getBilling(admin, {
+      ...filters,
+      endDate: '2026-03-01T03:00:00Z',
+    }),
+  ).toMatchObject([
+    { organizationId: 'a', totalValueCents: 50000 },
+    { organizationId: 'b', totalValueCents: 20000 },
+  ]);
+});
