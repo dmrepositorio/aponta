@@ -54,16 +54,21 @@ export function generate(report: FinancialReport) {
   ];
   if (totals) sheet.push(line(totals, 0, true));
   sheet.push(banner(note));
-  return writeExcel(sheet, {
-    sheet: title,
-    orientation: 'landscape',
-    showGridLines: false,
-    columns: columns.map(({ width }) => ({ width })),
-    stickyRowsCount: 3,
-    stickyColumnsCount: 1,
-    autoFilter: {
-      from: { row: 3, column: 1 },
-      to: { row: 3 + rows.length, column: columns.length },
+  return writeExcel(
+    sheet,
+    {
+      sheet: title,
+      orientation: 'landscape',
+      showGridLines: false,
+      columns: columns.map(({ width }) => ({ width })),
+      stickyRowsCount: 3,
+      stickyColumnsCount: 1,
+      autoFilter: {
+        from: { row: 3, column: 1 },
+        to: { row: 3 + rows.length, column: columns.length },
+      },
     },
-  }).toBlob();
+    // A CSP de produção bloqueia os workers blob usados para comprimir XML grande.
+    { worker: false },
+  ).toBlob();
 }
