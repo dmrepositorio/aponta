@@ -4,7 +4,7 @@ import writeExcel, {
 } from 'write-excel-file/browser';
 import type { FinancialReport, ReportCell } from './financialReports';
 
-export function generate(report: FinancialReport) {
+function worksheet(report: FinancialReport) {
   const { title, columns, rows, context, note, totals } = report;
   function banner(value: string, primary = false): Row {
     return [
@@ -54,21 +54,25 @@ export function generate(report: FinancialReport) {
   ];
   if (totals) sheet.push(line(totals, 0, true));
   sheet.push(banner(note));
-  return writeExcel(
-    sheet,
-    {
-      sheet: title,
-      orientation: 'landscape',
-      showGridLines: false,
-      columns: columns.map(({ width }) => ({ width })),
-      stickyRowsCount: 3,
-      stickyColumnsCount: 1,
-      autoFilter: {
-        from: { row: 3, column: 1 },
-        to: { row: 3 + rows.length, column: columns.length },
-      },
+  return {
+    data: sheet,
+    sheet: title,
+    orientation: 'landscape' as const,
+    showGridLines: false,
+    columns: columns.map(({ width }) => ({ width })),
+    stickyRowsCount: 3,
+    stickyColumnsCount: 1,
+    autoFilter: {
+      from: { row: 3, column: 1 },
+      to: { row: 3 + rows.length, column: columns.length },
     },
-    // A CSP de produção bloqueia os workers blob usados para comprimir XML grande.
-    { worker: false },
-  ).toBlob();
+  };
+}
+export function generate(report: FinancialReport) {
+  const summary = worksheet(report);
+  // A CSP de produção bloqueia os workers blob usados para comprimir XML grande.
+  const compression = { worker: false };
+  return report.details
+    ? writeExcel([summary, worksheet(report.details)], compression).toBlob()
+    : writeExcel(summary.data, summary, compression).toBlob();
 }

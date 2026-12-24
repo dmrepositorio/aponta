@@ -1,3 +1,9 @@
+import { ContractAccess } from '../contracts/contract-access';
+import {
+  addCustomerCharges,
+  appendEntries,
+  emptyBillingRow,
+} from './customer-billing';
 import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import { BillingFilterDto } from './dto/billing-filter.dto';
 import { CurrentUserPayload } from '../tickets/decorators/current-user.decorator';
@@ -32,6 +38,12 @@ export async function getBillingReport(
   if (Number.isNaN(from) || Number.isNaN(to) || from >= to) {
     throw new BadRequestException('Período de ciclos inválido');
   }
+  const requested = filters.view === 'customer';
+  const consolidated =
+    requested &&
+    (await new ContractAccess(ctx.flags, ctx.permissions).canViewFinancials(
+      user,
+    ));
   const worklogs = await ctx.prisma.worklog.findMany({
     where: {
       ticket: baseWhere,
@@ -92,16 +104,7 @@ export async function getBillingReport(
     const minutes = allSegments.length
       ? segments.reduce((sum, segment) => sum + segment.minutes, 0)
       : log.minutes;
-    const g = grouped.get(orgId) || {
-      organizationId: orgId,
-      organizationName: orgName,
-      billableMinutes: 0,
-      nonBillableMinutes: 0,
-      coveredMinutes: 0,
-      excessMinutes: 0,
-      totalValueCents: 0,
-      unknownValuationCount: 0,
-    };
+    const g = grouped.get(orgId) ?? emptyBillingRow(orgId, orgName);
     if (log.billable) g.billableMinutes += minutes;
     else g.nonBillableMinutes += minutes;
     g.coveredMinutes += segments.reduce(
@@ -112,7 +115,10 @@ export async function getBillingReport(
       (sum, segment) => sum + segment.excessMinutes,
       0,
     );
-    if (allSegments.length) {
+    if (consolidated) {
+      if (orgId === org?.id) g.quarterlyBilling = org?.quarterlyBilling;
+      appendEntries(g, log, log.ticket.protocol, segments);
+    } else if (allSegments.length) {
       g.totalValueCents += segments.reduce(
         (sum, segment) => sum + (segment.amountCents ?? 0),
         0,
@@ -127,9 +133,20 @@ export async function getBillingReport(
     } else {
       g.unknownValuationCount++;
     }
+    if (requested && !consolidated) g.chargesHidden = true;
     grouped.set(orgId, g);
   }
 
+  if (consolidated) {
+    await addCustomerCharges(
+      ctx,
+      grouped,
+      filters.contractId,
+      organizationScoped ? (user.organizationId ?? undefined) : undefined,
+      from,
+      to,
+    );
+  }
   return Array.from(grouped.values()).sort(
     (a, b) => b.billableMinutes - a.billableMinutes,
   );

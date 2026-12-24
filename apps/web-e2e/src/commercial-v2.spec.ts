@@ -1,3 +1,4 @@
+import { financialReports } from './support/billing-reports';
 import { test, expect } from '@playwright/test';
 import { PrismaClient, Role } from '@prisma/client';
 import { PrismaPg } from '@prisma/adapter-pg';
@@ -59,34 +60,11 @@ test('commercial modalities, immutable costs, mandatory gate and stoppable timer
       headers: actorHeaders,
       data: { ...work, ...data },
     });
-  const createContract = async (
-    type: string,
-    fields: Record<string, unknown> = {},
-  ) => {
-    const response = await request.post('/api/contracts', {
-      headers,
-      data: {
-        organizationId: id.org,
-        name: `E2E ${type} ${id.org}`,
-        type,
-        active: true,
-        approved: true,
-        startsAt: '2026-10-01T03:00:00Z',
-        serviceDeskIds: [id.desk],
-        ...fields,
-      },
-    });
-    expect(response.status(), await response.text()).toBe(201);
-    return (await response.json()).id as string;
-  };
-  const commercial = async (contractId: string, month?: string) => {
-    const response = await request.get(
-      `/api/reports/commercial?contractId=${contractId}${month ? `&month=${month}` : ''}`,
-      { headers },
-    );
-    expect(response.status(), await response.text()).toBe(200);
-    return (await response.json())[0];
-  };
+  const { commercial, checkBilling, createContract } = financialReports(
+    request,
+    headers,
+    id,
+  );
   try {
     await db.organization.create({
       data: { id: id.org, name: `Comercial E2E ${id.org}` },
@@ -225,6 +203,7 @@ test('commercial modalities, immutable costs, mandatory gate and stoppable timer
       fixedRevenueCents: 10000,
       effortMinutes: 0,
     });
+    await checkBilling(10000, monthly);
     const monthlyLog = await postLog({ contractId: monthly });
     expect(monthlyLog.status(), await monthlyLog.text()).toBe(201);
     expect(await monthlyLog.json()).toMatchObject({
@@ -260,6 +239,7 @@ test('commercial modalities, immutable costs, mandatory gate and stoppable timer
       agentHeaders,
     );
     expect(guarantee.status(), await guarantee.text()).toBe(201);
+    await checkBilling(28000);
     expect(await commercial(monthly, '2026-10')).toMatchObject({
       effortMinutes: 180,
       bonusMinutes: 120,

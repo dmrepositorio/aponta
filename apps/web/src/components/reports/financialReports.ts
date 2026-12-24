@@ -10,6 +10,7 @@ export interface FinancialReport {
   columns: { label: string; width: number; format?: string }[];
   rows: ReportCell[][];
   totals?: ReportCell[];
+  details?: FinancialReport;
 }
 const currency = '"R$" #,##0.00;[Red]-"R$" #,##0.00';
 const hours = '0.00" h"';
@@ -116,24 +117,75 @@ export function billingTotals(rows: BillingItem[]) {
     unknownValuationCount: sum('unknownValuationCount'),
   };
 }
+export function pendingCount(item: BillingItem) {
+  // O extrato restrito informa a contagem sem enviar a composição financeira.
+  if (item.chargesHidden) return item.unknownValuationCount;
+  return item.entries?.filter((entry) => entry.amountCents == null).length ?? 0;
+}
+export const billingTotalLabel = (rows: BillingItem[]) =>
+  rows.some(pendingCount) ? 'Total conhecido (parcial)' : 'Total';
+
+function billingDetails(
+  rows: BillingItem[],
+  context: string,
+): FinancialReport | undefined {
+  const lines = rows.flatMap((item) =>
+    (item.entries ?? []).map((entry) => [
+      item.organizationName,
+      entry.period,
+      entry.contract,
+      entry.source || '—',
+      entry.kind,
+      entry.source ? time(entry.minutes) : '—',
+      entry.amountCents === null ? 'Pendente' : amount(entry.amountCents),
+      item.quarterlyBilling ? 'Trimestral' : '—',
+    ]),
+  );
+  if (!lines.length) return;
+  return {
+    title: 'Composição',
+    file: 'composicao',
+    context,
+    note: 'Valores pendentes ficam fora da soma. A competência identifica o período do serviço, não a data de cobrança.',
+    columns: [
+      { label: 'Cliente', width: 36 },
+      { label: 'Competência', width: 20 },
+      { label: 'Contrato', width: 35 },
+      { label: 'Chamado', width: 21 },
+      { label: 'Componente', width: 34 },
+      { label: 'Horas', width: 16, format: hours },
+      { label: 'Valor', width: 20, format: currency },
+      { label: 'Cobrança', width: 20 },
+    ],
+    rows: lines,
+  };
+}
+
 export function billingReport(
   rows: BillingItem[],
   contract: string,
   start: string,
   end: string,
 ): FinancialReport {
+  const context = [
+    contract,
+    start && 'Desde ' + start,
+    end
+      ? 'Até ' + end + ' (exclusivo)'
+      : rows.some((r) => r.chargesHidden)
+        ? 'Sem fim definido'
+        : 'Mensalidades até o mês atual',
+  ]
+    .filter(Boolean)
+    .join('   •   ');
   return {
     title: 'Faturamento Base',
     file: 'faturamento-base',
-    context: [
-      contract,
-      start && 'Desde ' + start,
-      end && 'Até ' + end + ' (exclusivo)',
-      !start && !end && 'Todos os ciclos',
-    ]
-      .filter(Boolean)
-      .join('   •   '),
-    note: 'Ciclos de São Paulo. Valores informativos, sem cobrança ou mensalidade. Sem valorização indica a quantidade de apontamentos sem valor calculado.',
+    context,
+    details: billingDetails(rows, context),
+    note: rows.some((r) => r.chargesHidden)
+      ? 'Somente apontamentos. Mensalidades não incluídas por restrição de acesso.'
+      : 'Ciclos de São Paulo. Soma de mensalidades e apontamentos conhecidos. Pendências ficam fora do total. Sem valorização conta apontamentos sem valor.',
     columns: [
       { label: 'Cliente / Organização', width: 36 },
       { label: 'Faturáveis', width: 18, format: hours },
@@ -145,6 +197,6 @@ export function billingReport(
       { label: 'Sem valorização', width: 22 },
     ],
     rows: rows.map((r) => billingLine(r.organizationName, r)),
-    totals: billingLine('Total', billingTotals(rows)),
+    totals: billingLine(billingTotalLabel(rows), billingTotals(rows)),
   };
 }

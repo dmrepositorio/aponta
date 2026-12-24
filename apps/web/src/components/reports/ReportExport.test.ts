@@ -65,3 +65,55 @@ it('mantém a ordem, a apuração parcial e o zero sem divulgar dados internos',
     expect(report.rows[0][11]).toContain(note);
   expect(JSON.stringify(report)).not.toContain('12345678');
 });
+
+it('separa a composição do resumo e identifica valores que ainda não podem ser somados', () => {
+  const entry = {
+    period: '2026-11',
+    contract: 'Suporte',
+    source: '',
+    kind: 'Mensalidade',
+    minutes: 0,
+    amountCents: 10000,
+  };
+  const report = billingReport(
+    [
+      {
+        ...client,
+        monthlyFeeCents: 10000,
+        totalValueCents: 10000,
+        quarterlyBilling: true,
+        entries: [
+          entry,
+          { ...entry, amountCents: null, kind: 'Mês parcial ou alteração' },
+        ],
+      },
+    ],
+    'Todos',
+    '',
+    '',
+  );
+  expect(report.totals?.[0]).toContain('parcial');
+  expect(report.details?.rows[0]).toEqual([
+    '=1+2',
+    '2026-11',
+    'Suporte',
+    '—',
+    'Mensalidade',
+    '—',
+    100,
+    'Trimestral',
+  ]);
+  expect(report.details?.rows[1][6]).toBe('Pendente');
+});
+
+it('sinaliza total parcial para quem só vê consumo e tem valor pendente', () => {
+  const report = billingReport(
+    [{ ...client, chargesHidden: true }],
+    'Contratos e avulsos',
+    '',
+    '',
+  );
+  expect(report.totals?.[0]).toBe('Total conhecido (parcial)');
+  expect(report.details).toBeUndefined();
+  expect(report.note).toContain('Mensalidades não incluídas');
+});
