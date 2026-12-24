@@ -65,3 +65,16 @@ it('oculta resultados antigos e exportação em falha ou período inválido', ()
   expect(screen.queryByRole('table')).toBeNull();
   expect(screen.queryByText('Exportar relatório')).toBeNull();
 });
+
+it('conserva os nomes dos cabeçalhos quando a aba estreita oculta os botões', () => {
+  render(<Panel />);
+  const headers = screen.getAllByRole('columnheader');
+  expect(headers).toHaveLength(7);
+  for (const header of headers) {
+    const copy = header.cloneNode(true) as HTMLElement;
+    const button = within(copy).getByRole('button');
+    const label = button.textContent;
+    button.remove();
+    expect(copy.textContent).toBe(label);
+  }
+});
