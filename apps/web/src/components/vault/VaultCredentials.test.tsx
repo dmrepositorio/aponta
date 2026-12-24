@@ -1,0 +1,108 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import {
+  act,
+  render,
+  renderHook,
+  screen,
+  waitFor,
+} from '@testing-library/react';
+import { useState, useRef, type ReactNode } from 'react';
+import { afterEach, expect, it, vi } from 'vitest';
+import { api } from '../../lib/api';
+import { useRevealCredential, useVaultCredentials } from '../../hooks/useVault';
+import { useVaultSecretReveal } from './useVaultSecretReveal';
+import { VaultCredentialsToolbar } from './VaultCredentialsToolbar';
+
+vi.mock('../../lib/api', () => ({ api: { post: vi.fn(), get: vi.fn() } }));
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.clearAllMocks();
+});
+
+function wrapper({ children }: { children: ReactNode }) {
+  const [client] = useState(() => new QueryClient());
+  return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+}
+
+function prepareCopy() {
+  const writeText = vi.fn().mockResolvedValue(undefined);
+  vi.stubGlobal('navigator', { clipboard: { writeText } });
+  const hook = renderHook(
+    () =>
+      useVaultSecretReveal({
+        searchTimer: useRef<ReturnType<typeof setTimeout> | undefined>(
+          undefined,
+        ),
+        revealMutation: useRevealCredential(),
+      }),
+    { wrapper },
+  );
+  return { ...hook, writeText };
+}
+
+it.each(['troca', 'saída'])(
+  'não copia uma resposta que chegou após %s de contexto',
+  async (change) => {
+    const { result, unmount, writeText } = prepareCopy();
+    const response = deferred<{ data: { value: string } }>();
+    vi.mocked(api.post).mockImplementationOnce(() => response.promise);
+    const copy = result.current.handleCopy('demo', 'password');
+    await waitFor(() => expect(api.post).toHaveBeenCalledOnce());
+    if (change === 'saída') unmount();
+    else act(() => result.current.hideAllFields());
+    await act(async () => {
+      response.resolve({ data: { value: 'exemplo' } });
+      await copy;
+    });
+    expect(writeText).not.toHaveBeenCalled();
+    expect(result.current.feedback).toBeNull();
+  },
+);
+
+it('não confirma uma cópia anterior no novo contexto', async () => {
+  const { result, writeText } = prepareCopy();
+  const writing = deferred<void>();
+  vi.mocked(api.post).mockResolvedValueOnce({ data: { value: 'exemplo' } });
+  writeText.mockReturnValueOnce(writing.promise);
+  const copy = result.current.handleCopy('demo', 'username');
+  await waitFor(() => expect(writeText).toHaveBeenCalledOnce());
+  act(() => result.current.hideAllFields());
+  await act(async () => {
+    writing.resolve();
+    await copy;
+  });
+  expect(result.current.copiedKey).toBeNull();
+  expect(result.current.feedback).toBeNull();
+});
+
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>((complete) => {
+    resolve = complete;
+  });
+  return { promise, resolve };
+}
+
+it('nomeia a busca pelo campo pesquisado e mantém a barra somente leitura', () => {
+  vi.mocked(api.get).mockResolvedValueOnce({ data: { data: [] } });
+  function ReadOnlyToolbar() {
+    return (
+      <VaultCredentialsToolbar
+        searchInput=""
+        handleSearch={vi.fn()}
+        canEdit={false}
+        selectedFolder={undefined}
+        openFolderModal={vi.fn()}
+        askDelete={vi.fn()}
+        meta={undefined}
+        credentialsQuery={useVaultCredentials({})}
+        openCredentialModal={vi.fn()}
+      />
+    );
+  }
+  render(<ReadOnlyToolbar />, { wrapper });
+  expect(
+    screen.getByRole('searchbox', { name: 'Buscar senha por nome' }),
+  ).toBeVisible();
+  expect(screen.queryByRole('button', { name: 'Nova senha' })).toBeNull();
+});
