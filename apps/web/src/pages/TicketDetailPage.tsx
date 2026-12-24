@@ -18,9 +18,10 @@ import { TicketWorklogs } from '../components/tickets/TicketWorklogs';
 import {
   TicketDetailCategoryPanel,
   TicketDetailServiceTypePanel,
-  TicketDetailSignaturePanel,
   TicketDetailGithubPanel,
 } from '../components/ticket-detail/TicketDetailStaticPanels';
+import { TicketAcceptance } from '../components/ticket-detail/TicketAcceptance';
+import { useFeatureFlag } from '../hooks/useFeatureFlag';
 import { TicketHeader } from '../components/ticket-detail/TicketHeader';
 import { TicketAppointments } from '../components/ticket-detail/TicketAppointments';
 import { TicketValuation } from '../components/ticket-detail/TicketValuation';
@@ -83,6 +84,8 @@ export function TicketDetailPage() {
     !user || user.role === 'CLIENT' || user.role === 'CLIENT_MASTER';
   const canViewSchedule = useHasPermission('VIEW_ALL_SCHEDULES');
   const canSchedule = useHasPermission('CREATE_TICKET_SCHEDULING');
+  const acceptanceOn = useFeatureFlag('aceite-atendimento');
+  const mayRequest = useHasPermission('EDIT_TICKETS');
   const canLog = useHasPermission('CREATE_EDIT_WORKLOGS');
   const showTimer =
     !isClient &&
@@ -177,6 +180,27 @@ export function TicketDetailPage() {
 
   const sectionOn = (key: string) => isTicketSectionEnabled(ticket, key);
 
+  const accepts =
+    acceptanceOn &&
+    ticket.serviceDesk?.ticketSections?.some(
+      (section) => section.key === 'E_SIGNATURE' && section.enabled,
+    );
+  const acceptance =
+    user &&
+    accepts &&
+    (isClient ? ticket.requesterId === user.sub : mayRequest) ? (
+      <TicketAcceptance
+        key={JSON.stringify([
+          ticket.id,
+          ticket.requesterId,
+          user.sub,
+          isClient,
+        ])}
+        ticket={ticket}
+        portal={isClient}
+        userId={user.sub}
+      />
+    ) : null;
   const tabs: EzTabItem[] = (
     isClient
       ? [
@@ -210,6 +234,7 @@ export function TicketDetailPage() {
   ).filter(
     (tab) =>
       sectionOn(tab.section) &&
+      (tab.section !== 'E_SIGNATURE' || !!acceptance) &&
       (tab.section !== 'APPOINTMENTS' || canViewSchedule || canSchedule) &&
       (tab.section !== 'VALUATION' || canViewValuation) &&
       (tab.section !== 'WORKLOGS' || showTimer),
@@ -258,6 +283,7 @@ export function TicketDetailPage() {
             setIsWorklogModalOpen(true);
           }}
         />
+        {isClient && acceptance}
         {/* Tabs Bar */}
         <div className="px-6 border-b border-gray-200 bg-white">
           {tabs.length ? (
@@ -349,10 +375,7 @@ export function TicketDetailPage() {
             <TicketValuation ticketId={ticket.id} />
           )}
 
-          {/* Tab: Assinatura eletrônica */}
-          {!isClient && sectionOn('E_SIGNATURE') && (
-            <TicketDetailSignaturePanel activeTab={activeTab} />
-          )}
+          {activeTab === 'assinatura' && acceptance}
 
           {/* Tab: GitHub */}
           {!isClient && sectionOn('GITHUB') && (
