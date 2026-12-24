@@ -12,9 +12,7 @@ export function VaultFeedbackArea({
       <div role="status" aria-live="polite">
         {announcement && <span className="sr-only">{announcement}</span>}
         {feedback?.kind === 'success' && (
-          <p className="border-b border-gray-100 bg-green-100 px-4 py-2 text-sm text-green-800">
-            {feedback.text}
-          </p>
+          <p className="sr-only">{feedback.text}</p>
         )}
       </div>
       {feedback?.kind === 'error' && (

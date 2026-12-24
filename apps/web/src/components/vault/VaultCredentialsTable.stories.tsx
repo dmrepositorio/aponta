@@ -39,11 +39,14 @@ export function VaultExample({ canEdit = true }: { canEdit?: boolean }) {
   const state = useVaultSecretReveal({
     searchTimer: useRef<ReturnType<typeof setTimeout> | undefined>(undefined),
     revealMutation,
+    // A demonstração confirma a interação sem alterar a área de transferência.
+    writeClipboard: async () => undefined,
   });
+  const simulationNotice = 'Ação simulada. Nenhuma alteração foi feita.';
   const simulate = () =>
     state.showFeedback({
       kind: 'success',
-      text: 'Ação simulada. Nenhuma alteração foi feita.',
+      text: simulationNotice,
     });
   return (
     <section
@@ -64,6 +67,12 @@ export function VaultExample({ canEdit = true }: { canEdit?: boolean }) {
         credentialsQuery={{ isPlaceholderData: false }}
         openCredentialModal={simulate}
       />
+      {state.feedback?.kind === 'success' &&
+        state.feedback.text === simulationNotice && (
+          <p aria-hidden="true" className="px-4 py-2 text-sm text-gray-700">
+            {state.feedback.text}
+          </p>
+        )}
       <VaultFeedbackArea
         announcement={state.announcement}
         feedback={state.feedback}
@@ -79,8 +88,8 @@ export function VaultExample({ canEdit = true }: { canEdit?: boolean }) {
           pending={state.pending}
           copiedKey={state.copiedKey}
           handleToggleReveal={state.handleToggleReveal}
-          handleCopy={async () => simulate()}
-          handleCopyUrl={async () => simulate()}
+          handleCopy={state.handleCopy}
+          handleCopyUrl={state.handleCopyUrl}
           openCredentialModal={simulate}
           askDelete={simulate}
         />

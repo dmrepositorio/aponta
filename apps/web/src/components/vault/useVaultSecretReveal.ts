@@ -30,8 +30,10 @@ export type VaultSecretReveal = ReturnType<typeof useVaultSecretReveal>;
 
 export function useVaultSecretReveal({
   searchTimer,
+  writeClipboard = (value: string) => navigator.clipboard.writeText(value),
   revealMutation,
 }: {
+  writeClipboard?: (value: string) => Promise<void>;
   searchTimer: RefObject<ReturnType<typeof setTimeout> | undefined>;
   revealMutation: SecretRequest;
 }) {
@@ -80,6 +82,8 @@ export function useVaultSecretReveal({
 
   const showFeedback = (next: Feedback | null) => {
     clearTimeout(feedbackTimer.current);
+    clearTimeout(copiedTimer.current);
+    setCopiedKey(null);
     setFeedback(next);
     if (next?.kind === 'success')
       feedbackTimer.current = setTimeout(
@@ -91,7 +95,7 @@ export function useVaultSecretReveal({
   const markCopied = (key: string) => {
     clearTimeout(copiedTimer.current);
     setCopiedKey(key);
-    copiedTimer.current = setTimeout(() => setCopiedKey(null), FEEDBACK_TTL_MS);
+    copiedTimer.current = setTimeout(() => setCopiedKey(null), 2000);
   };
 
   const hideField = (key: string) => {
@@ -119,6 +123,9 @@ export function useVaultSecretReveal({
 
   const hideAllFields = () => {
     generation.current += 1;
+    clearTimeout(copiedTimer.current);
+    setCopiedKey(null);
+    setFeedback((previous) => (previous?.kind === 'success' ? null : previous));
     revealTimers.current.forEach(clearTimeout);
     revealTimers.current.clear();
     setRevealed({});
@@ -134,6 +141,7 @@ export function useVaultSecretReveal({
       generation,
       showFeedback,
       markCopied,
+      writeClipboard,
       hideField,
       setPending,
       setRevealed,
@@ -169,6 +177,7 @@ function vaultSecretHandlers({
   generation,
   showFeedback,
   markCopied,
+  writeClipboard,
   hideField,
   setPending,
   setRevealed,
@@ -183,6 +192,7 @@ function vaultSecretHandlers({
   generation: RefObject<number>;
   showFeedback: (next: Feedback | null) => void;
   markCopied: (key: string) => void;
+  writeClipboard: (value: string) => Promise<void>;
   hideField: (key: string) => void;
   setPending: Dispatch<SetStateAction<string[]>>;
   setRevealed: Dispatch<SetStateAction<Record<string, string>>>;
@@ -204,7 +214,7 @@ function vaultSecretHandlers({
       revealMutation.reset();
       if (startedAt !== generation.current) return;
       if (!value) throw new Error('empty value');
-      await navigator.clipboard.writeText(value);
+      await writeClipboard(value);
       if (startedAt !== generation.current) return;
       showFeedback({ kind: 'success', text: SECRET_FIELDS[field].copied });
       markCopied(`${credentialId}:${field}`);
@@ -218,7 +228,7 @@ function vaultSecretHandlers({
     const startedAt = generation.current;
     showFeedback(null);
     try {
-      await navigator.clipboard.writeText(url);
+      await writeClipboard(url);
       if (startedAt !== generation.current) return;
       showFeedback({ kind: 'success', text: 'URL copiada' });
       markCopied(`${credentialId}:url`);
