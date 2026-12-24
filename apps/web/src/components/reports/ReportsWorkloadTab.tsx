@@ -1,7 +1,7 @@
 import axios from 'axios';
 import { Search } from 'lucide-react';
 import { useRef, useState } from 'react';
-import type { WorkloadItem } from '../../hooks/useReports';
+import type { WorkloadItem, useReportWorkload } from '../../hooks/useReports';
 import {
   EzAlert,
   EzButton,
@@ -28,14 +28,10 @@ interface Ordering {
   workloadSort: SortState;
   setWorkloadSort: (sort: SortState) => void;
 }
-interface WorkloadQuery {
-  data?: WorkloadItem[];
-  error: unknown;
-  isError: boolean;
-  isLoading: boolean;
-  isFetching: boolean;
-  refetch: () => unknown;
-}
+type WorkloadQuery = Pick<
+  ReturnType<typeof useReportWorkload>,
+  'data' | 'isLoading' | 'isFetching' | 'isError' | 'error'
+> & { refetch: () => unknown };
 
 export function ReportsWorkloadTab({
   workloadQ,
