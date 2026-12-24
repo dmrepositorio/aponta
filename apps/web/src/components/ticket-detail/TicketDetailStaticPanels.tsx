@@ -182,20 +182,3 @@ export function TicketDetailGithubPanel({ activeTab }: { activeTab: string }) {
     </div>
   );
 }
-
-export function TicketDetailHistoryPanel({ activeTab }: { activeTab: string }) {
-  return (
-    <div
-      className={activeTab === 'historico' ? 'space-y-4' : 'hidden'}
-      data-testid="tab-panel-historico"
-    >
-      <div className="text-[16px] font-semibold text-gray-900 border-b border-gray-100 pb-3">
-        Histórico de Alterações
-      </div>
-      <p className="text-[13px] text-gray-500">
-        Consulte a aba "Informações gerais" para a trilha completa de auditoria
-        do chamado.
-      </p>
-    </div>
-  );
-}

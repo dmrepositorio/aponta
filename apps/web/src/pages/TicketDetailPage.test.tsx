@@ -95,7 +95,12 @@ function mockApi() {
   vi.mocked(api.get).mockImplementation((url: string) => {
     if (url === '/auth/me')
       return Promise.resolve({
-        data: { id: 'u-1', isAdmin: false, permissions: [], canDeleteTickets },
+        data: {
+          id: 'u-1',
+          isAdmin: false,
+          permissions: ['CREATE_EDIT_WORKLOGS'],
+          canDeleteTickets,
+        },
       });
     if (url.endsWith('/worklog-contracts'))
       return Promise.resolve({ data: [{ id: 'contract-1' }] });
@@ -666,22 +671,18 @@ describe('TicketDetailPage', () => {
       },
     ];
 
+    const openHistory = async () => {
+      await userEvent.click(
+        await screen.findByRole('tab', { name: 'Histórico' }),
+      );
+    };
     function mockApiWithAudits() {
-      vi.mocked(api.get).mockImplementation((url: string) => {
-        if (url === '/tickets/t-1') {
-          return Promise.resolve({ data: ticket });
-        }
-        if (url === '/tickets/t-1/comments') {
-          return Promise.resolve({ data: [...comments] });
-        }
-        if (url === '/users/agents?deskId=sd-1') {
-          return Promise.resolve({ data: mockAgents });
-        }
-        if (url === '/tickets/t-1/audits') {
-          return Promise.resolve({ data: audits });
-        }
-        return Promise.reject(new Error(`Unexpected GET ${url}`));
-      });
+      const normalGet = vi.mocked(api.get).getMockImplementation()!;
+      vi.mocked(api.get).mockImplementation((url, config) =>
+        url === '/tickets/t-1/audits'
+          ? Promise.resolve({ data: audits })
+          : normalGet(url, config),
+      );
     }
 
     it('hides the "Histórico" section from clients', async () => {
@@ -700,37 +701,24 @@ describe('TicketDetailPage', () => {
       mockApiWithAudits();
       renderPage();
 
-      await screen.findByRole('heading', { name: /histórico/i });
+      await openHistory();
+      expect(screen.getByRole('heading', { name: /histórico/i })).toBeVisible();
       expect(
         await screen.findByText(/aberto.*em andamento/i),
       ).toBeInTheDocument();
       expect(
-        screen.getAllByText((text) => text.includes('Agente Smith')).length,
+        (await screen.findAllByText(/Agente Smith/)).length,
       ).toBeGreaterThan(0);
     });
 
     it('shows an empty-state message when there is no audit history yet', async () => {
       setRole('AGENT');
-      vi.mocked(api.get).mockImplementation((url: string) => {
-        if (url === '/tickets/t-1') {
-          return Promise.resolve({ data: ticket });
-        }
-        if (url === '/tickets/t-1/comments') {
-          return Promise.resolve({ data: [] });
-        }
-        if (url === '/users/agents?deskId=sd-1') {
-          return Promise.resolve({ data: mockAgents });
-        }
-        if (url === '/tickets/t-1/audits') {
-          return Promise.resolve({ data: [] });
-        }
-        return Promise.reject(new Error(`Unexpected GET ${url}`));
-      });
+      mockApi();
       renderPage();
 
-      await screen.findByRole('heading', { name: /histórico/i });
+      await openHistory();
       expect(
-        screen.getByText(/nenhuma alteração registrada/i),
+        await screen.findByText(/nenhuma alteração registrada/i),
       ).toBeInTheDocument();
     });
 
@@ -748,9 +736,12 @@ describe('TicketDetailPage', () => {
       const user = userEvent.setup();
       renderPage();
 
-      await screen.findByRole('heading', { name: /histórico/i });
+      await openHistory();
       await screen.findByText(/nenhuma alteração registrada/i);
 
+      await user.click(
+        screen.getByRole('tab', { name: /informações gerais/i }),
+      );
       // After the assignment succeeds, the audits endpoint resolves with a
       // new entry — the UI must refetch (not just show a stale empty state).
       vi.mocked(api.get).mockImplementation((url: string) => {
@@ -785,13 +776,14 @@ describe('TicketDetailPage', () => {
         await screen.findByRole('option', { name: 'Agent Jones' }),
       );
 
+      await openHistory();
       await waitFor(() => {
         expect(
           screen.queryByText(/nenhuma alteração registrada/i),
         ).not.toBeInTheDocument();
       });
       expect(
-        screen.getAllByText((text) => text.includes('Agente Smith')).length,
+        (await screen.findAllByText(/Agente Smith/)).length,
       ).toBeGreaterThan(0);
     });
   });

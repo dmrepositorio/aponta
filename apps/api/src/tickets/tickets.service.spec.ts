@@ -2455,7 +2455,7 @@ describe('TicketsService', () => {
         },
       ]);
 
-      const result = await service.findAudits('t1');
+      const result = await service.findAudits('t1', actingUser);
 
       expect(mockPrismaService.ticketAudit.findMany).toHaveBeenCalledWith({
         where: { ticketId: 't1' },
@@ -2477,9 +2477,8 @@ describe('TicketsService', () => {
     it('throws NotFoundException when the ticket does not exist', async () => {
       mockTicketVisible(null);
 
-      await expect(service.findAudits('missing')).rejects.toThrow(
-        NotFoundException,
-      );
+      const missing = service.findAudits('missing', actingUser);
+      await expect(missing).rejects.toThrow(NotFoundException);
     });
   });
 
