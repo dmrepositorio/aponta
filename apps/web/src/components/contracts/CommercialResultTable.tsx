@@ -1,3 +1,5 @@
+import { ReportExport } from '../reports/ReportExport';
+import { commercialReport } from '../reports/financialReports';
 import { useId, useRef, useState } from 'react';
 import { ArrowDown, ArrowUp } from 'lucide-react';
 import { EzComboBox, EzEmptyCard, EzGridWrapper } from '../ds';
@@ -67,7 +69,15 @@ function compareResults(
   return ascending ? delta : -delta;
 }
 
-export function CommercialResultTable({ rows }: { rows: CommercialResult[] }) {
+export function CommercialResultTable({
+  rows,
+  month = '',
+  filtered = false,
+}: {
+  rows: CommercialResult[];
+  month?: string;
+  filtered?: boolean;
+}) {
   const [order, setOrder] = useState<Order>();
   const selectId = useId();
   const activeHeader = useRef<HTMLButtonElement>(null);
@@ -99,14 +109,20 @@ export function CommercialResultTable({ rows }: { rows: CommercialResult[] }) {
         <p className="text-[13px] font-medium text-gray-700">
           {rows.length} {rows.length === 1 ? 'contrato' : 'contratos'}
         </p>
-        <button
-          type="button"
-          className="ez-touch-target ez-focus rounded-control text-[13px] font-medium text-brand-700 enabled:cursor-pointer enabled:hover:underline disabled:text-gray-500"
-          disabled={!order}
-          onClick={restoreOrder}
-        >
-          Restaurar ordem
-        </button>
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            className="ez-touch-target ez-focus rounded-control text-[13px] font-medium text-brand-700 enabled:cursor-pointer enabled:hover:underline disabled:text-gray-500"
+            disabled={!order}
+            onClick={restoreOrder}
+          >
+            Restaurar ordem
+          </button>
+          <ReportExport
+            count={sorted.length}
+            report={() => commercialReport(sorted, month, filtered)}
+          />
+        </div>
       </div>
       <div ref={mobileOrder} className="commercial-order items-end gap-2">
         <EzComboBox

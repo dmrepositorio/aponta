@@ -101,3 +101,15 @@ it.each([
     expect(rows.map((r) => r.contractId)).toEqual(['b', 'z', 'a', 'd']);
   },
 );
+
+it('oferece PDF e Excel apenas para as linhas exibidas', async () => {
+  const user = userEvent.setup();
+  const { rerender } = render(<CommercialResultTable rows={[]} />);
+  expect(screen.queryByText('Exportar relatório')).toBeNull();
+  rerender(<CommercialResultTable rows={rows} />);
+  await user.click(screen.getByRole('button', { name: 'Exportar relatório' }));
+  const dialog = within(screen.getByRole('dialog'));
+  expect(dialog.getByText('PDF')).toBeTruthy();
+  expect(dialog.getByText('Excel')).toBeTruthy();
+  expect(dialog.getByText(/Linhas exibidas/)).toBeTruthy();
+});
