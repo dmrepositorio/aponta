@@ -29,6 +29,7 @@ export interface Appointment {
 }
 
 export interface AppointmentFilters {
+  ticketId?: string;
   startTime?: string;
   endTime?: string;
   userId?: string;
@@ -52,10 +53,14 @@ export interface UpdateAppointmentInput extends Partial<CreateAppointmentInput> 
   id: string;
 }
 
-export function useAppointments(filters: AppointmentFilters = {}) {
+export function useAppointments(
+  filters: AppointmentFilters = {},
+  enabled = true,
+) {
   const queryClient = useQueryClient();
 
   const query = useQuery({
+    enabled,
     queryKey: ['appointments', filters],
     queryFn: async () => {
       const { data } = await api.get<Appointment[]>('/appointments', {

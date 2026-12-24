@@ -35,6 +35,16 @@ export class AgendaService {
     const baseWhere = await this.appointmentWhere(user);
     const where: Prisma.AppointmentWhereInput = { ...baseWhere };
 
+    if (query.ticketId) {
+      // O vínculo só é visível na interseção das duas permissões.
+      where.ticketId = query.ticketId;
+      where.ticket = {
+        is: this.scope
+          ? await this.scope.ticketWhere(user)
+          : TenantHelper.getTicketWhere(user),
+      };
+    }
+
     if (query.userId) {
       if (await this.access.canViewOtherUsers(user)) {
         where.userId = query.userId;
