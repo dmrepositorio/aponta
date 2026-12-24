@@ -21,6 +21,7 @@ interface Acceptance {
 interface AcceptanceInfo {
   acceptance: Acceptance | null;
   requesterName: string;
+  canManage: boolean;
   canRequestRemote: boolean;
 }
 
@@ -66,10 +67,12 @@ function Pending({
   busy,
   save,
   requesterName,
+  canManage,
 }: {
   entry: Acceptance;
   portal: boolean;
   requesterName: string;
+  canManage: boolean;
 } & ActionProps) {
   const [accepted, setAccepted] = useState(false);
   return (
@@ -102,13 +105,15 @@ function Pending({
           />
         </>
       ) : (
-        <EzButton
-          label="Cancelar solicitação"
-          variant="secondary"
-          className="text-brand-700"
-          loading={busy}
-          onClick={() => void save('/' + entry.id + '/cancel', {})}
-        />
+        canManage && (
+          <EzButton
+            label="Cancelar solicitação"
+            variant="secondary"
+            className="text-brand-700"
+            loading={busy}
+            onClick={() => void save('/' + entry.id + '/cancel', {})}
+          />
+        )
       )}
     </div>
   );
@@ -255,19 +260,28 @@ export function TicketAcceptance({
       }
     >
       {error && <EzAlert variant="error">{error}</EzAlert>}
+      {!portal && !query.data.canManage && entry?.status !== 'CONFIRMED' && (
+        <p>
+          Somente atendentes vinculados à mesa podem solicitar ou cancelar o
+          aceite.
+        </p>
+      )}
       {!entry ? (
-        <RequestForm
-          ticket={ticket}
-          info={query.data}
-          busy={busy}
-          save={save}
-          error={error}
-        />
+        query.data.canManage && (
+          <RequestForm
+            ticket={ticket}
+            info={query.data}
+            busy={busy}
+            save={save}
+            error={error}
+          />
+        )
       ) : entry.status === 'CONFIRMED' ? (
         <Receipt entry={entry} portal={portal} />
       ) : (
         <Pending
           key={entry.id}
+          canManage={query.data.canManage}
           requesterName={query.data.requesterName}
           entry={entry}
           portal={portal}

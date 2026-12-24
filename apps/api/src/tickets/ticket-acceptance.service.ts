@@ -7,6 +7,8 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Prisma, Role } from '@prisma/client';
+import { DeskAccess } from '../service-desks/desk-access';
+import { assertListedAgentMayMutate } from '../service-desks/desk-policy';
 import { ScopeAccess } from '../core/security/scope-access';
 import { FeatureFlagsService } from '../feature-flags/feature-flags.service';
 import { PermissionsService } from '../permissions/permissions.service';
@@ -48,6 +50,7 @@ export class TicketAcceptanceService {
     private readonly flags: FeatureFlagsService,
     private readonly permissions: PermissionsService,
     private readonly scope: ScopeAccess,
+    private readonly deskAccess: DeskAccess,
   ) {}
 
   private async authorize(
@@ -86,23 +89,47 @@ export class TicketAcceptanceService {
           ticketSections: { some: { key: 'E_SIGNATURE', enabled: true } },
         },
       },
-      select: requesterSelect,
+      select: {
+        ...requesterSelect,
+        serviceDesk: {
+          select: {
+            listedGroupsOnly: true,
+            agents: { where: { id: user.id }, select: { id: true } },
+            agentGroups: {
+              where: { members: { some: { id: user.id } } },
+              select: {
+                members: { where: { id: user.id }, select: { id: true } },
+              },
+            },
+          },
+        },
+      },
     });
     if (!ticket) throw new NotFoundException();
     if (isClient(user.role) && ticket.requesterId !== user.id)
       throw new ForbiddenException();
-    return ticket;
+    // A leitura entre mesas não concede ao técnico o direito de alterar o chamado.
+    let canManage = !isClient(user.role);
+    if (canManage && ticket.serviceDesk.listedGroupsOnly) {
+      const actor = await this.deskAccess.resolve(user);
+      try {
+        assertListedAgentMayMutate({ desk: ticket.serviceDesk, user, actor });
+      } catch (error) {
+        if (!(error instanceof ForbiddenException)) throw error;
+        canManage = false;
+      }
+    }
+    return { ...ticket, canManage };
   }
 
   async read(id: string, user: CurrentUserPayload) {
     const client = isClient(user.role);
     const scope = await this.authorize(user, client ? 'client' : 'staff');
-    const { requester, requesterId: currentRequesterId } = await this.recipient(
-      this.prisma,
-      id,
-      scope,
-      user,
-    );
+    const {
+      requester,
+      requesterId: currentRequesterId,
+      canManage,
+    } = await this.recipient(this.prisma, id, scope, user);
     const record = await this.prisma.ticketAcceptance.findFirst({
       where: {
         ticketId: id,
@@ -112,7 +139,7 @@ export class TicketAcceptanceService {
       select: {
         ...publicFields,
         requesterId: !client,
-        strokes: !client,
+        strokes: canManage,
         requestedBy: client ? false : { select: { name: true } },
       },
     });
@@ -125,7 +152,9 @@ export class TicketAcceptanceService {
       requesterName: previousRequester
         ? 'Solicitante anterior'
         : requester.name,
-      canRequestRemote: !client && requester.active && isClient(requester.role),
+      canManage,
+      canRequestRemote:
+        canManage && requester.active && isClient(requester.role),
     };
     if (!record) return { ...response, acceptance: null };
     const {
@@ -157,6 +186,8 @@ export class TicketAcceptanceService {
       // Serializa a decisão com uma eventual troca de solicitante no mesmo chamado.
       await tx.$queryRaw`SELECT id FROM "Ticket" WHERE id = ${id} FOR UPDATE`;
       const ticket = await this.recipient(tx, id, scope, user);
+      if (audience === 'staff' && !ticket.canManage)
+        throw new ForbiddenException();
       return run(tx, ticket);
     });
   }

@@ -1,3 +1,4 @@
+import { DeskAccess } from '../service-desks/desk-access';
 import {
   BadRequestException,
   ConflictException,
@@ -60,6 +61,7 @@ function setup() {
     flags as never,
     permissions as never,
     scope as never,
+    new DeskAccess(flags as never, permissions as never),
   );
   return { service, db, flags, permissions };
 }
@@ -130,6 +132,7 @@ it('limita o GET ao pedido do solicitante e não seleciona traços nem dados do 
   await expect(service.read('t', client)).resolves.toEqual({
     acceptance: null,
     requesterName: 'Ana',
+    canManage: false,
     canRequestRemote: false,
   });
   const query = db.ticketAcceptance.findFirst.mock.calls[0][0];
@@ -372,6 +375,9 @@ it.each([false, true])(
     };
     db.ticket.findFirst.mockResolvedValue({ ...ticket, serviceDesk: desk });
     expect(await service.read('t', staff)).toMatchObject({ canManage: false });
+    expect(db.ticketAcceptance.findFirst.mock.calls[0][0].select.strokes).toBe(
+      false,
+    );
     await expect(service.create('t', remote, staff)).rejects.toThrow(
       ForbiddenException,
     );
