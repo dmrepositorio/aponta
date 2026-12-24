@@ -11,7 +11,11 @@ import {
   VaultFolder,
   CredentialInput,
 } from '../hooks/useVault';
-import { useHasPermission } from '../hooks/usePermissions';
+import {
+  canViewVaultAudit,
+  useEffectivePermissions,
+  useHasPermission,
+} from '../hooks/usePermissions';
 import {
   EzButton,
   EzCardItem,
@@ -42,6 +46,7 @@ import { VaultFolderPanel } from '../components/vault/VaultFolderPanel';
 export function VaultPage() {
   const navigate = useNavigate();
   // #556 Lote 4c: com a flag ligada, usa MANAGE_PASSWORD_VAULT; sem flag usa role (retrocompatível).
+  const { data: permissions } = useEffectivePermissions();
   const canEdit = useHasPermission('MANAGE_PASSWORD_VAULT');
 
   const [selectedFolderId, setSelectedFolderId] =
@@ -266,12 +271,14 @@ export function VaultPage() {
         <EzPageHeader
           title="Cofre de Senhas"
           actions={
-            canEdit && (
+            canViewVaultAudit(permissions) && (
               <EzButton
                 variant="secondary"
                 label="Auditoria"
                 leftIcon={ShieldCheck}
-                onClick={() => navigate('/vault/audit')}
+                onClick={() =>
+                  navigate('/vault/audit', { state: { fromVault: true } })
+                }
               />
             )
           }

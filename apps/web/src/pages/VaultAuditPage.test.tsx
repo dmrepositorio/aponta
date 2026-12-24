@@ -59,11 +59,8 @@ function mockGets() {
   });
 }
 
-function renderPage(fromVault = false) {
-  const entry = {
-    pathname: '/vault/audit',
-    state: fromVault ? { fromVault } : null,
-  };
+function renderPage(state?: { fromVault: boolean }) {
+  const entry = { pathname: '/vault/audit', state };
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
@@ -735,7 +732,7 @@ describe('VaultAuditPage — auditoria de design P3-I (AUD-09, AUD-10)', () => {
 
   it('AUD-10: o atalho do cofre mantém Voltar para o cofre', async () => {
     mockGets();
-    renderPage(true);
+    renderPage({ fromVault: true });
     const user = userEvent.setup();
 
     await user.click(screen.getByRole('button', { name: 'Voltar' }));

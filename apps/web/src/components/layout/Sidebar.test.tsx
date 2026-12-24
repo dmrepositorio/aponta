@@ -362,6 +362,21 @@ describe('Sidebar: flag rbac-permission-only ON (#555)', () => {
     );
   });
 
+  it('modo legado permite a auditoria ao administrador mesmo sem grupo', async () => {
+    loginAsWithPerms('ADMIN', [], false);
+    renderSidebar();
+    expect(
+      await screen.findByRole('button', { name: 'Auditoria' }),
+    ).toBeVisible();
+  });
+
+  it('modo legado não concede auditoria ao agente pela lista de permissões', async () => {
+    loginAsWithPerms('AGENT', ['VIEW_PASSWORD_VAULT_AUDIT'], false);
+    renderSidebar();
+    await waitFor(() => expect(api.get).toHaveBeenCalledWith('/auth/me'));
+    expect(screen.queryByText('Auditoria')).toBeNull();
+  });
+
   it('flag OFF: role ADMIN vê Clientes e Mesa (comportamento atual preservado)', () => {
     loginAsWithPerms('ADMIN', [], false);
     renderSidebar();
