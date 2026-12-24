@@ -79,32 +79,6 @@ export function TicketDetailServiceTypePanel({
   );
 }
 
-export function TicketDetailValuationPanel({
-  activeTab,
-}: {
-  activeTab: string;
-}) {
-  return (
-    <div
-      className={activeTab === 'valorizacao' ? 'space-y-6' : 'hidden'}
-      data-testid="tab-panel-valorizacao"
-    >
-      <div className="flex items-center justify-between border-b border-gray-100 pb-3">
-        <h3 className="text-[16px] font-semibold text-gray-900">Valorização</h3>
-        <EzButton type="button" size="small" label="+ Valor extra" />
-      </div>
-      <div className="space-y-2">
-        <h4 className="text-[14px] font-medium text-gray-700">
-          Valores extras
-        </h4>
-        <div className="p-6 text-center bg-gray-80/50 rounded-control border border-dashed border-gray-200 text-gray-500 text-[13px]">
-          Nenhum valor extra cadastrado.
-        </div>
-      </div>
-    </div>
-  );
-}
-
 export function TicketDetailSignaturePanel({
   activeTab,
 }: {
