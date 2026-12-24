@@ -1,0 +1,77 @@
+.chat-panel {
+  container: chats / inline-size;
+}
+.chat-table {
+  overflow-wrap: anywhere;
+}
+.chat-table th {
+  text-wrap: balance;
+}
+.chat-departments th:first-child {
+  width: 22%;
+}
+.chat-departments th:nth-child(2) {
+  width: 9%;
+}
+@container chats (min-width: 56rem) {
+  .chat-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+/* O painel pode ser estreito mesmo em um monitor grande com a navegação aberta. */
+@container chats (width < 60rem) {
+  .chat-departments {
+    --chat-row: grid;
+    --chat-header: absolute;
+    --chat-header-width: 1px;
+    --chat-clip: inset(50%);
+    --chat-cell: flex;
+    --chat-label: block;
+    --chat-space: 0.375rem;
+  }
+}
+@container chats (width < 40rem) {
+  .chat-agents {
+    --chat-row: grid;
+    --chat-header: absolute;
+    --chat-header-width: 1px;
+    --chat-clip: inset(50%);
+    --chat-cell: flex;
+    --chat-label: block;
+    --chat-space: 0.375rem;
+  }
+}
+.chat-table thead {
+  position: var(--chat-header, static);
+  width: var(--chat-header-width, auto);
+  height: var(--chat-header-width, auto);
+  overflow: hidden;
+  clip-path: var(--chat-clip, none);
+}
+.chat-table tbody tr {
+  display: var(--chat-row, table-row);
+  padding-block: var(--chat-space, 0);
+}
+.chat-table td:not(:first-child) {
+  display: var(--chat-cell, table-cell);
+  justify-content: space-between;
+  gap: 1rem;
+  padding-block: var(--chat-space, 0.75rem);
+}
+.chat-table .chat-field-label {
+  display: var(--chat-label, none);
+  text-align: left;
+  color: var(--color-gray-600);
+  flex: 0 0 55%;
+}
+@container chats (width < 36rem) {
+  .chat-kpis > div {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 1rem;
+    overflow-wrap: anywhere;
+  }
+  .chat-kpis > div > div {
+    justify-content: space-between;
+  }
+}
