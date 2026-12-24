@@ -158,7 +158,6 @@ export function TicketForm({
         .catch(() => ({ data: [] as ParentTicketRow[] }));
       const rows = Array.isArray(data) ? data : (data?.data ?? []);
       return rows.map((t) => ({
-        id: t.id,
         protocol: t.protocol,
         title: t.title,
       }));
