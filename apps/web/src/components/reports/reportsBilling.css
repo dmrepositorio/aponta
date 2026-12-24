@@ -5,6 +5,7 @@
   grid-template-columns: minmax(0, 1fr);
 }
 .billing-order,
+.billing-header-label,
 .billing-label {
   display: none;
 }
@@ -59,6 +60,9 @@
       width: 1px;
       height: 1px;
       overflow: hidden;
+    }
+    .billing-header-label {
+      display: inline;
     }
     thead button {
       display: none;

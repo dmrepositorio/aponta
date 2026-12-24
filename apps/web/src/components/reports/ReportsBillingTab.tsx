@@ -276,6 +276,7 @@ export function ReportsBillingTab({
             <thead className="bg-gray-90">
               <tr>
                 <SortableTh
+                  compactLabelClassName="billing-header-label"
                   columnKey="organization"
                   label="Cliente / Organização"
                   sort={billingSort}
@@ -283,6 +284,7 @@ export function ReportsBillingTab({
                 />
                 {BILLING_COLUMNS.map((column) => (
                   <SortableTh
+                    compactLabelClassName="billing-header-label"
                     key={column.key}
                     columnKey={column.key}
                     label={column.label}
