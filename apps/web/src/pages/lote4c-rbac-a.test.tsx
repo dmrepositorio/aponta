@@ -76,7 +76,7 @@ function loginAsAdmin() {
 }
 
 // ---------------------------------------------------------------------------
-// 1. VaultPage — MANAGE_PASSWORD_VAULT
+// 1. VaultPage — gestão e auditoria independentes
 // ---------------------------------------------------------------------------
 
 describe('VaultPage — Lote 4c RBAC', () => {
@@ -123,7 +123,7 @@ describe('VaultPage — Lote 4c RBAC', () => {
     useAuthStore.setState({ token: null, user: null });
   });
 
-  it('VAULT-RBAC-01: com flag ON e sem MANAGE_PASSWORD_VAULT, ADMIN não vê o botão Auditoria', async () => {
+  it('VAULT-RBAC-01: com flag ON e sem permissão de auditoria, ADMIN não vê o botão Auditoria', async () => {
     loginAsAdmin();
     mockVaultApiGet(mockMeFlagOnSemPermissao());
     renderPage();
@@ -147,18 +147,31 @@ describe('VaultPage — Lote 4c RBAC', () => {
     );
   });
 
-  it('VAULT-RBAC-03: com flag ON e COM MANAGE_PASSWORD_VAULT, ADMIN vê o botão Auditoria', async () => {
+  it('VAULT-RBAC-03: gestão isolada permite criar senha e não libera o atalho de auditoria', async () => {
     loginAsAdmin();
     mockVaultApiGet(
-      mockMeFlagOnSemPermissao({ permissions: ['MANAGE_PASSWORD_VAULT'] }),
+      mockMeFlagOnSemPermissao({
+        permissions: ['VIEW_PASSWORD_VAULT', 'MANAGE_PASSWORD_VAULT'],
+      }),
     );
     renderPage();
-
-    await waitFor(() =>
-      expect(
-        screen.getByRole('button', { name: /auditoria/i }),
-      ).toBeInTheDocument(),
+    expect(
+      await screen.findByRole('button', { name: 'Nova senha' }),
+    ).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Auditoria' })).toBeNull();
+  });
+  it('VAULT-RBAC-04: leitura e auditoria permitem o atalho sem liberar a gestão', async () => {
+    loginAsAdmin();
+    mockVaultApiGet(
+      mockMeFlagOnSemPermissao({
+        permissions: ['VIEW_PASSWORD_VAULT', 'VIEW_PASSWORD_VAULT_AUDIT'],
+      }),
     );
+    renderPage();
+    expect(
+      await screen.findByRole('button', { name: 'Auditoria' }),
+    ).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Nova senha' })).toBeNull();
   });
 });
 

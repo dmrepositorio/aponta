@@ -59,14 +59,18 @@ function mockGets() {
   });
 }
 
-function renderPage() {
+function renderPage(state?: { fromVault: boolean }) {
+  const entry = { pathname: '/vault/audit', state };
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
   return render(
     <QueryClientProvider client={queryClient}>
-      <MemoryRouter initialEntries={['/vault/audit']}>
-        <VaultAuditPage />
+      <MemoryRouter initialEntries={[entry]}>
+        <Routes>
+          <Route path="/vault/audit" element={<VaultAuditPage />} />
+          <Route path="/vault" element={<div>Tela do cofre</div>} />
+        </Routes>
       </MemoryRouter>
     </QueryClientProvider>,
   );
@@ -720,21 +724,15 @@ describe('VaultAuditPage — auditoria de design P3-I (AUD-09, AUD-10)', () => {
     ).toBeInTheDocument();
   });
 
-  it('AUD-10: o cabeçalho tem Voltar que leva ao Cofre', async () => {
+  it('não sugere voltar ao cofre ao entrar pelo menu ou por link direto', () => {
     mockGets();
-    const queryClient = new QueryClient({
-      defaultOptions: { queries: { retry: false } },
-    });
-    render(
-      <QueryClientProvider client={queryClient}>
-        <MemoryRouter initialEntries={['/vault/audit']}>
-          <Routes>
-            <Route path="/vault/audit" element={<VaultAuditPage />} />
-            <Route path="/vault" element={<div>Tela do cofre</div>} />
-          </Routes>
-        </MemoryRouter>
-      </QueryClientProvider>,
-    );
+    renderPage();
+    expect(screen.queryByRole('button', { name: 'Voltar' })).toBeNull();
+  });
+
+  it('AUD-10: o atalho do cofre mantém Voltar para o cofre', async () => {
+    mockGets();
+    renderPage({ fromVault: true });
     const user = userEvent.setup();
 
     await user.click(screen.getByRole('button', { name: 'Voltar' }));

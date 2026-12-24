@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../../stores/authStore';
 import { useOpenInTab } from '../../contexts/TabsContext';
 import {
+  canViewVaultAudit,
   useCanReleaseWorklogs,
   useEffectivePermissions,
 } from '../../hooks/usePermissions';
@@ -73,15 +74,11 @@ export const NAV_ITEMS = [
     icon: <Key />,
     permissions: ['VIEW_PASSWORD_VAULT'],
   },
-  // Submenu item of "Cofre de Senhas" (DMTE-80): sensitive access log over
-  // every reveal/copy, so it is ADMIN-only — never added to the other
-  // roles' ROLE_VISIBILITY lists below, unlike its parent.
   {
     to: '/vault/audit',
     label: 'Auditoria',
     icon: <ShieldCheck />,
-    submenu: true,
-    permissions: ['VIEW_PASSWORD_VAULT_AUDIT'],
+    isVisible: canViewVaultAudit,
   },
   { to: '/settings', label: 'Configurações', icon: <Settings /> },
 ];
@@ -159,6 +156,7 @@ export function Sidebar({ inDrawer = false, onNavigate }: SidebarProps = {}) {
   const { data: perms } = useEffectivePermissions();
 
   const filteredItems = NAV_ITEMS.filter((item) => {
+    if (item.isVisible) return item.isVisible(perms);
     if (item.byPermission) return canRelease;
     // Lote 4b (#555): com flag ligada, itens com `permissions` são filtrados por
     // permissão (OR); sem o campo, o item sempre aparece.
@@ -198,9 +196,7 @@ export function Sidebar({ inDrawer = false, onNavigate }: SidebarProps = {}) {
 
       {/* Navigation Links */}
       {filteredItems.map((item) => {
-        // Strict exact match for root '/' and for '/vault' specifically, so
-        // neither stays highlighted forever (root) nor steals the highlight
-        // from its own "Auditoria" submenu item on '/vault/audit'.
+        // As duas entradas são independentes mesmo compartilhando o prefixo /vault.
         const isActive =
           item.to === '/' || item.to === '/vault'
             ? location.pathname === item.to
@@ -215,7 +211,7 @@ export function Sidebar({ inDrawer = false, onNavigate }: SidebarProps = {}) {
             active={isActive}
             disabled={item.disabled}
             onClick={() => goToItem(item.to, item.label)}
-            className={item.submenu && !collapsed ? 'pl-8' : undefined}
+            aria-current={isActive ? 'page' : undefined}
           />
         );
       })}

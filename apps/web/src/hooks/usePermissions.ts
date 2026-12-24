@@ -81,3 +81,11 @@ export function useCanReleaseWorklogs(): boolean {
   const { data } = useEffectivePermissions();
   return data?.canReleaseWorklogs === true;
 }
+
+// Espelha VaultAccess.assertCanViewAudit. No modo legado só ADMIN consulta a trilha.
+export function canViewVaultAudit(perms: EffectivePermissions | undefined) {
+  if (!perms) return false;
+  return perms.isRbacPermissionOnly
+    ? perms.permissions.includes('VIEW_PASSWORD_VAULT_AUDIT')
+    : perms.isAdmin;
+}

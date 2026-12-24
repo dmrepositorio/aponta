@@ -1,6 +1,6 @@
 import { FormEvent, useState } from 'react';
 import axios from 'axios';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import {
   useVaultAudit,
   useVaultAgents,
@@ -95,6 +95,7 @@ function describeFilters(
 
 export function VaultAuditPage() {
   const navigate = useNavigate();
+  const fromVault = useLocation().state?.fromVault === true;
   // Rascunho: o que está digitado. Aplicado: o que gerou a tabela (null = ainda não consultou).
   const [draft, setDraft] = useState<DraftFilters>(EMPTY_FILTERS);
   const [applied, setApplied] = useState<DraftFilters | null>(null);
@@ -143,7 +144,7 @@ export function VaultAuditPage() {
       header={
         <EzPageHeader
           title="Auditoria do Cofre de Senhas"
-          showBackButton
+          showBackButton={fromVault}
           onBack={() => navigate('/vault')}
         />
       }

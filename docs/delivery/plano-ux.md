@@ -46,7 +46,9 @@ Faturamento Base foi publicado pelos PRs #977 e #980. Em [Carga de Trabalho](spe
 
 Em [Chats do painel](specs/GH-984.md), usar buscas independentes e exibir rótulos por registro em painéis estreitos. A API ainda fornece indicadores provisórios. Adiar ordenação e exportação de métricas até haver medições reais. Publicado pelo PR #986.
 
-Em [Credenciais do cofre](specs/GH-987.md), manter a busca por nome, a ordenação do servidor e dez itens por página. Agrupar campos por credencial quando faltar espaço. Preservar o mascaramento e descartar respostas de cópia após mudança de contexto. Sem exportação, filtros de segredos ou personalização das colunas. Próxima revisão da etapa 6.4 — auditoria do cofre.
+Em [Credenciais do cofre](specs/GH-987.md), manter a busca por nome, a ordenação do servidor e dez itens por página. Agrupar campos por credencial quando faltar espaço. Preservar o mascaramento e descartar respostas de cópia após mudança de contexto. Sem exportação, filtros de segredos ou personalização das colunas. Publicado pelo PR #989.
+
+Em [Auditoria](specs/GH-990.md), promover o acesso ao menu principal. Manter a rota do cofre e o atalho para quem pode consultar o histórico. A próxima entrega da etapa 6.4 revisa filtros e tabela de auditoria.
 
 ## Pendências dos testes de usuário
 

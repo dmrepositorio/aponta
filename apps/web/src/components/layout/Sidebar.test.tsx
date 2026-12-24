@@ -326,6 +326,28 @@ describe('Sidebar: flag rbac-permission-only ON (#555)', () => {
     );
   });
 
+  it('abre Auditoria no primeiro nível e destaca só o destino ativo', async () => {
+    loginAsWithPerms('AGENT', [
+      'VIEW_PASSWORD_VAULT',
+      'VIEW_PASSWORD_VAULT_AUDIT',
+    ]);
+    renderSidebar('/vault/audit');
+    const audit = await screen.findByRole('button', { name: 'Auditoria' });
+    const vault = screen.getByRole('button', { name: 'Cofre de Senhas' });
+    expect(audit).not.toHaveClass('pl-8');
+    expect(audit).toHaveAttribute('aria-current', 'page');
+    expect(vault).not.toHaveAttribute('aria-current');
+    await userEvent.setup().click(audit);
+    expect(mockNavigate).toHaveBeenCalledWith('/vault/audit');
+  });
+
+  it('permite abrir Auditoria sem acesso às credenciais', async () => {
+    loginAsWithPerms('AGENT', ['VIEW_PASSWORD_VAULT_AUDIT']);
+    renderSidebar();
+    expect(await screen.findByText('Auditoria')).toBeVisible();
+    expect(screen.queryByText('Cofre de Senhas')).toBeNull();
+  });
+
   it('ADMIN com VIEW_PASSWORD_VAULT_AUDIT vê Auditoria com flag ON', async () => {
     loginAsWithPerms('ADMIN', ['VIEW_PASSWORD_VAULT_AUDIT']);
     renderSidebar();
@@ -338,6 +360,21 @@ describe('Sidebar: flag rbac-permission-only ON (#555)', () => {
     await waitFor(() =>
       expect(screen.queryByText('Auditoria')).not.toBeInTheDocument(),
     );
+  });
+
+  it('modo legado permite a auditoria ao administrador mesmo sem grupo', async () => {
+    loginAsWithPerms('ADMIN', [], false);
+    renderSidebar();
+    expect(
+      await screen.findByRole('button', { name: 'Auditoria' }),
+    ).toBeVisible();
+  });
+
+  it('modo legado não concede auditoria ao agente pela lista de permissões', async () => {
+    loginAsWithPerms('AGENT', ['VIEW_PASSWORD_VAULT_AUDIT'], false);
+    renderSidebar();
+    await waitFor(() => expect(api.get).toHaveBeenCalledWith('/auth/me'));
+    expect(screen.queryByText('Auditoria')).toBeNull();
   });
 
   it('flag OFF: role ADMIN vê Clientes e Mesa (comportamento atual preservado)', () => {
