@@ -1,5 +1,6 @@
 // Tabela de senhas do cofre (issue 664).
 import type { VaultCredential } from '../../hooks/useVault';
+import './vaultCredentials.css';
 import { EzGridWrapper } from '../ds';
 import {
   VaultCredentialRow,
@@ -18,7 +19,8 @@ export function VaultCredentialsTable({
     // O cartão em volta já tem borda e cantos: o wrapper entra sem os dele (issue 698).
     <EzGridWrapper
       tableLabel="Senhas do cofre"
-      className="rounded-none border-0 text-[14px]"
+      tableClassName="vault-credentials table-fixed sm:min-w-0"
+      className="vault-credential-grid rounded-none border-0 text-[14px]"
     >
       <thead className="bg-gray-90/60 text-gray-600">
         <tr>

@@ -29,15 +29,24 @@ export function VaultCredentialRow({
         <span className="font-medium text-gray-900">{cred.name}</span>
       </td>
       <td className="px-4 py-1.5">
+        <span className="vault-column-label" aria-hidden="true">
+          Usuário
+        </span>
         <VaultSecretCell cred={cred} field="username" {...secretCell} />
       </td>
       <td className="px-4 py-1.5">
+        <span className="vault-column-label" aria-hidden="true">
+          Senha
+        </span>
         <VaultSecretCell cred={cred} field="password" {...secretCell} />
       </td>
       <td className="px-4 py-1.5">
+        <span className="vault-column-label" aria-hidden="true">
+          URL
+        </span>
         {cred.url ? (
           <div className="flex items-center gap-1 text-gray-700">
-            <span className="truncate max-w-[160px]" title={cred.url}>
+            <span className="min-w-0 flex-1" title={cred.url}>
               {cred.url}
             </span>
             <VaultCopyButton
@@ -52,13 +61,13 @@ export function VaultCredentialRow({
               rel="noreferrer"
               title="Abrir URL"
               aria-label={`Abrir URL de ${cred.name}`}
-              className="inline-flex h-[32px] w-[32px] items-center justify-center rounded-full text-brand-600 hover:text-brand-800 ez-focus"
+              className="inline-flex shrink-0 h-[32px] w-[32px] items-center justify-center rounded-full text-brand-600 hover:text-brand-800 ez-focus"
             >
               <ExternalLink className="h-4 w-4" />
             </a>
           </div>
         ) : (
-          <span className="text-gray-400">—</span>
+          <span className="text-gray-600">—</span>
         )}
       </td>
       {canEdit && (
