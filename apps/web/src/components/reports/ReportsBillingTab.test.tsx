@@ -16,11 +16,25 @@ const rows = ['Zulu', 'Alfa'].map((organizationName, i) => ({
   totalValueCents: i ? 0 : 12345,
   unknownValuationCount: i,
 }));
-function Panel({ failed = false, invalid = false }) {
+function Panel({
+  failed = false,
+  invalid = false,
+  restricted = false,
+  empty = false,
+}) {
   const [order, setOrder] = useState<SortState>(null);
   return (
     <ReportsBillingTab
-      billingQ={{ data: rows, isError: failed } as Props['billingQ']}
+      billingQ={
+        {
+          data: empty
+            ? []
+            : restricted
+              ? rows.map((row) => ({ ...row, chargesHidden: true }))
+              : rows,
+          isError: failed,
+        } as Props['billingQ']
+      }
       contractsQ={{ data: [] }}
       contractId=""
       startMonth=""
@@ -150,9 +164,19 @@ it('abre a composição do cliente e mostra pendências separadas da soma', asyn
   expect(screen.queryByRole('dialog')).toBeNull();
 });
 
-it('sem linhas, não promete mensalidades antes de conhecer as permissões', () => {
-  render(<Panel invalid />);
-  expect(
-    screen.queryByText(/Mensalidades e apontamentos por cliente/),
-  ).toBeNull();
+it.each([{ empty: true }, { invalid: true }])(
+  'sem linhas, não promete mensalidades antes de conhecer as permissões',
+  (props) => {
+    render(<Panel {...props} />);
+    expect(
+      screen.queryByText(/Mensalidades e apontamentos por cliente/),
+    ).toBeNull();
+  },
+);
+
+it('mostra apenas consumo e o total parcial quando o perfil não recebe a composição', () => {
+  render(<Panel restricted />);
+  expect(screen.getByText(/Mensalidades não incluídas/)).toBeInTheDocument();
+  expect(screen.getByText('Total conhecido (parcial)')).toBeInTheDocument();
+  expect(screen.queryByText('Ver composição')).toBeNull();
 });

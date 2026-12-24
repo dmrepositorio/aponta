@@ -118,6 +118,8 @@ export function billingTotals(rows: BillingItem[]) {
   };
 }
 export function pendingCount(item: BillingItem) {
+  // O extrato restrito informa a contagem sem enviar a composição financeira.
+  if (item.chargesHidden) return item.unknownValuationCount;
   return item.entries?.filter((entry) => entry.amountCents == null).length ?? 0;
 }
 export const billingTotalLabel = (rows: BillingItem[]) =>

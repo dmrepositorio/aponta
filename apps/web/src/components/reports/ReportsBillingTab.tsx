@@ -137,9 +137,11 @@ export function ReportsBillingTab({
       aria-label="Faturamento por cliente"
     >
       <p className="text-sm text-gray-600">
-        {chargesHidden
-          ? 'Acesso somente aos apontamentos. Mensalidades não incluídas.'
-          : 'Mensalidades e apontamentos por cliente. Sem mês final, as mensalidades vão até o mês atual.'}{' '}
+        {!ready || !clients.length
+          ? 'Confira os valores disponíveis por cliente e período.'
+          : chargesHidden
+            ? 'Acesso somente aos apontamentos. Mensalidades não incluídas.'
+            : 'Mensalidades e apontamentos por cliente. Sem mês final, as mensalidades vão até o mês atual.'}{' '}
         Ciclos no horário de São Paulo, sem emissão de cobrança.
       </p>
       <div
