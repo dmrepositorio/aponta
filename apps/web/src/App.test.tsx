@@ -213,8 +213,49 @@ describe('App: guardas de rota Lote 4b (#555)', () => {
   });
 
   it.each([
+    { mode: 'legado', admin: false, key: true, allow: false },
+    { mode: 'legado', admin: false, key: false, allow: false },
+    { mode: 'legado', admin: true, key: false, allow: true },
+    { mode: 'granular', admin: true, key: false, allow: false },
+    { mode: 'granular', admin: false, key: true, allow: true },
+    { mode: 'granular', admin: false, key: false, allow: false },
+  ])(
+    'link direto da auditoria no modo $mode, admin=$admin, permissão=$key',
+    async ({ mode, admin, key, allow }) => {
+      mockMe({
+        isAdmin: admin,
+        isRbacPermissionOnly: mode === 'granular',
+        permissions: key ? ['VIEW_PASSWORD_VAULT_AUDIT'] : [],
+      });
+      window.history.pushState({}, '', '/vault/audit');
+      render(<App />);
+      if (allow) {
+        expect(
+          await screen.findByRole('form', { name: 'Filtros da auditoria' }),
+        ).toBeVisible();
+        expect(screen.queryByText('Sem acesso a esta área')).toBeNull();
+      } else {
+        expect(
+          await screen.findByText(
+            'Sem acesso a esta área',
+            {},
+            { timeout: 2000 },
+          ),
+        ).toBeVisible();
+        expect(
+          screen.queryByRole('form', { name: 'Filtros da auditoria' }),
+        ).toBeNull();
+        expect(api.get).not.toHaveBeenCalledWith('/users/agents');
+      }
+      expect(api.get).not.toHaveBeenCalledWith(
+        '/vault/audit',
+        expect.anything(),
+      );
+    },
+  );
+
+  it.each([
     ['/vault', 'VIEW_PASSWORD_VAULT'],
-    ['/vault/audit', 'VIEW_PASSWORD_VAULT_AUDIT'],
     ['/organizations', 'MANAGE_CLIENTS_AND_RESOURCE_GROUPS'],
     ['/settings/users', 'MANAGE_USERS'],
   ] as const)(
@@ -231,7 +272,6 @@ describe('App: guardas de rota Lote 4b (#555)', () => {
 
   it.each([
     ['/vault', 'VIEW_PASSWORD_VAULT'],
-    ['/vault/audit', 'VIEW_PASSWORD_VAULT_AUDIT'],
     ['/organizations', 'MANAGE_CLIENTS_AND_RESOURCE_GROUPS'],
     ['/settings/users', 'MANAGE_USERS'],
   ] as const)('%s com %s abre sem bloqueio', async (url, permission) => {

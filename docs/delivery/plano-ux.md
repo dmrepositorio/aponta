@@ -48,7 +48,9 @@ Em [Chats do painel](specs/GH-984.md), usar buscas independentes e exibir rótul
 
 Em [Credenciais do cofre](specs/GH-987.md), manter a busca por nome, a ordenação do servidor e dez itens por página. Agrupar campos por credencial quando faltar espaço. Preservar o mascaramento e descartar respostas de cópia após mudança de contexto. Sem exportação, filtros de segredos ou personalização das colunas. Publicado pelo PR #989.
 
-Em [Auditoria](specs/GH-990.md), promover o acesso ao menu principal. Manter a rota do cofre e o atalho para quem pode consultar o histórico. A próxima entrega da etapa 6.4 revisa filtros e tabela de auditoria.
+Em [Auditoria](specs/GH-990.md), promover o acesso ao menu principal. Manter a rota do cofre e o atalho para quem pode consultar o histórico. Publicado pelo PR #992.
+
+Na [consulta de auditoria](specs/GH-994.md), usar a mesma regra de acesso por link direto e pelo menu. Manter a busca explícita, a ordem cronológica decrescente e 20 registros por página. Em painéis estreitos, rotular os cinco valores por registro. Sem exportação de dados de acesso ou ordenação parcial. A próxima revisão da etapa 6.4 será a de rotinas agendadas.
 
 ## Pendências dos testes de usuário
 
