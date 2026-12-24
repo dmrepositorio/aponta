@@ -23,11 +23,14 @@ function table(report: FinancialReport) {
         'Observações',
       ]
     : report.columns.map((c) => c.label);
-  const widths = commercial
-    ? ['*', 99, 122, 82, 100, 155]
-    : report.file === 'composicao'
-      ? ['*', 68, 114, 72, 109, 48, 80, 56]
-      : ['*', 64, 65, 66, 60, 60, 90, 72];
+  const widths =
+    report.file === 'carga-de-trabalho'
+      ? ['*', 160]
+      : commercial
+        ? ['*', 99, 122, 82, 100, 155]
+        : report.file === 'composicao'
+          ? ['*', 68, 114, 72, 109, 48, 80, 56]
+          : ['*', 64, 65, 66, 60, 60, 90, 72];
   const left = (i: number) =>
     i === 0 ||
     (commercial && i === 5) ||
@@ -73,7 +76,8 @@ function table(report: FinancialReport) {
 export function generate(report: FinancialReport) {
   const definition: TDocumentDefinitions = {
     pageSize: 'A4',
-    pageOrientation: 'landscape',
+    pageOrientation:
+      report.file === 'carga-de-trabalho' ? 'portrait' : 'landscape',
     pageMargins: [32, 36, 32, 44],
     info: { title: report.title, author: 'Aponta' },
     defaultStyle: { fontSize: 9, color: '#153B34', lineHeight: 1.18 },

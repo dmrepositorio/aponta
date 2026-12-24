@@ -1,4 +1,4 @@
-import { useState, type ComponentProps } from 'react';
+import { useState } from 'react';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';
@@ -23,9 +23,7 @@ function Panel({ error = null as Error | null }) {
   };
   return (
     <ReportsWorkloadTab
-      workloadQ={
-        query as ComponentProps<typeof ReportsWorkloadTab>['workloadQ']
-      }
+      workloadQ={query}
       workloadSort={sort}
       setWorkloadSort={setSort}
     />
@@ -53,13 +51,17 @@ it('filtra sem acentos, soma os minutos visíveis e recupera uma busca vazia', a
 it('restaura a ordem devolvida pela API e o foco sem apagar a pesquisa', async () => {
   const user = userEvent.setup();
   render(<Panel />);
+  const input = screen.getByRole('searchbox');
+  await user.type(input, 'zelia');
   const header = screen.getByRole('button', { name: 'Tempo Apontado' });
   await user.click(header);
   const first = () => within(screen.getByRole('table')).getAllByRole('row')[1];
-  expect(first()).toHaveTextContent('Alice');
+  expect(first()).toHaveTextContent('ZÉLIA Costa');
+  expect(screen.queryByText('Alice')).toBeNull();
   await user.click(screen.getByRole('button', { name: 'Restaurar ordem' }));
   expect(first()).toHaveTextContent('Zélia');
   expect(header).toHaveFocus();
+  expect(input).toHaveValue('zelia');
   expect(rows[0].agentId).toBe('1');
   await user.click(screen.getByRole('button', { name: 'Exportar relatório' }));
   expect(screen.getByRole('dialog')).toHaveTextContent(/PDF.*Excel/);
@@ -71,4 +73,18 @@ it('em falha oculta os nomes anteriores e permite repetir a consulta', async () 
   expect(screen.queryByText('Exportar relatório')).toBeNull();
   await user.click(screen.getByRole('button', { name: 'Tentar de novo' }));
   expect(refetch).toHaveBeenCalledOnce();
+});
+
+it('omite dados e nova tentativa quando o acesso foi negado', () => {
+  render(
+    <Panel
+      error={Object.assign(new Error(), {
+        isAxiosError: true,
+        response: { status: 403 },
+      })}
+    />,
+  );
+  expect(screen.getByText(/não tem permissão/)).toBeInTheDocument();
+  expect(screen.queryByRole('table')).toBeNull();
+  expect(screen.queryByRole('button')).toBeNull();
 });
