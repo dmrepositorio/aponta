@@ -149,3 +149,10 @@ it('abre a composição do cliente e mostra pendências separadas da soma', asyn
   await user.keyboard('{Escape}');
   expect(screen.queryByRole('dialog')).toBeNull();
 });
+
+it('sem linhas, não promete mensalidades antes de conhecer as permissões', () => {
+  render(<Panel invalid />);
+  expect(
+    screen.queryByText(/Mensalidades e apontamentos por cliente/),
+  ).toBeNull();
+});

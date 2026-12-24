@@ -105,3 +105,15 @@ it('separa a composição do resumo e identifica valores que ainda não podem se
   ]);
   expect(report.details?.rows[1][6]).toBe('Pendente');
 });
+
+it('sinaliza total parcial para quem só vê consumo e tem valor pendente', () => {
+  const report = billingReport(
+    [{ ...client, chargesHidden: true }],
+    'Contratos e avulsos',
+    '',
+    '',
+  );
+  expect(report.totals?.[0]).toBe('Total conhecido (parcial)');
+  expect(report.details).toBeUndefined();
+  expect(report.note).toContain('Mensalidades não incluídas');
+});
