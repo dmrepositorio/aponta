@@ -209,10 +209,14 @@ export function CreateTicketPage() {
     return () => clearTimeout(timer);
   }, [savedNotice]);
 
+  const formPanel = useRef<HTMLDivElement>(null);
+  const titleInput = () =>
+    formPanel.current?.querySelector<HTMLInputElement>('#ticket-title');
+
   // Depois de "Salvar e criar novo" o foco volta ao título (desabilitado quando o serviço do
   // catálogo o fixa; nesse caso o foco fica onde está).
   useEffect(() => {
-    if (formKey > 0) document.getElementById('ticket-title')?.focus();
+    if (formKey > 0) titleInput()?.focus();
   }, [formKey]);
 
   // Com Cliente escolhido a tela fica no catálogo mesmo vazia (estado vazio + botão em branco).
@@ -223,8 +227,12 @@ export function CreateTicketPage() {
     setSelectedCatalogItem(null);
   };
   // Esc e Voltar compartilham a regra: formulário alterado pede confirmação antes de descartar.
-  const requestLeaveForm = () =>
-    formDirty ? setConfirmDiscard(true) : leaveForm();
+  const requestLeaveForm = () => {
+    // Esc pode chegar antes de onDirtyChange. O título fixo do catálogo não é um rascunho.
+    const title = titleInput();
+    if (formDirty || (title?.value && !title.readOnly)) setConfirmDiscard(true);
+    else leaveForm();
+  };
   useEscapeLayer(
     requestLeaveForm,
     showCatalog && !!selectedCatalogItem,
@@ -368,7 +376,7 @@ export function CreateTicketPage() {
   }
 
   return (
-    <div className="space-y-4 pt-4">
+    <div ref={formPanel} className="space-y-4 pt-4">
       <div className="flex items-center gap-3">
         {showCatalog && (
           <EzButton
@@ -416,7 +424,7 @@ export function CreateTicketPage() {
 
       <EzDialog
         open={confirmDiscard}
-        variant="warning"
+        variant="danger"
         title="Descartar alterações?"
         message="Há alterações não salvas. Se voltar agora, elas serão perdidas."
         confirmLabel="Descartar"

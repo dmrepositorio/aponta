@@ -56,7 +56,12 @@ function onKeyDown(e: KeyboardEvent) {
     e.target instanceof HTMLInputElement &&
     e.target.dataset.escapeCloseEmpty === 'true' &&
     !e.target.value;
-  if (isTextField(e.target) && !closeEmptySearch) {
+  // O título do chamado delega o descarte à página antes de alterar o rascunho (#898).
+  const delegateToPage =
+    top.kind === 'page' &&
+    e.target instanceof HTMLInputElement &&
+    e.target.dataset.escapePage === 'true';
+  if (isTextField(e.target) && !closeEmptySearch && !delegateToPage) {
     revertField(e.target);
     e.target.blur();
     return;
@@ -66,7 +71,7 @@ function onKeyDown(e: KeyboardEvent) {
 }
 
 /**
- * Registra uma camada de Esc. Em campo de texto o primeiro Esc devolve o campo ao valor do foco e sai dele. Ao desativar, o foco volta ao gatilho se ficou sem dono.
+ * Registra uma camada de Esc. Em campo de texto sem delegação o primeiro Esc devolve o campo ao valor do foco e sai dele. Ao desativar, o foco volta ao gatilho se ficou sem dono.
  * Campos que tratam Esc sozinhos devem chamar `preventDefault` (ex.: EzTextEdit).
  */
 export function useEscapeLayer(

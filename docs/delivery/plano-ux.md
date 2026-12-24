@@ -11,8 +11,8 @@ Revisão de 22/12/2026, com base na versão de produção `6191556b`. A meta é 
 | 3. Botões e ações       | Publicada       | Ações secundárias, teclado e confirmação de remoção no checklist. [PR 942](https://github.com/dmrepositorio/aponta/pull/942).                     |
 | 4. Formulários          | Publicada       | Campos agrupados e ações acessíveis no celular e no teclado. [PR 944](https://github.com/dmrepositorio/aponta/pull/944).                          |
 | 5. Grades               | Publicada       | Filtros, paginação, arraste, largura e seleção por ID em Organizações. [PR 950](https://github.com/dmrepositorio/aponta/pull/950).                |
-| 6. Adoção nas listagens | Em andamento | Começar por Chamados. Avaliar as demais tabelas pela tarefa de quem as usa.                                                                       |
-| 7. Modais e mensagens   | Planejada       | Preservar preenchimento, explicar falhas, impedir envio duplicado e validar Escape, foco e cancelamento.                                          |
+| 6. Adoção nas listagens |  Publicada   | Começar por Chamados. Avaliar as demais tabelas pela tarefa de quem as usa.                                                                       |
+| 7. Modais e mensagens   | Em andamento    | Preservar preenchimento, explicar falhas, impedir envio duplicado e validar Escape, foco e cancelamento.                                          |
 | 8. Navegação            | Planejada       | Conferir menus por perfil, abas, caminho da página, atalhos, preferências e uso no celular.                                                       |
 | 9. Kanban               | Planejada       | Indicar destinos permitidos, confirmar o resultado do movimento e explicar recusas sem perder a posição do cartão.                                |
 | 10. Auditoria           | Planejada       | Conferir os 23 princípios aplicáveis por fluxo, contraste, foco, teclado, leitores de tela, responsividade, duplicações e cobertura no Storybook. |
@@ -52,7 +52,11 @@ Em [Auditoria](specs/GH-990.md), promover o acesso ao menu principal. Manter a r
 
 Na [consulta de auditoria](specs/GH-994.md), usar a mesma regra de acesso por link direto e pelo menu. Manter a busca explícita, a ordem cronológica decrescente e 20 registros por página. Em painéis estreitos, rotular os cinco valores por registro. Sem exportação de dados de acesso ou ordenação parcial. Essa revisão foi publicada pelo [PR #996](https://github.com/dmrepositorio/aponta/pull/996).
 
-Em [Tarefas agendadas](specs/GH-997.md), manter até dez execuções por tarefa na ordem da API, sem paginação, exportação ou ajuste de colunas. Exibir os quatro campos com rótulos em painéis estreitos e permitir abrir erros longos por toque ou teclado.
+Em [Tarefas agendadas](specs/GH-997.md), manter até dez execuções por tarefa na ordem da API, sem paginação, exportação ou ajuste de colunas. Exibir os quatro campos com rótulos em painéis estreitos e permitir abrir erros longos por toque ou teclado. Publicado pelo [PR #999](https://github.com/dmrepositorio/aponta/pull/999).
+
+## Etapa 7 — modais e mensagens
+
+Começar pela [#898](https://github.com/dmrepositorio/aponta/issues/898) no Novo Chamado. Com o título em foco, Escape deve usar a mesma confirmação de Voltar, inclusive logo após digitar. Continuar editando e Escape no diálogo preservam o texto e devolvem o foco ao campo. Descartar volta ao catálogo. Conferir também o formulário intacto e a prioridade de modais. Manter o cancelamento local de campos que salvam ao perder o foco.
 
 ## Pendências dos testes de usuário
 
