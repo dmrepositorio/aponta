@@ -4,6 +4,25 @@ import { describe, expect, it, vi } from 'vitest';
 import { EzCheck } from './EzCheck';
 
 describe('EzCheck', () => {
+  it.each([false, true])(
+    'preserva o traço do SVG com seleção parcial %s',
+    (mixed) => {
+      const { container } = render(
+        <EzCheck
+          checked={!mixed}
+          indeterminate={mixed}
+          readOnly
+          label="Ativa"
+        />,
+      );
+      const mark = container.querySelector('svg');
+      expect(mark).toHaveAttribute('stroke', 'currentColor');
+      expect(
+        mark?.querySelector(mixed ? 'line' : 'polyline'),
+      ).toBeInTheDocument();
+    },
+  );
+
   it('renders correctly', () => {
     render(<EzCheck data-testid="check" />);
     const checkbox = screen.getByTestId('check');
