@@ -52,7 +52,7 @@ export function TicketParentChild({ ticket }: { ticket: Ticket }) {
               {ticket.parentTicket.protocol}
             </span>
             <a
-              href={`/app/tickets/${ticket.parentTicket.id}`}
+              href={`/tickets/${ticket.parentTicket.id}`}
               className="text-sm font-medium text-brand-600 hover:underline"
             >
               {ticket.parentTicket.title}
@@ -129,7 +129,7 @@ export function TicketParentChild({ ticket }: { ticket: Ticket }) {
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
                         <a
-                          href={`/app/tickets/${sub.id}`}
+                          href={`/tickets/${sub.id}`}
                           className="font-mono text-xs font-bold text-gray-500 transition-colors hover:text-brand-600"
                         >
                           {sub.protocol}

@@ -32,7 +32,7 @@ export function TicketFormRelationFields({
       fieldsClassName="md:grid-cols-2 md:gap-6"
     >
       <Controller
-        name="parentId"
+        name="parentProtocol"
         control={control}
         render={({ field }) => (
           <EzSearch

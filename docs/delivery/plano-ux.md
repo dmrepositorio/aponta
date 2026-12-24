@@ -58,13 +58,15 @@ Em [Tarefas agendadas](specs/GH-997.md), manter até dez execuções por tarefa 
 
 Começar pela [#898](https://github.com/dmrepositorio/aponta/issues/898) no Novo Chamado. Com o título em foco, Escape deve usar a mesma confirmação de Voltar, inclusive logo após digitar. Continuar editando e Escape no diálogo preservam o texto e devolvem o foco ao campo. Descartar volta ao catálogo. Conferir também o formulário intacto e a prioridade de modais. Manter o cancelamento local de campos que salvam ao perder o foco.
 
+A correção do Escape foi publicada pelo [PR #1001](https://github.com/dmrepositorio/aponta/pull/1001). No [vínculo com o Ticket Pai](https://github.com/dmrepositorio/aponta/issues/918), enviar o protocolo selecionado após a criação. Conferir que o vínculo persiste após recarregar e que os links levam do filho ao pai e de volta. Se a API recusar o vínculo, preservar o chamado criado e o aviso da falha sem repetir o envio.
+
 ## Pendências dos testes de usuário
 
 Reproduzir na versão vigente antes de alterar código. Reutilizar as issues de origem. Se houver risco de perda de dados ou acesso indevido, reavaliar a prioridade antes da próxima entrega.
 
 | Prioridade sugerida | Itens a verificar                                                                                                                                                                                                                                                                                                          |
 | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Alta                | [#898 título perdido com Escape](https://github.com/dmrepositorio/aponta/issues/898), [#918 vínculo com pai](https://github.com/dmrepositorio/aponta/issues/918), [#926 edição simultânea](https://github.com/dmrepositorio/aponta/issues/926), [#899 recusa de anexo](https://github.com/dmrepositorio/aponta/issues/899) |
+| Alta                | [#918 vínculo com pai](https://github.com/dmrepositorio/aponta/issues/918), [#926 edição simultânea](https://github.com/dmrepositorio/aponta/issues/926), [#899 recusa de anexo](https://github.com/dmrepositorio/aponta/issues/899) |
 | Média               | [#928 recusa no Kanban](https://github.com/dmrepositorio/aponta/issues/928), [#730 busca de empresa](https://github.com/dmrepositorio/aponta/issues/730), [#729 digitação de horas](https://github.com/dmrepositorio/aponta/issues/729), [#727 fechar abas](https://github.com/dmrepositorio/aponta/issues/727)            |
 | Posterior           | [#721 modo escuro](https://github.com/dmrepositorio/aponta/issues/721) após revisar contraste e tokens.                                                                                                                                                                                                                    |
 

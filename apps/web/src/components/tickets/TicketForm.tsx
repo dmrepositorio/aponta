@@ -57,7 +57,7 @@ export const ticketFormSchema = z.object({
   serviceDeskId: z.string().min(1, 'Mesa é obrigatória'),
   requesterId: z.string().optional(),
   priority: z.enum(['LOW', 'MEDIUM', 'HIGH', 'CRITICAL']).optional(),
-  parentId: z.string().optional(),
+  parentProtocol: z.string().optional(),
   followersIds: z.array(z.string()).optional(),
   scheduledDate: z.string().optional(),
   attachments: z.array(z.custom<File>()).optional(),
@@ -77,8 +77,7 @@ interface TicketFormProps {
 }
 
 interface ParentTicketRow {
-  id: string;
-  protocol?: string;
+  protocol: string;
   title: string;
 }
 
@@ -159,7 +158,6 @@ export function TicketForm({
         .catch(() => ({ data: [] as ParentTicketRow[] }));
       const rows = Array.isArray(data) ? data : (data?.data ?? []);
       return rows.map((t) => ({
-        id: t.id,
         protocol: t.protocol,
         title: t.title,
       }));
@@ -189,7 +187,7 @@ export function TicketForm({
       priority: catalogOverride?.defaultPriority || 'MEDIUM',
       followersIds: [],
       // O cálculo de isDirty compara também as chaves dos campos opcionais montados.
-      parentId: undefined,
+      parentProtocol: undefined,
       attachments: undefined,
     },
   });
@@ -246,10 +244,13 @@ export function TicketForm({
     label: u.name,
     value: u.id,
   }));
-  const fetchedParentOptions = tickets.map((t) => ({
-    label: t.protocol ? `#${t.protocol} - ${t.title}` : t.title,
-    value: t.id,
-  }));
+  // O vínculo usa o protocolo único. Uma opção sem protocolo não pode ser vinculada.
+  const fetchedParentOptions = tickets
+    .filter((ticket) => ticket.protocol?.trim())
+    .map(({ protocol, title }) => ({
+      label: `#${protocol} - ${title}`,
+      value: protocol,
+    }));
   // O pai escolhido continua nas opções mesmo que a busca seguinte não o devolva.
   const ticketOptions =
     selectedParent &&

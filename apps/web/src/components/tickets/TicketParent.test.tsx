@@ -89,6 +89,10 @@ describe('TicketParentChild', () => {
 
     expect(screen.getByText('AP-2026-0000')).toBeInTheDocument();
     expect(screen.getByText('Parent issue')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Parent issue' })).toHaveAttribute(
+      'href',
+      '/tickets/p1',
+    );
 
     await user.click(screen.getByRole('button', { name: /desvincular/i }));
 
@@ -145,5 +149,9 @@ describe('TicketParentChild', () => {
     ).toBeInTheDocument();
     expect(screen.getByText('Sub one')).toBeInTheDocument();
     expect(screen.getByText('Sub two')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'AP-2026-0011' })).toHaveAttribute(
+      'href',
+      '/tickets/s2',
+    );
   });
 });

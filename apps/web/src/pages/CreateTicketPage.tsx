@@ -114,16 +114,10 @@ export function CreateTicketPage() {
 
   const mutation = useMutation({
     mutationFn: async (values: TicketFormValues & { saveAndNew?: boolean }) => {
-      // IMPORTANT: apps/api's ValidationPipe uses forbidNonWhitelisted: true,
-      // and CreateTicketDto only accepts catalogItemId/semCatalogo/title/
-      // description/serviceDeskId/priority. organizationId, requesterId,
-      // followersIds, parentId, scheduledDate and attachments are DS-form-only
-      // fields with no backend support yet (no TicketFollower table, no
-      // scheduledFor column). Sending them verbatim makes every ticket
-      // creation fail with a 400. Only forward what the API can accept;
-      // parentId/attachments are wired through their own existing endpoints
-      // (PATCH /tickets/:id/parent, POST /tickets/:id/attachments) right
-      // after creation instead.
+      // O POST aceita apenas os campos do CreateTicketDto. O ValidationPipe rejeita
+      // campos extras, inclusive os de cliente, solicitante, seguidores e agendamento.
+      // Após a criação, o vínculo usa PATCH /tickets/:id/parent com o protocolo
+      // escolhido e cada arquivo segue por POST /tickets/:id/attachments.
       const payload: {
         catalogItemId?: string;
         semCatalogo?: boolean;
@@ -151,12 +145,12 @@ export function CreateTicketPage() {
       // Só o POST acima pode falhar a mutação: depois dele o chamado já existe, e reenviar o
       // formulário o duplicaria. Pai e anexos rodam em allSettled e a falha vira aviso por etapa.
       const steps: { warning: string; run: () => Promise<unknown> }[] = [];
-      if (values.parentId) {
+      if (values.parentProtocol) {
         steps.push({
           warning: 'O chamado não foi vinculado ao ticket pai.',
           run: () =>
             api.patch(`/tickets/${data.id}/parent`, {
-              parentTicketId: values.parentId,
+              parentProtocol: values.parentProtocol,
             }),
         });
       }
