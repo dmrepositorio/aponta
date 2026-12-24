@@ -1,4 +1,6 @@
 import { Module } from '@nestjs/common';
+import { TicketAcceptanceController } from './ticket-acceptance.controller';
+import { TicketAcceptanceService } from './ticket-acceptance.service';
 import { TicketsService } from './tickets.service';
 import { EventEmitterModule } from '@nestjs/event-emitter';
 import { TicketsController } from './tickets.controller';
@@ -27,12 +29,14 @@ import { ScopeAccess } from '../core/security/scope-access';
   ],
   controllers: [
     TicketsController,
+    TicketAcceptanceController,
     CsatController,
     PublicCsatController,
     AttachmentsController,
   ],
   providers: [
     TicketsService,
+    TicketAcceptanceService,
     CsatService,
     PublicCsatService,
     AttachmentsService,

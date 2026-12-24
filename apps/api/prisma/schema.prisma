@@ -184,6 +184,7 @@ model User {
   technicalGroup   TechnicalGroup? @relation(fields: [technicalGroupId], references: [id])
   permissionGroupLinks PermissionGroupUser[]
 
+  requestedAcceptances TicketAcceptance[]
   requestedTickets Ticket[]  @relation("RequesterTickets")
   assignedTickets  Ticket[]  @relation("AgentTickets")
   comments         Comment[]
@@ -443,6 +444,7 @@ model Holiday {
 }
 
 model Ticket {
+  acceptances TicketAcceptance[]
   id                      String         @id @default(uuid())
   protocol                String         @unique
   title                   String
@@ -1175,4 +1177,39 @@ model UserScreenPreference {
   updatedAt DateTime @updatedAt
 
   @@unique([userId, screen])
+}
+
+
+enum TicketAcceptanceMode {
+  REMOTE
+  IN_PERSON
+}
+
+enum TicketAcceptanceStatus {
+  PENDING
+  CONFIRMED
+  CANCELLED
+}
+
+/// A migração garante um único pedido não cancelado por chamado.
+model TicketAcceptance {
+  id              String                 @id @default(uuid())
+  ticketId        String
+  ticket          Ticket                 @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  requesterId     String
+  requestedById   String
+  requestedBy     User                   @relation(fields: [requestedById], references: [id], onDelete: Restrict)
+  mode            TicketAcceptanceMode
+  status          TicketAcceptanceStatus
+  version         Int                    @default(1)
+  summary         String                 @db.VarChar(2000)
+  signerName      String?
+  strokes         Json?
+  createdAt       DateTime               @default(now())
+  confirmedAt     DateTime?
+  confirmedById   String?
+  cancelledAt     DateTime?
+  cancelledById   String?
+
+  @@index([ticketId])
 }
