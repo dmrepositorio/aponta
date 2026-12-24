@@ -429,7 +429,7 @@ describe('VaultAuditPage — erro com causa e nova tentativa (AUD-04)', () => {
     vi.clearAllMocks();
   });
 
-  it('403 mostra que só administradores acessam a auditoria', async () => {
+  it('403 informa a falta de permissão sem sugerir uma nova consulta', async () => {
     vi.mocked(api.get).mockImplementation(async (url: string) => {
       if (url === '/users/agents') return { data: [] };
       throw new AxiosError(
@@ -452,8 +452,9 @@ describe('VaultAuditPage — erro com causa e nova tentativa (AUD-04)', () => {
     await user.click(screen.getByRole('button', { name: /exibir/i }));
 
     expect(
-      await screen.findByText(/apenas administradores acessam a auditoria/i),
+      await screen.findByText(/sem permissão para consultar a auditoria/i),
     ).toBeInTheDocument();
+    expect(screen.queryByText("Tentar novamente")).toBeNull();
     expect(
       screen.queryByText(/erro ao carregar a auditoria/i),
     ).not.toBeInTheDocument();
