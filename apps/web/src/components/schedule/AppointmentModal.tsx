@@ -265,6 +265,7 @@ export function AppointmentModal({
               size="small"
               onClick={onClose}
               disabled={isSubmitting}
+              className="text-brand-700"
               label="Cancelar"
             />
             {canEdit && (
@@ -335,55 +336,66 @@ export function AppointmentModal({
           )}
         </div>
 
-        <EzTextInput
-          label="Título"
-          placeholder="Ex: Reunião com cliente, Atendimento remoto..."
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          disabled={!canEdit || isSubmitting || !!linkedTicket}
-          message={
-            linkedTicket ? 'Derivado do título do chamado vinculado' : undefined
-          }
-          required
-        />
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          <EzSelect
-            label="Tipo de Evento"
-            value={type}
-            onChange={(e) => setType(e.target.value as AppointmentType)}
-            disabled={!canEdit || isSubmitting || !!fixedTicket}
-          >
-            {TYPE_OPTIONS.map((opt) => (
-              <option key={opt.value} value={opt.value}>
-                {opt.label}
-              </option>
-            ))}
-          </EzSelect>
-
-          {linkedTicket ? (
+        {fixedTicket ? (
+          <p className="text-sm text-gray-600">
+            Agenda ·{' '}
+            {fixedTicket.requester?.organization?.name ??
+              'Organização definida pelo chamado'}
+          </p>
+        ) : (
+          <>
+            {' '}
             <EzTextInput
-              label="Organização"
-              value={
-                organizationName || 'Definida automaticamente pelo chamado'
+              label="Título"
+              placeholder="Ex: Reunião com cliente, Atendimento remoto..."
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              disabled={!canEdit || isSubmitting || !!linkedTicket}
+              message={
+                linkedTicket
+                  ? 'Derivado do título do chamado vinculado'
+                  : undefined
               }
-              disabled
-              message="Derivada do solicitante do chamado vinculado"
+              required
             />
-          ) : (
-            <EzSearch
-              label="Organização (Opcional)"
-              placeholder="Buscar cliente..."
-              options={organizationOptions}
-              value={organizationId || null}
-              onChange={(value) =>
-                setOrganizationId(value ? String(value) : '')
-              }
-              disabled={!canEdit || isSubmitting}
-            />
-          )}
-        </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <EzSelect
+                label="Tipo de Evento"
+                value={type}
+                onChange={(e) => setType(e.target.value as AppointmentType)}
+                disabled={!canEdit || isSubmitting}
+              >
+                {TYPE_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
+              </EzSelect>
 
+              {linkedTicket ? (
+                <EzTextInput
+                  label="Organização"
+                  value={
+                    organizationName || 'Definida automaticamente pelo chamado'
+                  }
+                  disabled
+                  message="Derivada do solicitante do chamado vinculado"
+                />
+              ) : (
+                <EzSearch
+                  label="Organização (Opcional)"
+                  placeholder="Buscar cliente..."
+                  options={organizationOptions}
+                  value={organizationId || null}
+                  onChange={(value) =>
+                    setOrganizationId(value ? String(value) : '')
+                  }
+                  disabled={!canEdit || isSubmitting}
+                />
+              )}
+            </div>
+          </>
+        )}
         {canRelease && (
           <EzCheck
             label="Ignora a regra de apontamento"
