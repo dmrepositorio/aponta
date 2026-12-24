@@ -28,6 +28,7 @@ const signed = {
   ],
 };
 const ticket = {
+  serviceDesk: { listedGroupsOnly: false, agents: [], agentGroups: [] },
   requesterId: client.id,
   requester: { name: 'Ana', role: client.role, active: true },
 };
@@ -48,7 +49,11 @@ function setup() {
     isEnabled: jest.fn().mockReturnValue(true),
     isRbacPermissionOnly: () => false,
   };
-  const permissions = { hasPermission: jest.fn().mockResolvedValue(true) };
+  const permissions = {
+    getEffectivePermissions: async () =>
+      new Set(['VIEW_ASSIGNED_SERVICE_DESKS']),
+    hasPermission: jest.fn().mockResolvedValue(true),
+  };
   const scope = { ticketWhere: jest.fn().mockResolvedValue(scoped) };
   const service = new TicketAcceptanceService(
     db as never,
@@ -353,3 +358,43 @@ it('não propaga argumentos de assinatura em exceção de escrita para o logger'
     'Não foi possível registrar o aceite.',
   );
 });
+
+it.each([false, true])(
+  'mesa restrita exige vínculo na coleta e no cancelamento, RBAC granular %s',
+  async (granular) => {
+    const { db, service, flags } = setup();
+    flags.isRbacPermissionOnly = () => granular;
+    const desk = {
+      listedGroupsOnly: true,
+      allowCrossDeskInteraction: true,
+      agents: [],
+      agentGroups: [],
+    };
+    db.ticket.findFirst.mockResolvedValue({ ...ticket, serviceDesk: desk });
+    expect(await service.read('t', staff)).toMatchObject({ canManage: false });
+    await expect(service.create('t', remote, staff)).rejects.toThrow(
+      ForbiddenException,
+    );
+    await expect(service.create('t', signed, staff)).rejects.toThrow(
+      ForbiddenException,
+    );
+    await expect(service.cancel('t', 'r1', {}, staff)).rejects.toThrow(
+      ForbiddenException,
+    );
+    expect(db.ticketAcceptance.create).not.toHaveBeenCalled();
+    expect(db.ticketAcceptance.updateMany).not.toHaveBeenCalled();
+    db.ticket.findFirst.mockResolvedValue({
+      ...ticket,
+      serviceDesk: { ...desk, agentGroups: [{ members: [staff] }] },
+    });
+    expect(await service.read('t', staff)).toMatchObject({ canManage: true });
+    await service.create('t', remote, staff);
+    expect(db.ticketAcceptance.create).toHaveBeenCalledTimes(1);
+    db.ticket.findFirst.mockResolvedValue({
+      ...ticket,
+      serviceDesk: { ...desk, agents: [staff] },
+    });
+    await service.cancel('t', 'r1', {}, staff);
+    expect(db.ticketAcceptance.updateMany).toHaveBeenCalledTimes(1);
+  },
+);

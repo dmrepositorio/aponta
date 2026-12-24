@@ -24,6 +24,7 @@ async function openTicket({
   allowed = true,
   existing = false,
   remote = true,
+  canManage = true,
   fail = false,
 } = {}) {
   vi.clearAllMocks();
@@ -82,7 +83,12 @@ async function openTicket({
         throw new Error('offline');
       }
       return {
-        data: { acceptance, requesterName: 'Ana', canRequestRemote: remote },
+        data: {
+          acceptance,
+          requesterName: 'Ana',
+          canManage,
+          canRequestRemote: remote,
+        },
       };
     }
     return { data: [] };
@@ -181,3 +187,18 @@ it('falha de leitura não oferece coleta duplicada', async () => {
   );
   expect(await screen.findByLabelText(/Resumo do atendimento/)).toBeVisible();
 });
+
+it.each([true, false])(
+  'mesa de consulta não permite solicitar ou cancelar, pendente %s',
+  async (existing) => {
+    await openTicket({ existing, canManage: false });
+    expect(
+      await screen.findByText(/Somente atendentes vinculados/),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole('button', { name: 'Cancelar solicitação' }),
+    ).toBeNull();
+    expect(screen.queryByLabelText(/Resumo do atendimento/)).toBeNull();
+    expect(api.post).not.toHaveBeenCalled();
+  },
+);
