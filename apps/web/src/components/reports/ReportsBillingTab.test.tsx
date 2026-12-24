@@ -78,3 +78,15 @@ it('conserva os nomes dos cabeçalhos quando a aba estreita oculta os botões', 
     expect(copy.textContent).toBe(label);
   }
 });
+
+it('permite filtrar um cliente e conferir a composição sem incluir outros no total', async () => {
+  const user = userEvent.setup();
+  render(<Panel />);
+  await user.click(screen.getByRole('combobox', { name: 'Cliente' }));
+  await user.click(screen.getByRole('option', { name: 'Alfa' }));
+  const table = screen.getByRole('table');
+  expect(within(table).queryByText('Zulu')).toBeNull();
+  expect(within(table).getAllByRole('row').at(-1)).toHaveTextContent(
+    /Total.*0,00/,
+  );
+});
