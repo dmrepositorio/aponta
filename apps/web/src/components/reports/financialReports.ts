@@ -1,0 +1,147 @@
+import type { BillingItem } from '../../hooks/useReports';
+import type { CommercialResult } from '../contracts/CommercialResultTable';
+
+export type ReportCell = string | number;
+export interface FinancialReport {
+  title: string;
+  file: string;
+  context: string;
+  note: string;
+  columns: { label: string; width: number; format?: string }[];
+  rows: ReportCell[][];
+  totals?: ReportCell[];
+}
+const currency = '"R$" #,##0.00;[Red]-"R$" #,##0.00';
+const hours = '0.00" h"';
+const amount = (cents: number | null) =>
+  cents === null ? 'Não informado' : cents / 100;
+const periodLabel = (period: string) =>
+  period === 'all' ? 'Projeto completo' : period;
+const time = (minutes: number) => minutes / 60;
+function warnings(row: CommercialResult) {
+  const notes = [];
+  if (row.unknownRevenueMinutes > 0)
+    notes.push(`Receita incompleta: ${row.unknownRevenueMinutes} min.`);
+  if (row.hasIncompleteCosts)
+    notes.push(
+      `Custo incompleto: ${row.unknownCostMinutes} min sem custo cadastrado.`,
+    );
+  if (row.status === 'PARTIAL_MONTH_REVENUE_PENDING')
+    notes.push('Mês parcial: receita aguardando definição comercial.');
+  if (row.status === 'PROJECT_MONTH_REVENUE_UNALLOCATED')
+    notes.push('Preço global do empreito sem rateio mensal.');
+  if (row.type === 'FIXED_PROJECT')
+    notes.push(
+      'Saldo parcial do projeto, sem previsão de custo restante. Não representa resultado final.',
+    );
+  return notes.join(' ');
+}
+
+export function commercialReport(
+  rows: CommercialResult[],
+  month: string,
+  filtered: boolean,
+): FinancialReport {
+  return {
+    title: 'Resultado gerencial',
+    file: 'resultado-gerencial',
+    context: [
+      filtered ? rows[0].contractName : 'Todos os contratos',
+      month || [...new Set(rows.map((r) => periodLabel(r.period)))].join(' / '),
+    ].join('   •   '),
+    note: 'Resultado operacional estimado. Valores sem apuração não equivalem a zero.',
+    columns: [
+      { label: 'Contrato', width: 34 },
+      { label: 'Empresa', width: 30 },
+      { label: 'Período', width: 22 },
+      { label: 'Esforço', width: 16, format: hours },
+      { label: 'Bonificação', width: 18, format: hours },
+      { label: 'Estimativa restante', width: 23, format: hours },
+      { label: 'Receita gerencial', width: 23, format: currency },
+      { label: 'Receita fixa', width: 21, format: currency },
+      { label: 'Incremental', width: 21, format: currency },
+      { label: 'Custo conhecido', width: 23, format: currency },
+      { label: 'Resultado estimado', width: 28, format: currency },
+      { label: 'Observações', width: 58 },
+    ],
+    rows: rows.map((r) => [
+      r.contractName,
+      r.organizationName,
+      periodLabel(r.period),
+      time(r.effortMinutes),
+      time(r.bonusMinutes),
+      r.remainingEstimateMinutes === null
+        ? '—'
+        : time(r.remainingEstimateMinutes),
+      amount(r.totalRevenueCents),
+      amount(r.fixedRevenueCents),
+      amount(r.incrementalRevenueCents),
+      amount(r.knownCostCents),
+      r.resultCents === null ? 'Resultado desconhecido' : amount(r.resultCents),
+      warnings(r),
+    ]),
+  };
+}
+
+type BillingAmounts = Pick<
+  BillingItem,
+  | 'billableMinutes'
+  | 'nonBillableMinutes'
+  | 'coveredMinutes'
+  | 'excessMinutes'
+  | 'totalValueCents'
+  | 'unknownValuationCount'
+>;
+function billingLine(name: string, r: BillingAmounts) {
+  return [
+    name,
+    time(r.billableMinutes),
+    time(r.nonBillableMinutes),
+    time(r.billableMinutes + r.nonBillableMinutes),
+    time(r.coveredMinutes),
+    time(r.excessMinutes),
+    amount(r.totalValueCents),
+    r.unknownValuationCount,
+  ];
+}
+export function billingReport(
+  rows: BillingItem[],
+  contract: string,
+  start: string,
+  end: string,
+): FinancialReport {
+  const sum = (field: keyof BillingAmounts) =>
+    rows.reduce((acc, r) => acc + r[field], 0);
+  return {
+    title: 'Faturamento Base',
+    file: 'faturamento-base',
+    context: [
+      contract,
+      start && 'Desde ' + start,
+      end && 'Até ' + end + ' (exclusivo)',
+      !start && !end && 'Todos os ciclos',
+    ]
+      .filter(Boolean)
+      .join('   •   '),
+    note: 'Ciclos de São Paulo. Valores informativos, sem cobrança ou mensalidade. Sem valorização indica a quantidade de apontamentos sem valor calculado.',
+    columns: [
+      { label: 'Cliente / Organização', width: 36 },
+      { label: 'Faturáveis', width: 18, format: hours },
+      { label: 'Não faturáveis', width: 20, format: hours },
+      { label: 'Total trabalhado', width: 22, format: hours },
+      { label: 'Coberto', width: 16, format: hours },
+      { label: 'Excedente', width: 17, format: hours },
+      { label: 'Valor conhecido', width: 23, format: currency },
+      { label: 'Sem valorização', width: 22 },
+    ],
+    rows: rows.map((r) => billingLine(r.organizationName, r)),
+    totals: billingLine('Total', {
+      billableMinutes: sum('billableMinutes'),
+      nonBillableMinutes: sum('nonBillableMinutes'),
+      coveredMinutes: sum('coveredMinutes'),
+      excessMinutes: sum('excessMinutes'),
+      totalValueCents: sum('totalValueCents'),
+      unknownValuationCount: sum('unknownValuationCount'),
+    }),
+  };
+}

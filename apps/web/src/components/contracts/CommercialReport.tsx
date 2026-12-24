@@ -122,7 +122,13 @@ export function CommercialReport({
           Não foi possível carregar o resultado gerencial.
         </EzAlert>
       )}
-      {report.data && <CommercialResultTable rows={report.data} />}
+      {!report.isError && report.data && (
+        <CommercialResultTable
+          month={month}
+          filtered={!!contractId}
+          rows={report.data}
+        />
+      )}
       <section className="space-y-3">
         <h2 className="text-lg font-semibold">Custo por técnico e vigência</h2>
         <p className="text-sm">

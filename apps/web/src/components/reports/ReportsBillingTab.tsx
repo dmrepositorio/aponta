@@ -1,3 +1,5 @@
+import { ReportExport } from './ReportExport';
+import { billingReport } from './financialReports';
 import axios from 'axios';
 import type { useReportBilling, BillingItem } from '../../hooks/useReports';
 import type { useContracts } from '../../hooks/useContracts';
@@ -92,6 +94,15 @@ export function ReportsBillingTab({
   rangeInvalid: boolean;
   updateParams: (patch: Record<string, string>, replace?: boolean) => void;
 }) {
+  const sorted = sortRows(
+    billingQ.data ?? [],
+    billingSort,
+    BILLING_SORT_VALUES,
+  );
+  const contract = contractsQ.data?.find((item) => item.id === contractId);
+  const contractName = contractId
+    ? contract?.name || contract?.organization?.name || 'Contrato selecionado'
+    : 'Todos os contratos';
   return (
     <>
       <p className="text-sm text-gray-600">
@@ -175,6 +186,16 @@ export function ReportsBillingTab({
       )}
       {billingQ.data && billingQ.data.length > 0 && (
         <>
+          {!rangeInvalid && !billingQ.isError && (
+            <div className="flex justify-end">
+              <ReportExport
+                count={sorted.length}
+                report={() =>
+                  billingReport(sorted, contractName, startMonth, endMonth)
+                }
+              />
+            </div>
+          )}
           <EzGridWrapper tableLabel="Faturamento base por contrato">
             <thead className="bg-gray-90">
               <tr>
@@ -198,36 +219,34 @@ export function ReportsBillingTab({
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
-              {sortRows(billingQ.data, billingSort, BILLING_SORT_VALUES).map(
-                (item) => (
-                  <tr key={item.organizationId} className="hover:bg-gray-90">
-                    <td className="px-4 py-3 font-medium text-gray-900">
-                      {item.organizationName}
-                    </td>
-                    <td className="px-4 py-3 text-right font-medium text-gray-900 tabular-nums">
-                      {formatHours(item.billableMinutes)}
-                    </td>
-                    <td className="px-4 py-3 text-right text-gray-600 tabular-nums">
-                      {formatHours(item.nonBillableMinutes)}
-                    </td>
-                    <td className="px-4 py-3 text-right font-bold text-gray-900 tabular-nums">
-                      {formatHours(
-                        item.billableMinutes + item.nonBillableMinutes,
-                      )}
-                    </td>
-                    <td className="px-4 py-3 text-right tabular-nums">
-                      {formatHours(item.coveredMinutes)} /{' '}
-                      {formatHours(item.excessMinutes)}
-                    </td>
-                    <td className="px-4 py-3 text-right tabular-nums">
-                      {formatBrl(item.totalValueCents)}
-                    </td>
-                    <td className="px-4 py-3 text-right tabular-nums">
-                      {item.unknownValuationCount}
-                    </td>
-                  </tr>
-                ),
-              )}
+              {sorted.map((item) => (
+                <tr key={item.organizationId} className="hover:bg-gray-90">
+                  <td className="px-4 py-3 font-medium text-gray-900">
+                    {item.organizationName}
+                  </td>
+                  <td className="px-4 py-3 text-right font-medium text-gray-900 tabular-nums">
+                    {formatHours(item.billableMinutes)}
+                  </td>
+                  <td className="px-4 py-3 text-right text-gray-600 tabular-nums">
+                    {formatHours(item.nonBillableMinutes)}
+                  </td>
+                  <td className="px-4 py-3 text-right font-bold text-gray-900 tabular-nums">
+                    {formatHours(
+                      item.billableMinutes + item.nonBillableMinutes,
+                    )}
+                  </td>
+                  <td className="px-4 py-3 text-right tabular-nums">
+                    {formatHours(item.coveredMinutes)} /{' '}
+                    {formatHours(item.excessMinutes)}
+                  </td>
+                  <td className="px-4 py-3 text-right tabular-nums">
+                    {formatBrl(item.totalValueCents)}
+                  </td>
+                  <td className="px-4 py-3 text-right tabular-nums">
+                    {item.unknownValuationCount}
+                  </td>
+                </tr>
+              ))}
             </tbody>
             <tfoot className="border-t-2 border-gray-200 bg-gray-90">
               <tr>
