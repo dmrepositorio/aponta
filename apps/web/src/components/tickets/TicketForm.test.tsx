@@ -50,7 +50,7 @@ function mockApiGet(overrides: Record<string, unknown> = {}) {
     if (url === '/tickets') {
       return Promise.resolve({
         data: overrides.tickets ?? [
-          { id: 'tkt-parent-1', title: 'Issue original' },
+          { id: 'tkt-parent-1', protocol: 'AP-1', title: 'Issue original' },
         ],
       });
     }
