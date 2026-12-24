@@ -76,11 +76,13 @@ it('não confirma uma cópia anterior no novo contexto', async () => {
 });
 
 function deferred<T>() {
+  let reject!: (reason: Error) => void;
   let resolve!: (value: T) => void;
-  const promise = new Promise<T>((complete) => {
+  const promise = new Promise<T>((complete, fail) => {
+    reject = fail;
     resolve = complete;
   });
-  return { promise, resolve };
+  return { promise, resolve, reject };
 }
 
 it('nomeia a busca pelo campo pesquisado e mantém a barra somente leitura', () => {
@@ -105,4 +107,17 @@ it('nomeia a busca pelo campo pesquisado e mantém a barra somente leitura', () 
     screen.getByRole('searchbox', { name: 'Buscar senha por nome' }),
   ).toBeVisible();
   expect(screen.queryByRole('button', { name: 'Nova senha' })).toBeNull();
+});
+
+it('descarta a mensagem de falha de uma cópia de URL da pasta anterior', async () => {
+  const { result, writeText } = prepareCopy();
+  const writing = deferred<void>();
+  writeText.mockReturnValueOnce(writing.promise);
+  const copy = result.current.handleCopyUrl('demo', 'https://example.org');
+  act(() => result.current.hideAllFields());
+  await act(async () => {
+    writing.reject(new Error('denied'));
+    await copy;
+  });
+  expect(result.current.feedback).toBeNull();
 });

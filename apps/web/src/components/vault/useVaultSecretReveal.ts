@@ -18,6 +18,14 @@ import {
   type SecretField,
 } from './vaultPageCommon';
 
+type RevealAction = ReturnType<typeof useRevealCredential>['mutateAsync'];
+interface SecretRequest {
+  mutateAsync: (
+    request: Parameters<RevealAction>[0],
+  ) => ReturnType<RevealAction>;
+  reset: () => void;
+}
+
 export type VaultSecretReveal = ReturnType<typeof useVaultSecretReveal>;
 
 export function useVaultSecretReveal({
@@ -25,7 +33,7 @@ export function useVaultSecretReveal({
   revealMutation,
 }: {
   searchTimer: RefObject<ReturnType<typeof setTimeout> | undefined>;
-  revealMutation: ReturnType<typeof useRevealCredential>;
+  revealMutation: SecretRequest;
 }) {
   // Keyed by `<credentialId>:<field>`; each revealed value hides itself after REVEAL_TTL_MS.
   const [revealed, setRevealed] = useState<Record<string, string>>({});
@@ -48,7 +56,7 @@ export function useVaultSecretReveal({
   const copiedTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
     undefined,
   );
-  // Bumped on every clear: a reveal that answers after it must not show its value.
+  // Ao mudar o contexto, respostas anteriores não podem revelar nem copiar valores.
   const generation = useRef(0);
 
   useEffect(() => {
@@ -170,7 +178,7 @@ function vaultSecretHandlers({
   setAnnouncement,
   revealTimers,
 }: {
-  revealMutation: ReturnType<typeof useRevealCredential>;
+  revealMutation: SecretRequest;
   revealed: Record<string, string>;
   generation: RefObject<number>;
   showFeedback: (next: Feedback | null) => void;
@@ -185,6 +193,7 @@ function vaultSecretHandlers({
   revealTimers: RefObject<Map<string, ReturnType<typeof setTimeout>>>;
 }) {
   const handleCopy = async (credentialId: string, field: SecretField) => {
+    const startedAt = generation.current;
     showFeedback(null);
     try {
       const value = await revealMutation.mutateAsync({
@@ -193,22 +202,28 @@ function vaultSecretHandlers({
         intent: 'copy',
       });
       revealMutation.reset();
+      if (startedAt !== generation.current) return;
       if (!value) throw new Error('empty value');
       await navigator.clipboard.writeText(value);
+      if (startedAt !== generation.current) return;
       showFeedback({ kind: 'success', text: SECRET_FIELDS[field].copied });
       markCopied(`${credentialId}:${field}`);
     } catch {
+      if (startedAt !== generation.current) return;
       showFeedback({ kind: 'error', text: SECRET_FIELDS[field].copyError });
     }
   };
 
   const handleCopyUrl = async (credentialId: string, url: string) => {
+    const startedAt = generation.current;
     showFeedback(null);
     try {
       await navigator.clipboard.writeText(url);
+      if (startedAt !== generation.current) return;
       showFeedback({ kind: 'success', text: 'URL copiada' });
       markCopied(`${credentialId}:url`);
     } catch {
+      if (startedAt !== generation.current) return;
       showFeedback({ kind: 'error', text: 'Não foi possível copiar a URL.' });
     }
   };

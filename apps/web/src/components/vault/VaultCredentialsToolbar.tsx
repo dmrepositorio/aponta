@@ -28,22 +28,23 @@ export function VaultCredentialsToolbar({
   openFolderModal: (next: { folder?: VaultFolder }) => void;
   askDelete: (target: DeleteTarget) => void;
   meta: VaultCredentialsMeta | undefined;
-  credentialsQuery: VaultCredentialsQuery;
+  credentialsQuery: Pick<VaultCredentialsQuery, 'isPlaceholderData'>;
   openCredentialModal: (next: { credential?: VaultCredential }) => void;
 }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 px-4 py-3">
-      <div className="flex flex-wrap items-center gap-3">
+    <div className="vault-toolbar flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 px-4 py-3">
+      <div className="flex min-w-0 flex-wrap items-center gap-3">
         <EzTextInput
           type="search"
+          aria-label="Buscar senha por nome"
           placeholder="Buscar senha..."
           value={searchInput}
           onChange={(e) => handleSearch(e.target.value)}
           leftIcon={<Search className="h-4 w-4" />}
-          className="max-w-xs"
+          className="min-w-0 w-full max-w-xs"
         />
         {canEdit && selectedFolder && (
-          <div className="flex items-center gap-2 text-sm text-gray-600">
+          <div className="flex min-w-0 items-center gap-2 text-sm text-gray-600 [overflow-wrap:anywhere]">
             <span>
               Pasta: <strong>{selectedFolder.name}</strong>
             </span>
@@ -69,7 +70,7 @@ export function VaultCredentialsToolbar({
           </div>
         )}
       </div>
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="vault-toolbar-actions flex min-w-0 flex-wrap items-center gap-3">
         {meta && !credentialsQuery.isPlaceholderData && (
           <span className="text-sm text-gray-600">
             {meta.total === 1 ? '1 senha' : `${meta.total} senhas`}

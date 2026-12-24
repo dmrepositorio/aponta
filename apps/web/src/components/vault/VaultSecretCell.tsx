@@ -30,17 +30,21 @@ export function VaultSecretCell({
   handleCopy,
 }: VaultSecretCellState & { cred: VaultCredential; field: SecretField }) {
   if (!(field === 'username' ? cred.hasUsername : cred.hasPassword))
-    return <span className="text-gray-400">—</span>;
+    return <span className="text-gray-600">—</span>;
   const { noun } = SECRET_FIELDS[field];
   const key = `${cred.id}:${field}`;
   const shown = key in revealed;
   return (
     <div className="flex items-center gap-1 text-gray-700">
-      <span className={shown ? 'select-all break-all font-mono' : undefined}>
+      <span
+        className={
+          shown ? 'min-w-0 flex-1 select-all break-all font-mono' : 'flex-1'
+        }
+      >
         {shown ? revealed[key] : '••••••••'}
       </span>
       {shown && (
-        <span className="shrink-0 text-xs tabular-nums text-gray-500">
+        <span className="shrink-0 text-xs tabular-nums text-gray-600">
           {Math.max(0, Math.ceil(((expiresAt[key] ?? now) - now) / 1000))} s
         </span>
       )}
