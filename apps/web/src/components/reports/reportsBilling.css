@@ -1,0 +1,100 @@
+.billing-report {
+  container: billing / inline-size;
+}
+.billing-filters {
+  grid-template-columns: minmax(0, 1fr);
+}
+.billing-order,
+.billing-header-label,
+.billing-label {
+  display: none;
+}
+.billing-order > :first-child {
+  min-width: 0;
+  flex: 1;
+}
+@container billing (width >= 44rem) {
+  .billing-filters {
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr) auto;
+  }
+  .billing-filters > button {
+    margin-top: 1.5rem;
+  }
+}
+.billing-table {
+  table-layout: fixed;
+  overflow-wrap: anywhere;
+  th,
+  td {
+    padding: 12px;
+  }
+  thead th:first-child {
+    width: 20%;
+  }
+  thead th:nth-child(5) {
+    width: 16%;
+  }
+  thead button {
+    max-width: 100%;
+    text-align: inherit;
+  }
+  thead svg {
+    flex-shrink: 0;
+  }
+}
+/* O espaço do painel pode ser menor que a janela quando o menu está aberto. */
+@container billing (width < 64rem) {
+  .billing-order {
+    display: flex;
+  }
+  .billing-table {
+    &,
+    tbody,
+    tfoot,
+    tr {
+      display: block;
+    }
+    thead {
+      position: absolute;
+      clip-path: inset(50%);
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+    }
+    .billing-header-label {
+      display: inline;
+    }
+    thead button {
+      display: none;
+    }
+    th[scope='row'] {
+      display: block;
+      background: var(--color-gray-80);
+    }
+    td {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 8px;
+      align-items: center;
+      border-top: 1px solid var(--color-gray-100);
+      padding-block: 9px;
+    }
+    .billing-label {
+      display: block;
+      text-align: left;
+      color: var(--color-gray-600);
+      font-weight: 500;
+    }
+    tbody tr + tr {
+      border-top-width: 4px;
+    }
+  }
+}
+@container billing (width < 22rem) {
+  .billing-order > button {
+    width: 44px;
+  }
+  .billing-order > button span {
+    display: none;
+  }
+}

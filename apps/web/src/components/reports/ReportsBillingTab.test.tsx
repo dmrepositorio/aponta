@@ -1,0 +1,80 @@
+import { useState, type ComponentProps } from 'react';
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { it, expect, vi } from 'vitest';
+import { ReportsBillingTab } from './ReportsBillingTab';
+import type { SortState } from './ReportsSortableTable';
+
+type Props = ComponentProps<typeof ReportsBillingTab>;
+const rows = ['Zulu', 'Alfa'].map((organizationName, i) => ({
+  organizationName,
+  organizationId: String(i),
+  billableMinutes: 60,
+  nonBillableMinutes: 30,
+  coveredMinutes: 45,
+  excessMinutes: 15,
+  totalValueCents: i ? 0 : 12345,
+  unknownValuationCount: i,
+}));
+function Panel({ failed = false, invalid = false }) {
+  const [order, setOrder] = useState<SortState>(null);
+  return (
+    <ReportsBillingTab
+      billingQ={{ data: rows, isError: failed } as Props['billingQ']}
+      contractsQ={{ data: [] }}
+      contractId=""
+      startMonth=""
+      endMonth=""
+      rangeInvalid={invalid}
+      updateParams={vi.fn()}
+      billingSort={order}
+      setBillingSort={setOrder}
+    />
+  );
+}
+
+it('ordena pelo seletor e cabeçalho, inverte e restaura mantendo o total no fim', async () => {
+  const user = userEvent.setup();
+  render(<Panel />);
+  const table = screen.getByRole('table');
+  const first = () => within(table).getAllByRole('row')[1];
+  const selector = screen.getByRole('combobox', { name: 'Ordenar por' });
+  await user.click(selector);
+  await user.click(screen.getByRole('option', { name: 'Valor conhecido' }));
+  expect(first()).toHaveTextContent('Alfa');
+  await user.click(
+    screen.getByRole('button', { name: /inverter para decrescente/i }),
+  );
+  expect(first()).toHaveTextContent('Zulu');
+  await user.click(
+    within(table).getByRole('button', { name: 'Cliente / Organização' }),
+  );
+  expect(first()).toHaveTextContent('Alfa');
+  await user.click(screen.getByRole('button', { name: 'Restaurar ordem' }));
+  expect(first()).toHaveTextContent('Zulu');
+  expect(table.querySelector('[aria-sort]')).toBeNull();
+  expect(within(table).getAllByRole('row').at(-1)).toHaveTextContent(
+    /Total.*123,45/,
+  );
+  expect(rows[0].organizationName).toBe('Zulu');
+});
+it('oculta resultados antigos e exportação em falha ou período inválido', () => {
+  const { rerender } = render(<Panel failed />);
+  expect(screen.queryByRole('table')).toBeNull();
+  rerender(<Panel invalid />);
+  expect(screen.queryByRole('table')).toBeNull();
+  expect(screen.queryByText('Exportar relatório')).toBeNull();
+});
+
+it('conserva os nomes dos cabeçalhos quando a aba estreita oculta os botões', () => {
+  render(<Panel />);
+  const headers = screen.getAllByRole('columnheader');
+  expect(headers).toHaveLength(7);
+  for (const header of headers) {
+    const copy = header.cloneNode(true) as HTMLElement;
+    const button = within(copy).getByRole('button');
+    const label = button.textContent;
+    button.remove();
+    expect(copy.textContent).toBe(label);
+  }
+});

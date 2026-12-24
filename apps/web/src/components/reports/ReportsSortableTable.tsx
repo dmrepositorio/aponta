@@ -38,6 +38,7 @@ export const formatHours = (minutes: number) => {
 
 export function SortableTh({
   columnKey,
+  compactLabelClassName,
   label,
   icon,
   align = 'left',
@@ -46,6 +47,7 @@ export function SortableTh({
   onSort,
 }: {
   columnKey: string;
+  compactLabelClassName?: string;
   label: string;
   icon?: ReactNode;
   align?: 'left' | 'right';
@@ -58,12 +60,16 @@ export function SortableTh({
   return (
     <th
       scope="col"
+      aria-label={label}
       aria-sort={
         active ? (sort.dir === 'asc' ? 'ascending' : 'descending') : undefined
       }
       aria-describedby={describedBy}
       className={`px-4 py-3 font-semibold text-gray-700 ${align === 'right' ? 'text-right' : 'text-left'}`}
     >
+      {compactLabelClassName && (
+        <span className={compactLabelClassName}>{label}</span>
+      )}
       <button
         type="button"
         onClick={() => onSort(columnKey)}

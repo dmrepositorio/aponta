@@ -1,5 +1,8 @@
+import { useRef } from 'react';
+import { ArrowDown, ArrowUp } from 'lucide-react';
+import './reportsBilling.css';
 import { ReportExport } from './ReportExport';
-import { billingReport } from './financialReports';
+import { billingReport, billingTotals } from './financialReports';
 import axios from 'axios';
 import type { useReportBilling, BillingItem } from '../../hooks/useReports';
 import type { useContracts } from '../../hooks/useContracts';
@@ -35,31 +38,33 @@ function billingErrorMessage(error: unknown): string {
   return 'Falha temporária ao carregar o faturamento. Tente novamente em instantes.';
 }
 
-const sumBy = <T,>(rows: T[], pick: (row: T) => number) =>
-  rows.reduce((sum, row) => sum + pick(row), 0);
-
 const formatBrl = (cents: number) =>
   (cents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
 const LEGEND_KNOWN_ID = 'reports-legend-known-value';
 const LEGEND_UNKNOWN_ID = 'reports-legend-unknown-valuation';
 
-const BILLING_COLUMNS: { key: string; label: string; describedBy?: string }[] =
-  [
-    { key: 'billable', label: 'Horas Faturáveis' },
-    { key: 'nonBillable', label: 'Horas Não Faturáveis' },
-    { key: 'worked', label: 'Total Trabalhado' },
-    { key: 'covered', label: 'Coberto / Excedente' },
-    { key: 'value', label: 'Valor conhecido', describedBy: LEGEND_KNOWN_ID },
-    {
-      key: 'unknown',
-      label: 'Sem valorização',
-      describedBy: LEGEND_UNKNOWN_ID,
-    },
-  ];
+type BillingMetric =
+  'billable' | 'nonBillable' | 'worked' | 'covered' | 'value' | 'unknown';
+const BILLING_COLUMNS: {
+  key: BillingMetric;
+  label: string;
+  describedBy?: string;
+}[] = [
+  { key: 'billable', label: 'Horas Faturáveis' },
+  { key: 'nonBillable', label: 'Horas Não Faturáveis' },
+  { key: 'worked', label: 'Total Trabalhado' },
+  { key: 'covered', label: 'Coberto / Excedente' },
+  { key: 'value', label: 'Valor conhecido', describedBy: LEGEND_KNOWN_ID },
+  {
+    key: 'unknown',
+    label: 'Sem valorização',
+    describedBy: LEGEND_UNKNOWN_ID,
+  },
+];
 
 const BILLING_SORT_VALUES: Record<
-  string,
+  BillingMetric | 'organization',
   (item: BillingItem) => string | number
 > = {
   organization: (item) => item.organizationName,
@@ -84,16 +89,28 @@ export function ReportsBillingTab({
   rangeInvalid,
   updateParams,
 }: {
-  billingQ: ReturnType<typeof useReportBilling>;
+  billingQ: Pick<
+    ReturnType<typeof useReportBilling>,
+    'data' | 'isLoading' | 'isFetching' | 'isError' | 'error' | 'refetch'
+  >;
   billingSort: SortState;
   setBillingSort: (sort: SortState) => void;
-  contractsQ: ReturnType<typeof useContracts>;
+  contractsQ: Pick<ReturnType<typeof useContracts>, 'data'>;
   contractId: string;
   startMonth: string;
   endMonth: string;
   rangeInvalid: boolean;
   updateParams: (patch: Record<string, string>, replace?: boolean) => void;
 }) {
+  const panel = useRef<HTMLElement>(null);
+  function restoreOrder() {
+    const root = panel.current;
+    root?.querySelector<HTMLButtonElement>('th[aria-sort] button')?.focus();
+    root?.querySelector<HTMLElement>('.billing-order [role=combobox]')?.focus();
+    setBillingSort(null);
+  }
+  const Arrow = billingSort?.dir === 'desc' ? ArrowDown : ArrowUp;
+  const ready = !rangeInvalid && !billingQ.isError && !billingQ.isLoading;
   const sorted = sortRows(
     billingQ.data ?? [],
     billingSort,
@@ -104,13 +121,17 @@ export function ReportsBillingTab({
     ? contract?.name || contract?.organization?.name || 'Contrato selecionado'
     : 'Todos os contratos';
   return (
-    <>
+    <section
+      ref={panel}
+      className="billing-report min-w-0 space-y-4"
+      aria-label="Faturamento por cliente"
+    >
       <p className="text-sm text-gray-600">
         Valores informativos dos apontamentos, sem emissão de cobrança ou
         mensalidade. Ciclos mensais em America/Sao_Paulo; valores históricos
         preservados.
       </p>
-      <div className="flex flex-wrap items-end gap-4">
+      <div className="billing-filters grid items-start gap-3">
         <EzComboBox
           id="billing-contract"
           label="Contrato"
@@ -178,16 +199,27 @@ export function ReportsBillingTab({
           <EzSpinner label="Carregando faturamento..." />
         </div>
       )}
-      {!billingQ.isLoading && billingQ.data?.length === 0 && (
+      {ready && billingQ.data?.length === 0 && (
         <EzEmptyCard
           title="Nenhum dado financeiro no período."
           description="Amplie o período ou escolha outro contrato."
         />
       )}
-      {billingQ.data && billingQ.data.length > 0 && (
+      {ready && sorted.length > 0 && (
         <>
-          {!rangeInvalid && !billingQ.isError && (
-            <div className="flex justify-end">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-[13px] font-medium text-gray-700">
+              {sorted.length} {sorted.length === 1 ? 'cliente' : 'clientes'}
+            </span>
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                className="ez-touch-target ez-focus rounded-control text-[13px] font-medium text-brand-700 enabled:cursor-pointer enabled:hover:underline disabled:text-gray-500"
+                disabled={!billingSort}
+                onClick={restoreOrder}
+              >
+                Restaurar ordem
+              </button>
               <ReportExport
                 count={sorted.length}
                 report={() =>
@@ -195,11 +227,56 @@ export function ReportsBillingTab({
                 }
               />
             </div>
-          )}
-          <EzGridWrapper tableLabel="Faturamento base por contrato">
+          </div>
+          <div className="billing-order items-end gap-2">
+            <EzComboBox
+              id="billing-order"
+              label="Ordenar por"
+              value={billingSort?.key ?? ''}
+              onChange={(event) =>
+                setBillingSort(
+                  event.target.value
+                    ? { key: event.target.value, dir: 'asc' }
+                    : null,
+                )
+              }
+            >
+              <option value="">Ordem original</option>
+              <option value="organization">Cliente / Organização</option>
+              {BILLING_COLUMNS.map(({ key, label }) => (
+                <option key={key} value={key}>
+                  {label}
+                </option>
+              ))}
+            </EzComboBox>
+            {billingSort && (
+              <button
+                type="button"
+                className="ez-focus ez-touch-target inline-flex h-11 shrink-0 cursor-pointer items-center justify-center gap-1 rounded-control border border-gray-300 px-2 text-xs font-medium text-gray-800"
+                aria-label={
+                  billingSort.dir === 'asc'
+                    ? 'Ordem crescente, inverter para decrescente'
+                    : 'Ordem decrescente, inverter para crescente'
+                }
+                onClick={() =>
+                  setBillingSort(nextSort(billingSort, billingSort.key))
+                }
+              >
+                <Arrow aria-hidden="true" className="size-4" />
+                <span>
+                  {billingSort.dir === 'asc' ? 'Crescente' : 'Decrescente'}
+                </span>
+              </button>
+            )}
+          </div>
+          <EzGridWrapper
+            tableClassName="billing-table sm:min-w-0 text-sm"
+            tableLabel="Faturamento base por contrato"
+          >
             <thead className="bg-gray-90">
               <tr>
                 <SortableTh
+                  compactLabelClassName="billing-header-label"
                   columnKey="organization"
                   label="Cliente / Organização"
                   sort={billingSort}
@@ -207,6 +284,7 @@ export function ReportsBillingTab({
                 />
                 {BILLING_COLUMNS.map((column) => (
                   <SortableTh
+                    compactLabelClassName="billing-header-label"
                     key={column.key}
                     columnKey={column.key}
                     label={column.label}
@@ -220,78 +298,15 @@ export function ReportsBillingTab({
             </thead>
             <tbody className="divide-y divide-gray-100">
               {sorted.map((item) => (
-                <tr key={item.organizationId} className="hover:bg-gray-90">
-                  <td className="px-4 py-3 font-medium text-gray-900">
-                    {item.organizationName}
-                  </td>
-                  <td className="px-4 py-3 text-right font-medium text-gray-900 tabular-nums">
-                    {formatHours(item.billableMinutes)}
-                  </td>
-                  <td className="px-4 py-3 text-right text-gray-600 tabular-nums">
-                    {formatHours(item.nonBillableMinutes)}
-                  </td>
-                  <td className="px-4 py-3 text-right font-bold text-gray-900 tabular-nums">
-                    {formatHours(
-                      item.billableMinutes + item.nonBillableMinutes,
-                    )}
-                  </td>
-                  <td className="px-4 py-3 text-right tabular-nums">
-                    {formatHours(item.coveredMinutes)} /{' '}
-                    {formatHours(item.excessMinutes)}
-                  </td>
-                  <td className="px-4 py-3 text-right tabular-nums">
-                    {formatBrl(item.totalValueCents)}
-                  </td>
-                  <td className="px-4 py-3 text-right tabular-nums">
-                    {item.unknownValuationCount}
-                  </td>
-                </tr>
+                <BillingRow
+                  key={item.organizationId}
+                  name={item.organizationName}
+                  amounts={item}
+                />
               ))}
             </tbody>
-            <tfoot className="border-t-2 border-gray-200 bg-gray-90">
-              <tr>
-                <th
-                  scope="row"
-                  className="px-4 py-3 text-left font-semibold text-gray-900"
-                >
-                  Total
-                </th>
-                <td className="px-4 py-3 text-right font-semibold text-gray-900 tabular-nums">
-                  {formatHours(
-                    sumBy(billingQ.data, (item) => item.billableMinutes),
-                  )}
-                </td>
-                <td className="px-4 py-3 text-right font-semibold text-gray-900 tabular-nums">
-                  {formatHours(
-                    sumBy(billingQ.data, (item) => item.nonBillableMinutes),
-                  )}
-                </td>
-                <td className="px-4 py-3 text-right font-semibold text-gray-900 tabular-nums">
-                  {formatHours(
-                    sumBy(
-                      billingQ.data,
-                      (item) => item.billableMinutes + item.nonBillableMinutes,
-                    ),
-                  )}
-                </td>
-                <td className="px-4 py-3 text-right font-semibold text-gray-900 tabular-nums">
-                  {formatHours(
-                    sumBy(billingQ.data, (item) => item.coveredMinutes),
-                  )}{' '}
-                  /{' '}
-                  {formatHours(
-                    sumBy(billingQ.data, (item) => item.excessMinutes),
-                  )}
-                </td>
-                <td className="px-4 py-3 text-right font-semibold text-gray-900 tabular-nums">
-                  {formatBrl(
-                    sumBy(billingQ.data, (item) => item.totalValueCents),
-                  )}
-                </td>
-                <td className="px-4 py-3 text-right font-semibold text-gray-900 tabular-nums">
-                  {sumBy(billingQ.data, (item) => item.unknownValuationCount)}
-                </td>
-              </tr>
+            <tfoot className="border-t-2 border-gray-200 bg-gray-90 font-semibold">
+              <BillingRow name="Total" amounts={billingTotals(sorted)} total />
             </tfoot>
           </EzGridWrapper>
           <ul className="space-y-1 text-[13px] text-gray-600">
@@ -304,6 +319,53 @@ export function ReportsBillingTab({
           </ul>
         </>
       )}
-    </>
+    </section>
+  );
+}
+
+function BillingRow({
+  name,
+  amounts,
+  total = false,
+}: {
+  name: string;
+  amounts: ReturnType<typeof billingTotals>;
+  total?: boolean;
+}) {
+  const values: Record<BillingMetric, string | number> = {
+    billable: formatHours(amounts.billableMinutes),
+    nonBillable: formatHours(amounts.nonBillableMinutes),
+    worked: formatHours(amounts.billableMinutes + amounts.nonBillableMinutes),
+    covered:
+      formatHours(amounts.coveredMinutes) +
+      ' / ' +
+      formatHours(amounts.excessMinutes),
+    value: formatBrl(amounts.totalValueCents),
+    unknown: amounts.unknownValuationCount,
+  };
+  return (
+    <tr className={total ? undefined : 'hover:bg-gray-90'}>
+      <th scope="row" className="text-left font-semibold">
+        {name}
+      </th>
+      {BILLING_COLUMNS.map(({ key, label, describedBy }) => (
+        <td
+          key={key}
+          aria-describedby={describedBy}
+          className="text-right tabular-nums"
+        >
+          <span className="billing-label" aria-hidden="true">
+            {label}
+          </span>
+          <span
+            className={
+              key === 'worked' || key === 'value' ? 'font-semibold' : undefined
+            }
+          >
+            {values[key]}
+          </span>
+        </td>
+      ))}
+    </tr>
   );
 }
