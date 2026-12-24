@@ -263,10 +263,10 @@ export async function findTickets(
 
     const total = breached.length;
     const start = (page - 1) * limit;
-    const overduePage = breached.slice(start, start + limit);
+    const data = breached.slice(start, start + limit);
 
     return {
-      data: overduePage,
+      data,
       meta: {
         total,
         page,
@@ -276,7 +276,7 @@ export async function findTickets(
     };
   }
 
-  const [pageTickets, total] = await Promise.all([
+  const [data, total] = await Promise.all([
     ctx.prisma.ticket.findMany({
       where,
       skip: (page - 1) * limit,
@@ -288,7 +288,7 @@ export async function findTickets(
   ]);
 
   return {
-    data: pageTickets.map((t) => decorateWithSlaStatus(t)),
+    data: data.map((t) => decorateWithSlaStatus(t)),
     meta: {
       total,
       page,
