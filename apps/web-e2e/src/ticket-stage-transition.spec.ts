@@ -1,3 +1,8 @@
+import {
+  requestPortalAcceptance,
+  confirmAfterClosure,
+  collectInPerson,
+} from './support/ticket-acceptance';
 import { test, expect, type Page } from '@playwright/test';
 import { PrismaClient, Role } from '@prisma/client';
 import { PrismaPg } from '@prisma/adapter-pg';
@@ -32,6 +37,7 @@ test.describe('worklog advances the ticket through desk-configured stages (real 
       requester: randomUUID(),
       desk: randomUUID(),
       ticket: randomUUID(),
+      visit: randomUUID(),
       stageN1: randomUUID(),
       stageN2: randomUUID(),
       stageResolved: randomUUID(),
@@ -84,6 +90,13 @@ test.describe('worklog advances the ticket through desk-configured stages (real 
       await prisma.serviceDesk.create({
         data: {
           id: ids.desk,
+          ticketSections: {
+            create: [
+              { key: 'GENERAL_INFO' },
+              { key: 'WORKLOGS' },
+              { key: 'E_SIGNATURE' },
+            ],
+          },
           name: `Mesa Estágio E2E ${suffix}`,
           organizations: { connect: { id: ids.org } },
           agents: { connect: { id: ids.agent } },
@@ -128,6 +141,16 @@ test.describe('worklog advances the ticket through desk-configured stages (real 
           commercialOrganizationId: ids.org,
           serviceDeskId: ids.desk,
           stageId: ids.stageN1,
+        },
+      });
+      await prisma.ticket.create({
+        data: {
+          id: ids.visit,
+          protocol: 'E2E-VISIT-' + suffix,
+          title: 'Visita técnica',
+          description: 'Rede',
+          requesterId: ids.requester,
+          serviceDeskId: ids.desk,
         },
       });
       const contract = await request.post('/api/contracts', {
@@ -182,6 +205,8 @@ test.describe('worklog advances the ticket through desk-configured stages (real 
         token(ids.agent, Role.AGENT),
       );
       await page.goto(`/tickets/${ids.ticket}`);
+      // O pedido pendente não pode impedir o apontamento nem a transição final.
+      await requestPortalAcceptance(page);
       await page
         .getByRole('tab', { name: 'Apontamentos', exact: true })
         .click();
@@ -266,6 +291,12 @@ test.describe('worklog advances the ticket through desk-configured stages (real 
       });
       // Reaching a final stage also closes the ticket.
       expect(updatedTicket.status).toBe('CLOSED');
+      await confirmAfterClosure(
+        page,
+        ids.ticket,
+        token(ids.requester, Role.CLIENT, ids.org),
+      );
+      await collectInPerson(page, ids.visit);
       const audit = await prisma.ticketAudit.findMany({
         where: { ticketId: ids.ticket, action: 'STAGE_CHANGED' },
       });
@@ -278,7 +309,9 @@ test.describe('worklog advances the ticket through desk-configured stages (real 
     } finally {
       await prisma.worklog.deleteMany({ where: { ticketId: ids.ticket } });
       await prisma.ticketAudit.deleteMany({ where: { ticketId: ids.ticket } });
-      await prisma.ticket.deleteMany({ where: { id: ids.ticket } });
+      await prisma.ticket.deleteMany({
+        where: { id: { in: [ids.ticket, ids.visit] } },
+      });
       await prisma.contractTerm.deleteMany({
         where: { contract: { organizationId: ids.org } },
       });
