@@ -68,6 +68,49 @@ describe('ScheduledJobsPage (DMTE-462 T3)', () => {
     vi.mocked(api.patch).mockResolvedValue({ data: JOBS[0] });
   });
 
+  it('identifica os quatro valores em cada execução no painel estreito', async () => {
+    renderPage();
+    const table = await screen.findByRole('table');
+    for (const row of within(table).getAllByRole('row').slice(1)) {
+      const cells = within(row).getAllByRole('cell');
+      const labels = cells.map(
+        (cell) => cell.querySelector('[aria-hidden="true"]')?.textContent,
+      );
+      expect(labels).toEqual([
+        'Início (Brasília)',
+        'Estado',
+        'Tentativa',
+        'Erro',
+      ]);
+    }
+    expect(screen.queryByRole('button', { name: /ver erro/i })).toBeNull();
+  });
+
+  it('expande e recolhe apenas a falha escolhida pelo teclado sem alterar o agendamento', async () => {
+    const user = userEvent.setup();
+    const runs = ['a', 'b'].map((id) => ({
+      ...JOBS[0].runs[0],
+      id,
+      error: id.repeat(300),
+    }));
+    vi.mocked(api.get).mockResolvedValue({ data: [{ ...JOBS[0], runs }] });
+    renderPage();
+    const [first, second] = await screen.findAllByRole('button', {
+      name: /ver erro/i,
+    });
+    expect(first).toHaveAttribute('aria-expanded', 'false');
+    first.focus();
+    await user.keyboard('{Enter}');
+    expect(first).toHaveAttribute('aria-expanded', 'true');
+    expect(first).toHaveAccessibleName(/recolher erro/i);
+    expect(screen.getByText(runs[0].error)).not.toHaveClass('truncate');
+    expect(second).toHaveAttribute('aria-expanded', 'false');
+    await user.keyboard(' ');
+    expect(first).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByText(runs[0].error)).toHaveClass('truncate');
+    expect(api.patch).not.toHaveBeenCalled();
+  });
+
   it('AC-16: lista a tarefa com o cron atual, a próxima e a última execução', async () => {
     renderPage();
     expect(
