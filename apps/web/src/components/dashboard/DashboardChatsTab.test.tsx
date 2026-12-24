@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { expect, it } from 'vitest';
 import { DashboardChatsTab } from './DashboardChatsTab';
 
-function showChats() {
+function showChats(withSummary = false) {
   render(
     <DashboardChatsTab
       panelProps={() => ({
@@ -13,6 +13,14 @@ function showChats() {
       })}
       summary={{
         openCount: 87,
+        allChats: withSummary
+          ? {
+              inProgress: 0,
+              waitingResponse: 3,
+              avgWaitMinutes: 0,
+              avgServiceMinutes: null,
+            }
+          : undefined,
         closedCount: 0,
         byStatus: {},
         slaBreachedCount: 0,
@@ -73,4 +81,13 @@ it('filtra cada lista separadamente por nome ou grupo e recupera o foco', async 
   expect(screen.getByText('Ana')).toBeVisible();
   expect(departments).toHaveValue('COBRANCA');
   expect(screen.queryByText('Suporte')).toBeNull();
+});
+
+it('preserva zeros, soma apenas chats e distingue médias ausentes', () => {
+  showChats(true);
+  const totals = within(screen.getByTestId('card-todos-os-chats'));
+  expect(totals.getByText('0')).toBeVisible();
+  expect(totals.getByText('0m')).toBeVisible();
+  expect(totals.getAllByText('3')).toHaveLength(2);
+  expect(totals.getByText('—')).toBeVisible();
 });

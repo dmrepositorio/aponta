@@ -42,7 +42,9 @@ Na etapa 6.4, o [PR #965](https://github.com/dmrepositorio/aponta/pull/965) adap
 
 Em [Faturamento Base](specs/GH-975.md), manter sete colunas com largura definida pelo painel, indicadores rotulados por cliente em telas estreitas e totais na última linha. A ordenação local vale também para a exportação. Antes de Carga de Trabalho, a [consolidação por cliente](specs/GH-978.md) reúne mensalidades e lançamentos por competência. A memória de cálculo acompanha a tela, o PDF e o Excel. Meses parciais e empreitadas sem competência definida ficam pendentes de conferência.
 
-Faturamento Base foi publicado pelos PRs #977 e #980. Em [Carga de Trabalho](specs/GH-981.md), manter as duas colunas lado a lado com largura automática, inclusive no celular. A busca por atendente e a ordenação valem para a tabela e os arquivos PDF e Excel. O total considera o histórico autorizado e a busca atual. Em seguida, revisar as conversas do dashboard.
+Faturamento Base foi publicado pelos PRs #977 e #980. Em [Carga de Trabalho](specs/GH-981.md), manter as duas colunas lado a lado com largura automática, inclusive no celular. A busca por atendente e a ordenação valem para a tabela e os arquivos PDF e Excel. O total considera o histórico autorizado e a busca atual. Essa etapa foi publicada pelo PR #983.
+
+Em [Chats do painel](specs/GH-984.md), usar buscas independentes e exibir rótulos por registro em painéis estreitos. A API ainda fornece indicadores provisórios. Adiar ordenação e exportação de métricas até haver medições reais. A próxima revisão é a lista de credenciais do cofre.
 
 ## Pendências dos testes de usuário
 
