@@ -18,12 +18,12 @@ import { TicketWorklogs } from '../components/tickets/TicketWorklogs';
 import {
   TicketDetailCategoryPanel,
   TicketDetailServiceTypePanel,
-  TicketDetailAppointmentsPanel,
   TicketDetailValuationPanel,
   TicketDetailSignaturePanel,
   TicketDetailGithubPanel,
 } from '../components/ticket-detail/TicketDetailStaticPanels';
 import { TicketHeader } from '../components/ticket-detail/TicketHeader';
+import { TicketAppointments } from '../components/ticket-detail/TicketAppointments';
 import { TicketHistory } from '../components/ticket-detail/TicketHistory';
 import { useActivityTimer } from '../hooks/useActivityTimer';
 import { useEscapeLayer } from '../hooks/useEscapeLayer';
@@ -81,6 +81,8 @@ export function TicketDetailPage() {
   const [isWorklogModalOpen, setIsWorklogModalOpen] = useState<boolean>(false);
   const isClient =
     !user || user.role === 'CLIENT' || user.role === 'CLIENT_MASTER';
+  const canViewSchedule = useHasPermission('VIEW_ALL_SCHEDULES');
+  const canSchedule = useHasPermission('CREATE_TICKET_SCHEDULING');
   const canLog = useHasPermission('CREATE_EDIT_WORKLOGS');
   const showTimer =
     !isClient &&
@@ -206,7 +208,9 @@ export function TicketDetailPage() {
         ]
   ).filter(
     (tab) =>
-      sectionOn(tab.section) && (tab.section !== 'WORKLOGS' || showTimer),
+      sectionOn(tab.section) &&
+      (tab.section !== 'APPOINTMENTS' || canViewSchedule || canSchedule) &&
+      (tab.section !== 'WORKLOGS' || showTimer),
   );
   const activeTab = tabs.some((tab) => tab.id === selectedTab)
     ? selectedTab
@@ -329,8 +333,13 @@ export function TicketDetailPage() {
           )}
 
           {/* Tab: Compromissos */}
-          {!isClient && sectionOn('APPOINTMENTS') && (
-            <TicketDetailAppointmentsPanel activeTab={activeTab} />
+          {activeTab === 'compromissos' && (
+            <TicketAppointments
+              key={ticket.id}
+              ticket={ticket}
+              canView={canViewSchedule}
+              canCreate={canSchedule}
+            />
           )}
 
           {/* Tab: Valorização */}

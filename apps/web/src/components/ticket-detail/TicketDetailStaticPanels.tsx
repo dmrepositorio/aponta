@@ -79,29 +79,6 @@ export function TicketDetailServiceTypePanel({
   );
 }
 
-export function TicketDetailAppointmentsPanel({
-  activeTab,
-}: {
-  activeTab: string;
-}) {
-  return (
-    <div
-      className={activeTab === 'compromissos' ? 'space-y-4' : 'hidden'}
-      data-testid="tab-panel-compromissos"
-    >
-      <div className="flex items-center justify-between border-b border-gray-100 pb-3">
-        <h3 className="text-[16px] font-semibold text-gray-900">
-          Compromissos
-        </h3>
-        <EzButton type="button" size="small" label="+ Compromisso" />
-      </div>
-      <div className="p-8 text-center bg-gray-80/50 rounded-control border border-dashed border-gray-200 text-gray-500 text-[13px]">
-        Nenhum compromisso agendado para este chamado.
-      </div>
-    </div>
-  );
-}
-
 export function TicketDetailValuationPanel({
   activeTab,
 }: {

@@ -1,8 +1,20 @@
-import { IsDateString, IsEnum, IsOptional, IsString } from 'class-validator';
+import {
+  IsDateString,
+  IsEnum,
+  IsOptional,
+  IsString,
+  Matches,
+} from 'class-validator';
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { AppointmentType } from '@prisma/client';
 
 export class QueryAppointmentDto {
+  @ApiPropertyOptional({ description: 'Filtrar pelo chamado vinculado' })
+  @IsOptional()
+  @IsString()
+  @Matches(/^\S+$/)
+  ticketId?: string;
+
   @ApiPropertyOptional({
     description: 'Data de início mínima do intervalo de busca (ISO 8601)',
   })

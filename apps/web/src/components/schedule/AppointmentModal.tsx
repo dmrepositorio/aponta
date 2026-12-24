@@ -35,6 +35,7 @@ interface AppointmentModalProps {
   isOpen: boolean;
   onClose: () => void;
   appointment?: Appointment | null;
+  fixedTicket?: Ticket;
   initialDate?: string | null;
   initialType?: AppointmentType;
   onSave: (
@@ -61,6 +62,7 @@ export function AppointmentModal({
   isOpen,
   onClose,
   appointment,
+  fixedTicket,
   initialDate,
   initialType = 'AGENDA',
   onSave,
@@ -90,7 +92,7 @@ export function AppointmentModal({
       const { data } = await api.get<OrganizationOption[]>('/organizations');
       return data;
     },
-    enabled: isOpen && !linkedTicket,
+    enabled: isOpen && !fixedTicket && !linkedTicket,
   });
   const organizationOptions = (
     Array.isArray(organizationsQuery.data) ? organizationsQuery.data : []
@@ -126,8 +128,10 @@ export function AppointmentModal({
       setEndTime(e.toTimeString().slice(0, 5));
     } else {
       const defaultDate = initialDate || formatDateKey(new Date());
-      setTitle('');
-      setDescription('');
+      setTitle(fixedTicket?.title ?? '');
+      setDescription(
+        fixedTicket ? richTextToPlainText(fixedTicket.description) : '',
+      );
       setType(initialType);
       setIgnoresWorklogRule(false);
       setStartDate(defaultDate);
@@ -136,11 +140,11 @@ export function AppointmentModal({
       setEndTime('10:00');
       setOrganizationId('');
       setOrganizationName('');
-      setLinkedTicket(null);
+      setLinkedTicket(fixedTicket ?? null);
     }
     setIsTicketSearchOpen(false);
     setError(null);
-  }, [appointment, initialDate, initialType, isOpen]);
+  }, [appointment, initialDate, initialType, isOpen, fixedTicket]);
 
   const handleSelectTicket = (ticket: Ticket) => {
     setLinkedTicket({
@@ -261,6 +265,7 @@ export function AppointmentModal({
               size="small"
               onClick={onClose}
               disabled={isSubmitting}
+              className="text-brand-700"
               label="Cancelar"
             />
             {canEdit && (
@@ -288,7 +293,7 @@ export function AppointmentModal({
 
         <div>
           <label className="block text-xs font-semibold text-gray-700 mb-1">
-            Chamado vinculado (Opcional)
+            Chamado vinculado{!fixedTicket && ' (Opcional)'}
           </label>
           {linkedTicket ? (
             <div className="flex items-center justify-between gap-2 p-2.5 border border-brand-200 bg-brand-50 rounded-[8px]">
@@ -306,7 +311,7 @@ export function AppointmentModal({
                   </p>
                 )}
               </div>
-              {canEdit && (
+              {canEdit && !fixedTicket && (
                 <button
                   type="button"
                   onClick={handleUnlinkTicket}
@@ -331,55 +336,66 @@ export function AppointmentModal({
           )}
         </div>
 
-        <EzTextInput
-          label="Título"
-          placeholder="Ex: Reunião com cliente, Atendimento remoto..."
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          disabled={!canEdit || isSubmitting || !!linkedTicket}
-          message={
-            linkedTicket ? 'Derivado do título do chamado vinculado' : undefined
-          }
-          required
-        />
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          <EzSelect
-            label="Tipo de Evento"
-            value={type}
-            onChange={(e) => setType(e.target.value as AppointmentType)}
-            disabled={!canEdit || isSubmitting}
-          >
-            {TYPE_OPTIONS.map((opt) => (
-              <option key={opt.value} value={opt.value}>
-                {opt.label}
-              </option>
-            ))}
-          </EzSelect>
-
-          {linkedTicket ? (
+        {fixedTicket ? (
+          <p className="text-sm text-gray-600">
+            Agenda ·{' '}
+            {fixedTicket.requester?.organization?.name ??
+              'Organização definida pelo chamado'}
+          </p>
+        ) : (
+          <>
+            {' '}
             <EzTextInput
-              label="Organização"
-              value={
-                organizationName || 'Definida automaticamente pelo chamado'
+              label="Título"
+              placeholder="Ex: Reunião com cliente, Atendimento remoto..."
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              disabled={!canEdit || isSubmitting || !!linkedTicket}
+              message={
+                linkedTicket
+                  ? 'Derivado do título do chamado vinculado'
+                  : undefined
               }
-              disabled
-              message="Derivada do solicitante do chamado vinculado"
+              required
             />
-          ) : (
-            <EzSearch
-              label="Organização (Opcional)"
-              placeholder="Buscar cliente..."
-              options={organizationOptions}
-              value={organizationId || null}
-              onChange={(value) =>
-                setOrganizationId(value ? String(value) : '')
-              }
-              disabled={!canEdit || isSubmitting}
-            />
-          )}
-        </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <EzSelect
+                label="Tipo de Evento"
+                value={type}
+                onChange={(e) => setType(e.target.value as AppointmentType)}
+                disabled={!canEdit || isSubmitting}
+              >
+                {TYPE_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
+              </EzSelect>
 
+              {linkedTicket ? (
+                <EzTextInput
+                  label="Organização"
+                  value={
+                    organizationName || 'Definida automaticamente pelo chamado'
+                  }
+                  disabled
+                  message="Derivada do solicitante do chamado vinculado"
+                />
+              ) : (
+                <EzSearch
+                  label="Organização (Opcional)"
+                  placeholder="Buscar cliente..."
+                  options={organizationOptions}
+                  value={organizationId || null}
+                  onChange={(value) =>
+                    setOrganizationId(value ? String(value) : '')
+                  }
+                  disabled={!canEdit || isSubmitting}
+                />
+              )}
+            </div>
+          </>
+        )}
         {canRelease && (
           <EzCheck
             label="Ignora a regra de apontamento"
