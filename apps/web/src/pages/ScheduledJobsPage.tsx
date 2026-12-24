@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import {
   EzAlert,
   EzButton,
@@ -20,6 +20,7 @@ import {
   useScheduledJobs,
   useUpdateScheduledJob,
 } from '../hooks/useScheduledJobs';
+import './scheduledJobs.css';
 import { validateCron } from '../lib/cron';
 
 const JOB_LABELS: Record<string, string> = {
@@ -51,6 +52,45 @@ function errorMessage(error: unknown): string {
     'Não foi possível salvar a tarefa.'
   );
 }
+
+function RunError({ message }: { message: string | null }) {
+  const [expanded, setExpanded] = useState(false);
+  const messageId = useId();
+  if (!message) return '—';
+  if (message.length <= 60 && !message.includes('\n')) return message;
+
+  return (
+    <div>
+      <span
+        id={messageId}
+        title={message}
+        className={expanded ? 'block whitespace-pre-wrap' : 'block truncate'}
+      >
+        {message}
+      </span>
+      <EzButton
+        type="button"
+        variant="tertiary"
+        size="small"
+        aria-expanded={expanded}
+        aria-controls={messageId}
+        onClick={() => setExpanded(!expanded)}
+      >
+        {expanded ? 'Recolher erro' : 'Ver erro'}
+      </EzButton>
+    </div>
+  );
+}
+
+const runColumns = [
+  { label: 'Início (Brasília)', render: (run: JobRun) => when(run.startedAt) },
+  {
+    label: 'Estado',
+    render: (run: JobRun) => <EzTag {...RUN_STATUS[run.status]} />,
+  },
+  { label: 'Tentativa', render: (run: JobRun) => run.attempt },
+  { label: 'Erro', render: (run: JobRun) => <RunError message={run.error} /> },
+];
 
 function JobCard({ job }: { job: ScheduledJob }) {
   const label = JOB_LABELS[job.type] ?? job.type;
@@ -94,7 +134,7 @@ function JobCard({ job }: { job: ScheduledJob }) {
       : `Últimas ${job.runs.length} execuções de ${label}`;
 
   return (
-    <EzCardItem flat className="space-y-3 p-4">
+    <EzCardItem flat className="scheduled-job space-y-4 p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-[15px] font-semibold text-gray-900">{label}</h2>
         <EzCheck
@@ -109,8 +149,9 @@ function JobCard({ job }: { job: ScheduledJob }) {
           }
         />
       </div>
-      <div className="flex flex-wrap items-end gap-2">
+      <div className="job-settings flex flex-wrap items-start gap-3">
         <EzTextInput
+          className="min-w-0 flex-[1_1_18rem] max-w-md"
           id={`cron-${job.type}`}
           label={`Cron de ${label}`}
           message={
@@ -123,7 +164,7 @@ function JobCard({ job }: { job: ScheduledJob }) {
           onChange={(e) => setCron(e.target.value)}
         />
         <EzButton
-          size="small"
+          size="medium"
           aria-label={`Salvar cron de ${label}`}
           disabled={cannotSave}
           disabledReason={
@@ -135,18 +176,17 @@ function JobCard({ job }: { job: ScheduledJob }) {
           Salvar
         </EzButton>
         {cronDirty && (
-          <span className="pb-2 text-[13px] text-gray-600">
+          <span className="self-center text-[13px] text-gray-600">
             Alterações não salvas
           </span>
         )}
       </div>
       {error && <EzAlert variant="error">{error}</EzAlert>}
-      <p className="text-[13px] text-gray-600">
+      <p className="flex flex-wrap gap-x-6 gap-y-1 text-[13px] text-gray-600">
         <span>
           Próxima execução:{' '}
           {job.enabled ? whenWithZone(job.nextRunAt, '—') : 'Desativada'}
-        </span>{' '}
-        ·{' '}
+        </span>
         <span>
           Última execução: {whenWithZone(job.lastRunAt, 'Nunca executada')}
         </span>
@@ -155,6 +195,7 @@ function JobCard({ job }: { job: ScheduledJob }) {
         // O cartão em volta já tem borda e cantos: o wrapper entra sem os dele (#700).
         <EzGridWrapper
           tableLabel={runsCaption}
+          tableClassName="job-runs sm:min-w-0 table-fixed"
           className="rounded-none border-0 text-[13px]"
         >
           <caption className="pb-1 text-left text-[13px] text-gray-600">
@@ -162,38 +203,24 @@ function JobCard({ job }: { job: ScheduledJob }) {
           </caption>
           <thead>
             <tr className="text-gray-600">
-              <th scope="col" className="py-1">
-                Início (Brasília)
-              </th>
-              <th scope="col" className="py-1">
-                Estado
-              </th>
-              <th scope="col" className="py-1">
-                Tentativa
-              </th>
-              <th scope="col" className="py-1">
-                Erro
-              </th>
+              {runColumns.map(({ label }) => (
+                <th key={label} scope="col" className="py-2">
+                  {label}
+                </th>
+              ))}
             </tr>
           </thead>
           <tbody>
             {job.runs.map((run) => (
               <tr key={run.id} className="border-t border-gray-100">
-                <td className="py-1">{when(run.startedAt)}</td>
-                <td className="py-1">
-                  <EzTag
-                    label={RUN_STATUS[run.status].label}
-                    variant={RUN_STATUS[run.status].variant}
-                  />
-                </td>
-                <td className="py-1">{run.attempt}</td>
-                <td className="max-w-[16rem] py-1">
-                  {run.error && (
-                    <span className="block truncate" title={run.error}>
-                      {run.error}
+                {runColumns.map(({ label, render }) => (
+                  <td key={label} className="py-2 align-top">
+                    <span className="job-field" aria-hidden="true">
+                      {label}
                     </span>
-                  )}
-                </td>
+                    <div className="min-w-0">{render(run)}</div>
+                  </td>
+                ))}
               </tr>
             ))}
           </tbody>

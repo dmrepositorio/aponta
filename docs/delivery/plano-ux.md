@@ -50,7 +50,9 @@ Em [Credenciais do cofre](specs/GH-987.md), manter a busca por nome, a ordenaç�
 
 Em [Auditoria](specs/GH-990.md), promover o acesso ao menu principal. Manter a rota do cofre e o atalho para quem pode consultar o histórico. Publicado pelo PR #992.
 
-Na [consulta de auditoria](specs/GH-994.md), usar a mesma regra de acesso por link direto e pelo menu. Manter a busca explícita, a ordem cronológica decrescente e 20 registros por página. Em painéis estreitos, rotular os cinco valores por registro. Sem exportação de dados de acesso ou ordenação parcial. A próxima revisão da etapa 6.4 será a de rotinas agendadas.
+Na [consulta de auditoria](specs/GH-994.md), usar a mesma regra de acesso por link direto e pelo menu. Manter a busca explícita, a ordem cronológica decrescente e 20 registros por página. Em painéis estreitos, rotular os cinco valores por registro. Sem exportação de dados de acesso ou ordenação parcial. Essa revisão foi publicada pelo [PR #996](https://github.com/dmrepositorio/aponta/pull/996).
+
+Em [Tarefas agendadas](specs/GH-997.md), manter até dez execuções por tarefa na ordem da API, sem paginação, exportação ou ajuste de colunas. Exibir os quatro campos com rótulos em painéis estreitos e permitir abrir erros longos por toque ou teclado.
 
 ## Pendências dos testes de usuário
 

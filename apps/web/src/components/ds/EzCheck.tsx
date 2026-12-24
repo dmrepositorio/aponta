@@ -114,11 +114,16 @@ export const EzCheck = forwardRef<HTMLInputElement, EzCheckProps>(
           <svg
             aria-hidden="true"
             className={cn(
-              'absolute w-3.5 h-3.5 pointer-events-none text-white stroke-current stroke-[3] fill-none stroke-linecap-round stroke-linejoin-round',
+              'absolute w-3.5 h-3.5 pointer-events-none text-white',
               indeterminate
                 ? 'opacity-100'
                 : 'opacity-0 peer-checked:opacity-100',
             )}
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={3}
+            strokeLinecap="round"
+            strokeLinejoin="round"
             viewBox="0 0 24 24"
           >
             {indeterminate ? (
