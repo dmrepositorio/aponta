@@ -1,9 +1,126 @@
+import {
+  BadGatewayException,
+  GatewayTimeoutException,
+  Injectable,
+  ServiceUnavailableException,
+} from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { JwtService } from '@nestjs/jwt';
+import { createPrivateKey } from 'node:crypto';
+import { z } from 'zod';
+
+const installationGrant = z.object({
+  token: z.string().min(1),
+  repositories: z.tuple([z.object({ full_name: z.string() })]),
+  permissions: z.object({ issues: z.literal('write') }),
+});
+const createdIssue = z.object({ number: z.int().positive().max(2147483647) });
+
+function unavailable() {
+  return new ServiceUnavailableException('Integração com GitHub indisponível.');
+}
+
+function post(path: string, bearer: string, content: object) {
+  return fetch(`https://api.github.com${path}`, {
+    method: 'POST',
+    redirect: 'error',
+    signal: AbortSignal.timeout(10_000),
+    headers: {
+      Accept: 'application/vnd.github+json',
+      Authorization: `Bearer ${bearer}`,
+      'Content-Type': 'application/json',
+      'User-Agent': 'Aponta-GitHub-App',
+    },
+    body: JSON.stringify(content),
+  });
+}
+
+@Injectable()
 export class GithubIssuePublisher {
-  constructor(config: unknown) {}
-  available() {
-    return false;
+  constructor(private readonly config: ConfigService) {}
+
+  private credentials() {
+    const appId = this.config.get<string>('GITHUB_APP_ID');
+    const installationId = this.config.get<string>(
+      'GITHUB_APP_INSTALLATION_ID',
+    );
+    const pem = this.config.get<string>('GITHUB_APP_PRIVATE_KEY');
+    if (
+      !appId ||
+      !installationId ||
+      !pem ||
+      !/^[1-9]\d*$/.test(appId) ||
+      !/^[1-9]\d*$/.test(installationId)
+    )
+      return null;
+    try {
+      const privateKey = createPrivateKey(pem.replaceAll('\\n', '\n'));
+      if (
+        privateKey.asymmetricKeyType !== 'rsa' ||
+        (privateKey.asymmetricKeyDetails?.modulusLength ?? 0) < 2048
+      )
+        return null;
+      return { appId, installationId, privateKey };
+    } catch {
+      return null;
+    }
   }
+
+  available() {
+    return this.credentials() !== null;
+  }
+
   async prepare(repository: string) {
-    return async (title: string, body: string) => 0;
+    const credentials = this.credentials();
+    if (!credentials) throw unavailable();
+    const { appId, installationId, privateKey } = credentials;
+    const now = Math.floor(Date.now() / 1000);
+    try {
+      const jwt = new JwtService().sign(
+        { iss: appId, iat: now - 60, exp: now + 480 },
+        { algorithm: 'RS256', privateKey },
+      );
+      const response = await post(
+        `/app/installations/${installationId}/access_tokens`,
+        jwt,
+        {
+          repositories: [repository.split('/')[1]],
+          permissions: { issues: 'write' },
+        },
+      );
+      if (response.status !== 201) throw unavailable();
+      const grant = installationGrant.parse(await response.json());
+      // O pedido de token usa apenas o nome. Verifique também o proprietário devolvido.
+      if (grant.repositories[0].full_name.toLowerCase() !== repository)
+        throw unavailable();
+      return (title: string, body: string) =>
+        this.publish(repository, grant.token, title, body);
+    } catch {
+      throw unavailable();
+    }
+  }
+
+  private async publish(
+    repository: string,
+    token: string,
+    title: string,
+    body: string,
+  ) {
+    try {
+      const response = await post(`/repos/${repository}/issues`, token, {
+        title,
+        body,
+      });
+      if (response.status === 201)
+        return createdIssue.parse(await response.json()).number;
+      if ([400, 401, 403, 404, 410, 422, 429, 451].includes(response.status))
+        throw new BadGatewayException('O GitHub recusou a publicação.');
+    } catch (error) {
+      if (error instanceof BadGatewayException) throw error;
+    }
+    // O POST pode ter sido efetivado mesmo quando não recebemos o número.
+    throw new GatewayTimeoutException(
+      'Resultado incerto. Confira o GitHub antes de tentar novamente.',
+    );
   }
 }

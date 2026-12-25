@@ -43,6 +43,7 @@ function setup(repos?: string) {
     scope as never,
     access as never,
     config as never,
+    { available: () => false } as never,
   );
   return { service, db, flags, scope, config };
 }

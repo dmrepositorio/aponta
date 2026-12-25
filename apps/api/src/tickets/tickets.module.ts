@@ -4,6 +4,9 @@ import { TicketAcceptanceController } from './ticket-acceptance.controller';
 import { TicketAcceptanceService } from './ticket-acceptance.service';
 import { TicketGithubLinksController } from './ticket-github-links.controller';
 import { TicketGithubLinksService } from './ticket-github-links.service';
+import { TicketGithubIssuesController } from './ticket-github-issues.controller';
+import { TicketGithubIssuesService } from './ticket-github-issues.service';
+import { GithubIssuePublisher } from './github-issue-publisher';
 import { TicketsService } from './tickets.service';
 import { EventEmitterModule } from '@nestjs/event-emitter';
 import { TicketsController } from './tickets.controller';
@@ -34,6 +37,7 @@ import { ScopeAccess } from '../core/security/scope-access';
   controllers: [
     TicketsController,
     TicketGithubLinksController,
+    TicketGithubIssuesController,
     TicketAcceptanceController,
     CsatController,
     PublicCsatController,
@@ -42,6 +46,8 @@ import { ScopeAccess } from '../core/security/scope-access';
   providers: [
     TicketsService,
     TicketGithubLinksService,
+    TicketGithubIssuesService,
+    GithubIssuePublisher,
     TicketAcceptanceService,
     CsatService,
     PublicCsatService,
