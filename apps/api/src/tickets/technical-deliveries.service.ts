@@ -1,3 +1,4 @@
+import { GithubDestinations } from './github-destinations';
 import {
   BadRequestException,
   ConflictException,
@@ -37,6 +38,7 @@ export class TechnicalDeliveriesService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly access: TicketGithubLinksService,
+    private readonly github: GithubDestinations,
   ) {}
 
   async read(ticketId: string, user: CurrentUserPayload) {
@@ -61,6 +63,14 @@ export class TechnicalDeliveriesService {
     };
   }
 
+  async destination(
+    ticketId: string,
+    id: string,
+    body: unknown,
+    user: CurrentUserPayload,
+  ) {
+    return null;
+  }
   async create(ticketId: string, body: unknown, user: CurrentUserPayload) {
     const parsed = newDelivery.safeParse(body);
     if (!parsed.success)

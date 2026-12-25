@@ -41,7 +41,11 @@ function setup() {
     management: jest.fn().mockResolvedValue(false),
     write: jest.fn().mockImplementation((id, user, run) => run(db)),
   };
-  const service = new TechnicalDeliveriesService(db as never, access as never);
+  const service = new TechnicalDeliveriesService(
+    db as never,
+    access as never,
+    { available: () => false } as never,
+  );
   return { service, db, access };
 }
 it('expõe o catálogo e as entregas do cliente apenas no escopo autorizado', async () => {
@@ -49,9 +53,10 @@ it('expõe o catálogo e as entregas do cliente apenas no escopo autorizado', as
   await expect(service.read('t', user)).resolves.toEqual({
     canManage: false,
     canConfigure: false,
+    destinationsEnabled: false,
     organization: client,
     types: [java],
-    deliveries: [created],
+    deliveries: [{ ...created, destination: null }],
   });
   expect(access.management).toHaveBeenCalledWith('t', user);
   expect(db.ticketTechnicalDelivery.findMany).toHaveBeenCalledWith(
