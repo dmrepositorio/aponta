@@ -10,6 +10,7 @@ import {
   Matches,
   ValidateIf,
 } from 'class-validator';
+import { Transform } from 'class-transformer';
 import { DocumentType } from '@prisma/client';
 import {
   BlankToUndefined,
@@ -25,6 +26,15 @@ export class CreateOrganizationDto {
   @IsOptional()
   @IsString()
   legalName?: string;
+
+  @IsOptional()
+  @Transform(({ value }) =>
+    typeof value === 'string' ? value.trim().toLowerCase() : value,
+  )
+  @Matches(/^[a-z0-9]{1,32}$/, {
+    message: 'Use de 1 a 32 letras ou números no acrônimo.',
+  })
+  acronym?: string | null;
 
   // DMTE-559: obrigatório, salvo cliente PF (CPF) que não informa CNPJ.
   @ValidateIf(

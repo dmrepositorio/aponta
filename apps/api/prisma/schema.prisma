@@ -74,6 +74,7 @@ enum ArticleVisibility {
 }
 
 model Organization {
+  acronym String? @unique @db.VarChar(32)
   id        String   @id @default(uuid())
   name      String
   legalName              String?
@@ -444,6 +445,7 @@ model Holiday {
 }
 
 model Ticket {
+  technicalDeliveries TicketTechnicalDelivery[]
   githubLinks TicketGithubLink[]
   acceptances TicketAcceptance[]
   id                      String         @id @default(uuid())
@@ -1229,4 +1231,30 @@ model TicketGithubLink {
   number     Int
 
   @@unique([ticketId, repository, number])
+}
+
+model DevelopmentType {
+  id         String                    @id @default(uuid())
+  name       String                    @db.VarChar(80)
+  prefix     String                    @unique @db.VarChar(32)
+  aliases    String[]                  @default([])
+  active     Boolean                   @default(true)
+  deliveries TicketTechnicalDelivery[]
+}
+
+/// O nome sugerido fica congelado quando o catálogo ou o acrônimo mudar.
+model TicketTechnicalDelivery {
+  id             String          @id @default(uuid())
+  ticketId       String
+  ticket         Ticket          @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  typeId         String
+  type           DevelopmentType @relation(fields: [typeId], references: [id], onDelete: Restrict)
+  organizationId String
+  typeName       String          @db.VarChar(80)
+  specialty      String?         @db.VarChar(32)
+  repositoryName String          @db.VarChar(100)
+  createdById    String
+  createdAt      DateTime        @default(now())
+
+  @@unique([ticketId, repositoryName])
 }

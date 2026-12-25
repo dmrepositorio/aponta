@@ -31,6 +31,8 @@ function rethrowDuplicateDocument(error: unknown): never {
     const target = [error.meta?.target, constraint?.index, constraint?.fields]
       .flat()
       .join(',');
+    if (target.includes('acronym'))
+      throw new ConflictException('Já existe um cliente com este acrônimo.');
     const field = ['cnpj', 'cpf'].find((name) => target.includes(name));
     if (field)
       throw new ConflictException(
@@ -318,11 +320,11 @@ export class OrganizationsService {
         `AgentGroup with ID ${agentGroupId} not found`,
       );
     }
-    const { memberIds, ...data } = dto;
+    const { memberIds, ...groupChanges } = dto;
     return this.prisma.agentGroup.update({
       where: { id: agentGroupId },
       data: {
-        ...data,
+        ...groupChanges,
         ...(memberIds !== undefined && {
           members: { set: memberIds.map((id) => ({ id })) },
         }),

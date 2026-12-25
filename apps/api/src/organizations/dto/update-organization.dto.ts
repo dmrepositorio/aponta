@@ -10,6 +10,7 @@ import {
   Matches,
   ValidateIf,
 } from 'class-validator';
+import { Transform } from 'class-transformer';
 import { DocumentType } from '@prisma/client';
 import {
   BlankToNull,
@@ -26,6 +27,15 @@ export class UpdateOrganizationDto {
   @IsOptional()
   @IsString()
   legalName?: string;
+
+  @IsOptional()
+  @Transform(({ value }) =>
+    typeof value === 'string' ? value.trim().toLowerCase() : value,
+  )
+  @Matches(/^[a-z0-9]{1,32}$/, {
+    message: 'Use de 1 a 32 letras ou números no acrônimo.',
+  })
+  acronym?: string | null;
 
   // ValidateIf no lugar de IsOptional: este deixaria passar `null`, que limparia o CNPJ.
   @ValidateIf((o) => o.cnpj !== undefined)
