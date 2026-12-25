@@ -30,7 +30,7 @@ const events = [
 
 async function openTicket({
   role = 'AGENT',
-  sections = [],
+  sections = ['GENERAL_INFO', 'GITHUB', 'HISTORY', 'WORKLOGS'],
   tab = 'geral',
   allowed = true,
   fail = false,
@@ -47,8 +47,15 @@ async function openTicket({
     user: { role, sub: 'u1', email: 'test@example.org' },
   });
   vi.mocked(api.get).mockImplementation(async (path) => {
+    if (path === '/feature-flags') return { data: { 'github-chamado': true } };
     if (path === '/auth/me')
-      return { data: { permissions: allowed ? ['CREATE_EDIT_WORKLOGS'] : [] } };
+      return {
+        data: {
+          permissions: allowed
+            ? ['CREATE_EDIT_WORKLOGS', 'MANAGE_JIRA_GITHUB_ISSUES']
+            : [],
+        },
+      };
     if (path === '/tickets/t1')
       return {
         data: {
