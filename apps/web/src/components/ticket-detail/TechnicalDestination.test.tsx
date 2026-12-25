@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';
 import { api } from '../../lib/api';
-import { TechnicalDeliveries } from './TechnicalDeliveries';
+import { TechnicalDeliveries, useDeliveryList } from './TechnicalDeliveries';
 
 vi.mock('../../lib/api', () => ({ api: { get: vi.fn(), post: vi.fn() } }));
 const path = '/tickets/t1/technical-deliveries/d1/destination';
@@ -28,6 +28,10 @@ const saved = {
   projectNumber: 8,
 };
 
+function Deliveries() {
+  const query = useDeliveryList('t1', 'u1');
+  return <TechnicalDeliveries ticketId="t1" userId="u1" query={query} />;
+}
 function mount({
   enabled = true,
   manage = true,
@@ -51,7 +55,7 @@ function mount({
         new QueryClient({ defaultOptions: { queries: { retry: false } } })
       }
     >
-      <TechnicalDeliveries ticketId="t1" userId="u1" />
+      <Deliveries />
     </QueryClientProvider>,
   );
   return userEvent.setup();

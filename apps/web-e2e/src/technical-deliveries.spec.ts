@@ -112,7 +112,20 @@ test('Entregas técnicas validam cliente, catálogo e escopo sem acessar o GitHu
     const project = page.getByRole('link', { name: /Fiscal · #8/ });
     if (offline) await expect(project).toBeVisible();
     await page.reload();
-    await expect(page.getByText(suggested, { exact: true })).toBeVisible();
+    const repositoryLabel = page.getByText(
+      offline ? 'dmrepositorio/' + suggested : suggested,
+      { exact: true },
+    );
+    await expect(repositoryLabel).toBeVisible();
+    if (offline) {
+      await expect(
+        page.getByRole('link', { name: 'dmrepositorio/' + suggested }),
+      ).toHaveAttribute(
+        'href',
+        'https://github.com/dmrepositorio/' + suggested,
+      );
+      await expect(page.getByText(suggested, { exact: true })).toHaveCount(0);
+    }
     expect(
       (await request.post(path, { headers, data: creation })).status(),
     ).toBe(409);
@@ -216,7 +229,7 @@ test('Entregas técnicas validam cliente, catálogo e escopo sem acessar o GitHu
     ).toBe(403);
     await page.getByRole('button', { name: /Remover entrega/ }).click();
     await dialog.getByRole('button', { name: 'Remover', exact: true }).click();
-    await expect(page.getByText(suggested, { exact: true })).toHaveCount(0);
+    await expect(repositoryLabel).toHaveCount(0);
     expect(
       await prisma.ticketTechnicalDelivery.count({ where: { ticketId: id } }),
     ).toBe(0);

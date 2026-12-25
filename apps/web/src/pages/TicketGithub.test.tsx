@@ -197,10 +197,10 @@ it('recupera consulta e respeita a mesa em modo leitura', async () => {
     existing: true,
     canManage: false,
   });
+  await showLinks(user);
   await user.click(
     await screen.findByRole('button', { name: 'Tentar novamente' }),
   );
-  await showLinks(user);
   expect(
     await screen.findByRole('link', { name: /Pull request #1014/i }),
   ).toBeVisible();

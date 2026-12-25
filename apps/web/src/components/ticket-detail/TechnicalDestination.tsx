@@ -51,7 +51,7 @@ function Saved({
   const { owner, repository, projectTitle, projectNumber } = destination;
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-      <div className="grid min-w-0 gap-x-6 gap-y-1 sm:grid-cols-2">
+      <div className="grid min-w-0 flex-[1_1_25rem] gap-x-6 gap-y-1 sm:grid-cols-2">
         <div className="min-w-0">
           <p className="text-xs text-gray-600">Repositório</p>
           <GithubLink href={'https://github.com/' + owner + '/' + repository}>
@@ -252,6 +252,12 @@ export function TechnicalDestination({
   if (!query.data) return <EzSpinner label="Consultando destinos no GitHub…" />;
   return (
     <div className="space-y-2">
+      {!current && !query.data.repository && (
+        <p className="text-sm text-gray-600 [overflow-wrap:anywhere]">
+          Nome sugerido ·{' '}
+          <code className="inline-block max-w-full">{suggested}</code>
+        </p>
+      )}
       <Options
         result={query.data}
         suggested={suggested}
