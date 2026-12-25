@@ -1,0 +1,122 @@
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
+import { TechnicalDeliveriesService } from './technical-deliveries.service';
+const user = { id: 'tech', role: 'AGENT' } as const;
+const client = { id: 'org', name: 'Cliente', acronym: 'abc' };
+const java = {
+  id: 'java',
+  name: 'Java',
+  prefix: 'snk-java',
+  aliases: [],
+  active: true,
+};
+const created = {
+  id: 'd',
+  typeName: 'Java',
+  repositoryName: 'snk-java-fiscal-abc',
+};
+function setup() {
+  const db = {
+    ticket: {
+      findUnique: jest
+        .fn()
+        .mockResolvedValue({
+          commercialOrganization: client,
+          requester: { organization: null },
+        }),
+    },
+    developmentType: {
+      findMany: jest.fn().mockResolvedValue([java]),
+      findFirst: jest.fn().mockResolvedValue(java),
+    },
+    ticketTechnicalDelivery: {
+      findMany: jest.fn().mockResolvedValue([created]),
+      deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
+    },
+    $queryRaw: jest.fn().mockResolvedValue([created]),
+  };
+  const access = {
+    management: jest.fn().mockResolvedValue(false),
+    write: jest.fn().mockImplementation((id, user, run) => run(db)),
+  };
+  const service = new TechnicalDeliveriesService(db as never, access as never);
+  return { service, db, access };
+}
+it('expõe o catálogo e as entregas do cliente apenas no escopo autorizado', async () => {
+  const { service, db, access } = setup();
+  await expect(service.read('t', user)).resolves.toEqual({
+    canManage: false,
+    canConfigure: false,
+    organization: client,
+    types: [java],
+    deliveries: [created],
+  });
+  expect(access.management).toHaveBeenCalledWith('t', user);
+  expect(db.ticketTechnicalDelivery.findMany).toHaveBeenCalledWith(
+    expect.objectContaining({
+      where: { ticketId: 't', organizationId: client.id },
+    }),
+  );
+});
+it('não confia em cliente enviado pelo navegador e recusa especialidade com separador indevido', async () => {
+  const { service } = setup();
+  for (const extra of [
+    { organizationId: 'x' },
+    { specialty: 'a--b' },
+    { specialty: 'a'.repeat(33) },
+    { specialty: 'x/y' },
+  ]) {
+    await expect(
+      service.create('t', { typeId: 'java', ...extra }, user),
+    ).rejects.toThrow(BadRequestException);
+  }
+});
+it('exige cliente e acrônimo mesmo quando o nome é conhecido', async () => {
+  const { service, db } = setup();
+  for (const commercialOrganization of [null, { ...client, acronym: null }]) {
+    db.ticket.findUnique.mockResolvedValue({
+      commercialOrganization,
+      requester: { organization: null },
+    });
+    await expect(service.create('t', { typeId: 'java' }, user)).rejects.toThrow(
+      ConflictException,
+    );
+  }
+  expect(db.$queryRaw).not.toHaveBeenCalled();
+});
+it('monta o nome no servidor e não altera a entrega em duplicidade', async () => {
+  const { service, db } = setup();
+  await expect(
+    service.create('t', { typeId: 'java', specialty: ' Fiscal ' }, user),
+  ).resolves.toEqual(created);
+  expect(db.developmentType.findFirst).toHaveBeenCalledWith(
+    expect.objectContaining({ where: { id: 'java', active: true } }),
+  );
+  expect(db.$queryRaw.mock.calls[0]).toEqual(
+    expect.arrayContaining(['t', 'org', 'java', 'snk-java-fiscal-abc']),
+  );
+  db.$queryRaw.mockResolvedValueOnce([]);
+  await expect(
+    service.create('t', { typeId: 'java', specialty: 'fiscal' }, user),
+  ).rejects.toThrow(ConflictException);
+});
+it('protege as duas escritas pelas permissões da mesa e não remove entrega alheia', async () => {
+  const { service, db, access } = setup();
+  await expect(service.remove('t', 'alien', user)).rejects.toThrow(
+    NotFoundException,
+  );
+  expect(db.ticketTechnicalDelivery.deleteMany).toHaveBeenCalledWith({
+    where: { id: 'alien', ticketId: 't', organizationId: 'org' },
+  });
+  access.write.mockRejectedValue(new ForbiddenException());
+  await expect(service.create('t', { typeId: 'java' }, user)).rejects.toThrow(
+    ForbiddenException,
+  );
+  await expect(service.remove('t', 'd', user)).rejects.toThrow(
+    ForbiddenException,
+  );
+});

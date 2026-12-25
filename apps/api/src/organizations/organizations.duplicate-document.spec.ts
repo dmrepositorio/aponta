@@ -34,6 +34,11 @@ describe('OrganizationsService: documento repetido no formato do adapter-pg (DMT
       'Já existe um cliente com este CNPJ.',
     ],
     ['fields [cpf]', { fields: ['cpf'] }, 'Já existe um cliente com este CPF.'],
+    [
+      'acronym',
+      { fields: ['acronym'] },
+      'Já existe um cliente com este acrônimo.',
+    ],
   ])(
     'answers 409 with a readable message for %s',
     async (_label, constraint, message) => {
