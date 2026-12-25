@@ -17,6 +17,13 @@ export interface FeatureFlag {
 
 export const FEATURE_FLAGS: readonly FeatureFlag[] = [
   {
+    key: 'github-chamado',
+    description: 'Vincular issues e pull requests do GitHub ao chamado',
+    owner: 'alfredo',
+    defaultValue: true,
+    removeBy: '2027-03-31',
+  },
+  {
     key: 'aceite-atendimento',
     description:
       'Aceite opcional do atendimento presencial ou pelo portal do solicitante',

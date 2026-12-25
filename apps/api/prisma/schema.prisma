@@ -444,6 +444,7 @@ model Holiday {
 }
 
 model Ticket {
+  githubLinks TicketGithubLink[]
   acceptances TicketAcceptance[]
   id                      String         @id @default(uuid())
   protocol                String         @unique
@@ -1212,4 +1213,20 @@ model TicketAcceptance {
   cancelledById   String?
 
   @@index([ticketId])
+}
+
+enum TicketGithubLinkKind {
+  ISSUE
+  PULL_REQUEST
+}
+
+model TicketGithubLink {
+  id         String               @id @default(uuid())
+  ticketId   String
+  ticket     Ticket               @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  repository String               @db.VarChar(140)
+  kind       TicketGithubLinkKind
+  number     Int
+
+  @@unique([ticketId, repository, number])
 }
