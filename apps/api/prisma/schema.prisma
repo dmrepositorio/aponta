@@ -1244,6 +1244,10 @@ model DevelopmentType {
 
 /// O nome sugerido fica congelado quando o catálogo ou o acrônimo mudar.
 model TicketTechnicalDelivery {
+  githubOwner         String?         @db.VarChar(39)
+  githubRepository    String?         @db.VarChar(100)
+  githubProjectNumber Int?
+  githubProjectTitle  String?
   id             String          @id @default(uuid())
   ticketId       String
   ticket         Ticket          @relation(fields: [ticketId], references: [id], onDelete: Cascade)

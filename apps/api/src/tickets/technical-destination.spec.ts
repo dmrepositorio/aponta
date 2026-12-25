@@ -68,27 +68,23 @@ function setup(settings: Record<string, string> = {}) {
   };
   const db = {
     ticket: {
-      findUnique: jest
-        .fn()
-        .mockResolvedValue({
-          commercialOrganization: { id: 'client', acronym: 'abc' },
-        }),
+      findUnique: jest.fn().mockResolvedValue({
+        commercialOrganization: { id: 'client', acronym: 'abc' },
+      }),
     },
     ticketTechnicalDelivery: {
       findFirst: jest.fn().mockResolvedValue(delivery),
-      findMany: jest
-        .fn()
-        .mockResolvedValue([
-          {
-            id: 'd',
-            typeName: 'Java',
-            repositoryName: name,
-            githubOwner: owner,
-            githubRepository: name,
-            githubProjectNumber: 12,
-            githubProjectTitle: 'ABC',
-          },
-        ]),
+      findMany: jest.fn().mockResolvedValue([
+        {
+          id: 'd',
+          typeName: 'Java',
+          repositoryName: name,
+          githubOwner: owner,
+          githubRepository: name,
+          githubProjectNumber: 12,
+          githubProjectTitle: 'ABC',
+        },
+      ]),
     },
     developmentType: { findMany: jest.fn().mockResolvedValue([]) },
     $executeRaw: jest.fn().mockResolvedValue(1),
@@ -318,5 +314,57 @@ it('recusa instalação alheia, token de escrita, falha GraphQL parcial, consult
   await expect(run()).rejects.toMatchObject({ status: 502 });
   request.mockRejectedValueOnce(new DOMException('timeout', 'TimeoutError'));
   await expect(run()).rejects.toMatchObject({ status: 504 });
+  expect(db.$executeRaw).not.toHaveBeenCalled();
+});
+it('recusa chave inválida sem rede', async () => {
+  const { run, request } = setup({ GITHUB_APP_PRIVATE_KEY: 'invalid' });
+  await expect(run()).rejects.toMatchObject({ status: 503 });
+  expect(request).not.toHaveBeenCalled();
+});
+it('rejeita seleção incompleta e metadados vindos do navegador', async () => {
+  const { run, request } = setup();
+  for (const body of [
+    { projectNumber: 1 },
+    { repository: name, projectNumber: 0 },
+    { owner, repository: name },
+    { repository: name, acronym: 'other' },
+  ]) {
+    await expect(run(body)).rejects.toMatchObject({ status: 400 });
+  }
+  expect(request).not.toHaveBeenCalled();
+});
+it('sinaliza um repositório removido mesmo se restar uma alternativa única', async () => {
+  const { run, delivery, connect, db } = setup();
+  Object.assign(delivery, {
+    githubOwner: owner,
+    githubRepository: 'legacy-abc',
+    githubProjectNumber: 12,
+    githubProjectTitle: 'ABC',
+  });
+  connect();
+  await expect(run()).resolves.toMatchObject({
+    stale: true,
+    repositories: [name],
+    repository: null,
+    projectNumber: null,
+  });
+  expect(db.$executeRaw).not.toHaveBeenCalled();
+});
+it('falha de forma segura em resposta parcial, divergência de repositório e cursor repetido', async () => {
+  const { run, connect, reply, db } = setup();
+  connect();
+  reply(projects([project], null, 'snk-java-other'));
+  await expect(run()).rejects.toMatchObject({ status: 502 });
+  connect();
+  reply(projects([project], 'a'));
+  reply(projects([{ ...project, number: 7 }], 'a'));
+  await expect(run()).rejects.toMatchObject({ status: 502 });
+  connect();
+  reply(
+    projects([
+      { ...project, owner: { __typename: 'Organization', login: '' } },
+    ]),
+  );
+  await expect(run()).rejects.toMatchObject({ status: 502 });
   expect(db.$executeRaw).not.toHaveBeenCalled();
 });
