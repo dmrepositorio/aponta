@@ -1,6 +1,9 @@
+import { ConfigModule } from '@nestjs/config';
 import { Module } from '@nestjs/common';
 import { TicketAcceptanceController } from './ticket-acceptance.controller';
 import { TicketAcceptanceService } from './ticket-acceptance.service';
+import { TicketGithubLinksController } from './ticket-github-links.controller';
+import { TicketGithubLinksService } from './ticket-github-links.service';
 import { TicketsService } from './tickets.service';
 import { EventEmitterModule } from '@nestjs/event-emitter';
 import { TicketsController } from './tickets.controller';
@@ -21,6 +24,7 @@ import { ScopeAccess } from '../core/security/scope-access';
 
 @Module({
   imports: [
+    ConfigModule,
     PrismaModule,
     PermissionsModule,
     FeatureFlagsModule,
@@ -29,6 +33,7 @@ import { ScopeAccess } from '../core/security/scope-access';
   ],
   controllers: [
     TicketsController,
+    TicketGithubLinksController,
     TicketAcceptanceController,
     CsatController,
     PublicCsatController,
@@ -36,6 +41,7 @@ import { ScopeAccess } from '../core/security/scope-access';
   ],
   providers: [
     TicketsService,
+    TicketGithubLinksService,
     TicketAcceptanceService,
     CsatService,
     PublicCsatService,

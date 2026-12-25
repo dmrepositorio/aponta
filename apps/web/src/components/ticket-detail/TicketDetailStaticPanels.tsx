@@ -1,5 +1,4 @@
 import { Ticket } from '../../hooks/useTickets';
-import { EzButton } from '../ds';
 
 // #635: painéis da TicketDetailPage que não leem estado da página, só a aba ativa
 // (e o prazo do chamado, na Categoria). A condição de exibição (agente e seção
@@ -74,38 +73,6 @@ export function TicketDetailServiceTypePanel({
           Chamado executado remotamente através do portal de Helpdesk DM
           Tecnologia.
         </p>
-      </div>
-    </div>
-  );
-}
-
-export function TicketDetailGithubPanel({ activeTab }: { activeTab: string }) {
-  return (
-    <div
-      className={activeTab === 'github' ? 'space-y-4' : 'hidden'}
-      data-testid="tab-panel-github"
-    >
-      <div className="flex items-center justify-between border-b border-gray-100 pb-3">
-        <h3 className="text-[16px] font-semibold text-gray-900">
-          Integrações GitHub
-        </h3>
-        <div className="flex items-center gap-2">
-          <EzButton
-            type="button"
-            variant="secondary"
-            size="small"
-            label="+ Criar issue"
-          />
-          <EzButton
-            type="button"
-            variant="secondary"
-            size="small"
-            label="+ Associar issue"
-          />
-        </div>
-      </div>
-      <div className="p-8 text-center bg-gray-80/50 rounded-control border border-dashed border-gray-200 text-gray-500 text-[13px]">
-        Não há dados vinculados do GitHub.
       </div>
     </div>
   );
