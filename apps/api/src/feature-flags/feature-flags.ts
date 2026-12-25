@@ -17,6 +17,13 @@ export interface FeatureFlag {
 
 export const FEATURE_FLAGS: readonly FeatureFlag[] = [
   {
+    key: 'github-criar-issue',
+    description: 'Publicar uma issue revisada pelo técnico a partir do chamado',
+    owner: 'alfredo',
+    defaultValue: false,
+    removeBy: '2027-03-31',
+  },
+  {
     key: 'github-chamado',
     description: 'Vincular issues e pull requests do GitHub ao chamado',
     owner: 'alfredo',

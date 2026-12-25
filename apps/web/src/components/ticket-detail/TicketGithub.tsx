@@ -11,6 +11,8 @@ import {
 import { api } from '../../lib/api';
 import { EzAlert, EzButton, EzDialog, EzSpinner, EzTextInput } from '../ds';
 
+import { TicketGithubIssue } from './TicketGithubIssue';
+
 interface GithubLink {
   id: string;
   repository: string;
@@ -19,6 +21,7 @@ interface GithubLink {
 }
 
 interface LinkList {
+  canCreate?: boolean;
   canManage: boolean;
   repositories: string[];
   links: GithubLink[];
@@ -223,24 +226,32 @@ export function TicketGithub({
         />
       </div>
     );
-  const { links, repositories, canManage } = query.data;
+  const { links, repositories, canManage, canCreate } = query.data;
   return (
     <section
       data-testid="tab-panel-github"
       aria-label="GitHub do chamado"
       className="space-y-4 text-sm text-gray-900"
     >
-      <div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-base font-semibold">Issues e pull requests</h2>
-        <p className="mt-1 text-gray-600">
-          O vínculo fica apenas no Aponta. Abra o link no GitHub para conferir o
-          item.
-        </p>
+        {canCreate && canManage && repositories.length > 0 && (
+          <TicketGithubIssue
+            key={JSON.stringify(repositories)}
+            ticketId={ticketId}
+            repositories={repositories}
+            reload={() => void query.refetch()}
+          />
+        )}
       </div>
       {!repositories.length ? (
         <p>Nenhum repositório habilitado.</p>
       ) : canManage ? (
         <form onSubmit={submit} noValidate className="space-y-2">
+          <p className="text-gray-600">
+            Cole um link existente para associá-lo ao chamado. Essa ação só
+            altera o Aponta.
+          </p>
           <div className="flex flex-wrap items-end gap-3">
             <div className="min-w-0 flex-[1_1_20rem]">
               <EzTextInput

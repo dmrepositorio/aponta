@@ -14,6 +14,7 @@ import {
   assertListedAgentMayMutate,
   isClientRole,
 } from '../service-desks/desk-policy';
+import { GithubIssuePublisher } from './github-issue-publisher';
 import { CurrentUserPayload } from './decorators/current-user.decorator';
 import {
   allowedGithubRepositories,
@@ -35,6 +36,7 @@ export class TicketGithubLinksService {
     private readonly scope: ScopeAccess,
     private readonly deskAccess: DeskAccess,
     private readonly config: ConfigService,
+    private readonly publisher: GithubIssuePublisher,
   ) {}
 
   private async authorize(user: CurrentUserPayload) {
@@ -96,10 +98,15 @@ export class TicketGithubLinksService {
       select: linkFields,
       orderBy: [{ repository: 'asc' }, { number: 'asc' }],
     });
-    return { canManage, repositories, links };
+    const canCreate =
+      canManage &&
+      repositories.length > 0 &&
+      this.flags.isEnabled('github-criar-issue') &&
+      this.publisher.available();
+    return { canManage, canCreate, repositories, links };
   }
 
-  private async write<T>(
+  async write<T>(
     ticketId: string,
     user: CurrentUserPayload,
     run: (tx: Prisma.TransactionClient, repositories: string[]) => Promise<T>,
