@@ -22,12 +22,10 @@ const created = {
 function setup() {
   const db = {
     ticket: {
-      findUnique: jest
-        .fn()
-        .mockResolvedValue({
-          commercialOrganization: client,
-          requester: { organization: null },
-        }),
+      findUnique: jest.fn().mockResolvedValue({
+        commercialOrganization: client,
+        requester: { organization: null },
+      }),
     },
     developmentType: {
       findMany: jest.fn().mockResolvedValue([java]),
