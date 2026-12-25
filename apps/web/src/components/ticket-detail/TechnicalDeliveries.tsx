@@ -9,12 +9,18 @@ import {
   type DevelopmentType,
 } from './TechnicalDeliveryForms';
 
+import {
+  TechnicalDestination,
+  type SavedDestination,
+} from './TechnicalDestination';
 interface Delivery {
+  destination?: SavedDestination | null;
   id: string;
   typeName: string;
   repositoryName: string;
 }
 interface DeliveryList {
+  destinationsEnabled?: boolean;
   organization: { id: string; name: string; acronym: string | null } | null;
   types: DevelopmentType[];
   deliveries: Delivery[];
@@ -123,6 +129,8 @@ export function TechnicalDeliveries({
         </EzAlert>
       )}
       <DeliveryRows
+        endpoint={endpoint}
+        userId={userId}
         listing={query.data}
         canAdd={canAdd}
         setRemoving={setRemoving}
@@ -162,10 +170,14 @@ export function TechnicalDeliveries({
 }
 
 function DeliveryRows({
+  endpoint,
+  userId,
   listing,
   canAdd,
   setRemoving,
 }: {
+  endpoint: string;
+  userId: string;
   listing: DeliveryList;
   canAdd: boolean;
   setRemoving: (item: Delivery) => void;
@@ -213,6 +225,21 @@ function DeliveryRows({
                   {item.repositoryName}
                 </code>
               </p>
+              {listing.destinationsEnabled && canManage && acronym && (
+                <div className="col-span-full mt-3 min-w-0 border-t border-gray-200 pt-3">
+                  <TechnicalDestination
+                    key={JSON.stringify([
+                      organization?.id,
+                      acronym,
+                      item.destination,
+                    ])}
+                    path={endpoint + '/' + item.id + '/destination'}
+                    userId={userId}
+                    suggested={item.repositoryName}
+                    saved={item.destination}
+                  />
+                </div>
+              )}
             </li>
           ))}
         </ul>
