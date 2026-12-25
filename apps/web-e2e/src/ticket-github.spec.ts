@@ -107,6 +107,38 @@ test('GitHub mantém o vínculo por chamado, bloqueia cliente e desvincula só n
     await expect(page.getByText(/Nenhum vínculo/)).toBeVisible();
     await page.reload();
     await expect(page.getByText(/Nenhum vínculo/)).toBeVisible();
+    const create = page.getByRole('button', { name: 'Criar issue' });
+    if (process.env['E2E_GITHUB_OFFLINE'] === 'true') {
+      await create.click();
+      await page.getByLabel(/Título da issue/).fill('Título de teste');
+      await page.getByLabel(/Descrição da issue/).fill('Texto de teste');
+      await page.getByRole('button', { name: 'Revisar' }).click();
+      await page.getByRole('checkbox', { name: /Revisei/ }).check();
+      const pending = page.waitForRequest((req) =>
+        req.url().endsWith('/github-issues'),
+      );
+      await page.getByRole('button', { name: 'Publicar no GitHub' }).click();
+      const payload = (await pending).postDataJSON();
+      const issue = page.getByRole('link', { name: /Issue #12345/ });
+      await expect(issue).toBeVisible();
+      await page.reload();
+      await expect(issue).toBeVisible();
+      const publishPath = '/api/tickets/' + id + '/github-issues';
+      const replay = await request.post(publishPath, {
+        headers,
+        data: payload,
+      });
+      expect([200, 201, 409]).toContain(replay.status());
+      const forbidden = await request.post(publishPath, {
+        headers: { Authorization: 'Bearer ' + access },
+        data: { ...payload, requestId: randomUUID() },
+      });
+      expect([403, 404]).toContain(forbidden.status());
+      const refreshed = await request.get(path, { headers });
+      expect((await refreshed.json()).links).toHaveLength(1);
+    } else {
+      await expect(create).toHaveCount(0);
+    }
   } finally {
     await prisma.ticket.deleteMany({ where: { id: { in: [id, other] } } });
     await prisma.serviceDesk.deleteMany({ where: { id: desk } });
