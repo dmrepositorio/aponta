@@ -1,8 +1,15 @@
 import { z } from 'zod';
 
+export const clientAcronym = z
+  .string()
+  .trim()
+  .regex(/^[a-zA-Z0-9]{0,32}$/, 'Use até 32 letras sem acento ou números.')
+  .toLowerCase();
+
 export const orgFormSchema = z
   .object({
     name: z.string().trim().min(1, 'Nome é obrigatório'),
+    acronym: clientAcronym.optional(),
     legalName: z.string().trim().optional(),
     documentType: z.enum(['CNPJ', 'CPF']).optional(),
     cnpj: z.string().trim().optional(),

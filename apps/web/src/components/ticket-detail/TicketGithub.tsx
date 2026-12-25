@@ -9,6 +9,7 @@ import {
   Unlink,
 } from 'lucide-react';
 import { api } from '../../lib/api';
+import { TechnicalDeliveries } from './TechnicalDeliveries';
 import { EzAlert, EzButton, EzDialog, EzSpinner, EzTextInput } from '../ds';
 
 interface GithubLink {
@@ -230,6 +231,7 @@ export function TicketGithub({
       aria-label="GitHub do chamado"
       className="space-y-4 text-sm text-gray-900"
     >
+      <TechnicalDeliveries ticketId={ticketId} userId={userId} />
       <div>
         <h2 className="text-base font-semibold">Issues e pull requests</h2>
         <p className="mt-1 text-gray-600">

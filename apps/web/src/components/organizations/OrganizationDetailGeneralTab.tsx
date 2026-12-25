@@ -53,6 +53,7 @@ export function OrganizationDetailGeneralTab({
   return (
     <div className="space-y-4">
       <OrganizationGeneralForm
+        acronymValue={detailPanel.generalDraft?.acronym ?? ''}
         legalNameValue={legalNameValue}
         nameValue={nameValue}
         setGeneralDraft={setGeneralDraft}

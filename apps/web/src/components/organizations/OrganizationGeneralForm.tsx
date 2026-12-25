@@ -3,6 +3,7 @@ import { EzAlert, EzButton, EzTextInput } from '../ds';
 import type { GeneralDraft } from './organizationsPageTypes';
 
 interface OrganizationGeneralFormProps {
+  acronymValue: string;
   legalNameValue: string;
   nameValue: string;
   setGeneralDraft: Dispatch<SetStateAction<GeneralDraft | null>>;
@@ -18,6 +19,7 @@ interface OrganizationGeneralFormProps {
 }
 
 export function OrganizationGeneralForm({
+  acronymValue,
   legalNameValue,
   nameValue,
   setGeneralDraft,
@@ -39,7 +41,7 @@ export function OrganizationGeneralForm({
       }}
       className="space-y-3"
     >
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-[2fr_2fr_1fr]">
         <EzTextInput
           id="org-legal-name-edit"
           label="Razão Social"
@@ -70,6 +72,21 @@ export function OrganizationGeneralForm({
               ...prev,
               name: undefined,
             }));
+          }}
+        />
+        <EzTextInput
+          label="Acrônimo"
+          maxLength={32}
+          value={acronymValue}
+          autoComplete="off"
+          placeholder="Ex. abc"
+          hasError={!!generalErrors.acronym}
+          message={generalErrors.acronym ?? 'Sufixo dos repositórios.'}
+          onChange={(e) => {
+            const acronym = e.target.value;
+            setGeneralDraft((prev) => (prev ? { ...prev, acronym } : prev));
+            setGeneralErrors((prev) => ({ ...prev, acronym: undefined }));
+            setGeneralSaveError(null);
           }}
         />
       </div>

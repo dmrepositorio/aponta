@@ -73,6 +73,49 @@ describe('OrganizationsPage: falha ao salvar a edição de um cliente (DMTE-554)
     });
   });
 
+  it('normaliza o acrônimo, valida os segmentos e preserva o rascunho ao recusar duplicação', async () => {
+    vi.mocked(api.patch).mockRejectedValue({
+      response: { status: 409, data: { message: 'Acrônimo já cadastrado.' } },
+    });
+    const user = userEvent.setup();
+    render(
+      <QueryClientProvider
+        client={
+          new QueryClient({ defaultOptions: { queries: { retry: false } } })
+        }
+      >
+        <MemoryRouter initialEntries={['/organizations']}>
+          <Routes>
+            <Route path="/organizations" element={<OrganizationsPage />} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    await user.click(
+      await screen.findByRole('button', {
+        name: /abrir cadastro de empresa a/i,
+      }),
+    );
+    await waitFor(() =>
+      expect(
+        screen.getByLabelText(/razão social/i, { selector: 'input' }),
+      ).toHaveValue('Empresa A Ltda'),
+    );
+
+    const field = screen.getByLabelText(/Acrônimo/);
+    const save = screen.getByRole('button', { name: 'Salvar alterações' });
+    await user.type(field, 'a-b');
+    await user.click(save);
+    expect(api.patch).not.toHaveBeenCalled();
+    await user.clear(field);
+    await user.type(field, 'ABC');
+    await user.click(save);
+    expect(await screen.findByText('Acrônimo já cadastrado.')).toBeVisible();
+    expect(api.patch).toHaveBeenCalledWith('/organizations/org-1', {
+      acronym: 'abc',
+    });
+    expect(field).toHaveValue('ABC');
+  });
   it('shows the API message in an alert when the PATCH of the registration is refused', async () => {
     vi.mocked(api.patch).mockRejectedValue({
       response: {

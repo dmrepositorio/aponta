@@ -58,7 +58,7 @@ export function useOrganizationDetailSaveMutations({
     mutationFn: async (values: Partial<GeneralDraft>) => {
       const { data } = await api.patch<Organization>(
         `/organizations/${detailOrgId}`,
-        values,
+        values.acronym === '' ? { ...values, acronym: null } : values,
       );
       return data;
     },

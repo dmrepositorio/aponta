@@ -99,7 +99,12 @@ export class TicketGithubLinksService {
     return { canManage, repositories, links };
   }
 
-  private async write<T>(
+  async management(ticketId: string, user: CurrentUserPayload) {
+    const { scope } = await this.authorize(user);
+    return this.canManage(this.prisma, ticketId, user, scope);
+  }
+
+  async write<T>(
     ticketId: string,
     user: CurrentUserPayload,
     run: (tx: Prisma.TransactionClient, repositories: string[]) => Promise<T>,

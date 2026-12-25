@@ -1,0 +1,207 @@
+import { test, expect } from '@playwright/test';
+import { PrismaClient } from '@prisma/client';
+import { PrismaPg } from '@prisma/adapter-pg';
+import { randomUUID } from 'node:crypto';
+import { loginAsSeededUser } from './support/seeded-login';
+
+test('Entregas técnicas validam cliente, catálogo e escopo sem acessar o GitHub', async ({
+  page,
+  request,
+}) => {
+  const connectionString = process.env['DATABASE_URL'];
+  test.skip(
+    process.env['E2E_TESTING'] !== 'true' || !connectionString,
+    'Banco E2E local obrigatório',
+  );
+  expect(['localhost', '127.0.0.1']).toContain(
+    new URL(connectionString!).hostname,
+  );
+  const prisma = new PrismaClient({
+    adapter: new PrismaPg({ connectionString }),
+  });
+  const id = randomUUID(),
+    other = randomUUID(),
+    desk = randomUUID(),
+    requester = randomUUID();
+  const organizationId = randomUUID(),
+    second = randomUUID();
+  const email = requester + '@e2e.invalid';
+  try {
+    await prisma.organization.createMany({
+      data: [organizationId, second].map((id) => ({ id, name: 'Teste ' + id })),
+    });
+    const seed = await prisma.user.findUniqueOrThrow({
+      where: { email: 'agent@aponta.com' },
+      select: { password: true },
+    });
+    await prisma.user.create({
+      data: {
+        id: requester,
+        organizationId,
+        name: 'Cliente GitHub',
+        role: 'CLIENT',
+        email,
+        password: seed.password,
+      },
+    });
+    await prisma.serviceDesk.create({
+      data: {
+        id: desk,
+        name: 'GitHub ' + desk,
+        ticketSections: {
+          create: [{ key: 'GENERAL_INFO' }, { key: 'GITHUB' }],
+        },
+      },
+    });
+    await prisma.ticket.createMany({
+      data: [id, other].map((ticketId) => ({
+        id: ticketId,
+        protocol: 'TEST-' + ticketId,
+        title: 'Verificar vínculo',
+        description: 'Teste de integração',
+        serviceDeskId: desk,
+        requesterId: requester,
+      })),
+    });
+    await loginAsSeededUser(page, 'admin');
+    const token = await page.evaluate(
+      () => JSON.parse(localStorage.getItem('aponta-auth') || '{}').state.token,
+    );
+    const headers = { Authorization: 'Bearer ' + token };
+    const path = '/api/tickets/' + id + '/technical-deliveries';
+    const client = '/api/organizations/' + organizationId;
+    const code = 'ac' + organizationId.slice(0, 8);
+    const before = await request.get(path, { headers });
+    expect(before.ok()).toBeTruthy();
+    const { types } = await before.json();
+    const java = types.find(
+      (type: { prefix: string }) => type.prefix === 'snk-java',
+    );
+    expect(java).toBeTruthy();
+    const creation = { typeId: java.id, specialty: 'Fiscal' };
+    expect(
+      (await request.post(path, { headers, data: creation })).status(),
+    ).toBe(409);
+    const changed = await request.patch(client, {
+      headers,
+      data: { acronym: code.toUpperCase() },
+    });
+    expect(changed.ok()).toBeTruthy();
+    expect((await changed.json()).acronym).toBe(code);
+    const duplicate = await request.patch('/api/organizations/' + second, {
+      headers,
+      data: { acronym: code },
+    });
+    expect(duplicate.status()).toBe(409);
+    const conflict = await request.post('/api/development-types', {
+      headers,
+      data: { name: 'Duplicado', prefix: 'snk-web', aliases: ['snk-integra'] },
+    });
+    expect(conflict.status()).toBe(409);
+    await page.goto('/tickets/' + id + '?tab=github');
+    await page.getByRole('button', { name: 'Nova entrega' }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByRole('combobox').click();
+    await dialog.getByRole('option', { name: 'Java', exact: true }).click();
+    await dialog.getByLabel(/Especialidade/).fill('Fiscal');
+    const suggested = 'snk-java-fiscal-' + code;
+    await expect(dialog.getByText(suggested)).toBeVisible();
+    await dialog.getByRole('button', { name: 'Adicionar entrega' }).click();
+    await expect(dialog).toBeHidden();
+    await page.reload();
+    await expect(page.getByText(suggested, { exact: true })).toBeVisible();
+    expect(
+      (await request.post(path, { headers, data: creation })).status(),
+    ).toBe(409);
+    const stored = await prisma.ticketTechnicalDelivery.findFirstOrThrow({
+      where: { ticketId: id },
+    });
+    expect(stored.organizationId).toBe(organizationId);
+    const catalog = await request.post('/api/development-types', {
+      headers,
+      data: {
+        name: 'Teste ' + code,
+        prefix: 'teste-' + code,
+        aliases: ['legado-' + code],
+      },
+    });
+    expect(catalog.status()).toBe(201);
+    const custom = await catalog.json();
+    const another = await request.post(path, {
+      headers,
+      data: { typeId: custom.id },
+    });
+    expect(another.status()).toBe(201);
+    const extra = await another.json();
+    expect(extra.repositoryName).toBe('teste-' + code + '-' + code);
+    const disable = await request.patch('/api/development-types/' + custom.id, {
+      headers,
+      data: { active: false },
+    });
+    expect(disable.ok()).toBeTruthy();
+    const listed = await request.get(path, { headers });
+    expect((await listed.json()).deliveries).toHaveLength(2);
+    expect(
+      (
+        await request.post(path, {
+          headers,
+          data: { typeId: custom.id, specialty: 'web' },
+        })
+      ).status(),
+    ).toBe(404);
+    expect(
+      (await request.delete(path + '/' + extra.id, { headers })).ok(),
+    ).toBeTruthy();
+    expect(
+      (
+        await request.delete(
+          '/api/tickets/' + other + '/technical-deliveries/' + stored.id,
+          { headers },
+        )
+      ).status(),
+    ).toBe(404);
+    const login = await request.post('/api/auth/login', {
+      data: { email, password: 'Password123!' },
+    });
+    const session = await login.json();
+    const auth = {
+      Authorization: 'Bearer ' + (session.access_token ?? session.accessToken),
+    };
+    expect((await request.get(path, { headers: auth })).status()).toBe(403);
+    expect(
+      (
+        await request.post('/api/development-types', {
+          headers: auth,
+          data: { name: 'Cliente', prefix: 'cli-test' },
+        })
+      ).status(),
+    ).toBe(403);
+    await page.getByRole('button', { name: /Remover entrega/ }).click();
+    await dialog.getByRole('button', { name: 'Remover', exact: true }).click();
+    await expect(page.getByText(suggested, { exact: true })).toHaveCount(0);
+    expect(
+      await prisma.ticketTechnicalDelivery.count({ where: { ticketId: id } }),
+    ).toBe(0);
+    expect(
+      (await request.patch(client, { headers, data: { acronym: null } })).ok(),
+    ).toBeTruthy();
+    expect(
+      (
+        await prisma.organization.findUniqueOrThrow({
+          where: { id: organizationId },
+        })
+      ).acronym,
+    ).toBeNull();
+  } finally {
+    await prisma.ticket.deleteMany({ where: { id: { in: [id, other] } } });
+    await prisma.developmentType.deleteMany({
+      where: { prefix: 'teste-ac' + organizationId.slice(0, 8) },
+    });
+    await prisma.serviceDesk.deleteMany({ where: { id: desk } });
+    await prisma.user.deleteMany({ where: { id: requester } });
+    await prisma.organization.deleteMany({
+      where: { id: { in: [organizationId, second] } },
+    });
+    await prisma.$disconnect();
+  }
+});

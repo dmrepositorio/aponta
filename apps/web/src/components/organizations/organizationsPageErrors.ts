@@ -16,7 +16,9 @@ export function duplicateDocumentMessage(err: unknown): string | null {
   const response = (
     err as { response?: { status?: number; data?: { message?: string } } }
   ).response;
-  return response?.status === 409 && response.data?.message
+  return response?.status === 409 &&
+    response.data?.message &&
+    !/acrônimo/i.test(response.data.message)
     ? response.data.message
     : null;
 }
