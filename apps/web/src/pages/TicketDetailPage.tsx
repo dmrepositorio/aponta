@@ -7,7 +7,7 @@ import {
   useParams,
   useSearchParams,
 } from 'react-router-dom';
-import { isAxiosError } from 'axios';
+import { isAxiosError, type AxiosError } from 'axios';
 import { ArrowLeft } from 'lucide-react';
 import { CommentForm } from '../components/tickets/CommentForm';
 import { TicketComments } from '../components/tickets/TicketComments';
@@ -18,13 +18,13 @@ import { TicketWorklogs } from '../components/tickets/TicketWorklogs';
 import {
   TicketDetailCategoryPanel,
   TicketDetailServiceTypePanel,
-  TicketDetailGithubPanel,
 } from '../components/ticket-detail/TicketDetailStaticPanels';
 import { TicketAcceptance } from '../components/ticket-detail/TicketAcceptance';
 import { useFeatureFlag } from '../hooks/useFeatureFlag';
 import { TicketHeader } from '../components/ticket-detail/TicketHeader';
 import { TicketAppointments } from '../components/ticket-detail/TicketAppointments';
 import { TicketValuation } from '../components/ticket-detail/TicketValuation';
+import { TicketGithub } from '../components/ticket-detail/TicketGithub';
 import { TicketHistory } from '../components/ticket-detail/TicketHistory';
 import { useActivityTimer } from '../hooks/useActivityTimer';
 import { useEscapeLayer } from '../hooks/useEscapeLayer';
@@ -84,6 +84,8 @@ export function TicketDetailPage() {
     !user || user.role === 'CLIENT' || user.role === 'CLIENT_MASTER';
   const canViewSchedule = useHasPermission('VIEW_ALL_SCHEDULES');
   const canSchedule = useHasPermission('CREATE_TICKET_SCHEDULING');
+  const githubOn = useFeatureFlag('github-chamado');
+  const mayLinkGithub = useHasPermission('MANAGE_JIRA_GITHUB_ISSUES');
   const acceptanceOn = useFeatureFlag('aceite-atendimento');
   const mayRequest = useHasPermission('EDIT_TICKETS');
   const canLog = useHasPermission('CREATE_EDIT_WORKLOGS');
@@ -117,8 +119,8 @@ export function TicketDetailPage() {
       void queryClient.invalidateQueries({ queryKey: ['tickets'] });
       navigate('/tickets');
     } catch (error) {
-      const message = (error as { response?: { data?: { message?: string } } })
-        .response?.data?.message;
+      const message = (error as AxiosError<{ message?: string }>).response?.data
+        ?.message;
       setDeleteError(
         message ?? 'Não foi possível excluir o ticket. Tente de novo.',
       );
@@ -180,6 +182,12 @@ export function TicketDetailPage() {
 
   const sectionOn = (key: string) => isTicketSectionEnabled(ticket, key);
 
+  const showGithub =
+    githubOn &&
+    mayLinkGithub &&
+    ticket.serviceDesk?.ticketSections?.some(
+      (section) => section.key === 'GITHUB' && section.enabled,
+    );
   const accepts =
     acceptanceOn &&
     ticket.serviceDesk?.ticketSections?.some(
@@ -234,6 +242,7 @@ export function TicketDetailPage() {
   ).filter(
     (tab) =>
       sectionOn(tab.section) &&
+      (tab.section !== 'GITHUB' || showGithub) &&
       (tab.section !== 'E_SIGNATURE' || !!acceptance) &&
       (tab.section !== 'APPOINTMENTS' || canViewSchedule || canSchedule) &&
       (tab.section !== 'VALUATION' || canViewValuation) &&
@@ -378,8 +387,12 @@ export function TicketDetailPage() {
           {activeTab === 'assinatura' && acceptance}
 
           {/* Tab: GitHub */}
-          {!isClient && sectionOn('GITHUB') && (
-            <TicketDetailGithubPanel activeTab={activeTab} />
+          {activeTab === 'github' && user && (
+            <TicketGithub
+              key={JSON.stringify([ticket.id, user.sub])}
+              ticketId={ticket.id}
+              userId={user.sub}
+            />
           )}
 
           {/* Tab: Histórico */}
