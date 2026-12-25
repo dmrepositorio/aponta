@@ -27,6 +27,7 @@ export function useOrganizationForms() {
     resolver: zodResolver(orgFormSchema),
     defaultValues: {
       name: '',
+      acronym: '',
       legalName: '',
       documentType: 'CNPJ',
       cnpj: '',

@@ -1,3 +1,4 @@
+import { clientAcronym } from './organizationFormSchemas';
 import { useState } from 'react';
 import type { QueryClient } from '@tanstack/react-query';
 import type {
@@ -64,6 +65,7 @@ export function useOrganizationDetailDrafts({
 
   if (orgDetail && generalDraft === null) {
     setGeneralDraft({
+      acronym: orgDetail.acronym ?? '',
       legalName: orgDetail.legalName ?? '',
       name: orgDetail.name ?? '',
     });
@@ -71,7 +73,8 @@ export function useOrganizationDetailDrafts({
   const generalDirty =
     !!orgDetail &&
     !!generalDraft &&
-    (generalDraft.legalName !== (orgDetail.legalName ?? '') ||
+    (generalDraft.acronym !== (orgDetail.acronym ?? '') ||
+      generalDraft.legalName !== (orgDetail.legalName ?? '') ||
       generalDraft.name !== (orgDetail.name ?? ''));
 
   const saveGeneral = () => {
@@ -88,10 +91,16 @@ export function useOrganizationDetailDrafts({
       if (!value) errors[field] = emptyMessage;
       else if (value !== saved) changes[field] = value;
     }
+    const normalized = clientAcronym.safeParse(generalDraft.acronym);
+    if (!normalized.success)
+      errors.acronym = normalized.error.issues[0].message;
+    else if (normalized.data !== (orgDetail.acronym ?? ''))
+      changes.acronym = normalized.data;
     setGeneralErrors(errors);
     if (Object.keys(errors).length > 0) return;
     if (Object.keys(changes).length === 0) {
       setGeneralDraft({
+        acronym: orgDetail.acronym ?? '',
         legalName: orgDetail.legalName ?? '',
         name: orgDetail.name ?? '',
       });

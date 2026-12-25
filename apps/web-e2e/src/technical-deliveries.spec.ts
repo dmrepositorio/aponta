@@ -117,6 +117,41 @@ test('Entregas técnicas validam cliente, catálogo e escopo sem acessar o GitHu
       where: { ticketId: id },
     });
     expect(stored.organizationId).toBe(organizationId);
+    const catalog = await request.post('/api/development-types', {
+      headers,
+      data: {
+        name: 'Teste ' + code,
+        prefix: 'teste-' + code,
+        aliases: ['legado-' + code],
+      },
+    });
+    expect(catalog.status()).toBe(201);
+    const custom = await catalog.json();
+    const another = await request.post(path, {
+      headers,
+      data: { typeId: custom.id },
+    });
+    expect(another.status()).toBe(201);
+    const extra = await another.json();
+    expect(extra.repositoryName).toBe('teste-' + code + '-' + code);
+    const disable = await request.patch('/api/development-types/' + custom.id, {
+      headers,
+      data: { active: false },
+    });
+    expect(disable.ok()).toBeTruthy();
+    const listed = await request.get(path, { headers });
+    expect((await listed.json()).deliveries).toHaveLength(2);
+    expect(
+      (
+        await request.post(path, {
+          headers,
+          data: { typeId: custom.id, specialty: 'web' },
+        })
+      ).status(),
+    ).toBe(404);
+    expect(
+      (await request.delete(path + '/' + extra.id, { headers })).ok(),
+    ).toBeTruthy();
     expect(
       (
         await request.delete(
@@ -159,6 +194,9 @@ test('Entregas técnicas validam cliente, catálogo e escopo sem acessar o GitHu
     ).toBeNull();
   } finally {
     await prisma.ticket.deleteMany({ where: { id: { in: [id, other] } } });
+    await prisma.developmentType.deleteMany({
+      where: { prefix: 'teste-ac' + organizationId.slice(0, 8) },
+    });
     await prisma.serviceDesk.deleteMany({ where: { id: desk } });
     await prisma.user.deleteMany({ where: { id: requester } });
     await prisma.organization.deleteMany({

@@ -36,6 +36,7 @@ export function useOrganizationCreateMutation({
     mutationFn: async (values: OrgFormValues) => {
       const payload = {
         ...values,
+        acronym: values.acronym || undefined,
         // DMTE-554: documento em branco não vai à API; '' colide na coluna única com outro cliente sem documento.
         cnpj: values.cnpj || undefined,
         cpf: values.cpf || undefined,

@@ -135,14 +135,25 @@ export function OrganizationCreateDataCard({
           )}
         </div>
 
-        <div className="md:col-span-3">
+        <div className="md:col-span-2">
+          <EzTextInput
+            label="Acrônimo"
+            maxLength={32}
+            autoComplete="off"
+            placeholder="Ex. abc"
+            hasError={!!errors.acronym}
+            message={errors.acronym?.message ?? 'Sufixo dos repositórios.'}
+            {...register('acronym')}
+          />
+        </div>
+        <div className="md:col-span-2">
           <EzTextInput
             id="org-state-registration"
             label="Inscrição Estadual"
             {...register('stateRegistration')}
           />
         </div>
-        <div className="md:col-span-3">
+        <div className="md:col-span-2">
           <EzTextInput
             id="org-municipal-registration"
             label="Inscrição Municipal"

@@ -31,6 +31,7 @@ export interface AgentGroup {
 export interface Organization {
   id: string;
   name: string;
+  acronym?: string | null;
   legalName?: string | null;
   cnpj?: string | null;
   cpf?: string | null;
@@ -82,6 +83,7 @@ export interface CnpjLookupResult {
 }
 
 export interface GeneralDraft {
+  acronym: string;
   legalName: string;
   name: string;
 }
