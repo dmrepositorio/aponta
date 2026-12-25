@@ -1,0 +1,236 @@
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
+import { GUARDS_METADATA } from '@nestjs/common/constants';
+import { PERMISSIONS_KEY } from '../auth/decorators/require-permission.decorator';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { PermissionsGuard } from '../auth/guards/permissions.guard';
+import { FEATURE_FLAGS } from '../feature-flags/feature-flags';
+import { TicketGithubLinksController } from './ticket-github-links.controller';
+import { TicketGithubLinksService } from './ticket-github-links.service';
+
+const staff = { id: 'tech', role: 'AGENT' } as const;
+const repository = 'dmrepositorio/aponta';
+const valid = { url: 'https://github.com/dmrepositorio/aponta/issues/42' };
+const link = { id: 'link', repository, kind: 'ISSUE', number: 42 };
+const desk = { listedGroupsOnly: false, agents: [], agentGroups: [] };
+
+function setup(repos?: string) {
+  const db = {
+    ticket: { findFirst: jest.fn().mockResolvedValue({ serviceDesk: desk }) },
+    ticketGithubLink: {
+      findMany: jest.fn().mockResolvedValue([link]),
+      create: jest.fn().mockResolvedValue(link),
+      deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
+    },
+    $transaction: jest.fn().mockImplementation((run) => run(db)),
+    $queryRaw: jest.fn().mockResolvedValue([{ id: 't' }]),
+  };
+  const flags = { isEnabled: jest.fn().mockReturnValue(true) };
+  const scope = {
+    ticketWhere: jest.fn().mockResolvedValue({ agentId: 'tech' }),
+  };
+  const access = {
+    resolve: jest.fn().mockResolvedValue({ scope: 'ASSIGNED' }),
+  };
+  const config = { get: jest.fn().mockReturnValue(repos) };
+  const service = new TicketGithubLinksService(
+    db as never,
+    flags as never,
+    scope as never,
+    access as never,
+    config as never,
+  );
+  return { service, db, flags, scope, config };
+}
+
+it('exige sessão JWT e permissão de GitHub na classe inteira', () => {
+  expect(
+    Reflect.getMetadata(GUARDS_METADATA, TicketGithubLinksController),
+  ).toEqual([JwtAuthGuard, PermissionsGuard]);
+  expect(
+    Reflect.getMetadata(PERMISSIONS_KEY, TicketGithubLinksController),
+  ).toEqual(['MANAGE_JIRA_GITHUB_ISSUES']);
+});
+
+it('registra a flag e bloqueia o recurso desativado', async () => {
+  expect(FEATURE_FLAGS).toContainEqual(
+    expect.objectContaining({
+      key: 'github-chamado',
+      defaultValue: true,
+      owner: 'alfredo',
+      removeBy: '2027-03-31',
+    }),
+  );
+  const { service, flags, db } = setup();
+  flags.isEnabled.mockReturnValue(false);
+  await expect(service.read('t', staff)).rejects.toThrow(NotFoundException);
+  await expect(service.create('t', valid, staff)).rejects.toThrow(
+    NotFoundException,
+  );
+  await expect(service.remove('t', 'l', staff)).rejects.toThrow(
+    NotFoundException,
+  );
+  expect(db.ticketGithubLink.create).not.toHaveBeenCalled();
+});
+
+it.each(['CLIENT', 'CLIENT_MASTER'] as const)(
+  'recusa %s até com permissão atribuída',
+  async (role) => {
+    const { service, db } = setup();
+    const user = { id: 'client', role };
+    await expect(service.read('t', user)).rejects.toThrow(ForbiddenException);
+    await expect(service.create('t', valid, user)).rejects.toThrow(
+      ForbiddenException,
+    );
+    await expect(service.remove('t', 'l', user)).rejects.toThrow(
+      ForbiddenException,
+    );
+    expect(db.ticket.findFirst).not.toHaveBeenCalled();
+  },
+);
+
+it('exige escopo e seção GITHUB habilitada em todas as operações', async () => {
+  const { service, db } = setup();
+  db.ticket.findFirst.mockResolvedValue(null);
+  await expect(service.read('t', staff)).rejects.toThrow(NotFoundException);
+  await expect(service.create('t', valid, staff)).rejects.toThrow(
+    NotFoundException,
+  );
+  await expect(service.remove('t', 'l', staff)).rejects.toThrow(
+    NotFoundException,
+  );
+  expect(db.ticket.findFirst).toHaveBeenCalledTimes(3);
+  for (const [args] of db.ticket.findFirst.mock.calls)
+    expect(args.where).toMatchObject({
+      id: 't',
+      AND: [{ agentId: 'tech' }],
+      serviceDesk: {
+        ticketSections: { some: { key: 'GITHUB', enabled: true } },
+      },
+    });
+  expect(db.ticketGithubLink.findMany).not.toHaveBeenCalled();
+});
+
+it('permite apenas leitura quando a mesa exige vínculo e o agente não pertence aos grupos', async () => {
+  const { service, db } = setup();
+  db.ticket.findFirst.mockResolvedValue({
+    serviceDesk: { ...desk, listedGroupsOnly: true },
+  });
+  await expect(service.read('t', staff)).resolves.toEqual({
+    canManage: false,
+    repositories: [repository],
+    links: [link],
+  });
+  await expect(service.create('t', valid, staff)).rejects.toThrow(
+    ForbiddenException,
+  );
+  await expect(service.remove('t', 'l', staff)).rejects.toThrow(
+    ForbiddenException,
+  );
+  expect(db.ticketGithubLink.create).not.toHaveBeenCalled();
+  expect(db.ticketGithubLink.deleteMany).not.toHaveBeenCalled();
+});
+
+it('aceita membro de grupo e limita a leitura à lista normalizada sem revelar outros repositórios', async () => {
+  const { service, db, config } = setup(
+    ' DMRepositorio/Aponta, DM/Portal,dm/portal,../x,bad ',
+  );
+  db.ticket.findFirst.mockResolvedValue({
+    serviceDesk: {
+      ...desk,
+      listedGroupsOnly: true,
+      agentGroups: [{ members: [{ id: 'tech' }] }],
+    },
+  });
+  const repositories = [repository, 'dm/portal'];
+  await expect(service.read('t', staff)).resolves.toEqual({
+    canManage: true,
+    repositories,
+    links: [link],
+  });
+  expect(config.get).toHaveBeenCalledWith('GITHUB_LINK_REPOSITORIES');
+  expect(db.ticketGithubLink.findMany).toHaveBeenCalledWith(
+    expect.objectContaining({
+      where: { ticketId: 't', repository: { in: repositories } },
+      select: { id: true, repository: true, kind: true, number: true },
+    }),
+  );
+});
+
+it.each([
+  ['issues', 'ISSUE'],
+  ['pull', 'PULL_REQUEST'],
+])('armazena só os componentes de %s', async (path, kind) => {
+  const { service, db } = setup();
+  await service.create(
+    't',
+    {
+      url: `https://GITHUB.COM/DmRepositorio/Aponta/${path}/42?foo=secret#comment`,
+    },
+    staff,
+  );
+  expect(db.ticketGithubLink.create).toHaveBeenCalledWith({
+    data: { ticketId: 't', repository, number: 42, kind },
+    select: { id: true, repository: true, kind: true, number: true },
+  });
+});
+
+it.each([
+  null,
+  {},
+  { url: 5 },
+  { ...valid, token: 'x' },
+  ...[
+    'https://github.com.evil.test/dmrepositorio/aponta/issues/1',
+    'https://github.com@evil.test/dmrepositorio/aponta/issues/1',
+    'https://user:pw@github.com/dmrepositorio/aponta/issues/1',
+    'https://github.com:443/dmrepositorio/aponta/issues/1',
+    'http://github.com/dmrepositorio/aponta/issues/1',
+    'https://github.com/other/aponta/issues/1',
+    'https://github.com/other/../dmrepositorio/aponta/issues/1',
+    'https://github.com/dmrepositorio/aponta/issues/%31',
+    'https://github.com/dmrepositorio/aponta/pulls/1',
+    'https://github.com/dmrepositorio/aponta/issues/1/files',
+    'https://github.com/dmrepositorio/aponta/issues/0',
+    'https://github.com/dmrepositorio/aponta/issues/2147483648',
+    'https://github.com/dmrepositorio/aponta/issues/1.5',
+    'https://github.com/dmrepositorio/aponta/issues/1\nforjado',
+  ].map((url) => ({ url })),
+])('rejeita entrada ou destino inválido antes de gravar %#', async (body) => {
+  const { service, db } = setup();
+  await expect(service.create('t', body, staff)).rejects.toThrow(
+    BadRequestException,
+  );
+  expect(db.ticketGithubLink.create).not.toHaveBeenCalled();
+});
+
+it('configuração vazia não libera o repositório padrão', async () => {
+  const { service } = setup('');
+  await expect(service.create('t', valid, staff)).rejects.toThrow(
+    BadRequestException,
+  );
+});
+
+it('converte conflito de unicidade em 409', async () => {
+  const { service, db } = setup();
+  db.ticketGithubLink.create.mockRejectedValue({ code: 'P2002' });
+  await expect(service.create('t', valid, staff)).rejects.toThrow(
+    ConflictException,
+  );
+});
+
+it('desvincula pelo chamado, repositórios e id juntos e não confirma uma remoção inexistente', async () => {
+  const { service, db } = setup();
+  await service.remove('t', 'l', staff);
+  expect(db.ticketGithubLink.deleteMany).toHaveBeenCalledWith({
+    where: { ticketId: 't', repository: { in: [repository] }, id: 'l' },
+  });
+  db.ticketGithubLink.deleteMany.mockResolvedValue({ count: 0 });
+  await expect(service.remove('t', 'l', staff)).rejects.toThrow(
+    NotFoundException,
+  );
+});
