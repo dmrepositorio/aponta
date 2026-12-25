@@ -22,6 +22,7 @@ async function openTicket({
   enabled = true,
   section = true,
   canManage = true,
+  technical = {},
   existing = false,
   fail = false,
   tab = 'github',
@@ -31,6 +32,7 @@ async function openTicket({
   enabled?: boolean;
   section?: boolean;
   canManage?: boolean;
+  technical?: Record<string, unknown>;
   existing?: boolean;
   fail?: boolean;
   tab?: string;
@@ -72,6 +74,32 @@ async function openTicket({
               { key: 'GITHUB', enabled: section },
             ],
           },
+        },
+      };
+    if (path === '/tickets/t1/technical-deliveries')
+      return {
+        data: {
+          canManage,
+          canConfigure: true,
+          organization: { id: 'o', name: 'Loja', acronym: 'abc' },
+          types: [
+            {
+              id: 'java',
+              name: 'Java',
+              prefix: 'snk-java',
+              aliases: [],
+              active: true,
+            },
+            {
+              id: 'old',
+              name: 'Legado',
+              prefix: 'snk-old',
+              aliases: [],
+              active: false,
+            },
+          ],
+          deliveries: [],
+          ...technical,
         },
       };
     if (path === endpoint) {
@@ -185,4 +213,93 @@ it.each([
   await openTicket(options);
   expect(screen.queryByRole('tab', { name: 'GitHub' })).toBeNull();
   expect(api.get).not.toHaveBeenCalledWith(endpoint);
+});
+
+const technicalPath = '/tickets/t1/technical-deliveries';
+it('propõe nome pelo tipo e especialidade sem escolher o cliente pelo navegador', async () => {
+  const user = await openTicket();
+  await user.click(await screen.findByRole('button', { name: 'Nova entrega' }));
+  const dialog = within(await screen.findByRole('dialog'));
+  expect(dialog.getByText('snk-java-abc')).toBeVisible();
+  expect(dialog.queryByText('Legado')).toBeNull();
+  const specialty = dialog.getByLabelText(/Especialidade/);
+  await user.type(specialty, 'a b');
+  expect(
+    dialog.getByRole('button', { name: 'Adicionar entrega' }),
+  ).toBeDisabled();
+  await user.clear(specialty);
+  await user.type(specialty, 'Fiscal');
+  expect(dialog.getByText('snk-java-fiscal-abc')).toBeVisible();
+  await user.click(dialog.getByRole('button', { name: 'Adicionar entrega' }));
+  expect(api.post).toHaveBeenCalledWith(technicalPath, {
+    typeId: 'java',
+    specialty: 'fiscal',
+  });
+});
+
+it('exige acrônimo sem bloquear o vínculo manual', async () => {
+  await openTicket({
+    technical: { organization: { name: 'Loja', acronym: null } },
+  });
+  expect(await screen.findByText(/Cadastre o acrônimo/)).toBeVisible();
+  expect(screen.queryByRole('button', { name: 'Nova entrega' })).toBeNull();
+  expect(screen.getByLabelText(label)).toBeEnabled();
+});
+
+it('lista entregas em modo consulta sem modificar o catálogo', async () => {
+  await openTicket({
+    canManage: false,
+    technical: {
+      canConfigure: false,
+      deliveries: [
+        { id: 'e', typeName: 'Java', repositoryName: 'snk-java-abc' },
+      ],
+    },
+  });
+  expect(await screen.findByText('snk-java-abc')).toBeVisible();
+  for (const name of [/Nova entrega/, /Gerenciar tipos/, /Remover entrega/])
+    expect(screen.queryByRole('button', { name })).toBeNull();
+});
+
+it('administra novos prefixos e aliases, sem envio ao GitHub', async () => {
+  const user = await openTicket();
+  await user.click(
+    await screen.findByRole('button', { name: 'Gerenciar tipos' }),
+  );
+  await user.click(await screen.findByRole('button', { name: 'Novo tipo' }));
+  const dialog = within(screen.getByRole('dialog'));
+  await user.type(dialog.getByLabelText(/Nome do tipo/), 'Portal');
+  await user.type(dialog.getByLabelText(/^Prefixo principal/), 'snk-portal');
+  await user.type(
+    dialog.getByLabelText(/Prefixos alternativos/),
+    'snk-site, snk-web',
+  );
+  await user.click(dialog.getByRole('button', { name: 'Salvar tipo' }));
+  expect(api.post).toHaveBeenCalledWith('/development-types', {
+    name: 'Portal',
+    prefix: 'snk-portal',
+    aliases: ['snk-site', 'snk-web'],
+    active: true,
+  });
+});
+it('só remove a entrega após confirmar e mantém o vínculo de issue', async () => {
+  const user = await openTicket({
+    existing: true,
+    technical: {
+      deliveries: [
+        { id: 'e', typeName: 'Java', repositoryName: 'snk-java-abc' },
+      ],
+    },
+  });
+  await user.click(
+    await screen.findByRole('button', { name: /Remover entrega snk-java-abc/ }),
+  );
+  expect(api.delete).not.toHaveBeenCalled();
+  await user.click(
+    within(screen.getByRole('dialog')).getByRole('button', { name: 'Remover' }),
+  );
+  expect(api.delete).toHaveBeenCalledWith(technicalPath + '/e');
+  expect(
+    screen.getByRole('link', { name: /Pull request #1014/ }),
+  ).toBeVisible();
 });
