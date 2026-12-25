@@ -29,13 +29,11 @@ function setup() {
     $executeRaw: jest.fn().mockResolvedValue(1),
   };
   const links = {
-    read: jest
-      .fn()
-      .mockResolvedValue({
-        canManage: true,
-        canCreate: true,
-        repositories: [repository],
-      }),
+    read: jest.fn().mockResolvedValue({
+      canManage: true,
+      canCreate: true,
+      repositories: [repository],
+    }),
     write: jest.fn().mockImplementation(async (id, user, run) => {
       inTransaction = true;
       try {
@@ -166,4 +164,71 @@ it('devolve o número criado mesmo se o vínculo falhar', async () => {
     number: 42,
     linked: false,
   });
+});
+
+it('reconsulta o resultado sem nova publicação e não revela o número a outro ator ou chamado', async () => {
+  const { service, db, publish, publisher } = setup();
+  await service.create('t', input, staff);
+  const contentHash = db.$executeRaw.mock.calls[0].at(-1);
+  const saved = {
+    ticketId: 't',
+    actorId: staff.id,
+    requestId,
+    repository,
+    contentHash,
+    number: 42,
+    rejected: false,
+  };
+  db.ticketGithubIssueAttempt.findUnique.mockResolvedValue(saved);
+  await expect(service.create('t', input, staff)).resolves.toEqual({
+    number: 42,
+    linked: false,
+  });
+  db.ticketGithubLink.findFirst.mockResolvedValue({ id: 'link' });
+  await expect(service.create('t', input, staff)).resolves.toEqual({
+    number: 42,
+    linked: true,
+  });
+  await expect(service.create('other', input, staff)).rejects.toThrow(
+    ConflictException,
+  );
+  await expect(
+    service.create('t', input, { ...staff, id: 'other' }),
+  ).rejects.toThrow(ConflictException);
+  await expect(
+    service.create('t', { ...input, body: 'Alterado' }, staff),
+  ).rejects.toThrow(ConflictException);
+  db.ticketGithubIssueAttempt.findUnique.mockResolvedValue({
+    ...saved,
+    number: null,
+  });
+  await expect(service.create('t', input, staff)).rejects.toThrow(
+    ConflictException,
+  );
+  db.ticketGithubIssueAttempt.findUnique.mockResolvedValue({
+    ...saved,
+    number: null,
+    rejected: true,
+  });
+  await expect(service.create('t', input, staff)).rejects.toThrow(
+    'O GitHub recusou a publicação.',
+  );
+  expect(publisher.prepare).toHaveBeenCalledTimes(1);
+  expect(publish).toHaveBeenCalledTimes(1);
+});
+
+it('reserva indisponível falha antes do POST, mas queda após o envio preserva o número', async () => {
+  const { service, db, publish, links } = setup();
+  db.$executeRaw.mockRejectedValueOnce(new Error());
+  await expect(service.create('t', input, staff)).rejects.toThrow(
+    'Integração com GitHub indisponível.',
+  );
+  expect(publish).not.toHaveBeenCalled();
+  db.$executeRaw.mockResolvedValueOnce(1).mockRejectedValueOnce(new Error());
+  links.create.mockRejectedValue(new Error());
+  await expect(service.create('t', input, staff)).resolves.toEqual({
+    number: 42,
+    linked: false,
+  });
+  expect(publish).toHaveBeenCalledTimes(1);
 });
