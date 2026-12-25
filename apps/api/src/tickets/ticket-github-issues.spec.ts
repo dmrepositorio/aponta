@@ -1,0 +1,169 @@
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  GatewayTimeoutException,
+  ServiceUnavailableException,
+} from '@nestjs/common';
+import { FEATURE_FLAGS } from '../feature-flags/feature-flags';
+import { TicketGithubIssuesService } from './ticket-github-issues.service';
+
+const staff = { id: 'tech', role: 'AGENT' } as const;
+const repository = 'dmrepositorio/aponta';
+const requestId = '1b073826-81c4-4814-8b8f-5b15eaf80c62';
+const input = {
+  requestId,
+  repository,
+  title: 'Problema',
+  body: 'Texto\nrevisado',
+  confirmed: true,
+};
+function setup() {
+  let inTransaction = false;
+  const db = {
+    user: {
+      findUnique: jest.fn().mockResolvedValue({ ...staff, active: true }),
+    },
+    ticketGithubIssueAttempt: { findUnique: jest.fn().mockResolvedValue(null) },
+    ticketGithubLink: { findFirst: jest.fn().mockResolvedValue(null) },
+    $executeRaw: jest.fn().mockResolvedValue(1),
+  };
+  const links = {
+    read: jest
+      .fn()
+      .mockResolvedValue({
+        canManage: true,
+        canCreate: true,
+        repositories: [repository],
+      }),
+    write: jest.fn().mockImplementation(async (id, user, run) => {
+      inTransaction = true;
+      try {
+        return await run(db, [repository]);
+      } finally {
+        inTransaction = false;
+      }
+    }),
+    create: jest.fn().mockResolvedValue({ number: 42 }),
+  };
+  const flags = {
+    isEnabled: jest.fn().mockReturnValue(true),
+    isRbacPermissionOnly: () => true,
+  };
+  const permissions = { hasPermission: jest.fn().mockResolvedValue(true) };
+  const publish = jest.fn().mockImplementation(async () => {
+    expect(inTransaction).toBe(false);
+    return 42;
+  });
+  const publisher = {
+    prepare: jest.fn().mockResolvedValue(publish),
+    available: () => true,
+  };
+  const service = new TicketGithubIssuesService(
+    db as never,
+    links as never,
+    publisher as never,
+    permissions as never,
+    flags as never,
+  );
+  return { db, links, flags, permissions, publisher, publish, service };
+}
+it('desliga a criação por padrão, independentemente de vínculos', async () => {
+  expect(FEATURE_FLAGS).toContainEqual(
+    expect.objectContaining({
+      key: 'github-criar-issue',
+      defaultValue: false,
+      owner: 'alfredo',
+      removeBy: '2027-03-31',
+    }),
+  );
+  const { flags, service, publisher } = setup();
+  flags.isEnabled.mockReturnValue(false);
+  await expect(service.create('t', input, staff)).rejects.toThrow(
+    ServiceUnavailableException,
+  );
+  expect(publisher.prepare).not.toHaveBeenCalled();
+});
+it.each([
+  { confirmed: false },
+  { confirmed: 'true' },
+  { title: ' ' },
+  { body: '' },
+  { title: 'a'.repeat(257) },
+  { body: 'b'.repeat(10001) },
+  { requestId: 'inválido' },
+  { customerId: 'token' },
+  { repository: 'other/repo' },
+])('recusa conteúdo ou destino inválido %#', async (update) => {
+  const { service, publisher } = setup();
+  await expect(
+    service.create('t', { ...input, ...update }, staff),
+  ).rejects.toThrow(BadRequestException);
+  expect(publisher.prepare).not.toHaveBeenCalled();
+});
+it('nega antes de pedir credencial quando a mesa proíbe a escrita', async () => {
+  const { links, service, publisher } = setup();
+  links.read.mockResolvedValue({
+    canManage: false,
+    repositories: [repository],
+  });
+  await expect(service.create('t', input, staff)).rejects.toThrow(
+    ForbiddenException,
+  );
+  expect(publisher.prepare).not.toHaveBeenCalled();
+});
+it('revalida a permissão depois da obtenção de token', async () => {
+  const { permissions, publisher, publish, service } = setup();
+  publisher.prepare.mockImplementation(async () => {
+    permissions.hasPermission.mockResolvedValue(false);
+    return publish;
+  });
+  await expect(service.create('t', input, staff)).rejects.toThrow(
+    ForbiddenException,
+  );
+  expect(publish).not.toHaveBeenCalled();
+});
+it('reserva a tentativa vinculada ao ator antes do POST, sem armazenar texto, e associa a issue', async () => {
+  const { service, db, publish, links } = setup();
+  await expect(service.create('t', input, staff)).resolves.toEqual({
+    number: 42,
+    linked: true,
+  });
+  expect(publish).toHaveBeenCalledWith(input.title, input.body);
+  expect(db.$executeRaw.mock.invocationCallOrder[0]).toBeLessThan(
+    publish.mock.invocationCallOrder[0],
+  );
+  expect(db.$executeRaw.mock.calls[0]).toEqual(
+    expect.arrayContaining([requestId, staff.id, 't', repository]),
+  );
+  expect(db.$executeRaw.mock.calls[0]).not.toContain(input.body);
+  expect(links.create).toHaveBeenCalledWith(
+    't',
+    { url: 'https://github.com/dmrepositorio/aponta/issues/42' },
+    staff,
+  );
+});
+it('não repete publicação quando outra tentativa ganhou a reserva', async () => {
+  const { db, service, publish } = setup();
+  db.$executeRaw.mockResolvedValueOnce(0);
+  await expect(service.create('t', input, staff)).rejects.toThrow(
+    ConflictException,
+  );
+  expect(publish).not.toHaveBeenCalled();
+});
+it('não cria vínculo em caso de resposta incerta', async () => {
+  const { service, links, publish } = setup();
+  publish.mockRejectedValue(new GatewayTimeoutException());
+  await expect(service.create('t', input, staff)).rejects.toThrow(
+    GatewayTimeoutException,
+  );
+  expect(links.create).not.toHaveBeenCalled();
+});
+it('devolve o número criado mesmo se o vínculo falhar', async () => {
+  const { service, links } = setup();
+  links.create.mockRejectedValue(new Error());
+  await expect(service.create('t', input, staff)).resolves.toEqual({
+    number: 42,
+    linked: false,
+  });
+});

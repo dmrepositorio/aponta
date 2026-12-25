@@ -122,6 +122,7 @@ it('permite apenas leitura quando a mesa exige vínculo e o agente não pertence
   });
   await expect(service.read('t', staff)).resolves.toEqual({
     canManage: false,
+    canCreate: false,
     repositories: [repository],
     links: [link],
   });
@@ -149,6 +150,7 @@ it('aceita membro de grupo e limita a leitura à lista normalizada sem revelar o
   const repositories = [repository, 'dm/portal'];
   await expect(service.read('t', staff)).resolves.toEqual({
     canManage: true,
+    canCreate: false,
     repositories,
     links: [link],
   });
