@@ -70,7 +70,8 @@ test('Entregas técnicas validam cliente, catálogo e escopo sem acessar o GitHu
     const headers = { Authorization: 'Bearer ' + token };
     const path = '/api/tickets/' + id + '/technical-deliveries';
     const client = '/api/organizations/' + organizationId;
-    const code = 'ac' + organizationId.slice(0, 8);
+    const offline = process.env['E2E_DESTINATIONS_OFFLINE'] === 'true';
+    const code = offline ? 'acoffline' : 'ac' + organizationId.slice(0, 8);
     const before = await request.get(path, { headers });
     expect(before.ok()).toBeTruthy();
     const { types } = await before.json();
@@ -108,8 +109,23 @@ test('Entregas técnicas validam cliente, catálogo e escopo sem acessar o GitHu
     await expect(dialog.getByText(suggested)).toBeVisible();
     await dialog.getByRole('button', { name: 'Adicionar entrega' }).click();
     await expect(dialog).toBeHidden();
+    const project = page.getByRole('link', { name: /Fiscal · #8/ });
+    if (offline) await expect(project).toBeVisible();
     await page.reload();
-    await expect(page.getByText(suggested, { exact: true })).toBeVisible();
+    const repositoryLabel = page.getByText(
+      offline ? 'dmrepositorio/' + suggested : suggested,
+      { exact: true },
+    );
+    await expect(repositoryLabel).toBeVisible();
+    if (offline) {
+      await expect(
+        page.getByRole('link', { name: 'dmrepositorio/' + suggested }),
+      ).toHaveAttribute(
+        'href',
+        'https://github.com/dmrepositorio/' + suggested,
+      );
+      await expect(page.getByText(suggested, { exact: true })).toHaveCount(0);
+    }
     expect(
       (await request.post(path, { headers, data: creation })).status(),
     ).toBe(409);
@@ -117,6 +133,32 @@ test('Entregas técnicas validam cliente, catálogo e escopo sem acessar o GitHu
       where: { ticketId: id },
     });
     expect(stored.organizationId).toBe(organizationId);
+    if (offline) {
+      await expect(project).toHaveAttribute(
+        'href',
+        'https://github.com/orgs/dmrepositorio/projects/8',
+      );
+      const destination = path + '/' + stored.id + '/destination';
+      const results = await request.get(path, { headers });
+      expect((await results.json()).deliveries[0].destination).toMatchObject({
+        repository: suggested,
+        projectNumber: 8,
+      });
+      const invalid = await request.post(destination, {
+        headers,
+        data: { repository: 'snk-java-fiscal-xyz', projectNumber: 8 },
+      });
+      expect(invalid.status()).toBe(400);
+      const wrongTicket = await request.post(
+        '/api/tickets/' +
+          other +
+          '/technical-deliveries/' +
+          stored.id +
+          '/destination',
+        { headers, data: {} },
+      );
+      expect(wrongTicket.status()).toBe(404);
+    } else await expect(project).toHaveCount(0);
     const catalog = await request.post('/api/development-types', {
       headers,
       data: {
@@ -168,6 +210,15 @@ test('Entregas técnicas validam cliente, catálogo e escopo sem acessar o GitHu
       Authorization: 'Bearer ' + (session.access_token ?? session.accessToken),
     };
     expect((await request.get(path, { headers: auth })).status()).toBe(403);
+    if (offline)
+      expect(
+        (
+          await request.post(path + '/' + stored.id + '/destination', {
+            headers: auth,
+            data: {},
+          })
+        ).status(),
+      ).toBe(403);
     expect(
       (
         await request.post('/api/development-types', {
@@ -178,7 +229,7 @@ test('Entregas técnicas validam cliente, catálogo e escopo sem acessar o GitHu
     ).toBe(403);
     await page.getByRole('button', { name: /Remover entrega/ }).click();
     await dialog.getByRole('button', { name: 'Remover', exact: true }).click();
-    await expect(page.getByText(suggested, { exact: true })).toHaveCount(0);
+    await expect(repositoryLabel).toHaveCount(0);
     expect(
       await prisma.ticketTechnicalDelivery.count({ where: { ticketId: id } }),
     ).toBe(0);
@@ -195,7 +246,12 @@ test('Entregas técnicas validam cliente, catálogo e escopo sem acessar o GitHu
   } finally {
     await prisma.ticket.deleteMany({ where: { id: { in: [id, other] } } });
     await prisma.developmentType.deleteMany({
-      where: { prefix: 'teste-ac' + organizationId.slice(0, 8) },
+      where: {
+        prefix:
+          process.env['E2E_DESTINATIONS_OFFLINE'] === 'true'
+            ? 'teste-acoffline'
+            : 'teste-ac' + organizationId.slice(0, 8),
+      },
     });
     await prisma.serviceDesk.deleteMany({ where: { id: desk } });
     await prisma.user.deleteMany({ where: { id: requester } });

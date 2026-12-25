@@ -17,6 +17,14 @@ export interface FeatureFlag {
 
 export const FEATURE_FLAGS: readonly FeatureFlag[] = [
   {
+    key: 'github-destinos',
+    description:
+      'Consultar e selecionar destinos técnicos da instalação GitHub',
+    owner: 'alfredo',
+    defaultValue: false,
+    removeBy: '2027-03-31',
+  },
+  {
     key: 'github-chamado',
     description: 'Vincular issues e pull requests do GitHub ao chamado',
     owner: 'alfredo',

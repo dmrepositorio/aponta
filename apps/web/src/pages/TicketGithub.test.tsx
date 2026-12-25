@@ -138,6 +138,7 @@ it('carrega ao abrir, salva a referência sem parâmetros e confirma antes de de
   const user = await openTicket({ tab: 'geral' });
   expect(api.get).not.toHaveBeenCalledWith(endpoint);
   await user.click(await screen.findByRole('tab', { name: 'GitHub' }));
+  await showLinks(user);
   const input = await screen.findByLabelText(label);
   await user.type(input, address + '?foo=1#discussion');
   await user.click(screen.getByRole('button', { name: 'Vincular' }));
@@ -172,6 +173,7 @@ it.each([
   'https://github.com/dmrepositorio/aponta/issues/0',
 ])('recusa %s antes de transmitir', async (url) => {
   const user = await openTicket();
+  await showLinks(user);
   await user.type(await screen.findByLabelText(label), url);
   await user.click(screen.getByRole('button', { name: 'Vincular' }));
   expect(screen.getByRole('alert')).toBeVisible();
@@ -181,6 +183,7 @@ it.each([
 it('preserva o campo em caso de falha no envio', async () => {
   const user = await openTicket();
   vi.mocked(api.post).mockRejectedValueOnce(new Error('erro'));
+  await showLinks(user);
   const input = await screen.findByLabelText(label);
   await user.type(input, address);
   await user.click(screen.getByRole('button', { name: 'Vincular' }));
@@ -194,6 +197,7 @@ it('recupera consulta e respeita a mesa em modo leitura', async () => {
     existing: true,
     canManage: false,
   });
+  await showLinks(user);
   await user.click(
     await screen.findByRole('button', { name: 'Tentar novamente' }),
   );
@@ -238,11 +242,12 @@ it('propõe nome pelo tipo e especialidade sem escolher o cliente pelo navegador
 });
 
 it('exige acrônimo sem bloquear o vínculo manual', async () => {
-  await openTicket({
+  const user = await openTicket({
     technical: { organization: { name: 'Loja', acronym: null } },
   });
   expect(await screen.findByText(/Cadastre o acrônimo/)).toBeVisible();
   expect(screen.queryByRole('button', { name: 'Nova entrega' })).toBeNull();
+  await showLinks(user);
   expect(screen.getByLabelText(label)).toBeEnabled();
 });
 
@@ -299,7 +304,46 @@ it('só remove a entrega após confirmar e mantém o vínculo de issue', async (
     within(screen.getByRole('dialog')).getByRole('button', { name: 'Remover' }),
   );
   expect(api.delete).toHaveBeenCalledWith(technicalPath + '/e');
+  await showLinks(user);
   expect(
     screen.getByRole('link', { name: /Pull request #1014/ }),
   ).toBeVisible();
+});
+
+async function showLinks(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(
+    await screen.findByRole('button', { name: /^Issues e PRs/ }),
+  );
+}
+
+it('separa as entregas dos vínculos do chamado e preserva a URL ao alternar', async () => {
+  const user = await openTicket({
+    existing: true,
+    technical: {
+      deliveries: [
+        { id: 'd', typeName: 'Java', repositoryName: 'snk-java-abc' },
+      ],
+    },
+  });
+  const deliveries = await screen.findByRole('button', {
+    name: 'Entregas (1)',
+  });
+  expect(deliveries).toHaveAttribute('aria-pressed', 'true');
+  expect(screen.getByText('snk-java-abc')).toBeVisible();
+  expect(screen.queryByLabelText(label)).toBeNull();
+  expect(screen.queryByRole('link', { name: /Pull request #1014/ })).toBeNull();
+  const links = screen.getByRole('button', { name: 'Issues e PRs (1)' });
+  links.focus();
+  await user.keyboard('{Enter}');
+  expect(links).toHaveAttribute('aria-pressed', 'true');
+  expect(screen.queryByRole('button', { name: 'Nova entrega' })).toBeNull();
+  expect(
+    screen.getByRole('link', { name: /Pull request #1014/ }),
+  ).toBeVisible();
+  await user.type(screen.getByLabelText(label), 'https://github.com/');
+  await user.click(deliveries);
+  expect(screen.queryByLabelText(label)).toBeNull();
+  await showLinks(user);
+  expect(screen.getByLabelText(label)).toHaveValue('https://github.com/');
+  expect(api.post).not.toHaveBeenCalled();
 });

@@ -9,8 +9,16 @@ import {
   Unlink,
 } from 'lucide-react';
 import { api } from '../../lib/api';
-import { TechnicalDeliveries } from './TechnicalDeliveries';
-import { EzAlert, EzButton, EzDialog, EzSpinner, EzTextInput } from '../ds';
+import { TechnicalDeliveries, useDeliveryList } from './TechnicalDeliveries';
+import {
+  EzAlert,
+  EzButton,
+  EzDialog,
+  EzSpinner,
+  EzTextInput,
+  EzSegmented,
+  EzTooltip,
+} from '../ds';
 
 interface GithubLink {
   id: string;
@@ -73,7 +81,7 @@ function LinkRow({
 }) {
   const Icon = link.kind === 'ISSUE' ? CircleDot : GitPullRequest;
   return (
-    <li className="flex flex-wrap items-center justify-between gap-3 py-3">
+    <li className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-3 py-2">
       <a
         href={githubAddress(link)}
         target="_blank"
@@ -89,19 +97,21 @@ function LinkRow({
         <span className="sr-only">Abrir em nova aba</span>
       </a>
       {canManage && (
-        <EzButton
-          label="Desvincular"
-          leftIcon={Unlink}
-          aria-label={
-            'Desvincular ' + reference(link) + ' de ' + link.repository
-          }
-          onClick={remove}
-          type="button"
-          disabled={disabled}
-          size="small"
-          variant="tertiary"
-          className="text-brand-700"
-        />
+        <EzTooltip content="Desvincular" position="left">
+          <EzButton
+            title="Desvincular"
+            leftIcon={Unlink}
+            aria-label={
+              'Desvincular ' + reference(link) + ' de ' + link.repository
+            }
+            onClick={remove}
+            type="button"
+            disabled={disabled}
+            size="small"
+            variant="tertiary"
+            className="text-gray-600"
+          />
+        </EzTooltip>
       )}
     </li>
   );
@@ -196,6 +206,52 @@ export function TicketGithub({
   ticketId: string;
   userId: string;
 }) {
+  const links = useGithubLinks(ticketId, userId);
+  const deliveries = useDeliveryList(ticketId, userId);
+  const [view, setView] = useState<'deliveries' | 'links'>('deliveries');
+  const count = deliveries.data?.deliveries?.length;
+  const total = links.query.data?.links.length;
+  return (
+    <section
+      data-testid="tab-panel-github"
+      aria-label="GitHub do chamado"
+      className="space-y-4 text-sm text-gray-900"
+    >
+      <EzSegmented
+        aria-label="Visualização do GitHub"
+        size="toolbar"
+        className="max-w-full max-sm:w-full [&_button]:flex-1 [&_button]:px-2 sm:[&_button]:flex-auto sm:[&_button]:px-4 [&_button[aria-pressed=true]]:text-brand-800 [&_button[aria-pressed=false]]:text-gray-700"
+        options={[
+          {
+            value: 'deliveries',
+            label:
+              count === undefined ? 'Entregas' : 'Entregas (' + count + ')',
+          },
+          {
+            value: 'links',
+            label:
+              total === undefined
+                ? 'Issues e PRs'
+                : 'Issues e PRs (' + total + ')',
+          },
+        ]}
+        value={view}
+        onChange={setView}
+      />
+      {/* Manter os seletores montados evita repetir a resolução ao voltar. */}
+      <div hidden={view !== 'deliveries'}>
+        <TechnicalDeliveries
+          ticketId={ticketId}
+          userId={userId}
+          query={deliveries}
+        />
+      </div>
+      {view === 'links' && <LinkedItems state={links} />}
+    </section>
+  );
+}
+
+function LinkedItems({ state }: { state: ReturnType<typeof useGithubLinks> }) {
   const {
     query,
     address,
@@ -209,7 +265,7 @@ export function TicketGithub({
     setNotice,
     submit,
     unlink,
-  } = useGithubLinks(ticketId, userId);
+  } = state;
   if (query.isPending) return <EzSpinner label="Consultando vínculos…" />;
   if (query.isError)
     return (
@@ -226,17 +282,13 @@ export function TicketGithub({
     );
   const { links, repositories, canManage } = query.data;
   return (
-    <section
-      data-testid="tab-panel-github"
-      aria-label="GitHub do chamado"
-      className="space-y-4 text-sm text-gray-900"
-    >
-      <TechnicalDeliveries ticketId={ticketId} userId={userId} />
+    <section aria-label="Vínculos do chamado" className="space-y-4">
       <div>
-        <h2 className="text-base font-semibold">Issues e pull requests</h2>
+        <h2 className="text-base font-semibold">
+          Issues e pull requests do chamado
+        </h2>
         <p className="mt-1 text-gray-600">
-          O vínculo fica apenas no Aponta. Abra o link no GitHub para conferir o
-          item.
+          Estes vínculos valem para o chamado inteiro.
         </p>
       </div>
       {!repositories.length ? (
@@ -290,7 +342,7 @@ export function TicketGithub({
       {links.length ? (
         <ul
           aria-label="Itens vinculados"
-          className="divide-y divide-gray-200 border-t border-gray-200"
+          className="divide-y divide-gray-200 rounded-control border border-gray-200"
         >
           {links.map((link) => (
             <LinkRow

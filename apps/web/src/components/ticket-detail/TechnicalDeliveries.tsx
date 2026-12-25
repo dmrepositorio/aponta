@@ -2,29 +2,46 @@ import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Plus, Settings2, Trash2 } from 'lucide-react';
 import { api } from '../../lib/api';
-import { EzButton, EzDialog, EzAlert, EzSpinner } from '../ds';
+import { EzButton, EzDialog, EzAlert, EzSpinner, EzTooltip } from '../ds';
 import {
   DeliveryForm,
   TypeCatalog,
   type DevelopmentType,
 } from './TechnicalDeliveryForms';
 
+import {
+  TechnicalDestination,
+  type SavedDestination,
+} from './TechnicalDestination';
 interface Delivery {
+  destination?: SavedDestination | null;
   id: string;
   typeName: string;
   repositoryName: string;
 }
 interface DeliveryList {
+  destinationsEnabled?: boolean;
   organization: { id: string; name: string; acronym: string | null } | null;
   types: DevelopmentType[];
   deliveries: Delivery[];
   canManage: boolean;
   canConfigure: boolean;
 }
+export function useDeliveryList(ticketId: string, userId: string) {
+  const endpoint = '/tickets/' + ticketId + '/technical-deliveries';
+  return useQuery({
+    queryKey: ['technical-deliveries', ticketId, userId],
+    queryFn: async () => (await api.get<DeliveryList>(endpoint)).data,
+    retry: false,
+    gcTime: 0,
+  });
+}
 export function TechnicalDeliveries({
+  query,
   ticketId,
   userId,
 }: {
+  query: ReturnType<typeof useDeliveryList>;
   ticketId: string;
   userId: string;
 }) {
@@ -34,12 +51,6 @@ export function TechnicalDeliveries({
   const [removing, setRemoving] = useState<Delivery | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [failure, setFailure] = useState(false);
-  const query = useQuery({
-    queryKey: ['technical-deliveries', ticketId, userId],
-    queryFn: async () => (await api.get<DeliveryList>(endpoint)).data,
-    retry: false,
-    gcTime: 0,
-  });
   function close() {
     setModal(null);
   }
@@ -84,24 +95,20 @@ export function TechnicalDeliveries({
   const acronym = organization?.acronym;
   const canAdd = canManage && !!acronym && available.length > 0;
   return (
-    <section
-      aria-label="Entregas técnicas"
-      className="space-y-3 border-b border-gray-200 pb-5"
-    >
+    <section aria-label="Entregas técnicas" className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0 [overflow-wrap:anywhere]">
-          <h2 className="text-base font-semibold">Entregas técnicas</h2>
-          {organization && (
-            <p className="mt-1 text-sm text-gray-600">
-              {organization.name}
-              {acronym && ' · ' + acronym}
-            </p>
-          )}
+          <h2 className="text-base font-semibold">
+            {organization?.name ?? 'Entregas técnicas'}
+          </h2>
         </div>
         <div className="flex flex-wrap gap-2">
           {canConfigure && (
             <EzButton
-              label="Gerenciar tipos"
+              label="Tipos"
+              aria-label="Gerenciar tipos"
+              title="Gerenciar tipos"
+              size="small"
               variant="secondary"
               className="text-brand-800"
               leftIcon={Settings2}
@@ -111,6 +118,7 @@ export function TechnicalDeliveries({
           {canAdd && (
             <EzButton
               label="Nova entrega"
+              size="small"
               leftIcon={Plus}
               onClick={() => setModal('create')}
             />
@@ -123,6 +131,8 @@ export function TechnicalDeliveries({
         </EzAlert>
       )}
       <DeliveryRows
+        endpoint={endpoint}
+        userId={userId}
         listing={query.data}
         canAdd={canAdd}
         setRemoving={setRemoving}
@@ -162,10 +172,14 @@ export function TechnicalDeliveries({
 }
 
 function DeliveryRows({
+  endpoint,
+  userId,
   listing,
   canAdd,
   setRemoving,
 }: {
+  endpoint: string;
+  userId: string;
   listing: DeliveryList;
   canAdd: boolean;
   setRemoving: (item: Delivery) => void;
@@ -197,22 +211,41 @@ function DeliveryRows({
                 {item.typeName}
               </p>
               {canManage && (
-                <EzButton
-                  label="Remover"
-                  aria-label={'Remover entrega ' + item.repositoryName}
-                  variant="tertiary"
-                  size="small"
-                  className="shrink-0 text-brand-800"
-                  leftIcon={Trash2}
-                  onClick={() => setRemoving(item)}
-                />
+                <EzTooltip content="Remover entrega" position="left">
+                  <EzButton
+                    title="Remover entrega"
+                    aria-label={'Remover entrega ' + item.repositoryName}
+                    variant="tertiary"
+                    size="small"
+                    className="shrink-0 text-gray-600 hover:text-red-700"
+                    leftIcon={Trash2}
+                    onClick={() => setRemoving(item)}
+                  />
+                </EzTooltip>
               )}
-              <p className="col-span-full text-sm text-gray-600">
-                Nome sugerido ·{' '}
-                <code className="inline-block max-w-full [overflow-wrap:anywhere]">
-                  {item.repositoryName}
-                </code>
-              </p>
+              {!(listing.destinationsEnabled && canManage && acronym) && (
+                <p className="col-span-full text-sm text-gray-600">
+                  Nome sugerido ·{' '}
+                  <code className="inline-block max-w-full [overflow-wrap:anywhere]">
+                    {item.repositoryName}
+                  </code>
+                </p>
+              )}
+              {listing.destinationsEnabled && canManage && acronym && (
+                <div className="col-span-full min-w-0">
+                  <TechnicalDestination
+                    key={JSON.stringify([
+                      organization?.id,
+                      acronym,
+                      item.destination,
+                    ])}
+                    path={endpoint + '/' + item.id + '/destination'}
+                    userId={userId}
+                    suggested={item.repositoryName}
+                    saved={item.destination}
+                  />
+                </div>
+              )}
             </li>
           ))}
         </ul>
