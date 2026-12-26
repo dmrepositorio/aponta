@@ -25,6 +25,7 @@ test('GitHub mantém o vínculo por chamado, bloqueia cliente e desvincula só n
     desk = randomUUID(),
     requester = randomUUID();
   const organizationId = randomUUID();
+  const secondCustomer = randomUUID();
   const email = requester + '@e2e.invalid';
   try {
     const seed = await prisma.user.findUniqueOrThrow({
@@ -203,6 +204,16 @@ test('GitHub mantém o vínculo por chamado, bloqueia cliente e desvincula só n
       );
       expect(resolve.ok()).toBeTruthy();
       const issueUrl = 'https://github.com/' + repository + '/issues/';
+      const scoped = await (await request.get(path, { headers })).json();
+      expect(scoped.repositories).toEqual(['dmrepositorio/aponta']);
+      expect(scoped.issueDestinations).toContainEqual(
+        expect.objectContaining({ deliveryId, repository }),
+      );
+      const privatePR = await request.post(path, {
+        headers,
+        data: { url: issueUrl.replace('/issues/', '/pull/') + '46' },
+      });
+      expect(privatePR.status()).toBe(400);
       const wrongType = await request.post(path, {
         headers,
         data: { url: issueUrl + '45', deliveryId },
@@ -243,6 +254,38 @@ test('GitHub mantém o vínculo por chamado, bloqueia cliente e desvincula só n
       await expect(linksView).toHaveText('Issues e PRs (3)');
       const final = await (await request.get(path, { headers })).json();
       expect(final.pendingIssues).toEqual([]);
+      // A mudança de cliente deve esconder inclusive os vínculos já gravados.
+      await prisma.organization.create({
+        data: { id: secondCustomer, name: 'Outro cliente', acronym: 'xyz' },
+      });
+      const switchCustomer = (commercialOrganizationId: string | null) =>
+        prisma.ticket.update({
+          where: { id },
+          data: { commercialOrganizationId },
+        });
+      await switchCustomer(secondCustomer);
+      const hidden = await (await request.get(path, { headers })).json();
+      expect(hidden).toMatchObject({
+        issueDestinations: [],
+        pendingIssues: [],
+        uncertainIssues: [],
+        canCreate: false,
+      });
+      expect(JSON.stringify(hidden)).not.toContain(repository);
+      const privateLink = final.links.find(
+        (link: { number: number }) => link.number === 47,
+      );
+      expect(
+        (
+          await request.delete(path + '/' + privateLink.id, { headers })
+        ).status(),
+      ).toBe(404);
+      const crossCustomer = await request.post(path, {
+        headers,
+        data: { url: issueUrl + '46', deliveryId },
+      });
+      expect(crossCustomer.status()).toBe(409);
+      await switchCustomer(null);
       const removal = await request.delete(deliveries + '/' + deliveryId, {
         headers,
       });
@@ -320,7 +363,9 @@ test('GitHub mantém o vínculo por chamado, bloqueia cliente e desvincula só n
     await prisma.serviceDesk.deleteMany({ where: { id: desk } });
     await prisma.user.deleteMany({ where: { id: requester } });
     await prisma.permissionGroup.deleteMany({ where: { id: desk } });
-    await prisma.organization.deleteMany({ where: { id: organizationId } });
+    await prisma.organization.deleteMany({
+      where: { id: { in: [organizationId, secondCustomer] } },
+    });
     await prisma.$disconnect();
   }
 });
