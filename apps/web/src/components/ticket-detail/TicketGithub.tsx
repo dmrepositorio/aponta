@@ -20,6 +20,8 @@ import {
   EzTooltip,
 } from '../ds';
 
+import { TicketGithubIssue } from './TicketGithubIssue';
+
 interface GithubLink {
   id: string;
   repository: string;
@@ -28,6 +30,7 @@ interface GithubLink {
 }
 
 interface LinkList {
+  canCreate?: boolean;
   canManage: boolean;
   repositories: string[];
   links: GithubLink[];
@@ -246,12 +249,18 @@ export function TicketGithub({
           query={deliveries}
         />
       </div>
-      {view === 'links' && <LinkedItems state={links} />}
+      {view === 'links' && <LinkedItems ticketId={ticketId} state={links} />}
     </section>
   );
 }
 
-function LinkedItems({ state }: { state: ReturnType<typeof useGithubLinks> }) {
+function LinkedItems({
+  ticketId,
+  state,
+}: {
+  ticketId: string;
+  state: ReturnType<typeof useGithubLinks>;
+}) {
   const {
     query,
     address,
@@ -280,21 +289,35 @@ function LinkedItems({ state }: { state: ReturnType<typeof useGithubLinks> }) {
         />
       </div>
     );
-  const { links, repositories, canManage } = query.data;
+  const { links, repositories, canManage, canCreate } = query.data;
   return (
     <section aria-label="Vínculos do chamado" className="space-y-4">
-      <div>
-        <h2 className="text-base font-semibold">
-          Issues e pull requests do chamado
-        </h2>
-        <p className="mt-1 text-gray-600">
-          Estes vínculos valem para o chamado inteiro.
-        </p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-base font-semibold">
+            Issues e pull requests do chamado
+          </h2>
+          <p className="mt-1 text-gray-600">
+            Estes vínculos valem para o chamado inteiro.
+          </p>
+        </div>
+        {canCreate && canManage && repositories.length > 0 && (
+          <TicketGithubIssue
+            key={JSON.stringify(repositories)}
+            ticketId={ticketId}
+            repositories={repositories}
+            reload={() => void query.refetch()}
+          />
+        )}
       </div>
       {!repositories.length ? (
         <p>Nenhum repositório habilitado.</p>
       ) : canManage ? (
         <form onSubmit={submit} noValidate className="space-y-2">
+          <p className="text-gray-600">
+            Cole um link existente para associá-lo ao chamado. Essa ação só
+            altera o Aponta.
+          </p>
           <div className="flex flex-wrap items-end gap-3">
             <div className="min-w-0 flex-[1_1_20rem]">
               <EzTextInput

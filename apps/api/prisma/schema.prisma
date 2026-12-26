@@ -446,6 +446,7 @@ model Holiday {
 
 model Ticket {
   technicalDeliveries TicketTechnicalDelivery[]
+  githubIssueAttempts TicketGithubIssueAttempt[]
   githubLinks TicketGithubLink[]
   acceptances TicketAcceptance[]
   id                      String         @id @default(uuid())
@@ -1308,4 +1309,19 @@ model RepositoryReservation {
   state          RepositoryReservationState @default(pending)
 
   @@unique([owner, name])
+}
+
+/// Sem título, corpo, JWT ou token. Número ausente e rejected=false indicam envio pendente ou incerto.
+model TicketGithubIssueAttempt {
+  requestId   String   @id @db.Uuid
+  actorId     String
+  ticketId    String
+  ticket      Ticket   @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  repository  String   @db.VarChar(140)
+  contentHash String
+  number      Int?
+  rejected    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  @@index([ticketId])
 }
