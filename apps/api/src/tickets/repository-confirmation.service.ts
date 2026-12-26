@@ -127,7 +127,15 @@ export class RepositoryConfirmationService {
     const current = await this.previews.inspect(ticketId, deliveryId, user);
     const { id, expiresAt, ...snapshot } = preview;
     if (!isDeepStrictEqual(current, snapshot)) throw stale();
-    const { acquired, reservation } = await this.reservations.reserve(preview);
+    // A remoção usa o mesmo bloqueio do chamado. Não iniciar o envio antes do commit.
+    const { acquired, reservation } = await this.links.write(
+      ticketId,
+      user,
+      async (tx) => {
+        if (await localDestination(tx, preview)) throw stale();
+        return this.reservations.reserve(preview, tx);
+      },
+    );
     if (!acquired) return this.resume(reservation, scope);
     return this.finish(reservation, user, send);
   }

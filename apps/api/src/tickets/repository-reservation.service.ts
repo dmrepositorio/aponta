@@ -10,7 +10,7 @@ function destinationKey(owner: string, name: string) {
 export class RepositoryReservationService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async reserve(preview: RepositoryPreview) {
+  async reserve(preview: RepositoryPreview, tx: Prisma.TransactionClient) {
     const { id: confirmationId, expiresAt, owner, name, ...scope } = preview;
     if (expiresAt.getTime() <= Date.now())
       throw new ConflictException(
@@ -19,11 +19,13 @@ export class RepositoryReservationService {
     const key = destinationKey(owner, name);
     // A restrição única arbitra a disputa entre chamados. Uma tentativa incerta
     // continua reservada mesmo depois que a prévia original expirar.
-    const { count } = await this.prisma.repositoryReservation.createMany({
+    const { count } = await tx.repositoryReservation.createMany({
       ['data']: [{ ...scope, ...key, confirmationId }],
       skipDuplicates: true,
     });
-    const reservation = await this.find(key.owner, key.name);
+    const reservation = await tx.repositoryReservation.findUnique({
+      where: { owner_name: key },
+    });
     if (!reservation)
       throw new ConflictException('A confirmação não corresponde ao destino.');
     return { acquired: count === 1, reservation };
