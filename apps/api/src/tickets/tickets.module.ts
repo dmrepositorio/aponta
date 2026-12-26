@@ -1,3 +1,5 @@
+import { RepositoryConfirmationController } from './repository-confirmation.controller';
+import { RepositoryConfirmationService } from './repository-confirmation.service';
 import { RepositoryReservationService } from './repository-reservation.service';
 import { RepositoryCreationController } from './repository-creation.controller';
 import { RepositoryPreviewService } from './repository-preview.service';
@@ -46,6 +48,7 @@ import { ScopeAccess } from '../core/security/scope-access';
     TicketsController,
     TechnicalDeliveriesController,
     RepositoryCreationController,
+    RepositoryConfirmationController,
     DevelopmentTypesController,
     TicketGithubLinksController,
     TicketAcceptanceController,
@@ -60,6 +63,7 @@ import { ScopeAccess } from '../core/security/scope-access';
     RepositoryCreationAccess,
     RepositoryPreviewService,
     RepositoryReservationService,
+    RepositoryConfirmationService,
     DevelopmentTypesService,
     TicketGithubLinksService,
     TicketAcceptanceService,
