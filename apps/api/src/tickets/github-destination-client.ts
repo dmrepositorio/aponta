@@ -12,6 +12,7 @@ const installation = z.object({
   app_id: z.int().positive(),
   account: z.object({ login, type: z.literal('Organization') }),
   suspended_at: z.null(),
+  repository_selection: z.string().optional(),
 });
 const grant = z.object({
   token: z.string().min(1),
@@ -27,6 +28,8 @@ const repoPage = z.object({
         owner: z.object({ login }),
         name: z.string().min(1).max(100),
         archived: z.boolean(),
+        id: z.int().positive().optional(),
+        is_template: z.boolean().optional(),
       }),
     )
     .max(100),
@@ -36,7 +39,7 @@ function invalid() {
     'Não foi possível verificar os destinos no GitHub.',
   );
 }
-interface Credentials {
+export interface Credentials {
   appId: string;
   installationId: string;
   owner: string;
@@ -47,18 +50,19 @@ export class GithubDestinationClient {
   private readonly signal = AbortSignal.timeout(15000);
   constructor(private readonly credentials: Credentials) {}
 
-  private async send<T>(
+  protected async send<T>(
     path: string,
     token: string,
     schema: z.ZodType<T>,
     body?: object,
     status = 200,
+    signal = this.signal,
   ): Promise<T> {
     try {
       const response = await fetch('https://api.github.com' + path, {
         method: body ? 'POST' : 'GET',
         redirect: 'error',
-        signal: this.signal,
+        signal,
         headers: {
           Accept: 'application/vnd.github+json',
           Authorization: 'Bearer ' + token,
@@ -71,7 +75,7 @@ export class GithubDestinationClient {
       return schema.parse(await response.json());
     } catch (error) {
       if (
-        this.signal.aborted ||
+        signal.aborted ||
         (error instanceof Error && error.name === 'TimeoutError') ||
         (error instanceof DOMException && error.name === 'TimeoutError')
       )
@@ -82,7 +86,7 @@ export class GithubDestinationClient {
     }
   }
 
-  async listRepositories() {
+  protected async installationAuth(requireFullAccess: boolean) {
     const { appId, installationId, owner, privateKey } = this.credentials;
     const now = Math.floor(Date.now() / 1000);
     const jwt = new JwtService().sign(
@@ -92,11 +96,17 @@ export class GithubDestinationClient {
     const path = '/app/installations/' + installationId;
     const identity = await this.send(path, jwt, installation);
     if (
+      (requireFullAccess && identity.repository_selection !== 'all') ||
       String(identity.id) !== installationId ||
       String(identity.app_id) !== appId ||
       identity.account.login !== owner
     )
       throw invalid();
+    return { path, jwt, complete: identity.repository_selection === 'all' };
+  }
+  protected async metadataToken(requireFullAccess: boolean) {
+    const { path, jwt, complete } =
+      await this.installationAuth(requireFullAccess);
     const { token } = await this.send(
       path + '/access_tokens',
       jwt,
@@ -104,13 +114,23 @@ export class GithubDestinationClient {
       { permissions },
       201,
     );
-    return this.repositories(token);
+    return { token, complete };
+  }
+  async listRepositories(requireFullAccess = false) {
+    const { token, complete } = await this.metadataToken(requireFullAccess);
+    return { complete, candidates: await this.repositories(token) };
   }
 
   private async repositories(token: string) {
     const repos = new Map<
       string,
-      { name: string; owner: string; archived: boolean }
+      {
+        name: string;
+        owner: string;
+        archived: boolean;
+        id?: number;
+        isTemplate?: boolean;
+      }
     >();
     let total: number | undefined;
     for (let page = 1; page <= 100; page++) {
@@ -129,6 +149,8 @@ export class GithubDestinationClient {
           name: repo.name,
           owner: repo.owner.login,
           archived: repo.archived,
+          id: repo.id,
+          isTemplate: repo.is_template,
         });
       }
       if (repos.size === total) return [...repos.values()];

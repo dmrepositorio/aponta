@@ -1,5 +1,8 @@
+import { RepositoryPreview, RepositoryReservation } from '@prisma/client';
+import { GithubRepositoryWriter } from './github-repository-writer';
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   ServiceUnavailableException,
 } from '@nestjs/common';
@@ -14,7 +17,12 @@ const repoName = z.string().regex(/^[a-z0-9-]{1,100}$/i);
 const selection = z.strictObject({ repository: repoName.optional() });
 interface Target {
   acronym: string;
-  type: { prefix: string; aliases: string[] };
+  type: {
+    prefix: string;
+    aliases: string[];
+    templateRepository?: string | null;
+  };
+  repositoryName: string;
   specialty: string | null;
   saved: { owner: string; repository: string } | null;
 }
@@ -62,10 +70,88 @@ export class GithubDestinations {
       return null;
     }
   }
+  private creationClient(
+    scope: Pick<RepositoryPreview, 'owner' | 'installationId'>,
+  ) {
+    const settings = this.settings();
+    if (
+      !this.flags.isEnabled('github-criar-repositorios') ||
+      !settings ||
+      settings.owner !== scope.owner ||
+      settings.installationId !== scope.installationId
+    )
+      throw new ServiceUnavailableException(
+        'Confira a configuração da instalação do GitHub.',
+      );
+    return new GithubRepositoryWriter(settings);
+  }
+  async prepareCreation(preview: RepositoryPreview) {
+    return this.creationClient(preview)
+      .prepare(preview)
+      .catch(() => {
+        throw new ServiceUnavailableException(
+          'Confira a permissão de criação do GitHub App.',
+        );
+      });
+  }
+  async reconcileCreation(attempt: RepositoryReservation) {
+    return this.creationClient(attempt)
+      .reconcile(attempt)
+      .catch(() => null);
+  }
+  async inspectCreation(
+    target: Target & {
+      repositoryName: string;
+      type: { templateRepository: string | null };
+    },
+  ) {
+    const settings = this.settings();
+    const unavailable = () =>
+      new ServiceUnavailableException(
+        'Não foi possível confirmar o acesso à organização no GitHub.',
+      );
+    if (!settings) throw unavailable();
+    const { owner, installationId } = settings;
+    const { candidates } = await new GithubDestinationClient(settings)
+      .listRepositories(true)
+      .catch(() => {
+        throw unavailable();
+      });
+    const { matches } = resolveTechnicalRepositories(
+      candidates,
+      owner,
+      target.type,
+      target.acronym,
+      target.specialty ?? undefined,
+    );
+    if (
+      target.saved ||
+      matches.length ||
+      candidates.some(
+        (r) => r.name.toLowerCase() === target.repositoryName.toLowerCase(),
+      )
+    )
+      throw new ConflictException(
+        'Confira os destinos existentes antes de criar um repositório.',
+      );
+    const model = candidates.find(
+      (r) =>
+        r.name.toLowerCase() === target.type.templateRepository?.toLowerCase(),
+    );
+    if (!model?.isTemplate || model.archived || !model.id)
+      throw new ConflictException(
+        'Peça ao administrador para configurar um modelo válido e acessível.',
+      );
+    return { owner, installationId, templateId: String(model.id) };
+  }
   available() {
     return !!this.settings();
   }
-  async resolve(target: Target, body: unknown) {
+  async resolve(
+    target: Target,
+    body: unknown,
+    creation?: 'available' | 'restricted',
+  ) {
     const settings = this.settings();
     if (!settings)
       throw new ServiceUnavailableException(
@@ -76,7 +162,7 @@ export class GithubDestinations {
     const { owner } = settings;
     const { saved } = target;
     const choice = parsed.data;
-    const candidates = await new GithubDestinationClient(
+    const { candidates, complete } = await new GithubDestinationClient(
       settings,
     ).listRepositories();
     const { matches, selected } = resolveTechnicalRepositories(
@@ -99,6 +185,36 @@ export class GithubDestinations {
       null;
     // Um destino obsoleto exige escolha explícita, mesmo se restar só uma opção.
     const stale = !!saved && !repository;
-    return { owner, repositories, repository, stale };
+    const result = { owner, repositories, repository, stale };
+    if (!creation || matches.length || stale) return result;
+    return {
+      ...result,
+      creation: creationOption(target, creation, complete, candidates),
+    };
   }
+}
+
+function creationOption(
+  target: Target,
+  option: 'available' | 'restricted',
+  complete: boolean,
+  candidates: Awaited<
+    ReturnType<GithubDestinationClient['listRepositories']>
+  >['candidates'],
+) {
+  if (!complete) return 'incomplete';
+  if (option === 'restricted') return option;
+  if (
+    candidates.some(
+      (r) => r.name.toLowerCase() === target.repositoryName.toLowerCase(),
+    )
+  )
+    return 'occupied';
+  const model = candidates.find(
+    (r) =>
+      r.name.toLowerCase() === target.type.templateRepository?.toLowerCase(),
+  );
+  return model?.id && model.isTemplate && !model.archived
+    ? 'available'
+    : 'model-required';
 }

@@ -1,3 +1,9 @@
+import { RepositoryConfirmationController } from './repository-confirmation.controller';
+import { RepositoryConfirmationService } from './repository-confirmation.service';
+import { RepositoryReservationService } from './repository-reservation.service';
+import { RepositoryCreationController } from './repository-creation.controller';
+import { RepositoryPreviewService } from './repository-preview.service';
+import { RepositoryCreationAccess } from './repository-creation-access';
 import { GithubDestinations } from './github-destinations';
 import { ConfigModule } from '@nestjs/config';
 import { Module } from '@nestjs/common';
@@ -41,6 +47,8 @@ import { ScopeAccess } from '../core/security/scope-access';
   controllers: [
     TicketsController,
     TechnicalDeliveriesController,
+    RepositoryCreationController,
+    RepositoryConfirmationController,
     DevelopmentTypesController,
     TicketGithubLinksController,
     TicketAcceptanceController,
@@ -52,6 +60,10 @@ import { ScopeAccess } from '../core/security/scope-access';
     TicketsService,
     TechnicalDeliveriesService,
     GithubDestinations,
+    RepositoryCreationAccess,
+    RepositoryPreviewService,
+    RepositoryReservationService,
+    RepositoryConfirmationService,
     DevelopmentTypesService,
     TicketGithubLinksService,
     TicketAcceptanceService,

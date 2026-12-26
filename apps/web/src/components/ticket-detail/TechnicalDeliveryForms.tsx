@@ -1,3 +1,4 @@
+import { validSegment, formatHint } from './repositorySegment';
 import { useState } from 'react';
 import { Pencil, Plus } from 'lucide-react';
 import { api } from '../../lib/api';
@@ -28,12 +29,6 @@ interface FormProps {
 function normalize(value: string) {
   return value.trim().toLowerCase();
 }
-function validSegment(value: string) {
-  return value.length <= 32 && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value);
-}
-const formatHint =
-  'Use até 32 letras sem acento, números ou hífens entre palavras.';
-
 function useSave(refresh: () => void) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');

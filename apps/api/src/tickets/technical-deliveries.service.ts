@@ -1,3 +1,4 @@
+import { RepositoryCreationAccess } from './repository-creation-access';
 import { GithubDestinations } from './github-destinations';
 import {
   BadRequestException,
@@ -22,16 +23,21 @@ const newDelivery = z.strictObject({
 });
 const customerFields = { id: true, name: true, acronym: true } as const;
 
-async function customer(db: Prisma.TransactionClient, ticketId: string) {
+async function ticketContext(db: Prisma.TransactionClient, ticketId: string) {
   const ticket = await db.ticket.findUnique({
     where: { id: ticketId },
     select: {
+      serviceDeskId: true,
       commercialOrganization: { select: customerFields },
       requester: { select: { organization: { select: customerFields } } },
     },
   });
   if (!ticket) throw new NotFoundException();
-  return ticket.commercialOrganization ?? ticket.requester.organization;
+  return {
+    serviceDeskId: ticket.serviceDeskId,
+    organization:
+      ticket.commercialOrganization ?? ticket.requester.organization,
+  };
 }
 
 const savedFields = {
@@ -44,12 +50,12 @@ function savedDestination(
   const { githubOwner: owner, githubRepository: repository } = row;
   return owner && repository ? { owner, repository } : null;
 }
-async function destinationTarget(
+export async function destinationTarget(
   db: Prisma.TransactionClient,
   ticketId: string,
   id: string,
 ) {
-  const organization = await customer(db, ticketId);
+  const { organization, serviceDeskId } = await ticketContext(db, ticketId);
   if (!organization?.acronym)
     throw new ConflictException('Confira o cliente e o acrônimo da entrega.');
   const delivery = await db.ticketTechnicalDelivery.findFirst({
@@ -58,7 +64,15 @@ async function destinationTarget(
       ...savedFields,
       repositoryName: true,
       specialty: true,
-      type: { select: { active: true, prefix: true, aliases: true } },
+      typeId: true,
+      type: {
+        select: {
+          active: true,
+          prefix: true,
+          aliases: true,
+          templateRepository: true,
+        },
+      },
     },
   });
   if (!delivery) throw new NotFoundException();
@@ -76,6 +90,9 @@ async function destinationTarget(
     );
   return {
     organizationId: organization.id,
+    serviceDeskId,
+    repositoryName,
+    typeId: delivery.typeId,
     acronym: organization.acronym,
     type,
     specialty,
@@ -89,11 +106,12 @@ export class TechnicalDeliveriesService {
     private readonly prisma: PrismaService,
     private readonly access: TicketGithubLinksService,
     private readonly github: GithubDestinations,
+    private readonly creation: RepositoryCreationAccess,
   ) {}
 
   async read(ticketId: string, user: CurrentUserPayload) {
     const canManage = await this.access.management(ticketId, user);
-    const organization = await customer(this.prisma, ticketId);
+    const { organization } = await ticketContext(this.prisma, ticketId);
     const types = await this.prisma.developmentType.findMany({
       select: {
         id: true,
@@ -142,7 +160,8 @@ export class TechnicalDeliveriesService {
     if (!(await this.access.management(ticketId, user)))
       throw new ForbiddenException();
     const target = await destinationTarget(this.prisma, ticketId, id);
-    const result = await this.github.resolve(target, body);
+    const creation = await this.creation.option(ticketId, user);
+    const result = await this.github.resolve(target, body, creation);
     // A autorização e a entrega podem ter mudado durante a consulta externa.
     return this.access.write(ticketId, user, async (tx) => {
       const current = await destinationTarget(tx, ticketId, id);
@@ -154,6 +173,29 @@ export class TechnicalDeliveriesService {
           'A entrega mudou durante a consulta. Atualize e tente novamente.',
         );
       const { owner, repository } = result;
+      // A resolução automática não pode contornar a conferência da criação privada.
+      const pending = await tx.repositoryReservation.findFirst({
+        where: {
+          owner,
+          name: (repository ?? target.repositoryName).toLowerCase(),
+          state: { not: 'linked' },
+        },
+      });
+      if (pending) {
+        const canResume =
+          creation === 'available' &&
+          pending.userId === user.id &&
+          pending.deliveryId === id &&
+          pending.ticketId === ticketId &&
+          pending.organizationId === target.organizationId;
+        return {
+          ...result,
+          repository: null,
+          repositories: [],
+          creation: 'pending',
+          ...(canResume && { confirmationId: pending.confirmationId }),
+        };
+      }
       if (repository) {
         const updated =
           await tx.$executeRaw`UPDATE "TicketTechnicalDelivery" SET "githubOwner"=${owner},"githubRepository"=${repository}
@@ -169,7 +211,7 @@ export class TechnicalDeliveriesService {
       throw new BadRequestException('Confira o tipo e a especialidade.');
     const { typeId, specialty } = parsed.data;
     return this.access.write(ticketId, user, async (tx) => {
-      const organization = await customer(tx, ticketId);
+      const { organization } = await ticketContext(tx, ticketId);
       if (!organization?.acronym)
         throw new ConflictException(
           'Defina o cliente e cadastre seu acrônimo antes de adicionar uma entrega.',
@@ -202,8 +244,21 @@ export class TechnicalDeliveriesService {
 
   async remove(ticketId: string, deliveryId: string, user: CurrentUserPayload) {
     return this.access.write(ticketId, user, async (tx) => {
-      const organization = await customer(tx, ticketId);
+      const { organization } = await ticketContext(tx, ticketId);
       if (!organization) throw new NotFoundException();
+      const unfinished = await tx.repositoryReservation.findFirst({
+        where: {
+          ticketId,
+          deliveryId,
+          organizationId: organization.id,
+          state: { in: ['pending', 'created'] },
+        },
+        select: { id: true },
+      });
+      if (unfinished)
+        throw new ConflictException(
+          'Conclua o vínculo do repositório antes de remover a entrega.',
+        );
       const deleted = await tx.ticketTechnicalDelivery.deleteMany({
         where: { ticketId, id: deliveryId, organizationId: organization.id },
       });

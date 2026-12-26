@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ExternalLink, RefreshCw } from 'lucide-react';
 import { isAxiosError } from 'axios';
+import { RepositoryCreation, type CreationOption } from './RepositoryCreation';
 import { api } from '../../lib/api';
 import { EzButton, EzSearchSelect, EzSpinner } from '../ds';
 
@@ -9,7 +10,7 @@ export interface SavedDestination {
   owner: string;
   repository: string;
 }
-interface Resolution {
+interface Resolution extends CreationOption {
   owner: string;
   repositories: string[];
   repository: string | null;
@@ -21,6 +22,7 @@ interface Props {
   userId: string;
   suggested: string;
   saved?: SavedDestination | null;
+  onLinked: () => void;
 }
 
 function GithubLink({ href, children }: { href: string; children: ReactNode }) {
@@ -97,6 +99,12 @@ function MissingRepository({
   );
 }
 
+function creationOption(result: Resolution): CreationOption | null {
+  if (result.stale) return {};
+  if (!result.creation) return null;
+  return { creation: result.creation, confirmationId: result.confirmationId };
+}
+
 function selectedRepository(result?: Resolution): SavedDestination | null {
   if (!result?.repository || result.stale) return null;
   return { owner: result.owner, repository: result.repository };
@@ -107,7 +115,9 @@ export function TechnicalDestination({
   userId,
   suggested,
   saved,
+  onLinked,
 }: Props) {
+  const [created, setCreated] = useState<SavedDestination | null>(null);
   const [choice, setChoice] = useState<Choice>({});
   const [editing, setEditing] = useState(false);
   const [version, setVersion] = useState(0);
@@ -123,12 +133,14 @@ export function TechnicalDestination({
     refetchOnReconnect: false,
   });
   function resolve(next: Choice, edit = false) {
+    setCreated(null);
     setEditing(edit);
     setChoice(next);
     setVersion((v) => v + 1);
   }
   const result = query.data;
-  const current = version === 0 && saved ? saved : selectedRepository(result);
+  const current =
+    created ?? (version === 0 && saved ? saved : selectedRepository(result));
   if (current && !editing)
     return <Saved destination={current} edit={() => resolve({}, true)} />;
   if (query.isError) {
@@ -152,6 +164,7 @@ export function TechnicalDestination({
     );
   }
   if (!result) return <EzSpinner label="Consultando repositórios no GitHub…" />;
+  const option = creationOption(result);
   return (
     <div className="space-y-2">
       {!result.repositories.length && (
@@ -176,6 +189,20 @@ export function TechnicalDestination({
             onChange={(repository) => resolve({ repository })}
           />
         </div>
+      ) : option ? (
+        <RepositoryCreation
+          path={path}
+          owner={result.owner}
+          suggested={suggested}
+          {...option}
+          refresh={onLinked}
+          reload={() => resolve({})}
+          onLinked={(destination) => {
+            setCreated(destination);
+            setEditing(false);
+            onLinked();
+          }}
+        />
       ) : (
         <MissingRepository
           owner={result.owner}

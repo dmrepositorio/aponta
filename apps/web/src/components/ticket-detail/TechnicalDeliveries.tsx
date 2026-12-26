@@ -1,3 +1,4 @@
+import { isAxiosError } from 'axios';
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Plus, Settings2, Trash2 } from 'lucide-react';
@@ -50,7 +51,7 @@ export function TechnicalDeliveries({
   const [modal, setModal] = useState<'create' | 'catalog' | null>(null);
   const [removing, setRemoving] = useState<Delivery | null>(null);
   const [deleting, setDeleting] = useState(false);
-  const [failure, setFailure] = useState(false);
+  const [failure, setFailure] = useState('');
   function close() {
     setModal(null);
   }
@@ -61,12 +62,16 @@ export function TechnicalDeliveries({
   async function remove() {
     if (!removing || deleting) return;
     setDeleting(true);
-    setFailure(false);
+    setFailure('');
     try {
       await api.delete(endpoint + '/' + removing.id);
       refresh();
-    } catch {
-      setFailure(true);
+    } catch (error) {
+      setFailure(
+        isAxiosError(error) && error.response?.status === 409
+          ? 'Conclua o vínculo do repositório antes de remover a entrega.'
+          : 'Não foi possível remover a entrega. Confira a lista e tente novamente.',
+      );
     } finally {
       setDeleting(false);
       setRemoving(null);
@@ -126,13 +131,18 @@ export function TechnicalDeliveries({
         </div>
       </div>
       {failure && (
-        <EzAlert variant="error" onClose={() => setFailure(false)}>
-          Não foi possível remover a entrega. Confira a lista e tente novamente.
+        <EzAlert variant="error" onClose={() => setFailure('')}>
+          {failure}
         </EzAlert>
       )}
       <DeliveryRows
         endpoint={endpoint}
         userId={userId}
+        onLinked={() =>
+          void cache.invalidateQueries({
+            queryKey: ['technical-deliveries', ticketId, userId],
+          })
+        }
         listing={query.data}
         canAdd={canAdd}
         setRemoving={setRemoving}
@@ -175,12 +185,14 @@ function DeliveryRows({
   endpoint,
   userId,
   listing,
+  onLinked,
   canAdd,
   setRemoving,
 }: {
   endpoint: string;
   userId: string;
   listing: DeliveryList;
+  onLinked: () => void;
   canAdd: boolean;
   setRemoving: (item: Delivery) => void;
 }) {
@@ -235,6 +247,9 @@ function DeliveryRows({
                 <div className="col-span-full min-w-0">
                   <TechnicalDestination
                     key={JSON.stringify([
+                      endpoint,
+                      userId,
+                      item.repositoryName,
                       organization?.id,
                       acronym,
                       item.destination,
@@ -243,6 +258,7 @@ function DeliveryRows({
                     userId={userId}
                     suggested={item.repositoryName}
                     saved={item.destination}
+                    onLinked={onLinked}
                   />
                 </div>
               )}

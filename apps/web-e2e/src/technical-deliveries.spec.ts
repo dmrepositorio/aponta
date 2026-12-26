@@ -176,6 +176,179 @@ test('Entregas técnicas validam cliente, catálogo e escopo sem acessar o GitHu
     expect(another.status()).toBe(201);
     const extra = await another.json();
     expect(extra.repositoryName).toBe('teste-' + code + '-' + code);
+    if (offline) {
+      const first = path + '/' + extra.id + '/repository';
+      const post = (route: string, body: object = {}) =>
+        request.post(route, { headers, data: body });
+      expect((await post(first + '/preview')).status()).toBe(403);
+      await prisma.permissionGroup.create({
+        data: {
+          id: desk,
+          name: 'Criação ' + desk,
+          permissions: [
+            'CREATE_GITHUB_REPOSITORIES',
+            'MANAGE_JIRA_GITHUB_ISSUES',
+          ],
+          userMembers: {
+            create: { user: { connect: { email: 'admin@aponta.com' } } },
+          },
+        },
+      });
+      const secondPath = '/api/tickets/' + other + '/technical-deliveries';
+      const secondDelivery = await (
+        await post(secondPath, { typeId: custom.id })
+      ).json();
+      const paths = [
+        first,
+        secondPath + '/' + secondDelivery.id + '/repository',
+      ];
+      const confirmations = await Promise.all(
+        paths.map(async (base) => {
+          const response = await post(base + '/preview');
+          expect(response.status()).toBe(200);
+          expect(response.headers()['cache-control']).toContain('no-store');
+          const preview = await response.json();
+          expect(preview).toMatchObject({
+            private: true,
+            template: 'template-teste',
+            name: extra.repositoryName,
+          });
+          return { confirmationId: preview.confirmationId };
+        }),
+      );
+      const where = { organizationId };
+      expect(await prisma.repositoryReservation.count({ where })).toBe(0);
+      const results = await Promise.all(
+        paths.map((base, i) => post(base + '/confirm', confirmations[i])),
+      );
+      expect(results.map((r) => r.status()).sort()).toEqual([202, 409]);
+      const winner = results.findIndex((r) => r.status() === 202);
+      expect(await prisma.repositoryReservation.count({ where })).toBe(1);
+      const removal = await request.delete(
+        paths[winner].replace('/repository', ''),
+        { headers },
+      );
+      expect(removal.status()).toBe(409);
+      const winnerId = winner === 0 ? id : other;
+      await page.goto('/tickets/' + winnerId + '?tab=github');
+      await page.reload();
+      await page.getByRole('button', { name: 'Retomar vínculo' }).click();
+      await expect(
+        page.getByRole('link', {
+          name: 'dmrepositorio/' + extra.repositoryName,
+          exact: true,
+        }),
+      ).toBeVisible();
+      expect(
+        await prisma.repositoryReservation.findFirst({ where }),
+      ).toMatchObject({ state: 'linked', remoteId: '5001' });
+      expect(
+        (
+          await post(paths[winner] + '/confirm', confirmations[winner])
+        ).status(),
+      ).toBe(200);
+
+      const mobile = await (
+        await post(path, { typeId: custom.id, specialty: 'mobile' })
+      ).json();
+      const reviewPath = path + '/' + mobile.id + '/repository';
+      const old = await (await post(reviewPath + '/preview')).json();
+      expect(old.specialty).toBe('mobile');
+      const collision = await post(reviewPath + '/preview', { specialty: '' });
+      expect(collision.status()).toBe(409);
+      expect(
+        (
+          await post(reviewPath + '/confirm', {
+            confirmationId: old.confirmationId,
+          })
+        ).status(),
+      ).toBe(409);
+      const revised = await (
+        await post(reviewPath + '/preview', { specialty: 'financeiro' })
+      ).json();
+      expect(revised.name).toBe('teste-acoffline-financeiro-acoffline');
+      const revisedAgain = await (
+        await post(reviewPath + '/preview', { specialty: 'Logistica' })
+      ).json();
+      expect(revisedAgain.name).toBe('teste-acoffline-logistica-acoffline');
+      expect(
+        (
+          await post(reviewPath + '/confirm', {
+            confirmationId: revised.confirmationId,
+          })
+        ).status(),
+      ).toBe(409);
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.goto('/tickets/' + id + '?tab=github');
+      await page.reload();
+      const start = page.getByRole('button', {
+        name: 'Criar repositório',
+        exact: true,
+      });
+      await start.focus();
+      await page.keyboard.press('Enter');
+      await expect(
+        dialog.getByText('template-teste', { exact: true }),
+      ).toBeVisible();
+      await expect(
+        dialog.getByText(mobile.repositoryName, { exact: true }),
+      ).toBeVisible();
+      expect(
+        await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth),
+      ).toBeTruthy();
+      const specialty = dialog.getByLabel(/Nome do repositório/);
+      const confirmCreation = dialog.getByRole('button', {
+        name: 'Confirmar criação',
+      });
+      await expect(specialty).toHaveValue('mobile');
+      await specialty.fill('financeiro');
+      await expect(confirmCreation).toBeDisabled();
+      await expect(
+        dialog.getByText(revised.name, { exact: true }),
+      ).toBeVisible();
+      await expect(confirmCreation).toBeEnabled();
+      await page.keyboard.press('Escape');
+      await expect(specialty).toHaveValue('mobile');
+      await expect(dialog).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(dialog).toBeHidden();
+      expect(await prisma.repositoryReservation.count({ where })).toBe(1);
+      await start.click();
+      await expect(specialty).toHaveValue('mobile');
+      await specialty.fill('');
+      await expect(dialog.getByRole('alert')).toBeVisible();
+      await expect(confirmCreation).toBeDisabled();
+      await specialty.fill('financeiro');
+      await expect(
+        dialog.getByText(revised.name, { exact: true }),
+      ).toBeVisible();
+      await confirmCreation.click();
+      const mobileLink = page.getByRole('link', {
+        name: 'dmrepositorio/' + revised.name,
+        exact: true,
+      });
+      await expect(mobileLink).toBeVisible();
+      await page.reload();
+      await expect(mobileLink).toBeVisible();
+      expect(
+        await prisma.ticketTechnicalDelivery.findUniqueOrThrow({
+          where: { id: mobile.id },
+        }),
+      ).toMatchObject({
+        specialty: 'financeiro',
+        repositoryName: revised.name,
+        githubRepository: revised.name,
+      });
+      expect(
+        await prisma.repositoryReservation.count({
+          where: { ...where, state: 'linked' },
+        }),
+      ).toBe(2);
+      expect(
+        (await request.delete(path + '/' + mobile.id, { headers })).ok(),
+      ).toBeTruthy();
+      await page.setViewportSize({ width: 1440, height: 900 });
+    }
     const disable = await request.patch('/api/development-types/' + custom.id, {
       headers,
       data: { active: false },
@@ -243,6 +416,7 @@ test('Entregas técnicas validam cliente, catálogo e escopo sem acessar o GitHu
         })
       ).status(),
     ).toBe(403);
+    if (offline) await page.reload();
     await page.getByRole('button', { name: /Remover entrega/ }).click();
     await dialog.getByRole('button', { name: 'Remover', exact: true }).click();
     await expect(repositoryLabel).toHaveCount(0);
@@ -260,6 +434,11 @@ test('Entregas técnicas validam cliente, catálogo e escopo sem acessar o GitHu
       ).acronym,
     ).toBeNull();
   } finally {
+    await prisma.permissionGroup.deleteMany({ where: { id: desk } });
+    await prisma.repositoryReservation.deleteMany({
+      where: { organizationId },
+    });
+    await prisma.repositoryPreview.deleteMany({ where: { organizationId } });
     await prisma.ticket.deleteMany({ where: { id: { in: [id, other] } } });
     await prisma.developmentType.deleteMany({
       where: {

@@ -1261,3 +1261,51 @@ model TicketTechnicalDelivery {
 
   @@unique([ticketId, repositoryName])
 }
+
+model RepositoryPreview {
+  originalName   String?
+  specialty      String? @db.VarChar(32)
+  id             String @id @default(uuid())
+  userId         String
+  ticketId       String
+  deliveryId     String
+  organizationId String
+  serviceDeskId  String
+  typeId         String
+  name           String
+  template       String
+  owner          String
+  installationId String
+  templateId     String
+  expiresAt      DateTime
+
+  @@index([expiresAt])
+}
+
+enum RepositoryReservationState {
+  pending
+  created
+  linked
+}
+
+// A reserva sobrevive à expiração da prévia e à remoção da entrega.
+model RepositoryReservation {
+  id             String                     @id @default(uuid())
+  owner          String
+  name           String
+  confirmationId String                     @unique
+  userId         String
+  ticketId       String
+  deliveryId     String
+  organizationId String
+  serviceDeskId  String
+  typeId         String
+  template       String
+  templateId     String
+  installationId String
+  createdAt      DateTime                   @default(now())
+  remoteId       String?
+  state          RepositoryReservationState @default(pending)
+
+  @@unique([owner, name])
+}

@@ -148,6 +148,11 @@ export const TECHNICAL_PERMISSIONS: PermissionDefinition[] = [
     label: 'Editar filtros de tickets públicos',
   },
   {
+    key: 'CREATE_GITHUB_REPOSITORIES',
+    category: PermissionCategory.TECHNICAL,
+    label: 'Criar repositórios privados no GitHub por modelo',
+  },
+  {
     key: 'MANAGE_JIRA_GITHUB_ISSUES',
     category: PermissionCategory.TECHNICAL,
     label: 'Abrir e manipular issues no Jira e Github',
