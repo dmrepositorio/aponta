@@ -29,6 +29,7 @@ function setup(repos?: string) {
       findUnique: jest.fn().mockResolvedValue({ ...staff, active: true }),
     },
     ticketGithubIssueAttempt: {
+      findFirst: jest.fn().mockResolvedValue(null),
       findMany: jest.fn().mockResolvedValue([]),
       updateMany: jest.fn().mockResolvedValue({ count: 0 }),
     },
@@ -37,6 +38,7 @@ function setup(repos?: string) {
       findFirst: jest.fn().mockResolvedValue({ serviceDesk: desk }),
     },
     ticketGithubLink: {
+      findFirst: jest.fn().mockResolvedValue(null),
       findMany: jest.fn().mockResolvedValue([link]),
       create: jest.fn().mockResolvedValue(link),
       deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
@@ -399,5 +401,51 @@ it('interrompe antes de buscar issue de destino obsoleto', async () => {
     { status: 409 },
   );
   expect(publisher.verifyIssue).not.toHaveBeenCalled();
+  expect(db.ticketGithubLink.create).not.toHaveBeenCalled();
+});
+
+it('reabre pendência técnica visível e registra a primeira associação sem reabrir ao desvincular', async () => {
+  const { service, db } = technical();
+  const pending = { deliveryId: 'd', repository: destination, number: 42 };
+  db.ticketGithubIssueAttempt.findMany.mockResolvedValue([pending]);
+  await expect(service.read('t', staff)).resolves.toMatchObject({
+    pendingIssues: [pending],
+  });
+  expect(db.ticketGithubIssueAttempt.findMany).toHaveBeenCalledWith(
+    expect.objectContaining({
+      where: expect.objectContaining({
+        ticketId: 't',
+        linkedAt: null,
+        rejected: false,
+        number: { not: null },
+        OR: [{ deliveryId: 'd', repository: destination }],
+      }),
+    }),
+  );
+  await service.create('t', technicalLink, staff);
+  expect(db.ticketGithubIssueAttempt.updateMany).toHaveBeenCalledWith({
+    where: { ...pending, ticketId: 't', linkedAt: null },
+    data: { linkedAt: expect.any(Date) },
+  });
+  await service.remove('t', 'l', staff);
+  expect(db.ticketGithubIssueAttempt.updateMany).toHaveBeenCalledTimes(1);
+});
+it('não reatribui número reservado em outra entrega do mesmo repositório', async () => {
+  const { service, db } = technical();
+  db.ticketGithubIssueAttempt.findFirst.mockResolvedValue({
+    deliveryId: 'other',
+  });
+  await expect(service.create('t', technicalLink, staff)).rejects.toMatchObject(
+    { status: 409 },
+  );
+  expect(db.ticketGithubLink.create).not.toHaveBeenCalled();
+});
+it('duas retomadas da mesma entrega retornam o primeiro vínculo', async () => {
+  const { service, db } = technical();
+  const existing = { ...link, repository: destination, deliveryId: 'd' };
+  db.ticketGithubLink.findFirst.mockResolvedValue(existing);
+  await expect(service.create('t', technicalLink, staff)).resolves.toEqual(
+    existing,
+  );
   expect(db.ticketGithubLink.create).not.toHaveBeenCalled();
 });

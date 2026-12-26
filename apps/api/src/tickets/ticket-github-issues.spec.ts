@@ -29,6 +29,8 @@ function setup() {
     $executeRaw: jest.fn().mockResolvedValue(1),
   };
   const links = {
+    verifyDestination: jest.fn().mockResolvedValue(null),
+    recheckDestination: jest.fn(),
     read: jest.fn().mockResolvedValue({
       canManage: true,
       canCreate: true,
@@ -230,5 +232,81 @@ it('reserva indisponível falha antes do POST, mas queda após o envio preserva 
     number: 42,
     linked: false,
   });
+  expect(publish).toHaveBeenCalledTimes(1);
+});
+
+const deliveryId = 'd';
+const technicalInput = { ...input, deliveryId };
+function techFixture() {
+  const fixture = setup();
+  fixture.links.read.mockResolvedValue({
+    canManage: true,
+    canCreate: true,
+    repositories: [repository],
+    requiresDelivery: true,
+    issueDestinations: [{ deliveryId, repository, typeName: 'Java' }],
+  });
+  fixture.links.verifyDestination.mockResolvedValue({ organizationId: 'org' });
+  return fixture;
+}
+it('exige entrega na criação técnica antes de reservar ou transmitir texto', async () => {
+  const { service, publish, db } = techFixture();
+  await expect(service.create('t', input, staff)).rejects.toMatchObject({
+    status: 400,
+  });
+  expect(db.$executeRaw).not.toHaveBeenCalled();
+  expect(publish).not.toHaveBeenCalled();
+});
+it('refaz validação sob o bloqueio depois do token e antes da publicação', async () => {
+  const { service, links, publish, db, publisher } = techFixture();
+  links.recheckDestination.mockRejectedValue(new ConflictException());
+  await expect(
+    service.create('t', technicalInput, staff),
+  ).rejects.toMatchObject({ status: 409 });
+  expect(links.verifyDestination).toHaveBeenCalledWith(
+    't',
+    repository,
+    deliveryId,
+    [repository],
+  );
+  expect(publisher.prepare).toHaveBeenCalledTimes(1);
+  expect(db.$executeRaw).not.toHaveBeenCalled();
+  expect(publish).not.toHaveBeenCalled();
+});
+it('grava número antes da associação e protege o reenvio com outra entrega', async () => {
+  const { service, db, links, publish } = techFixture();
+  links.create.mockRejectedValueOnce(new Error('falha local'));
+  await expect(service.create('t', technicalInput, staff)).resolves.toEqual({
+    number: 42,
+    linked: false,
+  });
+  expect(db.$executeRaw.mock.calls[0]).toContain(deliveryId);
+  expect(db.$executeRaw.mock.calls[1]).toContain(42);
+  expect(db.$executeRaw.mock.invocationCallOrder[1]).toBeLessThan(
+    links.create.mock.invocationCallOrder[0],
+  );
+  expect(links.create).toHaveBeenCalledWith(
+    't',
+    { url: 'https://github.com/' + repository + '/issues/42', deliveryId },
+    staff,
+  );
+  const contentHash = db.$executeRaw.mock.calls[0].at(-1);
+  db.ticketGithubIssueAttempt.findUnique.mockResolvedValue({
+    ticketId: 't',
+    actorId: staff.id,
+    requestId,
+    repository,
+    contentHash,
+    deliveryId,
+    number: 42,
+    rejected: false,
+  });
+  await expect(service.create('t', technicalInput, staff)).resolves.toEqual({
+    number: 42,
+    linked: false,
+  });
+  await expect(
+    service.create('t', { ...input, deliveryId: 'outro' }, staff),
+  ).rejects.toMatchObject({ status: 409 });
   expect(publish).toHaveBeenCalledTimes(1);
 });
