@@ -199,3 +199,17 @@ it('revalida permissão, mesa e modelo após inspeção', async () => {
   await expect(run()).rejects.toMatchObject({ status: 409 });
   expect(db.repositoryPreview.create).not.toHaveBeenCalled();
 });
+
+it.each([[' Financeiro ','financeiro','snk-java-financeiro-abc'],['',null,'snk-java-abc']] as const)('recalcula no servidor a especialidade %s sem alterar a entrega',async(input,specialty,expected)=>{
+ const {run,db,inspectCreation}=setup();
+ await expect(run({specialty:input})).resolves.toMatchObject({prefix:'snk-java',acronym:'abc',specialty,name:expected});
+ expect(inspectCreation).toHaveBeenCalledWith(expect.objectContaining({repositoryName:expected,specialty}));
+ expect(db.repositoryPreview.create.mock.calls[0][0].data).toMatchObject({name:expected,originalName:name,specialty});
+});
+it('recusa especialidade inválida e partes fixas adulteradas sem consultar o GitHub',async()=>{
+ const {run,inspectCreation}=setup();
+ for(const body of [{prefix:'snk-bd'},{acronym:'xyz'},{specialty:'a'.repeat(33)},{specialty:'a--b'},{specialty:'../abc'},{specialty:null}]){
+ await expect(run(body)).rejects.toMatchObject({status:400});
+ }
+ expect(inspectCreation).not.toHaveBeenCalled();
+});
