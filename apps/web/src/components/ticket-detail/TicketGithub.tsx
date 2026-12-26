@@ -18,6 +18,7 @@ import { TicketGithubIssue } from './TicketGithubIssue';
 
 import {
   DeliveryChoice,
+  distinguishDeliveries,
   issueUrl,
   PendingIssues,
   type IssueDestination,
@@ -57,11 +58,22 @@ function parseReference(input: string, allowed: string[]) {
   };
 }
 
-function useGithubLinks(ticketId: string, userId: string) {
+function useGithubLinks(
+  ticketId: string,
+  userId: string,
+  deliveries: ReturnType<typeof useDeliveryList>,
+) {
   const endpoint = '/tickets/' + ticketId + '/github-links';
   const query = useQuery<LinkList>({
     queryKey: ['tickets', ticketId, 'github-links', userId],
     queryFn: async () => (await api.get<LinkList>(endpoint)).data,
+    select: (listing) => ({
+      ...listing,
+      issueDestinations: distinguishDeliveries(
+        listing.issueDestinations ?? [],
+        deliveries.data?.deliveries ?? [],
+      ),
+    }),
     retry: false,
     gcTime: 0,
   });
@@ -183,8 +195,8 @@ export function TicketGithub({
   ticketId: string;
   userId: string;
 }) {
-  const links = useGithubLinks(ticketId, userId);
   const deliveries = useDeliveryList(ticketId, userId);
+  const links = useGithubLinks(ticketId, userId, deliveries);
   const [view, setView] = useState<'deliveries' | 'links'>('deliveries');
   const count = deliveries.data?.deliveries?.length;
   const total = links.query.data?.links.length;
@@ -235,25 +247,8 @@ function LinkedItems({
   ticketId: string;
   state: ReturnType<typeof useGithubLinks>;
 }) {
-  const {
-    query,
-    address,
-    setAddress,
-    choices,
-    delivery,
-    technical,
-    choose,
-    resume,
-    removing,
-    setRemoving,
-    busy,
-    error,
-    setError,
-    notice,
-    setNotice,
-    submit,
-    unlink,
-  } = state;
+  const { query, resume, removing, setRemoving, busy, error, notice, unlink } =
+    state;
   if (query.isPending) return <EzSpinner label="Consultando vínculos…" />;
   if (query.isError)
     return (
@@ -269,12 +264,11 @@ function LinkedItems({
       </div>
     );
   const {
-    links,
     repositories,
     canManage,
     canCreate,
     requiresDelivery,
-    issueDestinations = [],
+    issueDestinations,
     pendingIssues = [],
   } = query.data;
   const destinations = requiresDelivery ? issueDestinations : undefined;
@@ -317,69 +311,11 @@ function LinkedItems({
       {!repositories.length ? (
         <p>Nenhum repositório habilitado.</p>
       ) : canManage ? (
-        <form onSubmit={submit} noValidate className="space-y-2">
-          <p className="text-gray-600">
-            Para vincular um item existente, cole o link do GitHub. Essa ação só
-            altera o Aponta.
-          </p>
-          <div className="flex flex-wrap items-end gap-3">
-            <div className="min-w-0 flex-[1_1_20rem]">
-              <EzTextInput
-                label="URL da issue ou pull request"
-                type="url"
-                autoComplete="off"
-                spellCheck={false}
-                maxLength={2048}
-                value={address}
-                placeholder={
-                  requiresDelivery
-                    ? 'Cole o link do GitHub'
-                    : 'https://github.com/' + repositories[0] + '/issues/123'
-                }
-                disabled={busy}
-                onChange={(event) => {
-                  setAddress(event.target.value);
-                  setError('');
-                  setNotice('');
-                }}
-              />
-            </div>
-            {choices.length > 1 && (
-              <div className="min-w-0 flex-[1_1_16rem]">
-                <DeliveryChoice
-                  choices={choices}
-                  value={delivery?.deliveryId ?? ''}
-                  disabled={busy}
-                  choose={(option) => choose(option.deliveryId)}
-                />
-              </div>
-            )}
-            <EzButton
-              type="submit"
-              label="Vincular"
-              disabled={!address.trim() || busy || (technical && !delivery)}
-              leftIcon={Link2}
-              loading={busy && !removing}
-            />
-          </div>
-          {technical && !noDestination && !choices.length && (
-            <EzAlert variant="warning">
-              Este repositório não corresponde a uma entrega. Confira o destino
-              em Entregas.
-            </EzAlert>
-          )}
-          {choices.length === 1 && (
-            <p role="status" className="text-sm text-gray-700">
-              Entrega técnica · {choices[0].typeName}
-            </p>
-          )}
-          <p className="text-xs text-gray-600 [overflow-wrap:anywhere]">
-            {repositories.length === 1
-              ? 'Repositório permitido'
-              : 'Repositórios permitidos'}{' '}
-            · {repositories.join(', ')}
-          </p>
-        </form>
+        <ManualLinkForm
+          state={state}
+          listing={query.data}
+          noDestination={noDestination}
+        />
       ) : (
         <p className="text-gray-600">
           Somente atendentes vinculados à mesa podem alterar os vínculos.
@@ -389,31 +325,7 @@ function LinkedItems({
       <span role="status" className="sr-only">
         {notice}
       </span>
-      {links.length ? (
-        <ul
-          aria-label="Itens vinculados"
-          className="divide-y divide-gray-200 rounded-control border border-gray-200"
-        >
-          {links.map((link) => (
-            <LinkRow
-              key={link.id}
-              link={link}
-              typeName={
-                issueDestinations.find(
-                  (option) => option.deliveryId === link.deliveryId,
-                )?.typeName
-              }
-              canManage={canManage}
-              disabled={busy}
-              remove={() => setRemoving(link)}
-            />
-          ))}
-        </ul>
-      ) : repositories.length > 0 && !pendingIssues.length ? (
-        <p className="rounded-control border border-dashed border-gray-200 p-5 text-center text-gray-600">
-          Nenhum vínculo com o GitHub neste chamado.
-        </p>
-      ) : null}
+      <LinkedList listing={query.data} busy={busy} setRemoving={setRemoving} />
       {removing && canManage && (
         <EzDialog
           open
@@ -434,4 +346,137 @@ function LinkedItems({
       )}
     </section>
   );
+}
+
+function ManualLinkForm({
+  state,
+  listing,
+  noDestination,
+}: {
+  state: ReturnType<typeof useGithubLinks>;
+  listing: LinkList;
+  noDestination?: boolean;
+}) {
+  const { repositories, requiresDelivery } = listing;
+  const {
+    address,
+    setAddress,
+    choices,
+    delivery,
+    technical,
+    choose,
+    setError,
+    setNotice,
+    submit,
+    busy,
+    removing,
+  } = state;
+  return (
+    <form onSubmit={submit} noValidate className="space-y-2">
+      <p className="text-gray-600">
+        Para vincular um item existente, cole o link do GitHub. Essa ação só
+        altera o Aponta.
+      </p>
+      <div className="flex flex-wrap items-end gap-3">
+        <div className="min-w-0 flex-[1_1_20rem]">
+          <EzTextInput
+            label="URL da issue ou pull request"
+            type="url"
+            autoComplete="off"
+            spellCheck={false}
+            maxLength={2048}
+            value={address}
+            placeholder={
+              requiresDelivery
+                ? 'Cole o link do GitHub'
+                : 'https://github.com/' + repositories[0] + '/issues/123'
+            }
+            disabled={busy}
+            onChange={(event) => {
+              setAddress(event.target.value);
+              setError('');
+              setNotice('');
+            }}
+          />
+        </div>
+        {choices.length > 1 && (
+          <div className="min-w-0 flex-[1_1_16rem]">
+            <DeliveryChoice
+              choices={choices}
+              value={delivery?.deliveryId ?? ''}
+              disabled={busy}
+              choose={(option) => choose(option.deliveryId)}
+            />
+          </div>
+        )}
+        <EzButton
+          type="submit"
+          label="Vincular"
+          disabled={!address.trim() || busy || (technical && !delivery)}
+          leftIcon={Link2}
+          loading={busy && !removing}
+        />
+      </div>
+      {technical && !noDestination && !choices.length && (
+        <EzAlert variant="warning">
+          Este repositório não corresponde a uma entrega. Confira o destino em
+          Entregas.
+        </EzAlert>
+      )}
+      {choices.length === 1 && (
+        <p role="status" className="text-sm text-gray-700">
+          Entrega técnica · {choices[0].typeName}
+        </p>
+      )}
+      <p className="text-xs text-gray-600 [overflow-wrap:anywhere]">
+        {repositories.length === 1
+          ? 'Repositório permitido'
+          : 'Repositórios permitidos'}{' '}
+        · {repositories.join(', ')}
+      </p>
+    </form>
+  );
+}
+
+function LinkedList({
+  listing,
+  busy,
+  setRemoving,
+}: {
+  listing: LinkList;
+  busy: boolean;
+  setRemoving: (link: GithubLink) => void;
+}) {
+  const {
+    links,
+    repositories,
+    canManage,
+    issueDestinations = [],
+    pendingIssues = [],
+  } = listing;
+  return links.length ? (
+    <ul
+      aria-label="Itens vinculados"
+      className="divide-y divide-gray-200 rounded-control border border-gray-200"
+    >
+      {links.map((link) => (
+        <LinkRow
+          key={link.id}
+          link={link}
+          typeName={
+            issueDestinations.find(
+              (option) => option.deliveryId === link.deliveryId,
+            )?.typeName
+          }
+          canManage={canManage}
+          disabled={busy}
+          remove={() => setRemoving(link)}
+        />
+      ))}
+    </ul>
+  ) : repositories.length > 0 && !pendingIssues.length ? (
+    <p className="rounded-control border border-dashed border-gray-200 p-5 text-center text-gray-600">
+      Nenhum vínculo com o GitHub neste chamado.
+    </p>
+  ) : null;
 }

@@ -1,3 +1,4 @@
+import { issueConflictMessage } from './GithubIssueDestination';
 import { isAxiosError } from 'axios';
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -73,11 +74,7 @@ export function TechnicalDeliveries({
       await api.delete(endpoint + '/' + removing.id);
       refresh();
     } catch (error) {
-      setFailure(
-        isAxiosError(error) && error.response?.status === 409
-          ? 'Conclua o vínculo do repositório antes de remover a entrega.'
-          : 'Não foi possível remover a entrega. Confira a lista e tente novamente.',
-      );
+      setFailure(removalFailure(error));
     } finally {
       setDeleting(false);
       setRemoving(null);
@@ -285,4 +282,11 @@ function DeliveryRows({
       ) : null}
     </>
   );
+}
+
+function removalFailure(error: unknown) {
+  return isAxiosError(error) && error.response?.status === 409
+    ? (issueConflictMessage(error) ??
+        'Conclua o vínculo do repositório antes de remover a entrega.')
+    : 'Não foi possível remover a entrega. Confira a lista e tente novamente.';
 }

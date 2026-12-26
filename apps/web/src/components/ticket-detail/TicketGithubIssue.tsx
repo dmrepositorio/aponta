@@ -264,35 +264,13 @@ function IssueForm({
       >
         {error && <EzAlert variant="error">{error}</EzAlert>}
         {review ? (
-          <>
-            <Destination
-              repository={review.repository}
-              typeName={
-                destinations?.find(
-                  (destination) => destination.deliveryId === review.deliveryId,
-                )?.typeName
-              }
-            />
-            <div className="space-y-2 border-y border-gray-200 py-4">
-              <h3 className="whitespace-pre-wrap text-base font-semibold text-gray-900">
-                {review.title}
-              </h3>
-              <p className="whitespace-pre-wrap font-normal text-gray-800">
-                {review.body}
-              </p>
-            </div>
-            <p>
-              O repositório pode ser público. Confira se o texto está livre de
-              dados de clientes, senhas e links internos.
-            </p>
-            <EzCheck
-              autoFocus
-              disabled={busy}
-              label="Revisei o conteúdo e autorizo a publicação."
-              checked={confirmed}
-              onChange={(e) => setConfirmed(e.target.checked)}
-            />
-          </>
+          <IssueReview
+            review={review}
+            destinations={destinations}
+            busy={busy}
+            confirmed={confirmed}
+            setConfirmed={setConfirmed}
+          />
         ) : (
           <IssueEditor
             draft={draft}
@@ -375,6 +353,52 @@ export function TicketGithubIssue({
           )}
         </div>
       )}
+    </>
+  );
+}
+
+function IssueReview({
+  review,
+  destinations,
+  busy,
+  confirmed,
+  setConfirmed,
+}: {
+  review: Draft;
+  destinations?: IssueDestination[];
+  busy: boolean;
+  confirmed: boolean;
+  setConfirmed: (value: boolean) => void;
+}) {
+  return (
+    <>
+      <Destination
+        repository={review.repository}
+        typeName={
+          destinations?.find(
+            (destination) => destination.deliveryId === review.deliveryId,
+          )?.typeName
+        }
+      />
+      <div className="space-y-2 border-y border-gray-200 py-4">
+        <h3 className="whitespace-pre-wrap text-base font-semibold text-gray-900">
+          {review.title}
+        </h3>
+        <p className="whitespace-pre-wrap font-normal text-gray-800">
+          {review.body}
+        </p>
+      </div>
+      <p>
+        O repositório pode ser público. Confira se o texto está livre de dados
+        de clientes, senhas e links internos.
+      </p>
+      <EzCheck
+        autoFocus
+        disabled={busy}
+        label="Revisei o conteúdo e autorizo a publicação."
+        checked={confirmed}
+        onChange={(e) => setConfirmed(e.target.checked)}
+      />
     </>
   );
 }

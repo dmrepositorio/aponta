@@ -1,9 +1,48 @@
+import { isAxiosError } from 'axios';
 import { EzButton, EzSelect } from '../ds';
 
 export interface IssueDestination {
   deliveryId: string;
   typeName: string;
   repository: string;
+}
+
+export function issueConflictMessage(reason: unknown) {
+  if (
+    isAxiosError(reason) &&
+    reason.response?.status === 409 &&
+    reason.response.data?.message ===
+      'Esta entrega possui issues vinculadas ou pendentes.'
+  ) {
+    return 'Esta entrega possui issues vinculadas ou pendentes. Confira a aba Issues e PRs.';
+  }
+  return undefined;
+}
+
+// Duas entregas Java podem compartilhar o repositório fiscal. O nome
+// original da entrega é único no chamado e desambigua a escolha.
+export function distinguishDeliveries(
+  destinations: IssueDestination[],
+  deliveries: { id: string; repositoryName: string }[],
+) {
+  return destinations.flatMap((option) => {
+    const ambiguous = destinations.some(
+      (other) =>
+        other.deliveryId !== option.deliveryId &&
+        other.repository === option.repository &&
+        other.typeName === option.typeName,
+    );
+    if (!ambiguous) return [option];
+    const delivery = deliveries.find((row) => row.id === option.deliveryId);
+    return delivery
+      ? [
+          {
+            ...option,
+            typeName: option.typeName + ' (' + delivery.repositoryName + ')',
+          },
+        ]
+      : [];
+  });
 }
 
 export interface PendingIssue {

@@ -1,3 +1,4 @@
+import { issueConflictMessage } from './GithubIssueDestination';
 import { useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ExternalLink, RefreshCw } from 'lucide-react';
@@ -150,14 +151,10 @@ export function TechnicalDestination({
   if (current && !editing)
     return <Saved destination={current} edit={() => resolve({}, true)} />;
   if (query.isError) {
-    const conflict =
-      isAxiosError(query.error) && query.error.response?.status === 409;
     return (
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p role="alert" className="text-gray-800">
-          {conflict
-            ? 'Confira o acrônimo e o tipo desta entrega antes de consultar novamente.'
-            : 'Não foi possível consultar os repositórios. Confira o acesso do GitHub App.'}
+          {destinationFailure(query.error)}
         </p>
         <EzButton
           variant="secondary"
@@ -227,4 +224,12 @@ export function TechnicalDestination({
       )}
     </div>
   );
+}
+
+function destinationFailure(error: unknown) {
+  const conflict = isAxiosError(error) && error.response?.status === 409;
+  return conflict
+    ? (issueConflictMessage(error) ??
+        'Confira o acrônimo e o tipo desta entrega antes de consultar novamente.')
+    : 'Não foi possível consultar os repositórios. Confira o acesso do GitHub App.';
 }
