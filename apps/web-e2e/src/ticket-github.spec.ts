@@ -254,6 +254,64 @@ test('GitHub mantém o vínculo por chamado, bloqueia cliente e desvincula só n
           expect.objectContaining({ number: 47, deliveryId, repository }),
         ]),
       );
+      // O transporte falhou sem devolver número. Resolver as duas possibilidades
+      // por tentativa e provar que nenhuma delas prende a entrega após desvincular.
+      for (const found of [true, false]) {
+        const requestId = randomUUID();
+        const uncertain = await request.post(publishPath, {
+          headers,
+          data: {
+            ...payload,
+            repository,
+            deliveryId,
+            title: 'Resposta perdida',
+            requestId,
+          },
+        });
+        expect(uncertain.status()).toBe(504);
+        const listing = await (await request.get(path, { headers })).json();
+        expect(listing.uncertainIssues).toEqual([
+          expect.objectContaining({ requestId, deliveryId, repository }),
+        ]);
+        await page.reload();
+        await linksView.click();
+        await page.getByRole('button', { name: 'Resolver pendência' }).click();
+        const dialog = page.getByRole('dialog');
+        if (found)
+          await dialog
+            .getByLabel('URL da issue encontrada')
+            .fill(issueUrl + '48');
+        else
+          await dialog
+            .getByRole('checkbox', { name: /Conferi no GitHub/ })
+            .check();
+        const resolving = page.waitForResponse((r) =>
+          r.url().endsWith('/github-issues/reconcile'),
+        );
+        await dialog
+          .getByRole('button', { name: 'Confirmar resolução' })
+          .click();
+        expect((await resolving).ok()).toBeTruthy();
+        await expect(dialog).toBeHidden();
+        const resolved = await (await request.get(path, { headers })).json();
+        expect(resolved.uncertainIssues).toEqual([]);
+        expect(resolved.links).toHaveLength(4);
+        expect(resolved.links).toContainEqual(
+          expect.objectContaining({ number: 48, deliveryId }),
+        );
+      }
+      const { links: current } = await (
+        await request.get(path, { headers })
+      ).json();
+      for (const item of current) {
+        if (item.deliveryId === deliveryId)
+          expect(
+            (await request.delete(path + '/' + item.id, { headers })).ok(),
+          ).toBeTruthy();
+      }
+      expect(
+        (await request.delete(deliveries + '/' + deliveryId, { headers })).ok(),
+      ).toBeTruthy();
     } else {
       await expect(create).toHaveCount(0);
     }

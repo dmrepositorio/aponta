@@ -8,6 +8,7 @@ const issues = '/repos/' + repository + '/issues';
 let standaloneCount = 0;
 let technicalCount = 0;
 let firstRead = true;
+let lostResponses = 0;
 
 globalThis.fetch = async (input, options) => {
   const url = new URL(input.url ?? input);
@@ -42,7 +43,10 @@ globalThis.fetch = async (input, options) => {
       return new Response(null, { status: 503 });
     }
     assert.ok(
-      number === 45 || number === 46 || (number === 47 && technicalCount === 1),
+      number === 45 ||
+        number === 46 ||
+        (number === 47 && technicalCount === 1) ||
+        (number === 48 && lostResponses === 1),
     );
     return Response.json({
       number,
@@ -57,6 +61,10 @@ globalThis.fetch = async (input, options) => {
     assert.equal(options.method, 'POST');
     assert.equal(auth, 'Bearer offline-write');
     if (url.pathname === issues) {
+      if (payload.title === 'Resposta perdida') {
+        lostResponses++;
+        throw new Error('Simulação de perda de conexão');
+      }
       assert.deepEqual(payload, {
         title: 'Entrega fiscal',
         body: 'Revisar documento',
