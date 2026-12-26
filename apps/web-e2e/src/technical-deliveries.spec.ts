@@ -75,6 +75,18 @@ test('Entregas técnicas validam cliente, catálogo e escopo sem acessar o GitHu
     const before = await request.get(path, { headers });
     expect(before.ok()).toBeTruthy();
     const { types } = await before.json();
+    const templates = {
+      'snk-addon': 'template-snk-addon',
+      'snk-java': 'template-snk-java',
+      'snk-bd': 'template-snk-bd',
+      'snk-ireport': 'template-snk-ireport',
+      'snk-integracao': 'template-snk-integracao',
+    };
+    for (const [prefix, templateRepository] of Object.entries(templates)) {
+      expect(types).toContainEqual(
+        expect.objectContaining({ prefix, templateRepository, active: true }),
+      );
+    }
     const java = types.find(
       (type: { prefix: string }) => type.prefix === 'snk-java',
     );
