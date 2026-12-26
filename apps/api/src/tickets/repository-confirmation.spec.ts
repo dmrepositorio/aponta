@@ -338,3 +338,15 @@ it('confirma novamente um destino já vinculado sem escrita e sem consulta remot
   expect(reconcileCreation).not.toHaveBeenCalled();
   expect(tx.ticketTechnicalDelivery.updateMany).not.toHaveBeenCalled();
 });
+it('retoma reserva do primeiro clique se o destino surgir durante a inspeção do segundo', async () => {
+  const { run, inspect, findByConfirmation, reconcileCreation, reserve, send } =
+    setup();
+  findByConfirmation
+    .mockResolvedValueOnce(null)
+    .mockResolvedValueOnce(reservation);
+  inspect.mockRejectedValueOnce(new ConflictException());
+  reconcileCreation.mockResolvedValueOnce(null);
+  await expect(run()).resolves.toEqual({ pending: true });
+  expect(reserve).not.toHaveBeenCalled();
+  expect(send).not.toHaveBeenCalled();
+});
