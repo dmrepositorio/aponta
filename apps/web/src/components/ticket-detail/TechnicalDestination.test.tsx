@@ -359,7 +359,8 @@ it('invalida de imediato, valida o nome e confirma somente a prévia da especial
   post
     .mockResolvedValueOnce({ data: revised })
     .mockResolvedValueOnce({ status: 200, data: { owner, repository: other } });
-  await user.type(field, 'fiscal');
+  await user.type(field, 'FisCal');
+  expect(field).toHaveValue('fiscal');
   expect(modal.getByText(other)).toBeVisible();
   expect(submit).toBeDisabled();
   expect(post).toHaveBeenCalledTimes(2);
