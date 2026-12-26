@@ -22,16 +22,21 @@ const newDelivery = z.strictObject({
 });
 const customerFields = { id: true, name: true, acronym: true } as const;
 
-async function customer(db: Prisma.TransactionClient, ticketId: string) {
+async function ticketContext(db: Prisma.TransactionClient, ticketId: string) {
   const ticket = await db.ticket.findUnique({
     where: { id: ticketId },
     select: {
+      serviceDeskId: true,
       commercialOrganization: { select: customerFields },
       requester: { select: { organization: { select: customerFields } } },
     },
   });
   if (!ticket) throw new NotFoundException();
-  return ticket.commercialOrganization ?? ticket.requester.organization;
+  return {
+    serviceDeskId: ticket.serviceDeskId,
+    organization:
+      ticket.commercialOrganization ?? ticket.requester.organization,
+  };
 }
 
 const savedFields = {
@@ -44,12 +49,12 @@ function savedDestination(
   const { githubOwner: owner, githubRepository: repository } = row;
   return owner && repository ? { owner, repository } : null;
 }
-async function destinationTarget(
+export async function destinationTarget(
   db: Prisma.TransactionClient,
   ticketId: string,
   id: string,
 ) {
-  const organization = await customer(db, ticketId);
+  const { organization, serviceDeskId } = await ticketContext(db, ticketId);
   if (!organization?.acronym)
     throw new ConflictException('Confira o cliente e o acrônimo da entrega.');
   const delivery = await db.ticketTechnicalDelivery.findFirst({
@@ -58,7 +63,15 @@ async function destinationTarget(
       ...savedFields,
       repositoryName: true,
       specialty: true,
-      type: { select: { active: true, prefix: true, aliases: true } },
+      typeId: true,
+      type: {
+        select: {
+          active: true,
+          prefix: true,
+          aliases: true,
+          templateRepository: true,
+        },
+      },
     },
   });
   if (!delivery) throw new NotFoundException();
@@ -76,6 +89,9 @@ async function destinationTarget(
     );
   return {
     organizationId: organization.id,
+    serviceDeskId,
+    repositoryName,
+    typeId: delivery.typeId,
     acronym: organization.acronym,
     type,
     specialty,
@@ -93,7 +109,7 @@ export class TechnicalDeliveriesService {
 
   async read(ticketId: string, user: CurrentUserPayload) {
     const canManage = await this.access.management(ticketId, user);
-    const organization = await customer(this.prisma, ticketId);
+    const { organization } = await ticketContext(this.prisma, ticketId);
     const types = await this.prisma.developmentType.findMany({
       select: {
         id: true,
@@ -169,7 +185,7 @@ export class TechnicalDeliveriesService {
       throw new BadRequestException('Confira o tipo e a especialidade.');
     const { typeId, specialty } = parsed.data;
     return this.access.write(ticketId, user, async (tx) => {
-      const organization = await customer(tx, ticketId);
+      const { organization } = await ticketContext(tx, ticketId);
       if (!organization?.acronym)
         throw new ConflictException(
           'Defina o cliente e cadastre seu acrônimo antes de adicionar uma entrega.',
@@ -202,7 +218,7 @@ export class TechnicalDeliveriesService {
 
   async remove(ticketId: string, deliveryId: string, user: CurrentUserPayload) {
     return this.access.write(ticketId, user, async (tx) => {
-      const organization = await customer(tx, ticketId);
+      const { organization } = await ticketContext(tx, ticketId);
       if (!organization) throw new NotFoundException();
       const deleted = await tx.ticketTechnicalDelivery.deleteMany({
         where: { ticketId, id: deliveryId, organizationId: organization.id },
