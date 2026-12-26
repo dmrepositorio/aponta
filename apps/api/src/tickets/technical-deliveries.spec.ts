@@ -45,6 +45,7 @@ function setup() {
     db as never,
     access as never,
     { available: () => false } as never,
+    {} as never,
   );
   return { service, db, access };
 }

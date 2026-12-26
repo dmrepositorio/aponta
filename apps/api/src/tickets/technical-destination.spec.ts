@@ -39,6 +39,7 @@ function setup(settings: Record<string, string> = {}) {
     githubRepository: null,
   };
   const db = {
+    repositoryReservation: { findFirst: jest.fn().mockResolvedValue(null) },
     ticket: {
       findUnique: jest.fn().mockResolvedValue({
         commercialOrganization: { id: 'client', acronym: 'abc' },
@@ -63,10 +64,12 @@ function setup(settings: Record<string, string> = {}) {
     management: jest.fn().mockResolvedValue(true),
     write: jest.fn().mockImplementation((ticket, actor, fn) => fn(db)),
   };
+  const option = jest.fn().mockResolvedValue(undefined);
   const service = new TechnicalDeliveriesService(
     db as never,
     access as never,
     github,
+    { option } as never,
   );
   const run = (body: unknown = {}) => service.destination('t', 'd', body, user);
   const request = jest
@@ -82,7 +85,18 @@ function setup(settings: Record<string, string> = {}) {
     reply({ token: 'opaque', permissions }, 201);
     reply({ total_count, repositories });
   }
-  return { db, access, delivery, service, flags, run, request, reply, connect };
+  return {
+    option,
+    db,
+    access,
+    delivery,
+    service,
+    flags,
+    run,
+    request,
+    reply,
+    connect,
+  };
 }
 afterEach(() => jest.restoreAllMocks());
 it('inicia desligado, não chama o GitHub com flag desligada ou configuração incompleta', async () => {
@@ -291,4 +305,40 @@ it('falha de forma segura com lista parcial, página repetida ou dono divergente
   connect([{ ...repository(), owner: { login: 'other' } }]);
   await expect(run()).rejects.toMatchObject({ status: 502 });
   expect(db.$executeRaw).not.toHaveBeenCalled();
+});
+
+it('não vincula por nome enquanto há confirmação pendente e restringe a retomada ao autor', async () => {
+  const { db, connect, run, option } = setup();
+  option.mockResolvedValue('available');
+  const attempt = {
+    state: 'pending',
+    userId: user.id,
+    ticketId: 't',
+    deliveryId: 'd',
+    organizationId: 'client',
+    confirmationId: 'reserved',
+  };
+  db.repositoryReservation.findFirst.mockResolvedValue(attempt);
+  connect();
+  await expect(run()).resolves.toMatchObject({
+    repository: null,
+    repositories: [],
+    creation: 'pending',
+    confirmationId: 'reserved',
+  });
+  db.repositoryReservation.findFirst.mockResolvedValue({
+    ...attempt,
+    userId: 'outro',
+  });
+  connect();
+  const result = await run();
+  expect(result).toMatchObject({ creation: 'pending', repository: null });
+  expect(result).not.toHaveProperty('confirmationId');
+  expect(db.$executeRaw).not.toHaveBeenCalled();
+});
+it('oferece prévia apenas quando autorizado e sem destino', async () => {
+  const { connect, run, option } = setup();
+  option.mockResolvedValue('available');
+  connect([]);
+  await expect(run()).resolves.toMatchObject({ creation: 'available' });
 });

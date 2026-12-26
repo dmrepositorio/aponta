@@ -16,6 +16,16 @@ export class RepositoryCreationAccess {
     private readonly links: TicketGithubLinksService,
   ) {}
 
+  async option(ticketId: string, user: CurrentUserPayload) {
+    if (!this.flags.isEnabled('github-criar-repositorios')) return undefined;
+    try {
+      await this.assertAllowed(ticketId, user);
+      return 'available' as const;
+    } catch (error) {
+      if (error instanceof ForbiddenException) return 'restricted' as const;
+      throw error;
+    }
+  }
   async assertAllowed(
     ticketId: string,
     user: CurrentUserPayload,

@@ -1,3 +1,4 @@
+import { RepositoryCreationAccess } from './repository-creation-access';
 import { GithubDestinations } from './github-destinations';
 import {
   BadRequestException,
@@ -105,6 +106,7 @@ export class TechnicalDeliveriesService {
     private readonly prisma: PrismaService,
     private readonly access: TicketGithubLinksService,
     private readonly github: GithubDestinations,
+    private readonly creation: RepositoryCreationAccess,
   ) {}
 
   async read(ticketId: string, user: CurrentUserPayload) {
@@ -159,6 +161,7 @@ export class TechnicalDeliveriesService {
       throw new ForbiddenException();
     const target = await destinationTarget(this.prisma, ticketId, id);
     const result = await this.github.resolve(target, body);
+    const creation = await this.creation.option(ticketId, user);
     // A autorização e a entrega podem ter mudado durante a consulta externa.
     return this.access.write(ticketId, user, async (tx) => {
       const current = await destinationTarget(tx, ticketId, id);
@@ -170,6 +173,36 @@ export class TechnicalDeliveriesService {
           'A entrega mudou durante a consulta. Atualize e tente novamente.',
         );
       const { owner, repository } = result;
+      // A resolução automática não pode contornar a conferência da criação privada.
+      const pending = await tx.repositoryReservation.findFirst({
+        where: {
+          owner,
+          name: (repository ?? target.repositoryName).toLowerCase(),
+          state: { not: 'linked' },
+        },
+      });
+      if (pending) {
+        const canResume =
+          creation === 'available' &&
+          pending.userId === user.id &&
+          pending.deliveryId === id &&
+          pending.ticketId === ticketId &&
+          pending.organizationId === target.organizationId;
+        return {
+          ...result,
+          repository: null,
+          repositories: [],
+          creation: 'pending',
+          ...(canResume && { confirmationId: pending.confirmationId }),
+        };
+      }
+      if (
+        !repository &&
+        !result.repositories.length &&
+        !result.stale &&
+        creation
+      )
+        return { ...result, creation };
       if (repository) {
         const updated =
           await tx.$executeRaw`UPDATE "TicketTechnicalDelivery" SET "githubOwner"=${owner},"githubRepository"=${repository}
