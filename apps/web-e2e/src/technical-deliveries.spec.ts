@@ -176,6 +176,72 @@ test('Entregas técnicas validam cliente, catálogo e escopo sem acessar o GitHu
     expect(another.status()).toBe(201);
     const extra = await another.json();
     expect(extra.repositoryName).toBe('teste-' + code + '-' + code);
+    if (offline) {
+      const first = path + '/' + extra.id + '/repository';
+      const post = (route: string, body: object = {}) =>
+        request.post(route, { headers, data: body });
+      expect((await post(first + '/preview')).status()).toBe(403);
+      await prisma.permissionGroup.create({
+        data: {
+          id: desk,
+          name: 'Criação ' + desk,
+          permissions: [
+            'CREATE_GITHUB_REPOSITORIES',
+            'MANAGE_JIRA_GITHUB_ISSUES',
+          ],
+          userMembers: {
+            create: { user: { connect: { email: 'admin@aponta.com' } } },
+          },
+        },
+      });
+      const secondPath = '/api/tickets/' + other + '/technical-deliveries';
+      const secondDelivery = await (
+        await post(secondPath, { typeId: custom.id })
+      ).json();
+      const paths = [
+        first,
+        secondPath + '/' + secondDelivery.id + '/repository',
+      ];
+      const confirmations = await Promise.all(
+        paths.map(async (base) => {
+          const response = await post(base + '/preview');
+          expect(response.status()).toBe(200);
+          expect(response.headers()['cache-control']).toContain('no-store');
+          const preview = await response.json();
+          expect(preview).toMatchObject({
+            private: true,
+            template: 'template-teste',
+            name: extra.repositoryName,
+          });
+          return { confirmationId: preview.confirmationId };
+        }),
+      );
+      const where = { organizationId };
+      expect(await prisma.repositoryReservation.count({ where })).toBe(0);
+      const results = await Promise.all(
+        paths.map((base, i) => post(base + '/confirm', confirmations[i])),
+      );
+      expect(results.map((r) => r.status()).sort()).toEqual([202, 409]);
+      const winner = results.findIndex((r) => r.status() === 202);
+      expect(await prisma.repositoryReservation.count({ where })).toBe(1);
+      const retry = await post(
+        paths[winner] + '/confirm',
+        confirmations[winner],
+      );
+      expect(retry.status()).toBe(200);
+      expect(await retry.json()).toMatchObject({
+        owner: 'dmrepositorio',
+        repository: extra.repositoryName,
+      });
+      expect(
+        await prisma.repositoryReservation.findFirst({ where }),
+      ).toMatchObject({ state: 'linked', remoteId: '5001' });
+      expect(
+        (
+          await post(paths[winner] + '/confirm', confirmations[winner])
+        ).status(),
+      ).toBe(200);
+    }
     const disable = await request.patch('/api/development-types/' + custom.id, {
       headers,
       data: { active: false },
@@ -260,6 +326,11 @@ test('Entregas técnicas validam cliente, catálogo e escopo sem acessar o GitHu
       ).acronym,
     ).toBeNull();
   } finally {
+    await prisma.permissionGroup.deleteMany({ where: { id: desk } });
+    await prisma.repositoryReservation.deleteMany({
+      where: { organizationId },
+    });
+    await prisma.repositoryPreview.deleteMany({ where: { organizationId } });
     await prisma.ticket.deleteMany({ where: { id: { in: [id, other] } } });
     await prisma.developmentType.deleteMany({
       where: {
