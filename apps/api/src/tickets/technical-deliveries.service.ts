@@ -104,6 +104,14 @@ export class TechnicalDeliveriesService {
     const canManage = await this.access.management(ticketId, user);
     const organization = await customer(this.prisma, ticketId);
     const types = await this.prisma.developmentType.findMany({
+      select: {
+        id: true,
+        name: true,
+        prefix: true,
+        aliases: true,
+        active: true,
+        templateRepository: user.role === 'ADMIN',
+      },
       orderBy: { name: 'asc' },
     });
     const deliveries = organization

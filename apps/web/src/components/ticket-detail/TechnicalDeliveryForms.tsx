@@ -16,6 +16,7 @@ export interface DevelopmentType {
   name: string;
   prefix: string;
   aliases: string[];
+  templateRepository?: string | null;
   active: boolean;
 }
 interface FormProps {
@@ -234,6 +235,11 @@ export function TypeCatalog({ types, close, refresh }: FormProps) {
                 {!item.active && ' · Inativo'}
               </p>
               <p className="font-mono text-sm text-gray-700">{item.prefix}</p>
+              {item.templateRepository && (
+                <p className="text-sm text-gray-700">
+                  Modelo · {item.templateRepository}
+                </p>
+              )}
               {item.aliases.length > 0 && (
                 <p className="text-xs text-gray-600">
                   Também aceita {item.aliases.join(', ')}
@@ -264,6 +270,12 @@ function TypeForm({
   const [name, setName] = useState(initial.name);
   const [prefix, setPrefix] = useState(initial.prefix);
   const [alternate, setAlternate] = useState(initial.aliases.join(', '));
+  const [template, setTemplate] = useState(initial.templateRepository ?? '');
+  const modelName = template.trim();
+  const invalidModel =
+    !!modelName &&
+    (!/^[a-z0-9][a-z0-9._-]{0,99}$/i.test(modelName) ||
+      modelName.toLowerCase().endsWith('.git'));
   const [active, setActive] = useState(initial.active);
   const aliases = alternate.split(',').map(normalize).filter(Boolean);
   const aliasError =
@@ -273,11 +285,14 @@ function TypeForm({
   const { busy, error, save } = useSave(refresh);
   const valid = validSegment(normalize(prefix));
   function submit() {
-    if (!name.trim() || !valid || aliasError) return;
+    if (!name.trim() || !valid || invalidModel || aliasError) return;
     const payload = {
       name: name.trim(),
       prefix: normalize(prefix),
       aliases,
+      ...(modelName !== (initial.templateRepository ?? '') && {
+        templateRepository: modelName || null,
+      }),
       active,
     };
     void save(() =>
@@ -302,7 +317,7 @@ function TypeForm({
           submit={submit}
           label="Salvar tipo"
           busy={busy}
-          disabled={!name.trim() || !valid || aliasError}
+          disabled={!name.trim() || !valid || invalidModel || aliasError}
         />
       }
     >
@@ -339,6 +354,20 @@ function TypeForm({
               : 'Separe por vírgula os prefixos usados em repositórios antigos.'
           }
           onChange={(e) => setAlternate(e.target.value)}
+        />
+        <EzTextInput
+          label="Repositório modelo (opcional)"
+          placeholder="Ex. template-snk-java"
+          value={template}
+          disabled={busy}
+          maxLength={100}
+          hasError={invalidModel}
+          message={
+            invalidModel
+              ? 'Comece com letra ou número. Use letras sem acentos, números, ponto, hífen ou sublinhado, sem .git.'
+              : 'Informe só o nome do modelo da organização. O acesso ao GitHub não é verificado aqui.'
+          }
+          onChange={(e) => setTemplate(e.target.value)}
         />
         <EzCheck
           label="Ativo para novas entregas"
