@@ -170,3 +170,83 @@ it('atualiza opções de issue quando o destino único é salvo automaticamente'
     ).toBeGreaterThan(1),
   );
 });
+
+const issueConflict = {
+  isAxiosError: true,
+  response: {
+    status: 409,
+    data: { message: 'Esta entrega possui issues vinculadas ou pendentes.' },
+  },
+};
+
+it.each(['remover', 'alterar'])(
+  'orienta sobre issues ao tentar %s uma entrega com vínculos ativos',
+  async (action) => {
+    const user = await openTicket({
+      technical: {
+        destinationsEnabled: true,
+        deliveries: [
+          {
+            id: java.deliveryId,
+            typeName: java.typeName,
+            repositoryName: 'snk-java-abc',
+            destination: { owner: 'dm', repository: 'snk-java-abc' },
+          },
+        ],
+      },
+    });
+    if (action === 'remover') {
+      vi.mocked(api.delete).mockRejectedValueOnce(issueConflict);
+      await user.click(
+        await screen.findByRole('button', {
+          name: /Remover entrega snk-java-abc/,
+        }),
+      );
+      await user.click(
+        within(screen.getByRole('dialog')).getByRole('button', {
+          name: 'Remover',
+        }),
+      );
+    } else {
+      vi.mocked(api.post).mockRejectedValueOnce(issueConflict);
+      await user.click(
+        await screen.findByRole('button', { name: 'Alterar repositório' }),
+      );
+    }
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      /issues vinculadas ou pendentes/,
+    );
+  },
+);
+
+it('distingue entregas do mesmo tipo que usam o mesmo repositório', async () => {
+  const fiscal = { ...java, repository: 'dm/snk-java-fiscal-abc' };
+  const user = await openTicket({
+    canCreate: true,
+    technical: {
+      deliveries: [
+        { id: 'java1', typeName: 'Java', repositoryName: 'snk-java-abc' },
+        {
+          id: 'java2',
+          typeName: 'Java',
+          repositoryName: 'snk-java-fiscal-abc',
+        },
+      ],
+    },
+    github: {
+      requiresDelivery: true,
+      issueDestinations: [fiscal, { ...fiscal, deliveryId: 'java2' }],
+      repositories: [fiscal.repository],
+    },
+  });
+  await user.click(
+    await screen.findByRole('button', { name: /^Issues e PRs/ }),
+  );
+  await user.click(button('Criar issue'));
+  await user.click(screen.getByRole('combobox', { name: /Entrega técnica/ }));
+  const options = screen
+    .getAllByRole('option')
+    .map((option) => option.textContent);
+  expect(new Set(options).size).toEqual(options.length);
+  expect(options.some((label) => label?.includes('snk-java-abc'))).toBe(true);
+});
