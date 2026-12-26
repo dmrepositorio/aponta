@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, within, waitFor } from '@testing-library/react';
+import { act, render, screen, within, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';
 import { api } from '../../lib/api';
@@ -20,6 +20,7 @@ function Deliveries() {
 }
 function mount({
   enabled = true,
+  suggested = repo,
   manage = true,
   destination = null as typeof saved | null,
 } = {}) {
@@ -31,7 +32,7 @@ function mount({
       organization: { id: 'org', name: 'Loja', acronym: 'abc' },
       types: [{ id: 'java', name: 'Java', active: true }],
       deliveries: [
-        { id: 'd1', typeName: 'Java', repositoryName: repo, destination },
+        { id: 'd1', typeName: 'Java', repositoryName: suggested, destination },
       ],
     },
   });
@@ -318,4 +319,160 @@ it('pede ajuda do administrador se não houver modelo', async () => {
   mount();
   expect(await screen.findByText(/administrador.*modelo/i)).toBeVisible();
   expect(screen.queryByRole('button', { name: create })).toBeNull();
+});
+
+const editable = {
+  ...preview,
+  prefix: 'snk-java',
+  acronym: 'abc',
+  specialty: null,
+};
+const revised = {
+  ...editable,
+  specialty: 'fiscal',
+  name: other,
+  confirmationId: 'second',
+};
+const conflict = {
+  isAxiosError: true,
+  response: { status: 409, data: { message: 'segredo' } },
+};
+async function openEditor(
+  initial: typeof editable | typeof revised = editable,
+) {
+  post
+    .mockReset()
+    .mockResolvedValueOnce({ data: available })
+    .mockResolvedValueOnce({ data: initial });
+  const user = mount({ suggested: initial.name });
+  await user.click(await button(create));
+  const modal = within(await screen.findByRole('dialog'));
+  const field = modal.getByRole('textbox', {
+    name: 'Especialidade (opcional)',
+  });
+  return { user, modal, field, submit: await button(confirm) };
+}
+it('invalida de imediato, valida o nome e confirma somente a prévia da especialidade atual', async () => {
+  const { user, field, modal, submit } = await openEditor();
+  expect(field).toHaveValue('');
+  expect(submit).toBeEnabled();
+  post
+    .mockResolvedValueOnce({ data: revised })
+    .mockResolvedValueOnce({ status: 200, data: { owner, repository: other } });
+  await user.type(field, 'fiscal');
+  expect(modal.getByText(other)).toBeVisible();
+  expect(submit).toBeDisabled();
+  expect(post).toHaveBeenCalledTimes(2);
+  await waitFor(() => expect(submit).toBeEnabled());
+  expect(post).toHaveBeenLastCalledWith(
+    base + '/preview',
+    { specialty: 'fiscal' },
+    expect.objectContaining({ timeout: 60000 }),
+  );
+  await user.click(submit);
+  expect(post).toHaveBeenLastCalledWith(
+    base + '/confirm',
+    { confirmationId: 'second' },
+    { timeout: 60000 },
+  );
+  expect(
+    await screen.findByRole('link', { name: 'dm/' + other }),
+  ).toBeVisible();
+});
+it('bloqueia especialidade inválida, não envia ao cancelar e preserva sugestão original', async () => {
+  const { user, field, submit } = await openEditor();
+  for (const invalid of ['--', 'a--b', 'fiscal/xx', 'a'.repeat(33)]) {
+    await user.clear(field);
+    await user.type(field, invalid);
+    expect(field).toHaveAttribute('aria-invalid', 'true');
+    expect(submit).toBeDisabled();
+  }
+  await user.click(await button('Cancelar'));
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(screen.getByText(repo)).toBeVisible();
+  expect(post).toHaveBeenCalledTimes(2);
+});
+it('mantém o diálogo para corrigir conflito de confirmação e limpar a especialidade', async () => {
+  const { user, field, submit, modal } = await openEditor();
+  post
+    .mockResolvedValueOnce({ data: revised })
+    .mockRejectedValueOnce(conflict)
+    .mockResolvedValueOnce({ data: { ...editable, confirmationId: 'third' } });
+  await user.type(field, 'fiscal');
+  await waitFor(() => expect(submit).toBeEnabled());
+  await user.click(submit);
+  expect(await modal.findByRole('alert')).not.toHaveTextContent('segredo');
+  expect(submit).toBeDisabled();
+  await user.clear(field);
+  expect(modal.getByText(repo)).toBeVisible();
+  await waitFor(() => expect(submit).toBeEnabled());
+  expect(post).toHaveBeenLastCalledWith(
+    base + '/preview',
+    { specialty: '' },
+    expect.anything(),
+  );
+});
+it('ignora validação antiga após nova edição e impede confirmar um nome divergente', async () => {
+  const { user, field, submit, modal } = await openEditor();
+  let finish!: (result: { data: typeof revised }) => void;
+  post
+    .mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    )
+    .mockResolvedValueOnce({ data: revised });
+  await user.type(field, 'fiscal');
+  await waitFor(() => expect(post).toHaveBeenCalledTimes(3));
+  await user.type(field, '-2');
+  await act(async () => finish({ data: revised }));
+  expect(submit).toBeDisabled();
+  expect(modal.getByText('snk-java-fiscal-2-abc')).toBeVisible();
+  expect(await modal.findByRole('alert')).toBeVisible();
+  expect(submit).toBeDisabled();
+});
+it.each(['timeout', 'pending'])(
+  'recupera o nome editado após %s',
+  async (outcome) => {
+    const { user, field, submit } = await openEditor();
+    const reads = vi.mocked(api.get).mock.calls.length;
+    post
+      .mockRejectedValueOnce(conflict)
+      .mockResolvedValueOnce({ data: revised });
+    if (outcome === 'pending')
+      post.mockResolvedValueOnce({ status: 202, data: { pending: true } });
+    else post.mockRejectedValueOnce(new Error('timeout'));
+    post.mockResolvedValueOnce({
+      status: 200,
+      data: { owner, repository: other },
+    });
+    await user.type(field, 'fis');
+    expect(await screen.findByRole('alert')).toBeVisible();
+    await user.type(field, 'cal');
+    await waitFor(() => expect(submit).toBeEnabled());
+    await user.click(submit);
+    const retry = await button(resume);
+    if (outcome === 'pending')
+      await waitFor(() => expect(api.get).toHaveBeenCalledTimes(reads + 1));
+    await user.click(retry);
+    expect(
+      await screen.findByRole('link', { name: 'dm/' + other }),
+    ).toBeVisible();
+    expect(post).toHaveBeenLastCalledWith(
+      base + '/confirm',
+      { confirmationId: 'second' },
+      { timeout: 60000 },
+    );
+  },
+);
+it('inicia com especialidade da entrega e invalida ao apagar antes de cancelar', async () => {
+  const { field, modal, user, submit } = await openEditor(revised);
+  expect(field).toHaveValue('fiscal');
+  expect(submit).toBeEnabled();
+  await user.clear(field);
+  expect(submit).toBeDisabled();
+  expect(modal.getByText(repo)).toBeVisible();
+  await user.click(await button('Cancelar'));
+  expect(post).toHaveBeenCalledTimes(2);
 });
