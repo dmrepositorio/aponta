@@ -1,8 +1,8 @@
 # Autorização de issues por entrega · #1045
 
-[SPEC aprovada](../docs/delivery/specs/GH-1045.md) em 26/12/2026, base `44d99053`. Fluxo completo. Divisão proposta para a [issue principal](https://github.com/dmrepositorio/aponta/issues/1045). Publicar as quatro sub-issues após aprovação humana. Uma entrega, na ordem abaixo, cada etapa depende da anterior.
+[SPEC aprovada](../docs/delivery/specs/GH-1045.md) em 26/12/2026, base `44d99053`. Fluxo completo. Divisão aprovada na [issue principal](https://github.com/dmrepositorio/aponta/issues/1045). Uma entrega, na ordem abaixo, cada etapa depende da anterior.
 
-## 1. Identificar e mostrar destinos permitidos
+## 1. #1046 · Identificar e mostrar destinos permitidos
 
 AC-01 a AC-04 e AC-06. Sem dependências. Em `apps/api/src/tickets`, fazer o cliente GitHub preservar os dados necessários para confirmar acesso, privacidade, atividade e Issues habilitado. Usar uma consulta por instalação por leitura, com paginação, evitando consultas repetidas por entrega. Validar o vínculo salvo com o cliente atual, a mesa, o chamado e o tipo. Registrar `github-issues-por-entrega` desligada por padrão em `feature-flags.ts`.
 
@@ -10,19 +10,19 @@ Separar a consulta externa da validação local em `github-destinations.ts` e `i
 
 Provar em `technical-destination.spec.ts` e `ticket-github-links.spec.ts` que privados novos e existentes aparecem apenas nas entregas válidas. Testar dois clientes, dois chamados do mesmo cliente, acesso revogado, tipo inativo, nomes ambíguos, metadados ausentes e flag desligada. Avançar quando nenhuma referência fora do escopo for revelada.
 
-## 2. Criar, vincular e recuperar sem duplicação
+## 2. #1047 · Criar, vincular e recuperar sem duplicação
 
 AC-01 a AC-04 e AC-06. Primeiro cobrir vínculo por URL e remoção local em `ticket-github-link-input.ts` e `ticket-github-links.service.ts`. Conferir a identidade da issue no GitHub. Recusar PRs disfarçados e alterações de entrega. Depois aplicar a mesma política à criação, reserva e retomada em `ticket-github-issues.service.ts` e `issue-reconciliation.ts`. Revalidar acesso e destino antes da operação e conferir o estado local sob bloqueio, mantendo chamadas externas fora da transação.
 
 Provar nas suítes de links, issues e reconciliação que a troca de cliente após revisão impede o envio. Testar URL incorreta, acesso negado, concorrência, resposta perdida e falha local após sucesso remoto. Avançar com uma única publicação e um vínculo após recuperação, sem promover um destino privado a global.
 
-## 3. Usar a entrega na aba GitHub
+## 3. #1048 · Usar a entrega na aba GitHub
 
 AC-01, AC-05 e AC-06. Em `TicketGithub.tsx`, `TicketGithubIssue.tsx` e `githubReference.ts`, usar o par entrega e repositório para issues técnicas. Preservar a lista global para PRs e avulsos. Orientar quando faltar destino, selecionar uma opção única, pedir escolha entre várias e invalidar a revisão após edição. Usar o DS atual.
 
 Provar em `TicketGithubDelivery.test.tsx` e `TicketGithub.test.tsx` os três estados, URL e criação com lista global vazia, edição após revisão e PR recusado. Conferir teclado e celular antes do aceite visual.
 
-## 4. Comprovar isolamento e documentar reversão
+## 4. #1049 · Comprovar isolamento e documentar reversão
 
 Todos os ACs. Em `scripts/e2e_github_offline.sh` e nas fixtures e no teste `ticket-github.spec.ts` de `apps/web-e2e`, retirar o privado da lista global de teste. Executar também com lista explicitamente vazia. Usar dois clientes sintéticos, PostgreSQL descartável, navegador e GitHub simulado. Conferir negativa entre clientes, recuperação sem duplicação e retorno ao comportamento anterior com a flag desligada. Atualizar `docs/delivery/runbooks/github-repositorios.md` com ativação, falhas e reversão. Não alterar produção.
 
