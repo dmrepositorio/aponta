@@ -18,6 +18,7 @@ export async function openTicket({
   section = true,
   canManage = true,
   technical = {},
+  github = {},
   canCreate = false,
   existing = false,
   fail = false,
@@ -29,6 +30,7 @@ export async function openTicket({
   section?: boolean;
   canManage?: boolean;
   technical?: Record<string, unknown>;
+  github?: Record<string, unknown>;
   canCreate?: boolean;
   existing?: boolean;
   fail?: boolean;
@@ -110,6 +112,7 @@ export async function openTicket({
           canCreate,
           repositories: [repository],
           links: linked ? [pr] : [],
+          ...github,
         },
       };
     }
