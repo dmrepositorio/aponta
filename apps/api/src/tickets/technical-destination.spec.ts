@@ -20,6 +20,7 @@ const installation = {
   app_id: 1,
   account: { login: owner, type: 'Organization' },
   suspended_at: null,
+  repository_selection: 'all',
 };
 function setup(settings: Record<string, string> = {}) {
   const config = new ConfigService({
@@ -33,7 +34,12 @@ function setup(settings: Record<string, string> = {}) {
   const github = new GithubDestinations(config, flags as never);
   const delivery = {
     repositoryName: name,
-    type: { prefix: 'snk-java', aliases: ['legacy'], active: true },
+    type: {
+      prefix: 'snk-java',
+      aliases: ['legacy'],
+      active: true,
+      templateRepository: 'modelo-java',
+    },
     specialty: null,
     githubOwner: null,
     githubRepository: null,
@@ -339,19 +345,30 @@ it('não vincula por nome enquanto há confirmação pendente e restringe a reto
 it('oferece prévia apenas quando autorizado e sem destino', async () => {
   const { connect, run, option } = setup();
   option.mockResolvedValue('available');
-  connect([]);
+  const model = { ...repository('modelo-java'), id: 51, is_template: true };
+  connect([model]);
   await expect(run()).resolves.toMatchObject({ creation: 'available' });
 });
-it.each(['selected',undefined])('não oferece criação se a cobertura for %s, mas preserva busca',async(repository_selection)=>{
- const {reply,run,option}=setup(); option.mockResolvedValue('available');
- for(const repositories of [[], [repository()]]){
- reply({...installation,repository_selection});
- reply({token:'opaque',permissions},201);
- reply({total_count:repositories.length,repositories});
- await expect(run()).resolves.toMatchObject(repositories.length?{repository:name}:{creation:'incomplete',repository:null});
- }
-});
-it('orienta a configurar o modelo sem oferecer criação se a consulta completa não o encontrou',async()=>{
- const {connect,run,option}=setup();option.mockResolvedValue('available');connect([]);
- await expect(run()).resolves.toMatchObject({creation:'model-required'});
+it.each(['selected', undefined])(
+  'não oferece criação se a cobertura for %s, mas preserva busca',
+  async (repository_selection) => {
+    const { reply, run, option } = setup();
+    option.mockResolvedValue('available');
+    for (const repositories of [[], [repository()]]) {
+      reply({ ...installation, repository_selection });
+      reply({ token: 'opaque', permissions }, 201);
+      reply({ total_count: repositories.length, repositories });
+      await expect(run()).resolves.toMatchObject(
+        repositories.length
+          ? { repository: name }
+          : { creation: 'incomplete', repository: null },
+      );
+    }
+  },
+);
+it('orienta a configurar o modelo sem oferecer criação se a consulta completa não o encontrou', async () => {
+  const { connect, run, option } = setup();
+  option.mockResolvedValue('available');
+  connect([]);
+  await expect(run()).resolves.toMatchObject({ creation: 'model-required' });
 });

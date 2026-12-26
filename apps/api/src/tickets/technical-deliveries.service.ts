@@ -160,8 +160,8 @@ export class TechnicalDeliveriesService {
     if (!(await this.access.management(ticketId, user)))
       throw new ForbiddenException();
     const target = await destinationTarget(this.prisma, ticketId, id);
-    const result = await this.github.resolve(target, body);
     const creation = await this.creation.option(ticketId, user);
+    const result = await this.github.resolve(target, body, creation);
     // A autorização e a entrega podem ter mudado durante a consulta externa.
     return this.access.write(ticketId, user, async (tx) => {
       const current = await destinationTarget(tx, ticketId, id);
@@ -196,13 +196,6 @@ export class TechnicalDeliveriesService {
           ...(canResume && { confirmationId: pending.confirmationId }),
         };
       }
-      if (
-        !repository &&
-        !result.repositories.length &&
-        !result.stale &&
-        creation
-      )
-        return { ...result, creation };
       if (repository) {
         const updated =
           await tx.$executeRaw`UPDATE "TicketTechnicalDelivery" SET "githubOwner"=${owner},"githubRepository"=${repository}
@@ -253,6 +246,19 @@ export class TechnicalDeliveriesService {
     return this.access.write(ticketId, user, async (tx) => {
       const { organization } = await ticketContext(tx, ticketId);
       if (!organization) throw new NotFoundException();
+      const unfinished = await tx.repositoryReservation.findFirst({
+        where: {
+          ticketId,
+          deliveryId,
+          organizationId: organization.id,
+          state: { in: ['pending', 'created'] },
+        },
+        select: { id: true },
+      });
+      if (unfinished)
+        throw new ConflictException(
+          'Conclua o vínculo do repositório antes de remover a entrega.',
+        );
       const deleted = await tx.ticketTechnicalDelivery.deleteMany({
         where: { ticketId, id: deliveryId, organizationId: organization.id },
       });

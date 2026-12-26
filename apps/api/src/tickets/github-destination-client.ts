@@ -56,12 +56,13 @@ export class GithubDestinationClient {
     schema: z.ZodType<T>,
     body?: object,
     status = 200,
+    signal = this.signal,
   ): Promise<T> {
     try {
       const response = await fetch('https://api.github.com' + path, {
         method: body ? 'POST' : 'GET',
         redirect: 'error',
-        signal: this.signal,
+        signal,
         headers: {
           Accept: 'application/vnd.github+json',
           Authorization: 'Bearer ' + token,
@@ -74,7 +75,7 @@ export class GithubDestinationClient {
       return schema.parse(await response.json());
     } catch (error) {
       if (
-        this.signal.aborted ||
+        signal.aborted ||
         (error instanceof Error && error.name === 'TimeoutError') ||
         (error instanceof DOMException && error.name === 'TimeoutError')
       )
@@ -101,10 +102,11 @@ export class GithubDestinationClient {
       identity.account.login !== owner
     )
       throw invalid();
-    return { path, jwt };
+    return { path, jwt, complete: identity.repository_selection === 'all' };
   }
   protected async metadataToken(requireFullAccess: boolean) {
-    const { path, jwt } = await this.installationAuth(requireFullAccess);
+    const { path, jwt, complete } =
+      await this.installationAuth(requireFullAccess);
     const { token } = await this.send(
       path + '/access_tokens',
       jwt,
@@ -112,10 +114,11 @@ export class GithubDestinationClient {
       { permissions },
       201,
     );
-    return token;
+    return { token, complete };
   }
   async listRepositories(requireFullAccess = false) {
-    return this.repositories(await this.metadataToken(requireFullAccess));
+    const { token, complete } = await this.metadataToken(requireFullAccess);
+    return { complete, candidates: await this.repositories(token) };
   }
 
   private async repositories(token: string) {

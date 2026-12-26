@@ -55,12 +55,14 @@ export class GithubRepositoryWriter extends GithubDestinationClient {
         repository,
         { owner, name, private: true, include_all_branches: false },
         201,
+        // A reinspeção e a reserva não podem consumir o prazo do envio.
+        AbortSignal.timeout(15000),
       );
       return verifiedId(result, preview);
     };
   }
   async reconcile(attempt: RepositoryReservation) {
-    const token = await this.metadataToken(true);
+    const { token } = await this.metadataToken(true);
     const result = await this.send(
       '/repos/' + attempt.owner + '/' + attempt.name,
       token,

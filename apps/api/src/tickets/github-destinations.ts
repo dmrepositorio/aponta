@@ -17,7 +17,12 @@ const repoName = z.string().regex(/^[a-z0-9-]{1,100}$/i);
 const selection = z.strictObject({ repository: repoName.optional() });
 interface Target {
   acronym: string;
-  type: { prefix: string; aliases: string[] };
+  type: {
+    prefix: string;
+    aliases: string[];
+    templateRepository?: string | null;
+  };
+  repositoryName: string;
   specialty: string | null;
   saved: { owner: string; repository: string } | null;
 }
@@ -107,7 +112,7 @@ export class GithubDestinations {
       );
     if (!settings) throw unavailable();
     const { owner, installationId } = settings;
-    const candidates = await new GithubDestinationClient(settings)
+    const { candidates } = await new GithubDestinationClient(settings)
       .listRepositories(true)
       .catch(() => {
         throw unavailable();
@@ -142,7 +147,11 @@ export class GithubDestinations {
   available() {
     return !!this.settings();
   }
-  async resolve(target: Target, body: unknown) {
+  async resolve(
+    target: Target,
+    body: unknown,
+    creation?: 'available' | 'restricted',
+  ) {
     const settings = this.settings();
     if (!settings)
       throw new ServiceUnavailableException(
@@ -153,7 +162,7 @@ export class GithubDestinations {
     const { owner } = settings;
     const { saved } = target;
     const choice = parsed.data;
-    const candidates = await new GithubDestinationClient(
+    const { candidates, complete } = await new GithubDestinationClient(
       settings,
     ).listRepositories();
     const { matches, selected } = resolveTechnicalRepositories(
@@ -176,6 +185,36 @@ export class GithubDestinations {
       null;
     // Um destino obsoleto exige escolha explícita, mesmo se restar só uma opção.
     const stale = !!saved && !repository;
-    return { owner, repositories, repository, stale };
+    const result = { owner, repositories, repository, stale };
+    if (!creation || matches.length || stale) return result;
+    return {
+      ...result,
+      creation: creationOption(target, creation, complete, candidates),
+    };
   }
+}
+
+function creationOption(
+  target: Target,
+  option: 'available' | 'restricted',
+  complete: boolean,
+  candidates: Awaited<
+    ReturnType<GithubDestinationClient['listRepositories']>
+  >['candidates'],
+) {
+  if (!complete) return 'incomplete';
+  if (option === 'restricted') return option;
+  if (
+    candidates.some(
+      (r) => r.name.toLowerCase() === target.repositoryName.toLowerCase(),
+    )
+  )
+    return 'occupied';
+  const model = candidates.find(
+    (r) =>
+      r.name.toLowerCase() === target.type.templateRepository?.toLowerCase(),
+  );
+  return model?.id && model.isTemplate && !model.archived
+    ? 'available'
+    : 'model-required';
 }

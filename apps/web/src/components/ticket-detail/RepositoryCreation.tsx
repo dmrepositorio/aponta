@@ -6,7 +6,13 @@ import { EzButton, EzDialog } from '../ds';
 import type { SavedDestination } from './TechnicalDestination';
 
 export interface CreationOption {
-  creation?: 'available' | 'restricted' | 'pending';
+  creation?:
+    | 'available'
+    | 'restricted'
+    | 'pending'
+    | 'incomplete'
+    | 'model-required'
+    | 'occupied';
   confirmationId?: string;
 }
 interface Props extends CreationOption {
@@ -26,6 +32,18 @@ interface Preview {
   confirmationId: string;
 }
 
+const creationHint = {
+  incomplete:
+    'O GitHub App não tem acesso completo aos repositórios. Peça ao administrador para conferir a instalação.',
+  'model-required':
+    'Peça ao administrador para configurar um modelo ativo e acessível para este tipo de entrega.',
+  occupied:
+    'Já existe um repositório arquivado com esse nome. Confira o destino com o administrador.',
+  restricted:
+    'Nenhum repositório compatível. Solicite a criação a uma pessoa autorizada.',
+  available:
+    'Nenhum repositório compatível. Revise o modelo antes de criar um repositório privado.',
+};
 function messageFor(error: unknown) {
   const status = isAxiosError(error) ? error.response?.status : undefined;
   if (status === 403 || status === 404)
@@ -152,16 +170,8 @@ export function RepositoryCreation({
             ? 'Vínculo pendente. Retome para verificar a criação no GitHub sem enviar outro pedido.'
             : 'Vínculo pendente. Aguarde a conclusão pelo responsável e consulte novamente.'}
         </p>
-      ) : creation === 'restricted' ? (
-        <p className="text-sm text-gray-700">
-          Nenhum repositório compatível. Solicite a criação a uma pessoa
-          autorizada.
-        </p>
-      ) : available ? (
-        <p className="text-sm text-gray-700">
-          Nenhum repositório compatível. Revise o modelo antes de criar um
-          repositório privado.
-        </p>
+      ) : creation ? (
+        <p className="text-sm text-gray-700">{creationHint[creation]}</p>
       ) : null}
       <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
         {available && !failure && (

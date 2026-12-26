@@ -418,3 +418,27 @@ it('recupera a tentativa pendente do autor ao abrir a aba GitHub sem solicitar o
   );
   expect(api.post).toHaveBeenCalledTimes(2);
 });
+
+it('orienta concluir o vínculo antes de remover a entrega pendente', async () => {
+  const user = await openTicket({
+    existing: true,
+    technical: {
+      deliveries: [
+        { id: 'e', typeName: 'Java', repositoryName: 'snk-java-abc' },
+      ],
+    },
+  });
+  vi.mocked(api.delete).mockRejectedValueOnce({
+    isAxiosError: true,
+    response: { status: 409 },
+  });
+  await user.click(
+    await screen.findByRole('button', { name: /Remover entrega snk-java-abc/ }),
+  );
+  await user.click(
+    within(screen.getByRole('dialog')).getByRole('button', { name: 'Remover' }),
+  );
+  expect(
+    await screen.findByText(/Conclua o vínculo do repositório/),
+  ).toBeVisible();
+});

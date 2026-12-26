@@ -224,6 +224,11 @@ test('Entregas técnicas validam cliente, catálogo e escopo sem acessar o GitHu
       expect(results.map((r) => r.status()).sort()).toEqual([202, 409]);
       const winner = results.findIndex((r) => r.status() === 202);
       expect(await prisma.repositoryReservation.count({ where })).toBe(1);
+      const removal = await request.delete(
+        paths[winner].replace('/repository', ''),
+        { headers },
+      );
+      expect(removal.status()).toBe(409);
       const winnerId = winner === 0 ? id : other;
       await page.goto('/tickets/' + winnerId + '?tab=github');
       await page.reload();
