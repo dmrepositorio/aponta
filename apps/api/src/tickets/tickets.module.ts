@@ -1,3 +1,4 @@
+import { RepositoryCreationAccess } from './repository-creation-access';
 import { GithubDestinations } from './github-destinations';
 import { ConfigModule } from '@nestjs/config';
 import { Module } from '@nestjs/common';
@@ -52,6 +53,7 @@ import { ScopeAccess } from '../core/security/scope-access';
     TicketsService,
     TechnicalDeliveriesService,
     GithubDestinations,
+    RepositoryCreationAccess,
     DevelopmentTypesService,
     TicketGithubLinksService,
     TicketAcceptanceService,
