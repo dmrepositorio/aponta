@@ -150,6 +150,16 @@ test('GitHub mantém o vínculo por chamado, bloqueia cliente e desvincula só n
       const refreshed = await request.get(path, { headers });
       expect((await refreshed.json()).links).toHaveLength(1);
 
+      await prisma.permissionGroup.create({
+        data: {
+          id: desk,
+          name: 'Issues ' + desk,
+          permissions: ['MANAGE_JIRA_GITHUB_ISSUES'],
+          userMembers: {
+            create: { user: { connect: { email: 'admin@aponta.com' } } },
+          },
+        },
+      });
       await prisma.organization.create({
         data: { id: organizationId, name: 'Teste Java', acronym: 'acoffline' },
       });
@@ -233,6 +243,10 @@ test('GitHub mantém o vínculo por chamado, bloqueia cliente e desvincula só n
       await expect(linksView).toHaveText('Issues e PRs (3)');
       const final = await (await request.get(path, { headers })).json();
       expect(final.pendingIssues).toEqual([]);
+      const removal = await request.delete(deliveries + '/' + deliveryId, {
+        headers,
+      });
+      expect(removal.status()).toBe(409);
       expect(final.links).toEqual(
         expect.arrayContaining([
           expect.objectContaining({ number: 12345, deliveryId: null }),
@@ -247,6 +261,7 @@ test('GitHub mantém o vínculo por chamado, bloqueia cliente e desvincula só n
     await prisma.ticket.deleteMany({ where: { id: { in: [id, other] } } });
     await prisma.serviceDesk.deleteMany({ where: { id: desk } });
     await prisma.user.deleteMany({ where: { id: requester } });
+    await prisma.permissionGroup.deleteMany({ where: { id: desk } });
     await prisma.organization.deleteMany({ where: { id: organizationId } });
     await prisma.$disconnect();
   }
