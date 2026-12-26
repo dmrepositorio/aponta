@@ -1,3 +1,4 @@
+import { RepositoryReservationService } from './repository-reservation.service';
 import { RepositoryCreationController } from './repository-creation.controller';
 import { RepositoryPreviewService } from './repository-preview.service';
 import { RepositoryCreationAccess } from './repository-creation-access';
@@ -58,6 +59,7 @@ import { ScopeAccess } from '../core/security/scope-access';
     GithubDestinations,
     RepositoryCreationAccess,
     RepositoryPreviewService,
+    RepositoryReservationService,
     DevelopmentTypesService,
     TicketGithubLinksService,
     TicketAcceptanceService,
