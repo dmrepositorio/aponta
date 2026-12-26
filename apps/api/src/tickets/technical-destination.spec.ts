@@ -342,3 +342,16 @@ it('oferece prévia apenas quando autorizado e sem destino', async () => {
   connect([]);
   await expect(run()).resolves.toMatchObject({ creation: 'available' });
 });
+it.each(['selected',undefined])('não oferece criação se a cobertura for %s, mas preserva busca',async(repository_selection)=>{
+ const {reply,run,option}=setup(); option.mockResolvedValue('available');
+ for(const repositories of [[], [repository()]]){
+ reply({...installation,repository_selection});
+ reply({token:'opaque',permissions},201);
+ reply({total_count:repositories.length,repositories});
+ await expect(run()).resolves.toMatchObject(repositories.length?{repository:name}:{creation:'incomplete',repository:null});
+ }
+});
+it('orienta a configurar o modelo sem oferecer criação se a consulta completa não o encontrou',async()=>{
+ const {connect,run,option}=setup();option.mockResolvedValue('available');connect([]);
+ await expect(run()).resolves.toMatchObject({creation:'model-required'});
+});

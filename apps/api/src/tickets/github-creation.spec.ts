@@ -199,3 +199,18 @@ it.each([
     expect(request.mock.calls[2][1]?.method).toBe('GET');
   },
 );
+
+it('inicia o prazo de geração após a reinspeção, mesmo se o prazo de autenticação expirou',async()=>{
+ const {github,reply,request}=creationFixture();
+ const auth=new AbortController();
+ jest.spyOn(AbortSignal,'timeout').mockReturnValueOnce(auth.signal);
+ reply(installation);reply(grant,201);
+ const send=await github.prepareCreation(preview as never);
+ auth.abort();
+ request.mockImplementationOnce(async(_,options)=>{
+  options?.signal?.throwIfAborted();
+  return Response.json(created,{status:201});
+ });
+ await expect(send()).resolves.toBe('123');
+ expect(request.mock.calls[2][1]?.signal).not.toBe(auth.signal);
+});

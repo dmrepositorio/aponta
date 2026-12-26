@@ -302,3 +302,16 @@ it('descarta confirmação vencida e pede nova consulta', async () => {
   expect(screen.queryByRole('button', { name: resume })).toBeNull();
   expect(screen.queryByRole('dialog')).toBeNull();
 });
+it('orienta sobre acesso parcial do App sem oferecer criação',async()=>{
+ post.mockReset().mockResolvedValueOnce({data:{...empty,creation:'incomplete'}});
+ mount();
+ expect(await screen.findByText(/acesso completo/i)).toBeVisible();
+ expect(screen.queryByRole('button',{name:create})).toBeNull();
+ expect(screen.queryByRole('link')).toBeNull();
+});
+it('pede ajuda do administrador se não houver modelo',async()=>{
+ post.mockReset().mockResolvedValueOnce({data:{...empty,creation:'model-required'}});
+ mount();
+ expect(await screen.findByText(/administrador.*modelo/i)).toBeVisible();
+ expect(screen.queryByRole('button',{name:create})).toBeNull();
+});
