@@ -165,6 +165,7 @@ test('Entregas técnicas validam cliente, catálogo e escopo sem acessar o GitHu
         name: 'Teste ' + code,
         prefix: 'teste-' + code,
         aliases: ['legado-' + code],
+        templateRepository: 'template-teste',
       },
     });
     expect(catalog.status()).toBe(201);
@@ -181,6 +182,13 @@ test('Entregas técnicas validam cliente, catálogo e escopo sem acessar o GitHu
       data: { active: false },
     });
     expect(disable.ok()).toBeTruthy();
+    expect(
+      (
+        await prisma.developmentType.findUniqueOrThrow({
+          where: { id: custom.id },
+        })
+      ).templateRepository,
+    ).toBe('template-teste');
     const listed = await request.get(path, { headers });
     expect((await listed.json()).deliveries).toHaveLength(2);
     expect(

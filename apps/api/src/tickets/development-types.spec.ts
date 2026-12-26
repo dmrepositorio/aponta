@@ -83,3 +83,42 @@ it('normaliza o tipo e aceita edição parcial do próprio registro', async () =
     }),
   );
 });
+
+it('salva o nome do modelo, preserva em edição parcial e remove com null', async () => {
+  const { types, db } = setup();
+  const templateRepository = 'template-snk-java';
+  await expect(
+    types.save(admin, { templateRepository: ' template-snk-java ' }, java.id),
+  ).resolves.toBeUndefined();
+  expect(db.developmentType.update).toHaveBeenCalledWith({
+    where: { id: java.id },
+    data: expect.objectContaining({ templateRepository }),
+  });
+  db.developmentType.findMany.mockResolvedValue([
+    { ...java, templateRepository },
+  ]);
+  await types.save(admin, { active: false }, java.id);
+  expect(db.developmentType.update).toHaveBeenLastCalledWith({
+    where: { id: java.id },
+    data: expect.objectContaining({ templateRepository, active: false }),
+  });
+  await types.save(admin, { templateRepository: null }, java.id);
+  expect(db.developmentType.update).toHaveBeenLastCalledWith({
+    where: { id: java.id },
+    data: expect.objectContaining({ templateRepository: null }),
+  });
+});
+it.each([
+  '',
+  '../abc',
+  'org/repo',
+  'https://github.com/org/repo',
+  'foo.GIT',
+  'nome inválido',
+  'a'.repeat(101),
+])('recusa modelo inválido %s', async (templateRepository) => {
+  const { types } = setup();
+  await expect(
+    types.save(admin, { templateRepository }, java.id),
+  ).rejects.toThrow(BadRequestException);
+});
