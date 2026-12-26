@@ -42,12 +42,12 @@ export async function openTicket({
     user: { role, sub: 'u', email: 'user@example.org' },
   });
   let linked = existing;
-  vi.mocked(api.post).mockImplementation(async () => {
-    linked = true;
+  vi.mocked(api.post).mockImplementation(async (path) => {
+    if (path === endpoint) linked = true;
     return { data: pr };
   });
-  vi.mocked(api.delete).mockImplementation(async () => {
-    linked = false;
+  vi.mocked(api.delete).mockImplementation(async (path) => {
+    if (path === endpoint + '/' + pr.id) linked = false;
     return { data: {} };
   });
   vi.mocked(api.get).mockImplementation(async (path) => {

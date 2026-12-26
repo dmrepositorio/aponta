@@ -55,7 +55,13 @@ export function TechnicalDeliveries({
   function close() {
     setModal(null);
   }
+  function refreshLinks() {
+    void cache.invalidateQueries({
+      queryKey: ['tickets', ticketId, 'github-links', userId],
+    });
+  }
   function refresh() {
+    refreshLinks();
     close();
     void cache.invalidateQueries({ queryKey: ['technical-deliveries'] });
   }
@@ -138,11 +144,13 @@ export function TechnicalDeliveries({
       <DeliveryRows
         endpoint={endpoint}
         userId={userId}
-        onLinked={() =>
+        onResolved={refreshLinks}
+        onLinked={() => {
+          refreshLinks();
           void cache.invalidateQueries({
             queryKey: ['technical-deliveries', ticketId, userId],
-          })
-        }
+          });
+        }}
         listing={query.data}
         canAdd={canAdd}
         setRemoving={setRemoving}
@@ -185,6 +193,7 @@ function DeliveryRows({
   endpoint,
   userId,
   listing,
+  onResolved,
   onLinked,
   canAdd,
   setRemoving,
@@ -192,6 +201,7 @@ function DeliveryRows({
   endpoint: string;
   userId: string;
   listing: DeliveryList;
+  onResolved: () => void;
   onLinked: () => void;
   canAdd: boolean;
   setRemoving: (item: Delivery) => void;
@@ -258,6 +268,7 @@ function DeliveryRows({
                     userId={userId}
                     suggested={item.repositoryName}
                     saved={item.destination}
+                    onResolved={onResolved}
                     onLinked={onLinked}
                   />
                 </div>

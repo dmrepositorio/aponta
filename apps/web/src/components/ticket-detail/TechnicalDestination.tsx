@@ -22,6 +22,7 @@ interface Props {
   userId: string;
   suggested: string;
   saved?: SavedDestination | null;
+  onResolved: () => void;
   onLinked: () => void;
 }
 
@@ -115,6 +116,7 @@ export function TechnicalDestination({
   userId,
   suggested,
   saved,
+  onResolved,
   onLinked,
 }: Props) {
   const [created, setCreated] = useState<SavedDestination | null>(null);
@@ -124,7 +126,11 @@ export function TechnicalDestination({
   // A consulta pode salvar o único repositório no Aponta. Não a repita por foco ou reconexão.
   const query = useQuery({
     queryKey: ['technical-destination', userId, path, choice, version],
-    queryFn: async () => (await api.post<Resolution>(path, choice)).data,
+    queryFn: async () => {
+      const result = (await api.post<Resolution>(path, choice)).data;
+      if (selectedRepository(result)) onResolved();
+      return result;
+    },
     enabled: !saved || version > 0,
     retry: false,
     staleTime: Infinity,

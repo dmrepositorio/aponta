@@ -12,7 +12,13 @@ import {
   EzTextInput,
 } from '../ds';
 
+import {
+  DeliveryChoice,
+  type IssueDestination,
+} from './GithubIssueDestination';
+
 interface Draft {
+  deliveryId?: string;
   repository: string;
   title: string;
   body: string;
@@ -24,6 +30,7 @@ interface Publication {
 interface IssueProps {
   ticketId: string;
   repositories: string[];
+  destinations?: IssueDestination[];
   reload: () => void;
 }
 
@@ -31,14 +38,24 @@ function IssueEditor({
   draft,
   change,
   repositories,
+  destinations,
 }: {
   draft: Draft;
   change: (draft: Draft) => void;
   repositories: string[];
+  destinations?: IssueDestination[];
 }) {
   return (
     <>
-      {repositories.length > 1 ? (
+      {destinations && destinations.length > 1 ? (
+        <DeliveryChoice
+          choices={destinations}
+          value={draft.deliveryId ?? ''}
+          choose={({ deliveryId, repository }) =>
+            change({ ...draft, deliveryId, repository })
+          }
+        />
+      ) : !destinations && repositories.length > 1 ? (
         <EzSelect
           label="Repositório"
           value={draft.repository}
@@ -51,7 +68,10 @@ function IssueEditor({
           ))}
         </EzSelect>
       ) : (
-        <Destination repository={draft.repository} />
+        <Destination
+          repository={draft.repository}
+          typeName={destinations?.[0].typeName}
+        />
       )}
       <EzTextInput
         required
@@ -74,9 +94,21 @@ function IssueEditor({
     </>
   );
 }
-function Destination({ repository }: { repository: string }) {
+function Destination({
+  repository,
+  typeName,
+}: {
+  repository: string;
+  typeName?: string;
+}) {
   return (
     <div>
+      {typeName && (
+        <div className="mb-2">
+          <span className="text-xs text-gray-600">Entrega técnica</span>
+          <p className="font-semibold text-gray-900">{typeName}</p>
+        </div>
+      )}
       <span className="text-xs text-gray-600">Repositório</span>
       <p className="font-semibold text-gray-900">{repository}</p>
     </div>
@@ -106,16 +138,25 @@ function failureMessage(reason: unknown) {
 function IssueForm({
   ticketId,
   repositories,
+  destinations,
   close,
   finish,
 }: {
   ticketId: string;
   repositories: string[];
+  destinations?: IssueDestination[];
   close: () => void;
   finish: (repo: string, result: Publication | null) => void;
 }) {
   const [draft, setDraft] = useState<Draft>({
-    repository: repositories[0],
+    repository: destinations
+      ? destinations.length === 1
+        ? destinations[0].repository
+        : ''
+      : repositories[0],
+    ...(destinations?.length === 1 && {
+      deliveryId: destinations[0].deliveryId,
+    }),
     title: '',
     body: '',
   });
@@ -208,7 +249,9 @@ function IssueForm({
             <EzButton
               type="button"
               label="Revisar"
-              disabled={!draft.title.trim() || !draft.body.trim()}
+              disabled={
+                !draft.repository || !draft.title.trim() || !draft.body.trim()
+              }
               onClick={preview}
             />
           )}
@@ -222,7 +265,14 @@ function IssueForm({
         {error && <EzAlert variant="error">{error}</EzAlert>}
         {review ? (
           <>
-            <Destination repository={review.repository} />
+            <Destination
+              repository={review.repository}
+              typeName={
+                destinations?.find(
+                  (destination) => destination.deliveryId === review.deliveryId,
+                )?.typeName
+              }
+            />
             <div className="space-y-2 border-y border-gray-200 py-4">
               <h3 className="whitespace-pre-wrap text-base font-semibold text-gray-900">
                 {review.title}
@@ -248,6 +298,7 @@ function IssueForm({
             draft={draft}
             change={setDraft}
             repositories={repositories}
+            destinations={destinations}
           />
         )}
       </div>
@@ -258,6 +309,7 @@ function IssueForm({
 export function TicketGithubIssue({
   ticketId,
   repositories,
+  destinations,
   reload,
 }: IssueProps) {
   const [open, setOpen] = useState(false);
@@ -268,7 +320,7 @@ export function TicketGithubIssue({
   function finish(repo: string, result: Publication | null) {
     setOpen(false);
     setOutcome({ repo, result });
-    if (result?.linked) reload();
+    if (result?.linked || destinations) reload();
   }
   return (
     <>
@@ -287,6 +339,7 @@ export function TicketGithubIssue({
         <IssueForm
           ticketId={ticketId}
           repositories={repositories}
+          destinations={destinations}
           close={() => setOpen(false)}
           finish={finish}
         />
