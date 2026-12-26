@@ -2,6 +2,8 @@ import { ConflictException } from '@nestjs/common';
 import { RepositoryReservationService } from './repository-reservation.service';
 const preview = {
   id: 'confirmation',
+  originalName: 'snk-java-abc',
+  specialty: null,
   userId: 'agent',
   ticketId: 'ticket',
   deliveryId: 'delivery',
@@ -15,7 +17,13 @@ const preview = {
   installationId: '42',
   expiresAt: new Date(Date.now() + 600000),
 };
-const { id: confirmationId, expiresAt, ...snapshot } = preview;
+const {
+  id: confirmationId,
+  expiresAt,
+  originalName,
+  specialty,
+  ...snapshot
+} = preview;
 const owner = 'dm';
 const name = 'snk-java-abc';
 const pending = {

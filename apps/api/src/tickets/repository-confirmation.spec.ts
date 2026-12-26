@@ -32,6 +32,8 @@ const snapshot = {
 };
 const preview = {
   ...snapshot,
+  originalName: name,
+  specialty: null,
   id: confirmationId,
   expiresAt: new Date(Date.now() + 600000),
 };
@@ -63,9 +65,12 @@ const delivery = {
 const destination = { owner, repository: name };
 function setup() {
   const tx = {
+    repositoryPreview: { findUnique: jest.fn().mockResolvedValue(preview) },
+    repositoryReservation: { findFirst: jest.fn().mockResolvedValue(null) },
     ticket: { findUnique: jest.fn().mockResolvedValue(ticket) },
     ticketTechnicalDelivery: {
       findFirst: jest.fn().mockResolvedValue(delivery),
+      findUnique: jest.fn().mockResolvedValue(null),
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
     },
   };
@@ -74,7 +79,9 @@ function setup() {
     repositoryPreview: { findUnique: jest.fn().mockResolvedValue(preview) },
   };
   const assertAllowed = jest.fn().mockResolvedValue(undefined);
-  const inspect = jest.fn().mockResolvedValue(snapshot);
+  const inspect = jest
+    .fn()
+    .mockResolvedValue({ ...snapshot, originalName: name, specialty: null });
   const send = jest.fn().mockResolvedValue('333');
   const prepareCreation = jest.fn().mockResolvedValue(send);
   const reconcileCreation = jest.fn().mockResolvedValue('333');
@@ -148,7 +155,7 @@ it('prepara, revalida, reserva, envia uma vez e vincula sob o escopo do chamado'
   await expect(run()).resolves.toEqual(destination);
   expect(status).toHaveBeenCalledWith(200);
   expect(prepareCreation).toHaveBeenCalledWith(preview);
-  expect(inspect).toHaveBeenCalledWith('ticket', 'delivery', user);
+  expect(inspect).toHaveBeenCalledWith('ticket', 'delivery', user, null);
   expect(reserve).toHaveBeenCalledWith(preview, tx);
   expect(send).toHaveBeenCalledTimes(1);
   expect(recordCreated).toHaveBeenCalledWith('reservation', '333');
@@ -377,21 +384,38 @@ it('só envia após confirmação da transação da reserva', async () => {
   expect(send).not.toHaveBeenCalled();
 });
 
-it('não envia se a prévia foi substituída enquanto conferia o GitHub',async()=>{
- const {run,tx,send,reserve}=setup();
- Object.assign(tx,{repositoryPreview:{findUnique:jest.fn().mockResolvedValue(null)}});
- await expect(run()).rejects.toMatchObject({status:409});
- expect(send).not.toHaveBeenCalled();expect(reserve).not.toHaveBeenCalled();
+it('não envia se a prévia foi substituída enquanto conferia o GitHub', async () => {
+  const { run, tx, send, reserve } = setup();
+  Object.assign(tx, {
+    repositoryPreview: { findUnique: jest.fn().mockResolvedValue(null) },
+  });
+  await expect(run()).rejects.toMatchObject({ status: 409 });
+  expect(send).not.toHaveBeenCalled();
+  expect(reserve).not.toHaveBeenCalled();
 });
-it('reserva e atualiza o nome editado antes do envio',async()=>{
- const {run,tx,db,send,inspect,reserve}=setup();
- const edited={...preview,originalName:name,specialty:'financeiro',name:'snk-java-financeiro-abc'};
- const {id,expiresAt,...next}=edited;
- db.repositoryPreview.findUnique.mockResolvedValue(edited);
- inspect.mockResolvedValue(next);
- reserve.mockResolvedValue({acquired:true,reservation:{...reservation,name:edited.name}});
- send.mockRejectedValueOnce(new Error('timeout'));
- await expect(run()).resolves.toEqual({pending:true});
- expect(tx.ticketTechnicalDelivery.updateMany).toHaveBeenCalledWith(expect.objectContaining({data:{repositoryName:edited.name,specialty:'financeiro'}}));
- expect(tx.ticketTechnicalDelivery.updateMany.mock.invocationCallOrder[0]).toBeLessThan(send.mock.invocationCallOrder[0]);
+it('reserva e atualiza o nome editado antes do envio', async () => {
+  const { run, tx, db, send, inspect, reserve } = setup();
+  const edited = {
+    ...preview,
+    originalName: name,
+    specialty: 'financeiro',
+    name: 'snk-java-financeiro-abc',
+  };
+  const { id, expiresAt, ...next } = edited;
+  db.repositoryPreview.findUnique.mockResolvedValue(edited);
+  inspect.mockResolvedValue(next);
+  reserve.mockResolvedValue({
+    acquired: true,
+    reservation: { ...reservation, name: edited.name },
+  });
+  send.mockRejectedValueOnce(new Error('timeout'));
+  await expect(run()).resolves.toEqual({ pending: true });
+  expect(tx.ticketTechnicalDelivery.updateMany).toHaveBeenCalledWith(
+    expect.objectContaining({
+      data: { repositoryName: edited.name, specialty: 'financeiro' },
+    }),
+  );
+  expect(
+    tx.ticketTechnicalDelivery.updateMany.mock.invocationCallOrder[0],
+  ).toBeLessThan(send.mock.invocationCallOrder[0]);
 });

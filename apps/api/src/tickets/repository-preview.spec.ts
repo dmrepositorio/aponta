@@ -46,6 +46,7 @@ function setup() {
     ticketTechnicalDelivery: {
       findFirst: jest.fn().mockResolvedValue(delivery),
     },
+    repositoryReservation: { findFirst: jest.fn().mockResolvedValue(null) },
     repositoryPreview: {
       create: jest.fn().mockResolvedValue({ id: 'opaque' }),
       deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
@@ -57,6 +58,16 @@ function setup() {
     db as never,
     { assertAllowed } as never,
     { inspectCreation } as never,
+    {
+      write: jest.fn((_id, _user, fn) =>
+        fn({
+          ...db,
+          ticketTechnicalDelivery: {
+            findFirst: jest.fn().mockResolvedValue(null),
+          },
+        }),
+      ),
+    } as never,
   );
   const controller = new RepositoryCreationController(service);
   const run = (body: unknown = {}) =>
@@ -92,8 +103,11 @@ it('grava apenas a prévia por dez minutos, com todos os vínculos e sem expor i
     template,
     private: true,
     confirmationId: 'opaque',
+    prefix: 'snk-java',
+    specialty: 'fiscal',
+    acronym: 'abc',
   });
-  expect(assertAllowed).toHaveBeenCalledTimes(2);
+  expect(assertAllowed).toHaveBeenCalledTimes(3);
   expect(assertAllowed).toHaveBeenCalledWith('ticket', user);
   expect(inspectCreation).toHaveBeenCalledWith(
     expect.objectContaining({
@@ -111,6 +125,8 @@ it('grava apenas a prévia por dez minutos, com todos os vínculos e sem expor i
   const payload = db.repositoryPreview.create.mock.calls[0][0].data;
   expect(payload).toEqual({
     ...remote,
+    originalName: name,
+    specialty: 'fiscal',
     userId: user.id,
     ticketId: 'ticket',
     deliveryId: 'delivery',
@@ -124,7 +140,12 @@ it('grava apenas a prévia por dez minutos, com todos os vínculos e sem expor i
   expect(payload.expiresAt.getTime()).toBeGreaterThanOrEqual(start + 600000);
   expect(payload.expiresAt.getTime()).toBeLessThanOrEqual(Date.now() + 600000);
   expect(db.repositoryPreview.deleteMany).toHaveBeenCalledWith({
-    where: { expiresAt: { lte: expect.any(Date) } },
+    where: {
+      OR: [
+        { userId: user.id, ticketId: 'ticket', deliveryId: 'delivery' },
+        { expiresAt: { lte: expect.any(Date) } },
+      ],
+    },
   });
 });
 it('recusa manipulação da prévia e acesso insuficiente antes de consultar o modelo', async () => {
@@ -184,6 +205,7 @@ it('revalida permissão, mesa e modelo após inspeção', async () => {
   const { run, db, assertAllowed } = setup();
   assertAllowed
     .mockResolvedValueOnce(undefined)
+    .mockResolvedValueOnce(undefined)
     .mockRejectedValueOnce(new ForbiddenException());
   await expect(run()).rejects.toMatchObject({ status: 403 });
   db.ticket.findUnique
@@ -200,16 +222,40 @@ it('revalida permissão, mesa e modelo após inspeção', async () => {
   expect(db.repositoryPreview.create).not.toHaveBeenCalled();
 });
 
-it.each([[' Financeiro ','financeiro','snk-java-financeiro-abc'],['',null,'snk-java-abc']] as const)('recalcula no servidor a especialidade %s sem alterar a entrega',async(input,specialty,expected)=>{
- const {run,db,inspectCreation}=setup();
- await expect(run({specialty:input})).resolves.toMatchObject({prefix:'snk-java',acronym:'abc',specialty,name:expected});
- expect(inspectCreation).toHaveBeenCalledWith(expect.objectContaining({repositoryName:expected,specialty}));
- expect(db.repositoryPreview.create.mock.calls[0][0].data).toMatchObject({name:expected,originalName:name,specialty});
-});
-it('recusa especialidade inválida e partes fixas adulteradas sem consultar o GitHub',async()=>{
- const {run,inspectCreation}=setup();
- for(const body of [{prefix:'snk-bd'},{acronym:'xyz'},{specialty:'a'.repeat(33)},{specialty:'a--b'},{specialty:'../abc'},{specialty:null}]){
- await expect(run(body)).rejects.toMatchObject({status:400});
- }
- expect(inspectCreation).not.toHaveBeenCalled();
+it.each([
+  [' Financeiro ', 'financeiro', 'snk-java-financeiro-abc'],
+  ['', null, 'snk-java-abc'],
+] as const)(
+  'recalcula no servidor a especialidade %s sem alterar a entrega',
+  async (input, specialty, expected) => {
+    const { run, db, inspectCreation } = setup();
+    await expect(run({ specialty: input })).resolves.toMatchObject({
+      prefix: 'snk-java',
+      acronym: 'abc',
+      specialty,
+      name: expected,
+    });
+    expect(inspectCreation).toHaveBeenCalledWith(
+      expect.objectContaining({ repositoryName: expected, specialty }),
+    );
+    expect(db.repositoryPreview.create.mock.calls[0][0].data).toMatchObject({
+      name: expected,
+      originalName: name,
+      specialty,
+    });
+  },
+);
+it('recusa especialidade inválida e partes fixas adulteradas sem consultar o GitHub', async () => {
+  const { run, inspectCreation } = setup();
+  for (const body of [
+    { prefix: 'snk-bd' },
+    { acronym: 'xyz' },
+    { specialty: 'a'.repeat(33) },
+    { specialty: 'a--b' },
+    { specialty: '../abc' },
+    { specialty: null },
+  ]) {
+    await expect(run(body)).rejects.toMatchObject({ status: 400 });
+  }
+  expect(inspectCreation).not.toHaveBeenCalled();
 });

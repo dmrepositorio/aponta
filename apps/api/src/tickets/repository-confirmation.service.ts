@@ -63,7 +63,8 @@ async function localDestination(
     current.organizationId !== snapshot.organizationId ||
     current.typeId !== snapshot.typeId ||
     current.type.templateRepository !== snapshot.template ||
-    current.repositoryName !== snapshot.name
+    current.repositoryName !==
+      ('originalName' in snapshot ? snapshot.originalName : snapshot.name)
   )
     throw stale();
   if (
@@ -124,7 +125,12 @@ export class RepositoryConfirmationService {
     assertScope(preview, scope);
     if (await localDestination(this.prisma, preview)) throw stale();
     const send = await this.github.prepareCreation(preview);
-    const current = await this.previews.inspect(ticketId, deliveryId, user);
+    const { prefix, acronym, ...current } = await this.previews.inspect(
+      ticketId,
+      deliveryId,
+      user,
+      preview.specialty,
+    );
     const { id, expiresAt, ...snapshot } = preview;
     if (!isDeepStrictEqual(current, snapshot)) throw stale();
     // A remoção usa o mesmo bloqueio do chamado. Não iniciar o envio antes do commit.
@@ -133,11 +139,50 @@ export class RepositoryConfirmationService {
       user,
       async (tx) => {
         if (await localDestination(tx, preview)) throw stale();
-        return this.reservations.reserve(preview, tx);
+        return this.reserveCurrent(tx, preview);
       },
     );
     if (!acquired) return this.resume(reservation, scope);
     return this.finish(reservation, user, send);
+  }
+
+  private async reserveCurrent(
+    tx: Prisma.TransactionClient,
+    preview: RepositoryPreview,
+  ) {
+    const { id, deliveryId, ticketId, name, originalName, specialty } = preview;
+    const active = await tx.repositoryPreview.findUnique({ where: { id } });
+    if (!active || !originalName) throw stale();
+    // Um segundo consultor pode ter confirmado outra especialidade para a mesma entrega.
+    const pendingAttempt = await tx.repositoryReservation.findFirst({
+      where: {
+        deliveryId,
+        state: { not: 'linked' },
+        confirmationId: { not: id },
+      },
+      select: { id: true },
+    });
+    if (pendingAttempt) throw stale();
+    const result = await this.reservations.reserve(preview, tx);
+    if (result.acquired && name !== originalName) {
+      const taken = await tx.ticketTechnicalDelivery.findUnique({
+        where: { ticketId_repositoryName: { ticketId, repositoryName: name } },
+        select: { id: true },
+      });
+      if (taken) throw stale();
+      const changed = await tx.ticketTechnicalDelivery.updateMany({
+        where: {
+          id: deliveryId,
+          ticketId,
+          repositoryName: originalName,
+          githubOwner: null,
+          githubRepository: null,
+        },
+        ['data']: { repositoryName: name, specialty },
+      });
+      if (changed.count !== 1) throw stale();
+    }
+    return result;
   }
 
   private async resume(

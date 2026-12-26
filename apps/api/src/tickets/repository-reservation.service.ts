@@ -11,7 +11,15 @@ export class RepositoryReservationService {
   constructor(private readonly prisma: PrismaService) {}
 
   async reserve(preview: RepositoryPreview, tx: Prisma.TransactionClient) {
-    const { id: confirmationId, expiresAt, owner, name, ...scope } = preview;
+    const {
+      id: confirmationId,
+      expiresAt,
+      owner,
+      name,
+      originalName,
+      specialty,
+      ...scope
+    } = preview;
     if (expiresAt.getTime() <= Date.now())
       throw new ConflictException(
         'A prévia expirou. Consulte o destino novamente.',

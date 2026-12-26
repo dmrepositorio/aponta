@@ -11,7 +11,17 @@ import { CurrentUserPayload } from './decorators/current-user.decorator';
 import { GithubDestinations } from './github-destinations';
 import { RepositoryCreationAccess } from './repository-creation-access';
 
-const emptyRequest = z.strictObject({});
+import {
+  repositorySegment,
+  technicalRepositoryName,
+} from './technical-repository';
+import { TicketGithubLinksService } from './ticket-github-links.service';
+
+const previewRequest = z.strictObject({
+  specialty: z
+    .union([repositorySegment, z.string().trim().length(0)])
+    .optional(),
+});
 const previewLifetimeMs = 10 * 60 * 1000;
 
 @Injectable()
@@ -20,6 +30,7 @@ export class RepositoryPreviewService {
     private readonly prisma: PrismaService,
     private readonly access: RepositoryCreationAccess,
     private readonly github: GithubDestinations,
+    private readonly links: TicketGithubLinksService,
   ) {}
   async preview(
     ticketId: string,
@@ -27,30 +38,77 @@ export class RepositoryPreviewService {
     body: unknown,
     user: CurrentUserPayload,
   ) {
-    if (!emptyRequest.safeParse(body).success)
-      throw new BadRequestException(
-        'Envie apenas um objeto vazio para solicitar a prévia.',
-      );
-    const snapshot = await this.inspect(ticketId, deliveryId, user);
+    const parsed = previewRequest.safeParse(body);
+    if (!parsed.success)
+      throw new BadRequestException('Confira a especialidade do repositório.');
+    const scope = { userId: user.id, ticketId, deliveryId };
+    await this.access.assertAllowed(ticketId, user);
+    // Uma edição invalida a confirmação anterior mesmo quando o novo nome está ocupado.
+    await this.links.write(ticketId, user, (tx) =>
+      tx.repositoryPreview.deleteMany({ where: scope }),
+    );
+    const { prefix, acronym, ...snapshot } = await this.inspect(
+      ticketId,
+      deliveryId,
+      user,
+      parsed.data.specialty,
+    );
     const now = new Date();
-    await this.prisma.repositoryPreview.deleteMany({
-      where: { expiresAt: { lte: now } },
-    });
-    const { id: confirmationId } = await this.prisma.repositoryPreview.create({
-      ['data']: {
-        ...snapshot,
-        expiresAt: new Date(now.getTime() + previewLifetimeMs),
+    const { id: confirmationId } = await this.links.write(
+      ticketId,
+      user,
+      async (tx) => {
+        const occupied = await tx.ticketTechnicalDelivery.findFirst({
+          where: {
+            ticketId,
+            repositoryName: snapshot.name,
+            id: { not: deliveryId },
+          },
+          select: { id: true },
+        });
+        const reserved = await tx.repositoryReservation.findFirst({
+          where: {
+            OR: [
+              { deliveryId, state: { not: 'linked' } },
+              { owner: snapshot.owner, name: snapshot.name },
+            ],
+          },
+          select: { id: true },
+        });
+        if (occupied || reserved)
+          throw new ConflictException(
+            'Destino já utilizado ou reservado. Confira a especialidade.',
+          );
+        await tx.repositoryPreview.deleteMany({
+          where: { OR: [scope, { expiresAt: { lte: now } }] },
+        });
+        return tx.repositoryPreview.create({
+          ['data']: {
+            ...snapshot,
+            expiresAt: new Date(now.getTime() + previewLifetimeMs),
+          },
+          select: { id: true },
+        });
       },
-      select: { id: true },
-    });
+    );
     const { owner, name, template } = snapshot;
-    return { owner, name, template, private: true as const, confirmationId };
+    return {
+      owner,
+      name,
+      template,
+      prefix,
+      acronym,
+      specialty: snapshot.specialty,
+      private: true as const,
+      confirmationId,
+    };
   }
 
   async inspect(
     ticketId: string,
     deliveryId: string,
     user: CurrentUserPayload,
+    requested?: string | null,
   ) {
     await this.access.assertAllowed(ticketId, user);
     const target = await destinationTarget(this.prisma, ticketId, deliveryId);
@@ -63,8 +121,21 @@ export class RepositoryPreviewService {
       throw new ConflictException(
         'Peça ao administrador para configurar o modelo deste tipo de desenvolvimento.',
       );
+    const specialty =
+      requested === undefined ? target.specialty : requested || null;
+    const { prefix } = target.type;
+    const { acronym } = target;
+    const name = technicalRepositoryName(
+      prefix,
+      acronym,
+      specialty ?? undefined,
+    );
     const { owner, installationId, templateId } =
-      await this.github.inspectCreation(target);
+      await this.github.inspectCreation({
+        ...target,
+        specialty,
+        repositoryName: name,
+      });
 
     // A consulta remota pode terminar depois da revogação do acesso ou da troca do cliente.
     await this.access.assertAllowed(ticketId, user);
@@ -77,9 +148,13 @@ export class RepositoryPreviewService {
       organizationId,
       serviceDeskId,
       typeId,
-      repositoryName: name,
+      repositoryName: originalName,
     } = target;
     return {
+      prefix,
+      acronym,
+      specialty,
+      originalName,
       userId: user.id,
       ticketId,
       deliveryId,

@@ -251,6 +251,33 @@ test('Entregas técnicas validam cliente, catálogo e escopo sem acessar o GitHu
       const mobile = await (
         await post(path, { typeId: custom.id, specialty: 'mobile' })
       ).json();
+      const reviewPath = path + '/' + mobile.id + '/repository';
+      const old = await (await post(reviewPath + '/preview')).json();
+      expect(old.specialty).toBe('mobile');
+      const collision = await post(reviewPath + '/preview', { specialty: '' });
+      expect(collision.status()).toBe(409);
+      expect(
+        (
+          await post(reviewPath + '/confirm', {
+            confirmationId: old.confirmationId,
+          })
+        ).status(),
+      ).toBe(409);
+      const revised = await (
+        await post(reviewPath + '/preview', { specialty: 'financeiro' })
+      ).json();
+      expect(revised.name).toBe('teste-acoffline-financeiro-acoffline');
+      const revisedAgain = await (
+        await post(reviewPath + '/preview', { specialty: 'Logistica' })
+      ).json();
+      expect(revisedAgain.name).toBe('teste-acoffline-logistica-acoffline');
+      expect(
+        (
+          await post(reviewPath + '/confirm', {
+            confirmationId: revised.confirmationId,
+          })
+        ).status(),
+      ).toBe(409);
       await page.setViewportSize({ width: 390, height: 844 });
       await page.goto('/tickets/' + id + '?tab=github');
       await page.reload();
@@ -269,18 +296,49 @@ test('Entregas técnicas validam cliente, catálogo e escopo sem acessar o GitHu
       expect(
         await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth),
       ).toBeTruthy();
+      const specialty = dialog.getByLabel(/Especialidade/);
+      const confirmCreation = dialog.getByRole('button', {
+        name: 'Confirmar criação',
+      });
+      await expect(specialty).toHaveValue('mobile');
+      await specialty.fill('financeiro');
+      await expect(confirmCreation).toBeDisabled();
+      await expect(
+        dialog.getByText(revised.name, { exact: true }),
+      ).toBeVisible();
+      await expect(confirmCreation).toBeEnabled();
+      await page.keyboard.press('Escape');
+      await expect(specialty).toHaveValue('mobile');
+      await expect(dialog).toBeVisible();
       await page.keyboard.press('Escape');
       await expect(dialog).toBeHidden();
       expect(await prisma.repositoryReservation.count({ where })).toBe(1);
       await start.click();
-      await dialog.getByRole('button', { name: 'Confirmar criação' }).click();
+      await expect(specialty).toHaveValue('mobile');
+      await specialty.fill('');
+      await expect(dialog.getByRole('alert')).toBeVisible();
+      await expect(confirmCreation).toBeDisabled();
+      await specialty.fill('financeiro');
+      await expect(
+        dialog.getByText(revised.name, { exact: true }),
+      ).toBeVisible();
+      await confirmCreation.click();
       const mobileLink = page.getByRole('link', {
-        name: 'dmrepositorio/' + mobile.repositoryName,
+        name: 'dmrepositorio/' + revised.name,
         exact: true,
       });
       await expect(mobileLink).toBeVisible();
       await page.reload();
       await expect(mobileLink).toBeVisible();
+      expect(
+        await prisma.ticketTechnicalDelivery.findUniqueOrThrow({
+          where: { id: mobile.id },
+        }),
+      ).toMatchObject({
+        specialty: 'financeiro',
+        repositoryName: revised.name,
+        githubRepository: revised.name,
+      });
       expect(
         await prisma.repositoryReservation.count({
           where: { ...where, state: 'linked' },

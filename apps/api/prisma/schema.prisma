@@ -1263,6 +1263,8 @@ model TicketTechnicalDelivery {
 }
 
 model RepositoryPreview {
+  originalName   String?
+  specialty      String? @db.VarChar(32)
   id             String @id @default(uuid())
   userId         String
   ticketId       String
