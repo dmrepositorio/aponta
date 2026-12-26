@@ -99,3 +99,103 @@ it('não considera uma página incompleta como ausência', async () => {
   reply({ total_count: 2, repositories: [] });
   await expect(inspect()).rejects.toMatchObject({ status: 503 });
 });
+
+const preview = {
+  owner,
+  installationId: '42',
+  name: 'snk-java-abc',
+  template,
+  templateId: '51',
+};
+const created = {
+  created_at: '2026-01-01T00:00:00Z',
+  owner: { login: owner },
+  id: 123,
+  private: true,
+  name: preview.name,
+  archived: false,
+  template_repository: repo,
+};
+const grant = {
+  token: 'test',
+  permissions: {
+    contents: 'read',
+    metadata: 'read',
+    repository_creation: 'write',
+  },
+};
+it('prepara uma única geração privada com autorização específica', async () => {
+  const { github, reply, request } = creationFixture();
+  reply(installation);
+  reply(grant, 201);
+  reply(created, 201);
+  const send = await github.prepareCreation(preview as never);
+  expect(request).toHaveBeenCalledTimes(2);
+  expect(JSON.parse(String(request.mock.calls[1][1]?.body))).toEqual({
+    permissions: { contents: 'read', repository_creation: 'write' },
+  });
+  await expect(send()).resolves.toBe('123');
+  expect(request.mock.calls[2][0]).toBe(
+    'https://api.github.com/repos/dmrepositorio/modelo-java/generate',
+  );
+  expect(JSON.parse(String(request.mock.calls[2][1]?.body))).toEqual({
+    owner,
+    name: preview.name,
+    private: true,
+    include_all_branches: false,
+  });
+  await expect(send()).rejects.toThrow();
+  expect(request).toHaveBeenCalledTimes(3);
+});
+it.each([
+  { private: false },
+  { owner: { login: 'outro' } },
+  { archived: true },
+  { name: 'outro' },
+])('recusa resultado divergente %#', async (diff) => {
+  const { github, reply } = creationFixture();
+  reply(installation);
+  reply(grant, 201);
+  reply({ ...created, ...diff }, 201);
+  const send = await github.prepareCreation(preview as never);
+  await expect(send()).rejects.toThrow();
+});
+it('recusa permissão de administração ampla', async () => {
+  const { github, reply } = creationFixture();
+  reply(installation);
+  reply(
+    {
+      ...grant,
+      permissions: { ...grant.permissions, administration: 'write' },
+    },
+    201,
+  );
+  await expect(github.prepareCreation(preview as never)).rejects.toMatchObject({
+    status: 503,
+  });
+});
+it.each([
+  [created, null, '123'],
+  [{ ...created, template_repository: null }, null, null],
+  [created, '321', null],
+  [{ ...created, private: false }, '123', null],
+] as const)(
+  'reconcilia só identidade comprovada sem gerar novamente %#',
+  async (result, remoteId, expected) => {
+    const { github, reply, request } = creationFixture();
+    reply(installation);
+    reply({ token: 'test', permissions: { metadata: 'read' } }, 201);
+    reply(result);
+    await expect(
+      github.reconcileCreation({
+        ...preview,
+        remoteId,
+        createdAt: new Date(0),
+      } as never),
+    ).resolves.toBe(expected);
+    expect(request.mock.calls[2][0]).toBe(
+      'https://api.github.com/repos/dmrepositorio/snk-java-abc',
+    );
+    expect(request.mock.calls[2][1]?.method).toBe('GET');
+  },
+);

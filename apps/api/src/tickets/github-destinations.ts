@@ -1,3 +1,5 @@
+import { RepositoryPreview, RepositoryReservation } from '@prisma/client';
+import { GithubRepositoryWriter } from './github-repository-writer';
 import {
   BadRequestException,
   ConflictException,
@@ -62,6 +64,35 @@ export class GithubDestinations {
     } catch {
       return null;
     }
+  }
+  private creationClient(
+    scope: Pick<RepositoryPreview, 'owner' | 'installationId'>,
+  ) {
+    const settings = this.settings();
+    if (
+      !this.flags.isEnabled('github-criar-repositorios') ||
+      !settings ||
+      settings.owner !== scope.owner ||
+      settings.installationId !== scope.installationId
+    )
+      throw new ServiceUnavailableException(
+        'Confira a configuração da instalação do GitHub.',
+      );
+    return new GithubRepositoryWriter(settings);
+  }
+  async prepareCreation(preview: RepositoryPreview) {
+    return this.creationClient(preview)
+      .prepare(preview)
+      .catch(() => {
+        throw new ServiceUnavailableException(
+          'Confira a permissão de criação do GitHub App.',
+        );
+      });
+  }
+  async reconcileCreation(attempt: RepositoryReservation) {
+    return this.creationClient(attempt)
+      .reconcile(attempt)
+      .catch(() => null);
   }
   async inspectCreation(
     target: Target & {

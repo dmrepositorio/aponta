@@ -39,7 +39,7 @@ function invalid() {
     'Não foi possível verificar os destinos no GitHub.',
   );
 }
-interface Credentials {
+export interface Credentials {
   appId: string;
   installationId: string;
   owner: string;
@@ -50,7 +50,7 @@ export class GithubDestinationClient {
   private readonly signal = AbortSignal.timeout(15000);
   constructor(private readonly credentials: Credentials) {}
 
-  private async send<T>(
+  protected async send<T>(
     path: string,
     token: string,
     schema: z.ZodType<T>,
@@ -85,7 +85,7 @@ export class GithubDestinationClient {
     }
   }
 
-  async listRepositories(requireFullAccess = false) {
+  protected async installationAuth(requireFullAccess: boolean) {
     const { appId, installationId, owner, privateKey } = this.credentials;
     const now = Math.floor(Date.now() / 1000);
     const jwt = new JwtService().sign(
@@ -101,6 +101,10 @@ export class GithubDestinationClient {
       identity.account.login !== owner
     )
       throw invalid();
+    return { path, jwt };
+  }
+  protected async metadataToken(requireFullAccess: boolean) {
+    const { path, jwt } = await this.installationAuth(requireFullAccess);
     const { token } = await this.send(
       path + '/access_tokens',
       jwt,
@@ -108,7 +112,10 @@ export class GithubDestinationClient {
       { permissions },
       201,
     );
-    return this.repositories(token);
+    return token;
+  }
+  async listRepositories(requireFullAccess = false) {
+    return this.repositories(await this.metadataToken(requireFullAccess));
   }
 
   private async repositories(token: string) {
