@@ -14,7 +14,11 @@ export function allowedGithubRepositories(config?: string) {
   return [...new Set(names)];
 }
 
-const linkBody = z.strictObject({ url: z.string().max(2048) });
+export const optionalDeliveryId = z.string().min(1).max(128).optional();
+const linkBody = z.strictObject({
+  url: z.string().max(2048),
+  deliveryId: optionalDeliveryId,
+});
 // Confira a forma original antes de qualquer normalização de pontos, porta ou credenciais.
 // A consulta e a âncora não fazem parte da identidade do vínculo.
 const githubPath =
@@ -33,5 +37,13 @@ export function parseGithubLink(body: unknown, repositories: string[]) {
   const number = Number(match[3]);
   if (number > 2147483647) throw new BadRequestException('Número inválido.');
   const kind = match[2].toLowerCase() === 'pull' ? 'PULL_REQUEST' : 'ISSUE';
-  return { repository, kind, number } as const;
+  const { deliveryId } = result.data;
+  if (deliveryId && kind !== 'ISSUE')
+    throw new BadRequestException('Informe a URL de uma issue.');
+  return {
+    repository,
+    kind,
+    number,
+    ...(deliveryId && { deliveryId }),
+  } as const;
 }

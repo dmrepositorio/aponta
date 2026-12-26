@@ -1,3 +1,4 @@
+import { issueConflictMessage } from './GithubIssueDestination';
 import { isAxiosError } from 'axios';
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -55,7 +56,13 @@ export function TechnicalDeliveries({
   function close() {
     setModal(null);
   }
+  function refreshLinks() {
+    void cache.invalidateQueries({
+      queryKey: ['tickets', ticketId, 'github-links', userId],
+    });
+  }
   function refresh() {
+    refreshLinks();
     close();
     void cache.invalidateQueries({ queryKey: ['technical-deliveries'] });
   }
@@ -67,11 +74,7 @@ export function TechnicalDeliveries({
       await api.delete(endpoint + '/' + removing.id);
       refresh();
     } catch (error) {
-      setFailure(
-        isAxiosError(error) && error.response?.status === 409
-          ? 'Conclua o vínculo do repositório antes de remover a entrega.'
-          : 'Não foi possível remover a entrega. Confira a lista e tente novamente.',
-      );
+      setFailure(removalFailure(error));
     } finally {
       setDeleting(false);
       setRemoving(null);
@@ -138,11 +141,13 @@ export function TechnicalDeliveries({
       <DeliveryRows
         endpoint={endpoint}
         userId={userId}
-        onLinked={() =>
+        onResolved={refreshLinks}
+        onLinked={() => {
+          refreshLinks();
           void cache.invalidateQueries({
             queryKey: ['technical-deliveries', ticketId, userId],
-          })
-        }
+          });
+        }}
         listing={query.data}
         canAdd={canAdd}
         setRemoving={setRemoving}
@@ -185,6 +190,7 @@ function DeliveryRows({
   endpoint,
   userId,
   listing,
+  onResolved,
   onLinked,
   canAdd,
   setRemoving,
@@ -192,6 +198,7 @@ function DeliveryRows({
   endpoint: string;
   userId: string;
   listing: DeliveryList;
+  onResolved: () => void;
   onLinked: () => void;
   canAdd: boolean;
   setRemoving: (item: Delivery) => void;
@@ -258,6 +265,7 @@ function DeliveryRows({
                     userId={userId}
                     suggested={item.repositoryName}
                     saved={item.destination}
+                    onResolved={onResolved}
                     onLinked={onLinked}
                   />
                 </div>
@@ -274,4 +282,11 @@ function DeliveryRows({
       ) : null}
     </>
   );
+}
+
+function removalFailure(error: unknown) {
+  return isAxiosError(error) && error.response?.status === 409
+    ? (issueConflictMessage(error) ??
+        'Conclua o vínculo do repositório antes de remover a entrega.')
+    : 'Não foi possível remover a entrega. Confira a lista e tente novamente.';
 }

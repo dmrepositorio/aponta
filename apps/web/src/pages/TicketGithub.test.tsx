@@ -1,138 +1,15 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { screen, within } from '@testing-library/react';
+import type userEvent from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';
 import { api } from '../lib/api';
-import { useAuthStore } from '../stores/authStore';
-import { TicketDetailPage } from './TicketDetailPage';
+import { endpoint, openTicket, repository } from './__mocks__/openGithubTicket';
 
 vi.mock('../lib/api', () => ({
   api: { get: vi.fn(), patch: vi.fn(), post: vi.fn(), delete: vi.fn() },
 }));
-const endpoint = '/tickets/t1/github-links';
-const repository = 'dmrepositorio/aponta';
-const pr = { id: 'l1', repository, kind: 'PULL_REQUEST', number: 1014 };
+
 const address = 'https://github.com/' + repository + '/pull/1014';
 const label = 'URL da issue ou pull request';
-
-async function openTicket({
-  role = 'AGENT',
-  allowed = true,
-  enabled = true,
-  section = true,
-  canManage = true,
-  technical = {},
-  existing = false,
-  fail = false,
-  tab = 'github',
-}: {
-  role?: 'AGENT' | 'CLIENT' | 'CLIENT_MASTER';
-  allowed?: boolean;
-  enabled?: boolean;
-  section?: boolean;
-  canManage?: boolean;
-  technical?: Record<string, unknown>;
-  existing?: boolean;
-  fail?: boolean;
-  tab?: string;
-} = {}) {
-  vi.clearAllMocks();
-  useAuthStore.setState({
-    token: 'demo',
-    user: { role, sub: 'u', email: 'user@example.org' },
-  });
-  let linked = existing;
-  vi.mocked(api.post).mockImplementation(async () => {
-    linked = true;
-    return { data: pr };
-  });
-  vi.mocked(api.delete).mockImplementation(async () => {
-    linked = false;
-    return { data: {} };
-  });
-  vi.mocked(api.get).mockImplementation(async (path) => {
-    if (path === '/feature-flags')
-      return { data: { 'github-chamado': enabled } };
-    if (path === '/auth/me')
-      return {
-        data: { permissions: allowed ? ['MANAGE_JIRA_GITHUB_ISSUES'] : [] },
-      };
-    if (path === '/tickets/t1')
-      return {
-        data: {
-          id: 't1',
-          protocol: 'AP-1',
-          title: 'Rede',
-          description: 'Teste',
-          priority: 'HIGH',
-          status: 'OPEN',
-          serviceDeskId: 's1',
-          serviceDesk: {
-            ticketSections: [
-              { key: 'GENERAL_INFO', enabled: true },
-              { key: 'GITHUB', enabled: section },
-            ],
-          },
-        },
-      };
-    if (path === '/tickets/t1/technical-deliveries')
-      return {
-        data: {
-          canManage,
-          canConfigure: true,
-          organization: { id: 'o', name: 'Loja', acronym: 'abc' },
-          types: [
-            {
-              id: 'java',
-              name: 'Java',
-              prefix: 'snk-java',
-              aliases: [],
-              active: true,
-            },
-            {
-              id: 'old',
-              name: 'Legado',
-              prefix: 'snk-old',
-              aliases: [],
-              active: false,
-            },
-          ],
-          deliveries: [],
-          ...technical,
-        },
-      };
-    if (path === endpoint) {
-      if (fail) {
-        fail = false;
-        throw new Error('indisponível');
-      }
-      return {
-        data: {
-          canManage,
-          repositories: [repository],
-          links: linked ? [pr] : [],
-        },
-      };
-    }
-    return { data: [] };
-  });
-  render(
-    <QueryClientProvider
-      client={
-        new QueryClient({ defaultOptions: { queries: { retry: false } } })
-      }
-    >
-      <MemoryRouter initialEntries={['/tickets/t1?tab=' + tab]}>
-        <Routes>
-          <Route path="/tickets/:id" element={<TicketDetailPage />} />
-        </Routes>
-      </MemoryRouter>
-    </QueryClientProvider>,
-  );
-  await screen.findByRole('heading', { name: 'Rede' });
-  return userEvent.setup();
-}
 
 it('carrega ao abrir, salva a referência sem parâmetros e confirma antes de desvincular', async () => {
   const user = await openTicket({ tab: 'geral' });
@@ -441,4 +318,126 @@ it('orienta concluir o vínculo antes de remover a entrega pendente', async () =
   expect(
     await screen.findByText(/Conclua o vínculo do repositório/),
   ).toBeVisible();
+});
+
+const action = (name: string) => screen.getByRole('button', { name });
+async function reviewIssue() {
+  const user = await openTicket({ canCreate: true });
+  await showLinks(user);
+  await screen.findByLabelText(label);
+  await user.click(action('Criar issue'));
+  const title = await screen.findByLabelText(/Título da issue/);
+  const body = screen.getByLabelText(/Descrição da issue/);
+  expect(title).toHaveValue('');
+  expect(body).toHaveValue('');
+  expect(action('Revisar')).toBeDisabled();
+  await user.type(title, 'Teste manual');
+  await user.type(body, 'Um detalhe');
+  await user.click(action('Revisar'));
+  expect(screen.getByText('Teste manual')).toBeVisible();
+  expect(screen.getByText('Um detalhe')).toBeVisible();
+  expect(
+    within(screen.getByRole('dialog')).getByText(repository),
+  ).toBeVisible();
+  expect(screen.getByText(/público/)).toBeVisible();
+  expect(action('Publicar no GitHub')).toBeDisabled();
+  await user.click(screen.getByRole('checkbox', { name: /Revisei/ }));
+  expect(api.post).not.toHaveBeenCalled();
+  return user;
+}
+
+it.each([{ canCreate: false }, { canCreate: true, canManage: false }])(
+  'omite publicação sem acesso %j',
+  async (options) => {
+    const user = await openTicket(options);
+    await showLinks(user);
+    await screen.findByText(/Nenhum vínculo/);
+    expect(screen.queryByRole('button', { name: 'Criar issue' })).toBeNull();
+  },
+);
+
+it('editar exige nova revisão e cancelar não publica', async () => {
+  const user = await reviewIssue();
+  await user.click(action('Editar'));
+  expect(
+    screen.queryByRole('button', { name: 'Publicar no GitHub' }),
+  ).toBeNull();
+  await user.type(screen.getByLabelText(/Título da issue/), ' novo');
+  await user.click(action('Revisar'));
+  expect(screen.getByText('Teste manual novo')).toBeVisible();
+  expect(action('Publicar no GitHub')).toBeDisabled();
+  await user.click(action('Cancelar'));
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(api.post).not.toHaveBeenCalled();
+});
+
+it('envia apenas a revisão confirmada uma vez e atualiza os vínculos', async () => {
+  const user = await reviewIssue();
+  vi.mocked(api.post).mockResolvedValueOnce({
+    data: { number: 123, linked: true },
+  });
+  const before = vi
+    .mocked(api.get)
+    .mock.calls.filter(([path]) => path === endpoint).length;
+  await user.dblClick(action('Publicar no GitHub'));
+  expect(api.post).toHaveBeenCalledTimes(1);
+  expect(api.post).toHaveBeenCalledWith('/tickets/t1/github-issues', {
+    repository,
+    title: 'Teste manual',
+    body: 'Um detalhe',
+    confirmed: true,
+    requestId: expect.stringMatching(/^[a-f0-9-]{36}$/),
+  });
+  expect(
+    await screen.findByText(/Issue #123 criada e vinculada/),
+  ).toBeVisible();
+  expect(
+    vi.mocked(api.get).mock.calls.filter(([path]) => path === endpoint).length,
+  ).toBeGreaterThan(before);
+});
+
+it('preserva o link para associar manualmente sem oferecer republicação', async () => {
+  const user = await reviewIssue();
+  vi.mocked(api.post).mockResolvedValueOnce({
+    data: { number: 321, linked: false },
+  });
+  await user.click(action('Publicar no GitHub'));
+  expect(
+    await screen.findByRole('link', { name: /Issue #321/i }),
+  ).toHaveAttribute('href', 'https://github.com/' + repository + '/issues/321');
+  expect(
+    screen.queryByRole('button', { name: 'Publicar no GitHub' }),
+  ).toBeNull();
+  expect(screen.getByText(/manualmente/)).toBeVisible();
+});
+
+it.each([409, 504, 502, 503, 500, undefined])(
+  'resultado incerto %s bloqueia reenvio',
+  async (status) => {
+    const user = await reviewIssue();
+    vi.mocked(api.post).mockRejectedValueOnce({
+      isAxiosError: true,
+      response: { status },
+    });
+    await user.click(action('Publicar no GitHub'));
+    expect(await screen.findByText(/Confira o GitHub/)).toBeVisible();
+    expect(
+      screen.queryByRole('button', { name: 'Publicar no GitHub' }),
+    ).toBeNull();
+    expect(api.post).toHaveBeenCalledTimes(1);
+  },
+);
+
+it('rejeição confirmada mantém o texto editável', async () => {
+  const user = await reviewIssue();
+  vi.mocked(api.post).mockRejectedValueOnce({
+    isAxiosError: true,
+    response: {
+      status: 502,
+      data: { message: 'O GitHub recusou a publicação.' },
+    },
+  });
+  await user.click(action('Publicar no GitHub'));
+  expect(await screen.findByText(/GitHub recusou/)).toBeVisible();
+  expect(screen.getByLabelText(/Título da issue/)).toHaveValue('Teste manual');
 });

@@ -1,3 +1,29 @@
+# Issues por entrega técnica · #1028
+
+Plano para a etapa 3 da [SPEC #1022](../docs/delivery/specs/GH-1022.md), AC-04 e AC-05. Base `00b0ce5d`. Retomar o [PR #1021](https://github.com/dmrepositorio/aponta/pull/1021) de #1018 em `e5e41967`, com #1019 e #1020. Não publicar o fluxo anterior isoladamente.
+
+O consultor deve identificar qual entrega receberá a issue, revisar o envio e recuperar uma associação incompleta. Sem GitHub Projects, mudanças de CI/CD dos destinos, publicação real de teste ou alteração no fluxo de PRs.
+
+## Decisão de produto
+
+Em chamados com entregas técnicas: exigir uma entrega nas novas issues, inclusive por URL. Selecionar automaticamente a única opção compatível, pedir escolha entre várias e orientar a configurar o repositório quando faltar destino. Nunca reatribuir vínculos antigos. Preservar o fluxo avulso em chamados sem entregas.
+
+## Execução, em ordem
+
+1. Reconciliar a base do PR. Resolver divergências no schema Prisma, registro de flags, serviço de vínculos, módulo de chamados, aba GitHub e testes. Manter as duas abas e a confirmação de criação de repositório. Provar que as migrações coexistem e que a criação de issues segue desligada por padrão.
+2. AC-04 · Associação manual. Acrescentar referência opcional de entrega nos vínculos e nas tentativas, preservando a unicidade por chamado, repositório e número. Aceitar `deliveryId` no POST de github-links. Revalidar destino no servidor, verificar o tipo e a identidade da issue no GitHub. Rejeitar divergência antes de gravar. Não permitir apagar ou trocar silenciosamente uma entrega com associações ativas.
+3. AC-05 · Criação e recuperação. Estender a tentativa de #1018 com a entrega, vinculando a confirmação a usuário, chamado, destino e texto revisado. Reservar antes do envio. Persistir o número antes do vínculo. Na retomada, repetir apenas o vínculo local após nova validação. Resultado externo incerto exige conferência, nunca reenvio automático.
+4. AC-04 e AC-05 · Interface e aceite. Em “Issues e PRs”, mostrar entrega e repositório, exigir revisão de título e descrição inicialmente vazios e invalidar a confirmação a cada edição. Distinguir “Vínculo pendente” de “Vinculada” e oferecer “Retomar vínculo” após reabrir. Não concluir o chamado. Conferir teclado e celular.
+
+## Provas e limites
+
+- Todas as escritas exigem usuário autorizado, acesso à mesa e ao chamado, cliente correto e destino ativo da instalação. Manter a lista permitida de #1018 como restrição adicional. Revalidar o estado local na gravação depois da consulta externa. Nenhuma chamada externa dentro da transação.
+- AC-04 · Cobrir API direta sem entrega, outra mesa ou cliente, repositório alterado, indisponibilidade, PR apresentado como issue, duplicidade, mais de uma entrega, vínculos anteriores e chamado avulso. Não inferir destino por nome sozinho.
+- AC-05 · Cobrir edição e cancelamento sem envio, autorização revogada, concorrência, resposta incerta e falha local após sucesso externo. Com GitHub simulado e banco isolado, provar uma publicação e um vínculo após retomar. Não preencher o texto com dados do chamado.
+- TDD por fatia. Rodar testes focados, E2E isolado, typecheck, build e suíte do projeto. QA independente no novo SHA e CI antes da fila. Desligar a criação deve preservar histórico e vínculos existentes.
+
+---
+
 # Criação de repositório privado por modelo · #1032
 
 [Entrega #1032](https://github.com/dmrepositorio/aponta/issues/1032) da [SPEC #1022](https://github.com/dmrepositorio/aponta/issues/1022), [AC-11 a AC-15](../docs/delivery/specs/GH-1022.md). Base 08417940, especificação 81e46697. Fluxo completo. #1025 e #1030 publicados. O vínculo de issues pertence à #1028.

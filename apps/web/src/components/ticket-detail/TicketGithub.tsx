@@ -1,13 +1,8 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
-import {
-  CircleDot,
-  ExternalLink,
-  GitPullRequest,
-  Link2,
-  Unlink,
-} from 'lucide-react';
+import { Link2 } from 'lucide-react';
+import { type GithubLink, LinkRow, reference } from './GithubLinkRow';
 import { api } from '../../lib/api';
 import { TechnicalDeliveries, useDeliveryList } from './TechnicalDeliveries';
 import {
@@ -17,121 +12,78 @@ import {
   EzSpinner,
   EzTextInput,
   EzSegmented,
-  EzTooltip,
 } from '../ds';
 
-interface GithubLink {
-  id: string;
-  repository: string;
-  kind: 'ISSUE' | 'PULL_REQUEST';
-  number: number;
-}
+import { TicketGithubIssue } from './TicketGithubIssue';
+
+import {
+  DeliveryChoice,
+  distinguishDeliveries,
+  issueUrl,
+  PendingIssues,
+  type IssueDestination,
+  type PendingIssue,
+} from './GithubIssueDestination';
+
+import { parseReference } from './githubReference';
+import {
+  IssueReconciliation,
+  type UncertainIssue,
+} from './IssueReconciliation';
 
 interface LinkList {
+  uncertainIssues?: UncertainIssue[];
+  requiresDelivery?: boolean;
+  issueDestinations?: IssueDestination[];
+  pendingIssues?: PendingIssue[];
+  canCreate?: boolean;
   canManage: boolean;
   repositories: string[];
   links: GithubLink[];
 }
 
-function reference(link: GithubLink) {
-  return (
-    (link.kind === 'ISSUE' ? 'Issue' : 'Pull request') + ' #' + link.number
-  );
-}
-
-function githubAddress(item: GithubLink) {
-  const path = item.kind === 'ISSUE' ? 'issues' : 'pull';
-  return (
-    'https://github.com/' + item.repository + '/' + path + '/' + item.number
-  );
-}
-
-// Transmitir só a referência, nunca parâmetros da página ou âncoras de comentários.
-function parseReference(input: string, allowed: string[]) {
-  const match =
-    /^https:\/\/github\.com\/([a-z\d-]+\/[a-z\d._-]+)\/(issues|pull)\/([1-9]\d{0,9})\/?(?:[?#][^\s]*)?$/i.exec(
-      input.trim(),
-    );
-  if (!match || Number(match[3]) > 2147483647) return null;
-  const repository = match[1].toLowerCase();
-  if (!allowed.includes(repository)) return null;
-  return {
-    repository,
-    number: Number(match[3]),
-    url:
-      'https://github.com/' +
-      repository +
-      '/' +
-      match[2].toLowerCase() +
-      '/' +
-      match[3],
-  };
-}
-
-function LinkRow({
-  link,
-  canManage,
-  remove,
-  disabled,
-}: {
-  link: GithubLink;
-  canManage: boolean;
-  remove: () => void;
-  disabled: boolean;
-}) {
-  const Icon = link.kind === 'ISSUE' ? CircleDot : GitPullRequest;
-  return (
-    <li className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-3 py-2">
-      <a
-        href={githubAddress(link)}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="ez-focus flex min-h-11 min-w-0 items-center gap-3 rounded-control text-brand-800 hover:underline"
-      >
-        <Icon aria-hidden size={18} className="shrink-0" />
-        <span className="min-w-0 [overflow-wrap:anywhere]">
-          <span className="block font-semibold">{reference(link)}</span>
-          <span className="text-gray-600">{link.repository}</span>
-        </span>
-        <ExternalLink aria-hidden size={14} className="shrink-0" />
-        <span className="sr-only">Abrir em nova aba</span>
-      </a>
-      {canManage && (
-        <EzTooltip content="Desvincular" position="left">
-          <EzButton
-            title="Desvincular"
-            leftIcon={Unlink}
-            aria-label={
-              'Desvincular ' + reference(link) + ' de ' + link.repository
-            }
-            onClick={remove}
-            type="button"
-            disabled={disabled}
-            size="small"
-            variant="tertiary"
-            className="text-gray-600"
-          />
-        </EzTooltip>
-      )}
-    </li>
-  );
-}
-
-function useGithubLinks(ticketId: string, userId: string) {
+function useGithubLinks(
+  ticketId: string,
+  userId: string,
+  deliveries: ReturnType<typeof useDeliveryList>,
+) {
   const endpoint = '/tickets/' + ticketId + '/github-links';
-  const query = useQuery<LinkList>({
+  const query = useQuery({
     queryKey: ['tickets', ticketId, 'github-links', userId],
     queryFn: async () => (await api.get<LinkList>(endpoint)).data,
+    select: (listing) => ({
+      ...listing,
+      issueDestinations: distinguishDeliveries(
+        listing.issueDestinations ?? [],
+        deliveries.data?.deliveries ?? [],
+      ),
+    }),
     retry: false,
     gcTime: 0,
   });
   const [address, setAddress] = useState('');
+  const [choice, choose] = useState('');
+  const item = parseReference(address, query.data?.repositories ?? []);
+  const technical = !!(item?.isIssue && query.data?.requiresDelivery);
+  const choices = technical
+    ? (query.data?.issueDestinations ?? []).filter(
+        (destination) => destination.repository === item?.repository,
+      )
+    : [];
+  const delivery =
+    choices.length === 1
+      ? choices[0]
+      : choices.find((option) => option.deliveryId === choice);
   const [removing, setRemoving] = useState<GithubLink | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const pending = useRef(false);
-  async function save(action: () => Promise<unknown>, message: string) {
+  async function save(
+    action: () => Promise<unknown>,
+    message: string,
+    clearUrl = false,
+  ) {
     if (pending.current || !query.data?.canManage) return;
     pending.current = true;
     setBusy(true);
@@ -140,12 +92,12 @@ function useGithubLinks(ticketId: string, userId: string) {
     try {
       await action();
       setNotice(message);
-      if (!removing) setAddress('');
+      if (clearUrl) setAddress('');
     } catch (reason) {
       const status = isAxiosError(reason) ? reason.response?.status : undefined;
       setError(
         status === 409
-          ? 'O item já está vinculado a este chamado.'
+          ? 'Confira os vínculos e o repositório atual da entrega.'
           : status === 403
             ? 'Você não tem permissão para alterar os vínculos.'
             : 'Não foi possível atualizar os vínculos. Confira a lista e tente novamente.',
@@ -161,7 +113,7 @@ function useGithubLinks(ticketId: string, userId: string) {
     event.preventDefault();
     if (!query.data?.canManage) return;
     setNotice('');
-    const item = parseReference(address, query.data.repositories);
+    if (technical && !delivery) return;
     if (!item) {
       setError(
         'Informe a URL de uma issue ou pull request de um repositório permitido.',
@@ -178,14 +130,35 @@ function useGithubLinks(ticketId: string, userId: string) {
       return;
     }
     void save(
-      () => api.post(endpoint, { url: item.url }),
+      () =>
+        api.post(endpoint, {
+          url: item.url,
+          ...(delivery && { deliveryId: delivery.deliveryId }),
+        }),
       'Vínculo adicionado.',
+      true,
     );
   }
   return {
     query,
     address,
-    setAddress,
+    setAddress: (url: string) => {
+      setAddress(url);
+      choose('');
+    },
+    choices,
+    delivery,
+    technical,
+    choose,
+    resume: (issue: PendingIssue) =>
+      save(
+        () =>
+          api.post(endpoint, {
+            url: issueUrl(issue),
+            deliveryId: issue.deliveryId,
+          }),
+        'Issue vinculada.',
+      ),
     removing,
     setRemoving,
     busy,
@@ -206,8 +179,8 @@ export function TicketGithub({
   ticketId: string;
   userId: string;
 }) {
-  const links = useGithubLinks(ticketId, userId);
   const deliveries = useDeliveryList(ticketId, userId);
+  const links = useGithubLinks(ticketId, userId, deliveries);
   const [view, setView] = useState<'deliveries' | 'links'>('deliveries');
   const count = deliveries.data?.deliveries?.length;
   const total = links.query.data?.links.length;
@@ -246,26 +219,20 @@ export function TicketGithub({
           query={deliveries}
         />
       </div>
-      {view === 'links' && <LinkedItems state={links} />}
+      {view === 'links' && <LinkedItems ticketId={ticketId} state={links} />}
     </section>
   );
 }
 
-function LinkedItems({ state }: { state: ReturnType<typeof useGithubLinks> }) {
-  const {
-    query,
-    address,
-    setAddress,
-    removing,
-    setRemoving,
-    busy,
-    error,
-    setError,
-    notice,
-    setNotice,
-    submit,
-    unlink,
-  } = state;
+function LinkedItems({
+  ticketId,
+  state,
+}: {
+  ticketId: string;
+  state: ReturnType<typeof useGithubLinks>;
+}) {
+  const { query, resume, removing, setRemoving, busy, error, notice, unlink } =
+    state;
   if (query.isPending) return <EzSpinner label="Consultando vínculos…" />;
   if (query.isError)
     return (
@@ -280,56 +247,71 @@ function LinkedItems({ state }: { state: ReturnType<typeof useGithubLinks> }) {
         />
       </div>
     );
-  const { links, repositories, canManage } = query.data;
+  const {
+    repositories,
+    canManage,
+    canCreate,
+    requiresDelivery,
+    issueDestinations,
+    pendingIssues = [],
+  } = query.data;
+  const destinations = requiresDelivery ? issueDestinations : undefined;
+  const noDestination = requiresDelivery && issueDestinations.length === 0;
   return (
     <section aria-label="Vínculos do chamado" className="space-y-4">
-      <div>
-        <h2 className="text-base font-semibold">
-          Issues e pull requests do chamado
-        </h2>
-        <p className="mt-1 text-gray-600">
-          Estes vínculos valem para o chamado inteiro.
-        </p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-base font-semibold">
+            Issues e pull requests do chamado
+          </h2>
+          <p className="mt-1 text-gray-600">
+            {requiresDelivery
+              ? 'Cada nova issue precisa de uma entrega técnica.'
+              : 'Estes vínculos valem para o chamado inteiro.'}
+          </p>
+        </div>
+        {canCreate &&
+          canManage &&
+          !noDestination &&
+          repositories.length > 0 && (
+            <TicketGithubIssue
+              key={JSON.stringify([
+                repositories,
+                destinations,
+                pendingIssues,
+                query.data.uncertainIssues,
+              ])}
+              destinations={destinations}
+              ticketId={ticketId}
+              repositories={repositories}
+              reload={() => void query.refetch()}
+            />
+          )}
       </div>
+      <IssueReconciliation
+        canManage={canManage}
+        ticketId={ticketId}
+        attempts={query.data.uncertainIssues}
+        disabled={busy}
+        reload={() => void query.refetch()}
+      />
+      {canManage && pendingIssues.length > 0 && (
+        <PendingIssues issues={pendingIssues} busy={busy} resume={resume} />
+      )}
+      {canManage && noDestination && (
+        <EzAlert variant="warning">
+          Em Entregas, vincule um repositório à entrega técnica. Confira também
+          a lista de repositórios permitidos com o administrador.
+        </EzAlert>
+      )}
       {!repositories.length ? (
         <p>Nenhum repositório habilitado.</p>
       ) : canManage ? (
-        <form onSubmit={submit} noValidate className="space-y-2">
-          <div className="flex flex-wrap items-end gap-3">
-            <div className="min-w-0 flex-[1_1_20rem]">
-              <EzTextInput
-                label="URL da issue ou pull request"
-                type="url"
-                autoComplete="off"
-                spellCheck={false}
-                maxLength={2048}
-                value={address}
-                placeholder={
-                  'https://github.com/' + repositories[0] + '/issues/123'
-                }
-                disabled={busy}
-                onChange={(event) => {
-                  setAddress(event.target.value);
-                  setError('');
-                  setNotice('');
-                }}
-              />
-            </div>
-            <EzButton
-              type="submit"
-              label="Vincular"
-              disabled={!address.trim() || busy}
-              leftIcon={Link2}
-              loading={busy && !removing}
-            />
-          </div>
-          <p className="text-xs text-gray-600 [overflow-wrap:anywhere]">
-            {repositories.length === 1
-              ? 'Repositório permitido'
-              : 'Repositórios permitidos'}{' '}
-            · {repositories.join(', ')}
-          </p>
-        </form>
+        <ManualLinkForm
+          state={state}
+          listing={query.data}
+          noDestination={noDestination}
+        />
       ) : (
         <p className="text-gray-600">
           Somente atendentes vinculados à mesa podem alterar os vínculos.
@@ -339,26 +321,7 @@ function LinkedItems({ state }: { state: ReturnType<typeof useGithubLinks> }) {
       <span role="status" className="sr-only">
         {notice}
       </span>
-      {links.length ? (
-        <ul
-          aria-label="Itens vinculados"
-          className="divide-y divide-gray-200 rounded-control border border-gray-200"
-        >
-          {links.map((link) => (
-            <LinkRow
-              key={link.id}
-              link={link}
-              canManage={canManage}
-              disabled={busy}
-              remove={() => setRemoving(link)}
-            />
-          ))}
-        </ul>
-      ) : repositories.length > 0 ? (
-        <p className="rounded-control border border-dashed border-gray-200 p-5 text-center text-gray-600">
-          Nenhum vínculo com o GitHub neste chamado.
-        </p>
-      ) : null}
+      <LinkedList listing={query.data} busy={busy} setRemoving={setRemoving} />
       {removing && canManage && (
         <EzDialog
           open
@@ -379,4 +342,139 @@ function LinkedItems({ state }: { state: ReturnType<typeof useGithubLinks> }) {
       )}
     </section>
   );
+}
+
+function ManualLinkForm({
+  state,
+  listing,
+  noDestination,
+}: {
+  state: ReturnType<typeof useGithubLinks>;
+  listing: LinkList;
+  noDestination?: boolean;
+}) {
+  const { repositories, requiresDelivery } = listing;
+  const {
+    address,
+    setAddress,
+    choices,
+    delivery,
+    technical,
+    choose,
+    setError,
+    setNotice,
+    submit,
+    busy,
+    removing,
+  } = state;
+  return (
+    <form onSubmit={submit} noValidate className="space-y-2">
+      <p className="text-gray-600">
+        Para vincular um item existente, cole o link do GitHub. Essa ação só
+        altera o Aponta.
+      </p>
+      <div className="flex flex-wrap items-end gap-3">
+        <div className="min-w-0 flex-[1_1_20rem]">
+          <EzTextInput
+            label="URL da issue ou pull request"
+            type="url"
+            autoComplete="off"
+            spellCheck={false}
+            maxLength={2048}
+            value={address}
+            placeholder={
+              requiresDelivery
+                ? 'Cole o link do GitHub'
+                : 'https://github.com/' + repositories[0] + '/issues/123'
+            }
+            disabled={busy}
+            onChange={(event) => {
+              setAddress(event.target.value);
+              setError('');
+              setNotice('');
+            }}
+          />
+        </div>
+        {choices.length > 1 && (
+          <div className="min-w-0 flex-[1_1_16rem]">
+            <DeliveryChoice
+              choices={choices}
+              value={delivery?.deliveryId ?? ''}
+              disabled={busy}
+              choose={(option) => choose(option.deliveryId)}
+            />
+          </div>
+        )}
+        <EzButton
+          type="submit"
+          label="Vincular"
+          disabled={!address.trim() || busy || (technical && !delivery)}
+          leftIcon={Link2}
+          loading={busy && !removing}
+        />
+      </div>
+      {technical && !noDestination && !choices.length && (
+        <EzAlert variant="warning">
+          Este repositório não corresponde a uma entrega. Confira o destino em
+          Entregas.
+        </EzAlert>
+      )}
+      {choices.length === 1 && (
+        <p role="status" className="text-sm text-gray-700">
+          Entrega técnica · {choices[0].typeName}
+        </p>
+      )}
+      <p className="text-xs text-gray-600 [overflow-wrap:anywhere]">
+        {repositories.length === 1
+          ? 'Repositório permitido'
+          : 'Repositórios permitidos'}{' '}
+        · {repositories.join(', ')}
+      </p>
+    </form>
+  );
+}
+
+function LinkedList({
+  listing,
+  busy,
+  setRemoving,
+}: {
+  listing: LinkList;
+  busy: boolean;
+  setRemoving: (link: GithubLink) => void;
+}) {
+  const {
+    links,
+    repositories,
+    canManage,
+    issueDestinations = [],
+    pendingIssues = [],
+  } = listing;
+  return links.length ? (
+    <ul
+      aria-label="Itens vinculados"
+      className="divide-y divide-gray-200 rounded-control border border-gray-200"
+    >
+      {links.map((link) => (
+        <LinkRow
+          key={link.id}
+          link={link}
+          typeName={
+            issueDestinations.find(
+              (option) => option.deliveryId === link.deliveryId,
+            )?.typeName
+          }
+          canManage={canManage}
+          disabled={busy}
+          remove={() => setRemoving(link)}
+        />
+      ))}
+    </ul>
+  ) : repositories.length > 0 &&
+    !pendingIssues.length &&
+    !listing.uncertainIssues?.length ? (
+    <p className="rounded-control border border-dashed border-gray-200 p-5 text-center text-gray-600">
+      Nenhum vínculo com o GitHub neste chamado.
+    </p>
+  ) : null;
 }

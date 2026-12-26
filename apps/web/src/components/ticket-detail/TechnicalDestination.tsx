@@ -1,3 +1,4 @@
+import { issueConflictMessage } from './GithubIssueDestination';
 import { useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ExternalLink, RefreshCw } from 'lucide-react';
@@ -22,6 +23,7 @@ interface Props {
   userId: string;
   suggested: string;
   saved?: SavedDestination | null;
+  onResolved: () => void;
   onLinked: () => void;
 }
 
@@ -115,6 +117,7 @@ export function TechnicalDestination({
   userId,
   suggested,
   saved,
+  onResolved,
   onLinked,
 }: Props) {
   const [created, setCreated] = useState<SavedDestination | null>(null);
@@ -124,7 +127,11 @@ export function TechnicalDestination({
   // A consulta pode salvar o único repositório no Aponta. Não a repita por foco ou reconexão.
   const query = useQuery({
     queryKey: ['technical-destination', userId, path, choice, version],
-    queryFn: async () => (await api.post<Resolution>(path, choice)).data,
+    queryFn: async () => {
+      const result = (await api.post<Resolution>(path, choice)).data;
+      if (selectedRepository(result)) onResolved();
+      return result;
+    },
     enabled: !saved || version > 0,
     retry: false,
     staleTime: Infinity,
@@ -144,14 +151,10 @@ export function TechnicalDestination({
   if (current && !editing)
     return <Saved destination={current} edit={() => resolve({}, true)} />;
   if (query.isError) {
-    const conflict =
-      isAxiosError(query.error) && query.error.response?.status === 409;
     return (
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p role="alert" className="text-gray-800">
-          {conflict
-            ? 'Confira o acrônimo e o tipo desta entrega antes de consultar novamente.'
-            : 'Não foi possível consultar os repositórios. Confira o acesso do GitHub App.'}
+          {destinationFailure(query.error)}
         </p>
         <EzButton
           variant="secondary"
@@ -221,4 +224,12 @@ export function TechnicalDestination({
       )}
     </div>
   );
+}
+
+function destinationFailure(error: unknown) {
+  const conflict = isAxiosError(error) && error.response?.status === 409;
+  return conflict
+    ? (issueConflictMessage(error) ??
+        'Confira o acrônimo e o tipo desta entrega antes de consultar novamente.')
+    : 'Não foi possível consultar os repositórios. Confira o acesso do GitHub App.';
 }
