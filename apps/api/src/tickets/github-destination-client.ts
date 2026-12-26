@@ -12,6 +12,7 @@ const installation = z.object({
   app_id: z.int().positive(),
   account: z.object({ login, type: z.literal('Organization') }),
   suspended_at: z.null(),
+  repository_selection: z.string().optional(),
 });
 const grant = z.object({
   token: z.string().min(1),
@@ -27,6 +28,8 @@ const repoPage = z.object({
         owner: z.object({ login }),
         name: z.string().min(1).max(100),
         archived: z.boolean(),
+        id: z.int().positive().optional(),
+        is_template: z.boolean().optional(),
       }),
     )
     .max(100),
@@ -82,7 +85,7 @@ export class GithubDestinationClient {
     }
   }
 
-  async listRepositories() {
+  async listRepositories(requireFullAccess = false) {
     const { appId, installationId, owner, privateKey } = this.credentials;
     const now = Math.floor(Date.now() / 1000);
     const jwt = new JwtService().sign(
@@ -92,6 +95,7 @@ export class GithubDestinationClient {
     const path = '/app/installations/' + installationId;
     const identity = await this.send(path, jwt, installation);
     if (
+      (requireFullAccess && identity.repository_selection !== 'all') ||
       String(identity.id) !== installationId ||
       String(identity.app_id) !== appId ||
       identity.account.login !== owner
@@ -110,7 +114,13 @@ export class GithubDestinationClient {
   private async repositories(token: string) {
     const repos = new Map<
       string,
-      { name: string; owner: string; archived: boolean }
+      {
+        name: string;
+        owner: string;
+        archived: boolean;
+        id?: number;
+        isTemplate?: boolean;
+      }
     >();
     let total: number | undefined;
     for (let page = 1; page <= 100; page++) {
@@ -129,6 +139,8 @@ export class GithubDestinationClient {
           name: repo.name,
           owner: repo.owner.login,
           archived: repo.archived,
+          id: repo.id,
+          isTemplate: repo.is_template,
         });
       }
       if (repos.size === total) return [...repos.values()];

@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   ServiceUnavailableException,
 } from '@nestjs/common';
@@ -61,6 +62,51 @@ export class GithubDestinations {
     } catch {
       return null;
     }
+  }
+  async inspectCreation(
+    target: Target & {
+      repositoryName: string;
+      type: { templateRepository: string | null };
+    },
+  ) {
+    const settings = this.settings();
+    const unavailable = () =>
+      new ServiceUnavailableException(
+        'Não foi possível confirmar o acesso à organização no GitHub.',
+      );
+    if (!settings) throw unavailable();
+    const { owner, installationId } = settings;
+    const candidates = await new GithubDestinationClient(settings)
+      .listRepositories(true)
+      .catch(() => {
+        throw unavailable();
+      });
+    const { matches } = resolveTechnicalRepositories(
+      candidates,
+      owner,
+      target.type,
+      target.acronym,
+      target.specialty ?? undefined,
+    );
+    if (
+      target.saved ||
+      matches.length ||
+      candidates.some(
+        (r) => r.name.toLowerCase() === target.repositoryName.toLowerCase(),
+      )
+    )
+      throw new ConflictException(
+        'Confira os destinos existentes antes de criar um repositório.',
+      );
+    const model = candidates.find(
+      (r) =>
+        r.name.toLowerCase() === target.type.templateRepository?.toLowerCase(),
+    );
+    if (!model?.isTemplate || model.archived || !model.id)
+      throw new ConflictException(
+        'Peça ao administrador para configurar um modelo válido e acessível.',
+      );
+    return { owner, installationId, templateId: String(model.id) };
   }
   available() {
     return !!this.settings();

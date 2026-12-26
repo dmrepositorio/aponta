@@ -1261,3 +1261,21 @@ model TicketTechnicalDelivery {
 
   @@unique([ticketId, repositoryName])
 }
+
+model RepositoryPreview {
+  id             String @id @default(uuid())
+  userId         String
+  ticketId       String
+  deliveryId     String
+  organizationId String
+  serviceDeskId  String
+  typeId         String
+  name           String
+  template       String
+  owner          String
+  installationId String
+  templateId     String
+  expiresAt      DateTime
+
+  @@index([expiresAt])
+}
