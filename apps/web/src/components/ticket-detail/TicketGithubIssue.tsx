@@ -178,7 +178,13 @@ function IssueForm({
       !review ||
       !confirmed ||
       sending.current ||
-      !repositories.includes(review.repository)
+      !(destinations
+        ? destinations.some(
+            (option) =>
+              option.deliveryId === review.deliveryId &&
+              option.repository === review.repository,
+          )
+        : repositories.includes(review.repository))
     )
       return;
     sending.current = true;

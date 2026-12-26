@@ -1,3 +1,37 @@
+# Autorização de issues por entrega · #1045
+
+[SPEC aprovada](../docs/delivery/specs/GH-1045.md) em 26/12/2026, base `44d99053`. Fluxo completo. Divisão aprovada na [issue principal](https://github.com/dmrepositorio/aponta/issues/1045). Uma entrega, na ordem abaixo, cada etapa depende da anterior.
+
+## 1. #1046 · Identificar e mostrar destinos permitidos
+
+AC-01 a AC-04 e AC-06. Sem dependências. Em `apps/api/src/tickets`, fazer o cliente GitHub preservar os dados necessários para confirmar acesso, privacidade, atividade e Issues habilitado. Usar uma consulta por instalação por leitura, com paginação, evitando consultas repetidas por entrega. Validar o vínculo salvo com o cliente atual, a mesa, o chamado e o tipo. Registrar `github-issues-por-entrega` desligada por padrão em `feature-flags.ts`.
+
+Separar a consulta externa da validação local em `github-destinations.ts` e `issue-delivery.ts`. Aplicar o resultado à leitura em `ticket-github-links.service.ts`, inclusive pendências, sem acrescentar destinos a `repositories`. Preservar o fluxo global se a consulta privada falhar.
+
+Provar em `technical-destination.spec.ts` e `ticket-github-links.spec.ts` que privados novos e existentes aparecem apenas nas entregas válidas. Testar dois clientes, dois chamados do mesmo cliente, acesso revogado, tipo inativo, nomes ambíguos, metadados ausentes e flag desligada. Avançar quando nenhuma referência fora do escopo for revelada.
+
+## 2. #1047 · Criar, vincular e recuperar sem duplicação
+
+AC-01 a AC-04 e AC-06. Primeiro cobrir vínculo por URL e remoção local em `ticket-github-link-input.ts` e `ticket-github-links.service.ts`. Conferir a identidade da issue no GitHub. Recusar PRs disfarçados e alterações de entrega. Depois aplicar a mesma política à criação, reserva e retomada em `ticket-github-issues.service.ts` e `issue-reconciliation.ts`. Revalidar acesso e destino antes da operação e conferir o estado local sob bloqueio, mantendo chamadas externas fora da transação.
+
+Provar nas suítes de links, issues e reconciliação que a troca de cliente após revisão impede o envio. Testar URL incorreta, acesso negado, concorrência, resposta perdida e falha local após sucesso remoto. Avançar com uma única publicação e um vínculo após recuperação, sem promover um destino privado a global.
+
+## 3. #1048 · Usar a entrega na aba GitHub
+
+AC-01, AC-05 e AC-06. Em `TicketGithub.tsx`, `TicketGithubIssue.tsx` e `githubReference.ts`, usar o par entrega e repositório para issues técnicas. Preservar a lista global para PRs e avulsos. Orientar quando faltar destino, selecionar uma opção única, pedir escolha entre várias e invalidar a revisão após edição. Usar o DS atual.
+
+Provar em `TicketGithubDelivery.test.tsx` e `TicketGithub.test.tsx` os três estados, URL e criação com lista global vazia, edição após revisão e PR recusado. Conferir teclado e celular antes do aceite visual.
+
+## 4. #1049 · Comprovar isolamento e documentar reversão
+
+Todos os ACs. Em `scripts/e2e_github_offline.sh` e nas fixtures e no teste `ticket-github.spec.ts` de `apps/web-e2e`, retirar o privado da lista global de teste. Executar também com lista explicitamente vazia. Usar dois clientes sintéticos, PostgreSQL descartável, navegador e GitHub simulado. Conferir negativa entre clientes, recuperação sem duplicação e retorno ao comportamento anterior com a flag desligada. Atualizar `docs/delivery/runbooks/github-repositorios.md` com ativação, falhas e reversão. Não alterar produção.
+
+## Verificação da entrega
+
+Por comportamento, registrar RED por asserção e GREEN em commits separados. Antes do QA, executar `pnpm test:afetados`, `bash scripts/e2e_github_offline.sh`, `pnpm exec nx run-many -t typecheck --projects=api,web,web-e2e` e `pnpm build`. Suíte completa por `pnpm test:projeto`. Exigir QA independente e os dois checks do CI no SHA final antes da fila.
+
+---
+
 # Issues por entrega técnica · #1028
 
 Plano para a etapa 3 da [SPEC #1022](../docs/delivery/specs/GH-1022.md), AC-04 e AC-05. Base `00b0ce5d`. Retomar o [PR #1021](https://github.com/dmrepositorio/aponta/pull/1021) de #1018 em `e5e41967`, com #1019 e #1020. Não publicar o fluxo anterior isoladamente.

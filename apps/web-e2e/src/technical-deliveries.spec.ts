@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 import { PrismaClient } from '@prisma/client';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { randomUUID } from 'node:crypto';
+import { verifyGeneratedIssue } from './support/generated-issue';
 import { loginAsSeededUser } from './support/seeded-login';
 
 test('Entregas técnicas validam cliente, catálogo e escopo sem acessar o GitHub', async ({
@@ -342,6 +343,14 @@ test('Entregas técnicas validam cliente, catálogo e escopo sem acessar o GitHu
       await expect(mobileLink).toBeVisible();
       await page.reload();
       await expect(mobileLink).toBeVisible();
+      await verifyGeneratedIssue(
+        request,
+        headers,
+        post,
+        id,
+        mobile.id,
+        revised.name,
+      );
       expect(
         await prisma.ticketTechnicalDelivery.findUniqueOrThrow({
           where: { id: mobile.id },

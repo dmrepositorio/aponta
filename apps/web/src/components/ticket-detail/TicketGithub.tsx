@@ -63,7 +63,11 @@ function useGithubLinks(
   });
   const [address, setAddress] = useState('');
   const [choice, choose] = useState('');
-  const item = parseReference(address, query.data?.repositories ?? []);
+  const item = parseReference(
+    address,
+    query.data?.repositories ?? [],
+    query.data?.requiresDelivery ? query.data.issueDestinations : undefined,
+  );
   const technical = !!(item?.isIssue && query.data?.requiresDelivery);
   const choices = technical
     ? (query.data?.issueDestinations ?? []).filter(
@@ -256,6 +260,9 @@ function LinkedItems({
     pendingIssues = [],
   } = query.data;
   const destinations = requiresDelivery ? issueDestinations : undefined;
+  const hasIssues = destinations
+    ? destinations.length > 0
+    : repositories.length > 0;
   const noDestination = requiresDelivery && issueDestinations.length === 0;
   return (
     <section aria-label="Vínculos do chamado" className="space-y-4">
@@ -270,23 +277,20 @@ function LinkedItems({
               : 'Estes vínculos valem para o chamado inteiro.'}
           </p>
         </div>
-        {canCreate &&
-          canManage &&
-          !noDestination &&
-          repositories.length > 0 && (
-            <TicketGithubIssue
-              key={JSON.stringify([
-                repositories,
-                destinations,
-                pendingIssues,
-                query.data.uncertainIssues,
-              ])}
-              destinations={destinations}
-              ticketId={ticketId}
-              repositories={repositories}
-              reload={() => void query.refetch()}
-            />
-          )}
+        {canCreate && canManage && hasIssues && (
+          <TicketGithubIssue
+            key={JSON.stringify([
+              repositories,
+              destinations,
+              pendingIssues,
+              query.data.uncertainIssues,
+            ])}
+            destinations={destinations}
+            ticketId={ticketId}
+            repositories={repositories}
+            reload={() => void query.refetch()}
+          />
+        )}
       </div>
       <IssueReconciliation
         canManage={canManage}
@@ -300,11 +304,12 @@ function LinkedItems({
       )}
       {canManage && noDestination && (
         <EzAlert variant="warning">
-          Em Entregas, vincule um repositório à entrega técnica. Confira também
-          a lista de repositórios permitidos com o administrador.
+          Em Entregas, confira o repositório vinculado e o acesso do GitHub App.
+          Para destinos públicos, confira a lista de repositórios permitidos com
+          o administrador.
         </EzAlert>
       )}
-      {!repositories.length ? (
+      {!repositories.length && !hasIssues ? (
         <p>Nenhum repositório habilitado.</p>
       ) : canManage ? (
         <ManualLinkForm
@@ -424,12 +429,26 @@ function ManualLinkForm({
           Entrega técnica · {choices[0].typeName}
         </p>
       )}
-      <p className="text-xs text-gray-600 [overflow-wrap:anywhere]">
-        {repositories.length === 1
-          ? 'Repositório permitido'
-          : 'Repositórios permitidos'}{' '}
-        · {repositories.join(', ')}
-      </p>
+      {requiresDelivery && !!listing.issueDestinations?.length && (
+        <p className="text-xs text-gray-600 [overflow-wrap:anywhere]">
+          Issues das entregas ·{' '}
+          {[
+            ...new Set(
+              listing.issueDestinations.map((option) => option.repository),
+            ),
+          ].join(', ')}
+        </p>
+      )}
+      {repositories.length > 0 && (
+        <p className="text-xs text-gray-600 [overflow-wrap:anywhere]">
+          {requiresDelivery
+            ? 'Pull requests'
+            : repositories.length === 1
+              ? 'Repositório permitido'
+              : 'Repositórios permitidos'}{' '}
+          · {repositories.join(', ')}
+        </p>
+      )}
     </form>
   );
 }
@@ -470,7 +489,7 @@ function LinkedList({
         />
       ))}
     </ul>
-  ) : repositories.length > 0 &&
+  ) : (repositories.length > 0 || issueDestinations.length > 0) &&
     !pendingIssues.length &&
     !listing.uncertainIssues?.length ? (
     <p className="rounded-control border border-dashed border-gray-200 p-5 text-center text-gray-600">

@@ -84,7 +84,11 @@ export class TicketGithubIssuesService {
     } = parsed.data;
     const access = await this.links.read(ticketId, user);
     if (!access.canManage) throw new ForbiddenException();
-    if (!access.repositories.includes(repository))
+    const scoped = !access.repositories.includes(repository);
+    if (
+      scoped &&
+      (!deliveryId || !this.flags.isEnabled('github-issues-por-entrega'))
+    )
       throw new BadRequestException('Repositório não permitido.');
     if (access.requiresDelivery && !deliveryId)
       throw new BadRequestException('Selecione uma entrega técnica.');
@@ -105,18 +109,29 @@ export class TicketGithubIssuesService {
         .update(JSON.stringify([title, description]))
         .digest('hex'),
     };
-    const previous = await this.previousResult(attempt);
+    const privateTarget = scoped
+      ? await this.links.verifyDestination(
+          ticketId,
+          repository,
+          deliveryId,
+          access.repositories,
+        )
+      : null;
+    if (scoped && !privateTarget) throw staleDelivery();
+    const previous = await this.previousResult(attempt, privateTarget);
     if (previous) return previous;
     if (!access.canCreate) throw unavailable();
 
     // O token e o POST ficam fora da transação. A reserva precisa estar
     // confirmada antes do envio, inclusive se o processo cair logo depois.
-    const target = await this.links.verifyDestination(
-      ticketId,
-      repository,
-      deliveryId,
-      access.repositories,
-    );
+    const target =
+      privateTarget ??
+      (await this.links.verifyDestination(
+        ticketId,
+        repository,
+        deliveryId,
+        access.repositories,
+      ));
     const publish = await this.publisher.prepare(repository);
     await this.reserve(attempt, user, target);
     let number: number;
@@ -145,7 +160,10 @@ export class TicketGithubIssuesService {
     }
   }
 
-  private async previousResult(attempt: Attempt) {
+  private async previousResult(
+    attempt: Attempt,
+    privateTarget: ReturnType<typeof issueTarget>,
+  ) {
     const { ticketId, actorId, requestId, repository, contentHash } = attempt;
     const previous = await this.prisma.ticketGithubIssueAttempt.findUnique({
       where: { requestId },
@@ -153,6 +171,9 @@ export class TicketGithubIssuesService {
     if (!previous) return null;
     if (
       previous.actorId !== actorId ||
+      (privateTarget &&
+        (previous.organizationId !== privateTarget.organizationId ||
+          previous.serviceDeskId !== privateTarget.serviceDeskId)) ||
       previous.ticketId !== ticketId ||
       previous.repository !== repository ||
       (previous.deliveryId ?? null) !== (attempt.deliveryId ?? null) ||
@@ -184,7 +205,8 @@ export class TicketGithubIssuesService {
     try {
       await this.links.write(ticketId, user, async (tx, repositories) => {
         if (!this.flags.isEnabled('github-criar-issue')) throw unavailable();
-        if (!repositories.includes(repository)) throw new ForbiddenException();
+        if (!target && !repositories.includes(repository))
+          throw new ForbiddenException();
         await this.links.recheckDestination(
           tx,
           ticketId,

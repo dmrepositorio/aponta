@@ -25,6 +25,7 @@ test('GitHub mantém o vínculo por chamado, bloqueia cliente e desvincula só n
     desk = randomUUID(),
     requester = randomUUID();
   const organizationId = randomUUID();
+  const secondCustomer = randomUUID();
   const email = requester + '@e2e.invalid';
   try {
     const seed = await prisma.user.findUniqueOrThrow({
@@ -65,6 +66,110 @@ test('GitHub mantém o vínculo por chamado, bloqueia cliente e desvincula só n
     );
     const headers = { Authorization: 'Bearer ' + token };
     const path = '/api/tickets/' + id + '/github-links';
+    async function prepareDelivery() {
+      await prisma.permissionGroup.create({
+        data: {
+          id: desk,
+          name: 'Issues ' + desk,
+          permissions: ['MANAGE_JIRA_GITHUB_ISSUES'],
+          userMembers: {
+            create: { user: { connect: { email: 'admin@aponta.com' } } },
+          },
+        },
+      });
+      await prisma.organization.create({
+        data: { id: organizationId, name: 'Teste Java', acronym: 'acoffline' },
+      });
+      await prisma.user.update({
+        where: { id: requester },
+        data: { organizationId },
+      });
+      const deliveries = '/api/tickets/' + id + '/technical-deliveries';
+      const { types } = await (
+        await request.get(deliveries, { headers })
+      ).json();
+      const java = types.find(
+        (type: { prefix: string }) => type.prefix === 'snk-java',
+      );
+      const created = await request.post(deliveries, {
+        headers,
+        data: { typeId: java.id, specialty: 'fiscal' },
+      });
+      expect(created.ok()).toBeTruthy();
+      const { id: deliveryId } =
+        await prisma.ticketTechnicalDelivery.findFirstOrThrow({
+          where: { ticketId: id },
+        });
+      return { deliveryId, deliveries };
+    }
+    async function resolveDelivery({
+      deliveryId,
+      deliveries,
+    }: {
+      deliveryId: string;
+      deliveries: string;
+    }) {
+      const resolve = await request.post(
+        deliveries + '/' + deliveryId + '/destination',
+        {
+          headers,
+          data: {},
+        },
+      );
+      expect(resolve.ok()).toBeTruthy();
+    }
+    if (
+      process.env['E2E_GITHUB_OFFLINE'] === 'true' &&
+      process.env['GITHUB_LINK_REPOSITORIES'] === ''
+    ) {
+      const enabled =
+        process.env['FEATURE_GITHUB_ISSUES_POR_ENTREGA'] === 'true';
+      const repository = 'dmrepositorio/snk-java-fiscal-acoffline';
+      const setup = await prepareDelivery();
+      await resolveDelivery(setup);
+      const { deliveryId } = setup;
+      const listing = await (await request.get(path, { headers })).json();
+      expect(listing).toMatchObject({
+        repositories: [],
+        canCreate: enabled,
+        requiresDelivery: true,
+        issueDestinations: enabled
+          ? [expect.objectContaining({ deliveryId, repository })]
+          : [],
+      });
+      const sibling = await (
+        await request.get('/api/tickets/' + other + '/github-links', {
+          headers,
+        })
+      ).json();
+      expect(sibling).toMatchObject({
+        repositories: [],
+        canCreate: false,
+        issueDestinations: [],
+      });
+      const save = await request.post(path, {
+        headers,
+        data: {
+          url: 'https://github.com/' + repository + '/issues/46',
+          deliveryId,
+        },
+      });
+      expect(save.status()).toBe(enabled ? 201 : 400);
+      await page.goto('/tickets/' + id + '?tab=github');
+      await page.getByRole('button', { name: /^Issues e PRs/ }).click();
+      await expect(
+        page.getByRole('heading', {
+          name: 'Issues e pull requests do chamado',
+        }),
+      ).toBeVisible();
+      await expect(
+        page.getByRole('button', { name: 'Criar issue' }),
+      ).toHaveCount(enabled ? 1 : 0);
+      await expect(page.getByRole('link', { name: /Issue #46/ })).toHaveCount(
+        enabled ? 1 : 0,
+      );
+      return;
+    }
     const address = 'https://github.com/dmrepositorio/aponta/issues/1015';
     await page.goto('/tickets/' + id + '?tab=github');
     const linksView = page.getByRole('button', { name: /^Issues e PRs/ });
@@ -150,39 +255,7 @@ test('GitHub mantém o vínculo por chamado, bloqueia cliente e desvincula só n
       const refreshed = await request.get(path, { headers });
       expect((await refreshed.json()).links).toHaveLength(1);
 
-      await prisma.permissionGroup.create({
-        data: {
-          id: desk,
-          name: 'Issues ' + desk,
-          permissions: ['MANAGE_JIRA_GITHUB_ISSUES'],
-          userMembers: {
-            create: { user: { connect: { email: 'admin@aponta.com' } } },
-          },
-        },
-      });
-      await prisma.organization.create({
-        data: { id: organizationId, name: 'Teste Java', acronym: 'acoffline' },
-      });
-      await prisma.user.update({
-        where: { id: requester },
-        data: { organizationId },
-      });
-      const deliveries = '/api/tickets/' + id + '/technical-deliveries';
-      const { types } = await (
-        await request.get(deliveries, { headers })
-      ).json();
-      const java = types.find(
-        (type: { prefix: string }) => type.prefix === 'snk-java',
-      );
-      const created = await request.post(deliveries, {
-        headers,
-        data: { typeId: java.id, specialty: 'fiscal' },
-      });
-      expect(created.ok()).toBeTruthy();
-      const { id: deliveryId } =
-        await prisma.ticketTechnicalDelivery.findFirstOrThrow({
-          where: { ticketId: id },
-        });
+      const { deliveryId, deliveries } = await prepareDelivery();
       const bypass = await request.post(path, {
         headers,
         data: { url: address },
@@ -194,15 +267,18 @@ test('GitHub mantém o vínculo por chamado, bloqueia cliente e desvincula só n
       });
       expect([400, 409]).toContain(bypassCreate.status());
       const repository = 'dmrepositorio/snk-java-fiscal-acoffline';
-      const resolve = await request.post(
-        deliveries + '/' + deliveryId + '/destination',
-        {
-          headers,
-          data: {},
-        },
-      );
-      expect(resolve.ok()).toBeTruthy();
+      await resolveDelivery({ deliveryId, deliveries });
       const issueUrl = 'https://github.com/' + repository + '/issues/';
+      const scoped = await (await request.get(path, { headers })).json();
+      expect(scoped.repositories).toEqual(['dmrepositorio/aponta']);
+      expect(scoped.issueDestinations).toContainEqual(
+        expect.objectContaining({ deliveryId, repository }),
+      );
+      const privatePR = await request.post(path, {
+        headers,
+        data: { url: issueUrl.replace('/issues/', '/pull/') + '46' },
+      });
+      expect(privatePR.status()).toBe(400);
       const wrongType = await request.post(path, {
         headers,
         data: { url: issueUrl + '45', deliveryId },
@@ -243,6 +319,38 @@ test('GitHub mantém o vínculo por chamado, bloqueia cliente e desvincula só n
       await expect(linksView).toHaveText('Issues e PRs (3)');
       const final = await (await request.get(path, { headers })).json();
       expect(final.pendingIssues).toEqual([]);
+      // A mudança de cliente deve esconder inclusive os vínculos já gravados.
+      await prisma.organization.create({
+        data: { id: secondCustomer, name: 'Outro cliente', acronym: 'xyz' },
+      });
+      const switchCustomer = (commercialOrganizationId: string | null) =>
+        prisma.ticket.update({
+          where: { id },
+          data: { commercialOrganizationId },
+        });
+      await switchCustomer(secondCustomer);
+      const hidden = await (await request.get(path, { headers })).json();
+      expect(hidden).toMatchObject({
+        issueDestinations: [],
+        pendingIssues: [],
+        uncertainIssues: [],
+        canCreate: false,
+      });
+      expect(JSON.stringify(hidden)).not.toContain(repository);
+      const privateLink = final.links.find(
+        (link: { number: number }) => link.number === 47,
+      );
+      expect(
+        (
+          await request.delete(path + '/' + privateLink.id, { headers })
+        ).status(),
+      ).toBe(404);
+      const crossCustomer = await request.post(path, {
+        headers,
+        data: { url: issueUrl + '46', deliveryId },
+      });
+      expect(crossCustomer.status()).toBe(409);
+      await switchCustomer(null);
       const removal = await request.delete(deliveries + '/' + deliveryId, {
         headers,
       });
@@ -320,7 +428,9 @@ test('GitHub mantém o vínculo por chamado, bloqueia cliente e desvincula só n
     await prisma.serviceDesk.deleteMany({ where: { id: desk } });
     await prisma.user.deleteMany({ where: { id: requester } });
     await prisma.permissionGroup.deleteMany({ where: { id: desk } });
-    await prisma.organization.deleteMany({ where: { id: organizationId } });
+    await prisma.organization.deleteMany({
+      where: { id: { in: [organizationId, secondCustomer] } },
+    });
     await prisma.$disconnect();
   }
 });

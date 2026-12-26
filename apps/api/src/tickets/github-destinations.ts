@@ -147,6 +147,18 @@ export class GithubDestinations {
   available() {
     return !!this.settings();
   }
+  async privateIssueRepositories() {
+    const settings = this.settings();
+    if (!settings || !this.flags.isEnabled('github-issues-por-entrega'))
+      return [];
+    const { candidates } = await new GithubDestinationClient(
+      settings,
+    ).listRepositories();
+    return candidates
+      .filter((repo) => repo.privateIssues)
+      .map((repo) => (repo.owner + '/' + repo.name).toLowerCase());
+  }
+
   async resolve(
     target: Target,
     body: unknown,

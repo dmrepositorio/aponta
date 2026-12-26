@@ -32,6 +32,14 @@ export const FEATURE_FLAGS: readonly FeatureFlag[] = [
     removeBy: '2027-03-31',
   },
   {
+    key: 'github-issues-por-entrega',
+    description:
+      'Autorizar issues no repositório privado vinculado à entrega do chamado',
+    owner: 'alfredo',
+    defaultValue: false,
+    removeBy: '2027-03-31',
+  },
+  {
     key: 'github-criar-issue',
     description: 'Publicar uma issue revisada pelo técnico a partir do chamado',
     owner: 'alfredo',

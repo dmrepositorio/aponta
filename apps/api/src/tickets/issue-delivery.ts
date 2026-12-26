@@ -17,7 +17,7 @@ export async function issueContext(
   db: Prisma.TransactionClient,
   ticketId: string,
   owner: string | null,
-  repositories: string[],
+  repositories: string[] | null,
 ) {
   const ticket = await db.ticket.findUnique({
     where: { id: ticketId },
@@ -62,7 +62,7 @@ export async function issueContext(
       return [];
     const repository = (owner + '/' + githubRepository).toLowerCase();
     if (
-      !repositories.includes(repository) ||
+      (repositories !== null && !repositories.includes(repository)) ||
       !resolveTechnicalRepositories(
         [{ owner, name: githubRepository, archived: false }],
         owner,
@@ -153,4 +153,49 @@ export async function assertIssueActor(
       !(await permissions.hasPermission(user.id, 'MANAGE_JIRA_GITHUB_ISSUES')))
   )
     throw new ForbiddenException();
+}
+
+function visibleLinks(organizationId: string | undefined) {
+  return [
+    { deliveryId: null },
+    ...(organizationId ? [{ delivery: { organizationId } }] : []),
+  ];
+}
+
+type IssueContext = Awaited<ReturnType<typeof issueContext>>;
+export function visibleWhere(
+  context: IssueContext,
+  repositories: string[],
+): Prisma.TicketGithubLinkWhereInput {
+  const global = {
+    repository: { in: repositories },
+    OR: visibleLinks(context.organizationId),
+  };
+  const scoped = context.destinations
+    .filter((row) => !repositories.includes(row.repository))
+    .map(({ repository, deliveryId }) => ({
+      repository,
+      deliveryId,
+      kind: 'ISSUE' as const,
+    }));
+  return scoped.length ? { OR: [global, ...scoped] } : global;
+}
+
+// Só remova vínculos privados cuja entrega continua idêntica à que foi
+// conferida fora da transação. O predicado global mantém o acesso legado.
+export function restrictedDestinations(
+  current: IssueContext,
+  verified: IssueContext | null,
+) {
+  return {
+    ...current,
+    destinations: current.destinations.filter((row) =>
+      verified?.destinations.some(
+        (previous) =>
+          previous.deliveryId === row.deliveryId &&
+          previous.repository === row.repository &&
+          JSON.stringify(previous.target) === JSON.stringify(row.target),
+      ),
+    ),
+  };
 }
