@@ -29,9 +29,7 @@ function setup(repos?: string) {
       findUnique: jest.fn().mockResolvedValue({ ...staff, active: true }),
     },
     ticketGithubIssueAttempt: {
-      findFirst: jest.fn().mockResolvedValue(null),
       findMany: jest.fn().mockResolvedValue([]),
-      updateMany: jest.fn().mockResolvedValue({ count: 0 }),
     },
     ticket: {
       findUnique: jest.fn().mockResolvedValue(context),
@@ -44,7 +42,7 @@ function setup(repos?: string) {
       deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
     },
     $transaction: jest.fn().mockImplementation((run) => run(db)),
-    $queryRaw: jest.fn().mockResolvedValue([{ id: 't' }]),
+    $queryRaw: jest.fn().mockResolvedValue([]),
   };
   const flags = { isEnabled: jest.fn().mockReturnValue(true) };
   const scope = {
@@ -423,18 +421,24 @@ it('reabre pendência técnica visível e registra a primeira associação sem r
     }),
   );
   await service.create('t', technicalLink, staff);
-  expect(db.ticketGithubIssueAttempt.updateMany).toHaveBeenCalledWith({
-    where: { ...pending, ticketId: 't', linkedAt: null },
-    data: { linkedAt: expect.any(Date) },
-  });
+  const pendingWrites = () =>
+    db.$queryRaw.mock.calls.filter(([sql]) =>
+      sql.join('').includes('UPDATE "TicketGithubIssueAttempt"'),
+    );
+  expect(pendingWrites()).toHaveLength(1);
+  const [sql, ...values] = pendingWrites()[0];
+  expect(values).toEqual(['t', destination, 42]);
+  expect(sql.join('')).toContain('"linkedAt" IS NULL');
+  expect(sql.join('')).toContain('SET "linkedAt" = CURRENT_TIMESTAMP');
+  expect(sql.join('')).toContain('RETURNING "deliveryId"');
   await service.remove('t', 'l', staff);
-  expect(db.ticketGithubIssueAttempt.updateMany).toHaveBeenCalledTimes(1);
+  expect(pendingWrites()).toHaveLength(1);
 });
 it('não reatribui número reservado em outra entrega do mesmo repositório', async () => {
   const { service, db } = technical();
-  db.ticketGithubIssueAttempt.findFirst.mockResolvedValue({
-    deliveryId: 'other',
-  });
+  db.$queryRaw
+    .mockResolvedValueOnce([{ id: 't' }])
+    .mockResolvedValueOnce([{ deliveryId: 'other' }]);
   await expect(service.create('t', technicalLink, staff)).rejects.toMatchObject(
     { status: 409 },
   );

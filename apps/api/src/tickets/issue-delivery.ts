@@ -1,9 +1,12 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   NotFoundException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import type { CurrentUserPayload } from './decorators/current-user.decorator';
+import type { PermissionsService } from '../permissions/permissions.service';
 import {
   resolveTechnicalRepositories,
   technicalRepositoryName,
@@ -130,4 +133,24 @@ export async function assertNoActiveIssue(
     throw new ConflictException(
       'Esta entrega possui issues vinculadas ou pendentes.',
     );
+}
+
+export async function assertIssueActor(
+  tx: Prisma.TransactionClient,
+  user: CurrentUserPayload,
+  permissions: PermissionsService,
+  legacyAdmin = false,
+) {
+  const actor = await tx.user.findUnique({
+    where: { id: user.id },
+    select: { active: true, role: true, organizationId: true },
+  });
+  if (
+    !actor?.active ||
+    actor.role !== user.role ||
+    (actor.organizationId ?? null) !== (user.organizationId ?? null) ||
+    (!legacyAdmin &&
+      !(await permissions.hasPermission(user.id, 'MANAGE_JIRA_GITHUB_ISSUES')))
+  )
+    throw new ForbiddenException();
 }

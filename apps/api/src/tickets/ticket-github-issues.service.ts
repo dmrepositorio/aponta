@@ -1,3 +1,9 @@
+import { optionalDeliveryId } from './ticket-github-link-input';
+import {
+  assertIssueActor,
+  staleDelivery,
+  type issueTarget,
+} from './issue-delivery';
 import {
   BadGatewayException,
   BadRequestException,
@@ -24,6 +30,7 @@ const reviewedText = (max: number) =>
     .refine((value) => value === value.trim() && !value.includes('\0'));
 const issueInput = z.strictObject({
   repository: reviewedText(140),
+  deliveryId: optionalDeliveryId,
   title: reviewedText(256).refine((value) => !/[\r\n]/.test(value)),
   body: reviewedText(10000),
   confirmed: z.literal(true),
@@ -31,6 +38,7 @@ const issueInput = z.strictObject({
 });
 type Attempt = {
   ticketId: string;
+  deliveryId?: string;
   actorId: string;
   requestId: string;
   repository: string;
@@ -63,12 +71,28 @@ export class TicketGithubIssuesService {
       throw new BadRequestException(
         'Confira o destino, o título, a descrição e a confirmação.',
       );
-    const { repository, requestId, title, body: description } = parsed.data;
+    const {
+      deliveryId,
+      repository,
+      requestId,
+      title,
+      body: description,
+    } = parsed.data;
     const access = await this.links.read(ticketId, user);
     if (!access.canManage) throw new ForbiddenException();
     if (!access.repositories.includes(repository))
       throw new BadRequestException('Repositório não permitido.');
+    if (access.requiresDelivery && !deliveryId)
+      throw new BadRequestException('Selecione uma entrega técnica.');
+    if (
+      deliveryId &&
+      !access.issueDestinations.some(
+        (row) => row.deliveryId === deliveryId && row.repository === repository,
+      )
+    )
+      throw staleDelivery();
     const attempt = {
+      deliveryId,
       ticketId,
       actorId: user.id,
       requestId,
@@ -83,8 +107,14 @@ export class TicketGithubIssuesService {
 
     // O token e o POST ficam fora da transação. A reserva precisa estar
     // confirmada antes do envio, inclusive se o processo cair logo depois.
+    const target = await this.links.verifyDestination(
+      ticketId,
+      repository,
+      deliveryId,
+      access.repositories,
+    );
     const publish = await this.publisher.prepare(repository);
-    await this.reserve(attempt, user);
+    await this.reserve(attempt, user, target);
     let number: number;
     try {
       number = await publish(title, description);
@@ -97,7 +127,10 @@ export class TicketGithubIssuesService {
     try {
       await this.links.create(
         ticketId,
-        { url: `https://github.com/${repository}/issues/${number}` },
+        {
+          url: `https://github.com/${repository}/issues/${number}`,
+          ...(deliveryId && { deliveryId }),
+        },
         user,
       );
       return { number, linked: true };
@@ -117,6 +150,7 @@ export class TicketGithubIssuesService {
       previous.actorId !== actorId ||
       previous.ticketId !== ticketId ||
       previous.repository !== repository ||
+      (previous.deliveryId ?? null) !== (attempt.deliveryId ?? null) ||
       previous.contentHash !== contentHash
     )
       throw uncertain();
@@ -124,41 +158,45 @@ export class TicketGithubIssuesService {
       throw new BadGatewayException('O GitHub recusou a publicação.');
     if (!previous.number) throw uncertain();
     const linked = await this.prisma.ticketGithubLink.findFirst({
-      where: { ticketId, repository, kind: 'ISSUE', number: previous.number },
+      where: {
+        ticketId,
+        repository,
+        deliveryId: attempt.deliveryId ?? null,
+        kind: 'ISSUE',
+        number: previous.number,
+      },
       select: { id: true },
     });
     return { number: previous.number, linked: Boolean(linked) };
   }
 
-  private async reserve(attempt: Attempt, user: CurrentUserPayload) {
+  private async reserve(
+    attempt: Attempt,
+    user: CurrentUserPayload,
+    target: ReturnType<typeof issueTarget>,
+  ) {
     const { ticketId, actorId, requestId, repository, contentHash } = attempt;
     try {
       await this.links.write(ticketId, user, async (tx, repositories) => {
         if (!this.flags.isEnabled('github-criar-issue')) throw unavailable();
         if (!repositories.includes(repository)) throw new ForbiddenException();
-        const current = await tx.user.findUnique({
-          where: { id: actorId },
-          select: { active: true, role: true, organizationId: true },
-        });
-        if (
-          !current?.active ||
-          current.role !== user.role ||
-          (current.organizationId ?? null) !== (user.organizationId ?? null)
-        )
-          throw new ForbiddenException();
+        await this.links.recheckDestination(
+          tx,
+          ticketId,
+          repository,
+          attempt.deliveryId,
+          repositories,
+          target,
+        );
+        // Somente chamados avulsos preservam o acesso legado do ADMIN.
         const legacyAdmin =
-          user.role === 'ADMIN' && !this.flags.isRbacPermissionOnly();
-        if (
-          !legacyAdmin &&
-          !(await this.permissions.hasPermission(
-            actorId,
-            'MANAGE_JIRA_GITHUB_ISSUES',
-          ))
-        )
-          throw new ForbiddenException();
+          !attempt.deliveryId &&
+          user.role === 'ADMIN' &&
+          !this.flags.isRbacPermissionOnly();
+        await assertIssueActor(tx, user, this.permissions, legacyAdmin);
         const reserved = await tx.$executeRaw`
-         INSERT INTO "TicketGithubIssueAttempt" ("requestId","ticketId","actorId","repository","contentHash")
-         VALUES (${requestId}::uuid,${ticketId},${actorId},${repository},${contentHash})
+         INSERT INTO "TicketGithubIssueAttempt" ("requestId","ticketId","actorId","repository","deliveryId","contentHash")
+         VALUES (${requestId}::uuid,${ticketId},${actorId},${repository},${attempt.deliveryId ?? null},${contentHash})
          ON CONFLICT ("requestId") DO NOTHING
        `;
         if (reserved !== 1) throw uncertain();
@@ -172,14 +210,17 @@ export class TicketGithubIssuesService {
   private async recordOutcome(attempt: Attempt, number: number | null) {
     // Nunca apague a reserva diante de uma falha de persistência. Se o banco
     // estiver fora do ar, novas tentativas continuam bloqueadas pelo requestId.
-    try {
-      await this.prisma.$executeRaw`
+    // Uma nova tentativa de persistência local nunca refaz o POST remoto.
+    for (let retry = 0; retry < 2; retry++)
+      try {
+        await this.prisma.$executeRaw`
        UPDATE "TicketGithubIssueAttempt" SET "number" = ${number}::integer, "rejected" = ${number === null}
        WHERE "requestId" = ${attempt.requestId}::uuid AND "actorId" = ${attempt.actorId}
          AND "number" IS NULL AND NOT "rejected"
      `;
-    } catch {
-      return;
-    }
+        return;
+      } catch {
+        if (retry === 1) return;
+      }
   }
 }

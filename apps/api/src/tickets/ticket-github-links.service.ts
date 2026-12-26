@@ -1,6 +1,11 @@
 import { GithubDestinations } from './github-destinations';
 import { PermissionsService } from '../permissions/permissions.service';
-import { issueContext, issueTarget, staleDelivery } from './issue-delivery';
+import {
+  assertIssueActor,
+  issueContext,
+  issueTarget,
+  staleDelivery,
+} from './issue-delivery';
 import {
   ConflictException,
   ForbiddenException,
@@ -140,7 +145,22 @@ export class TicketGithubLinksService {
       links,
       requiresDelivery: context.requiresDelivery,
       issueDestinations,
-      pendingIssues: [],
+      pendingIssues: issueDestinations.length
+        ? await this.prisma.ticketGithubIssueAttempt.findMany({
+            where: {
+              ticketId,
+              linkedAt: null,
+              rejected: false,
+              number: { not: null },
+              OR: issueDestinations.map(({ deliveryId, repository }) => ({
+                deliveryId,
+                repository,
+              })),
+            },
+            select: { deliveryId: true, repository: true, number: true },
+            orderBy: { createdAt: 'asc' },
+          })
+        : [],
     };
   }
 
@@ -189,27 +209,11 @@ export class TicketGithubLinksService {
     deliveryId: string | undefined,
     repositories: string[],
     expected: ReturnType<typeof issueTarget>,
-    user: CurrentUserPayload,
   ) {
     const context = await this.context(tx, ticketId, repositories);
     const current = issueTarget(context, repository, deliveryId);
     if (JSON.stringify(current) !== JSON.stringify(expected))
       throw staleDelivery();
-    if (!current) return;
-    const actor = await tx.user.findUnique({
-      where: { id: user.id },
-      select: { active: true, role: true, organizationId: true },
-    });
-    if (
-      !actor?.active ||
-      actor.role !== user.role ||
-      (actor.organizationId ?? null) !== (user.organizationId ?? null) ||
-      !(await this.permissions.hasPermission(
-        user.id,
-        'MANAGE_JIRA_GITHUB_ISSUES',
-      ))
-    )
-      throw new ForbiddenException();
   }
 
   async management(ticketId: string, user: CurrentUserPayload) {
@@ -258,8 +262,27 @@ export class TicketGithubLinksService {
           link.deliveryId,
           repositories,
           target,
-          user,
         );
+      if (link.deliveryId) {
+        await assertIssueActor(tx, user, this.permissions);
+        const { deliveryId, repository, number } = link;
+        const identity = { ticketId, repository, number };
+        // A reserva e o vínculo são confirmados juntos. Uma divergência de entrega
+        // desfaz a atualização e desvincular mais tarde não reabre a pendência.
+        const pending = await tx.$queryRaw<{ deliveryId: string }[]>`
+          UPDATE "TicketGithubIssueAttempt" SET "linkedAt" = CURRENT_TIMESTAMP
+            WHERE "ticketId" = ${ticketId} AND "repository" = ${repository}
+              AND "number" = ${number} AND "deliveryId" IS NOT NULL AND "linkedAt" IS NULL
+          RETURNING "deliveryId"
+        `;
+        if (pending.some((row) => row.deliveryId !== deliveryId))
+          throw staleDelivery();
+        const existing = await tx.ticketGithubLink.findFirst({
+          where: { ...identity, deliveryId, kind: 'ISSUE' },
+          select: linkFields,
+        });
+        if (existing) return existing;
+      }
       try {
         return await tx.ticketGithubLink.create({
           data: { ticketId, ...link },
