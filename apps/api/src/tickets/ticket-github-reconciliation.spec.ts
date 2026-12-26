@@ -60,12 +60,10 @@ function fixture() {
   const permissions = { hasPermission: jest.fn().mockResolvedValue(true) };
   const github = {
     available: () => true,
-    resolve: jest
-      .fn()
-      .mockResolvedValue({
-        owner: 'dmrepositorio',
-        repository: 'snk-java-abc',
-      }),
+    resolve: jest.fn().mockResolvedValue({
+      owner: 'dmrepositorio',
+      repository: 'snk-java-abc',
+    }),
   };
   const service = new TicketGithubLinksService(
     db as never,
@@ -213,3 +211,33 @@ it.each([
     expect(db.ticketGithubLink.create).not.toHaveBeenCalled();
   },
 );
+
+it.each([
+  { code: 'P2002' },
+  {
+    code: 'P2010',
+    meta: { driverAdapterError: { cause: { originalCode: '23505' } } },
+  },
+])(
+  'não expõe o repositório de outra conta em conflito de unicidade %#',
+  async (error) => {
+    const { service, db } = fixture();
+    db.$executeRaw.mockRejectedValue(error);
+    await expect(service.reconcile('t', body, user)).rejects.toMatchObject({
+      status: 409,
+    });
+    expect(db.ticketGithubLink.create).not.toHaveBeenCalled();
+  },
+);
+
+it('recusa um vínculo preexistente de outra entrega', async () => {
+  const { service, db } = fixture();
+  db.ticketGithubLink.findFirst.mockResolvedValue({
+    deliveryId: 'outra',
+    kind: 'ISSUE',
+  });
+  await expect(service.reconcile('t', body, user)).rejects.toMatchObject({
+    status: 409,
+  });
+  expect(db.ticketGithubLink.create).not.toHaveBeenCalled();
+});
