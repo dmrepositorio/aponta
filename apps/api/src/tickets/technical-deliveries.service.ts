@@ -1,3 +1,4 @@
+import { assertNoActiveIssue } from './issue-delivery';
 import { RepositoryCreationAccess } from './repository-creation-access';
 import { GithubDestinations } from './github-destinations';
 import {
@@ -197,6 +198,12 @@ export class TechnicalDeliveriesService {
         };
       }
       if (repository) {
+        if (
+          target.saved &&
+          (owner !== target.saved.owner ||
+            repository !== target.saved.repository)
+        )
+          await assertNoActiveIssue(tx, ticketId, id);
         const updated =
           await tx.$executeRaw`UPDATE "TicketTechnicalDelivery" SET "githubOwner"=${owner},"githubRepository"=${repository}
          WHERE "id"=${id} AND "ticketId"=${ticketId} AND "organizationId"=${target.organizationId}`;
@@ -259,6 +266,7 @@ export class TechnicalDeliveriesService {
         throw new ConflictException(
           'Conclua o vínculo do repositório antes de remover a entrega.',
         );
+      await assertNoActiveIssue(tx, ticketId, deliveryId);
       const deleted = await tx.ticketTechnicalDelivery.deleteMany({
         where: { ticketId, id: deliveryId, organizationId: organization.id },
       });

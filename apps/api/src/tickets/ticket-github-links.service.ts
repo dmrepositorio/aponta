@@ -1,3 +1,6 @@
+import { GithubDestinations } from './github-destinations';
+import { PermissionsService } from '../permissions/permissions.service';
+import { issueContext, issueTarget, staleDelivery } from './issue-delivery';
 import {
   ConflictException,
   ForbiddenException,
@@ -22,11 +25,19 @@ import {
 } from './ticket-github-link-input';
 
 const linkFields = {
+  deliveryId: true,
   id: true,
   repository: true,
   number: true,
   kind: true,
 } as const;
+
+function visibleLinks(organizationId: string | undefined) {
+  return [
+    { deliveryId: null },
+    ...(organizationId ? [{ delivery: { organizationId } }] : []),
+  ];
+}
 
 @Injectable()
 export class TicketGithubLinksService {
@@ -37,6 +48,8 @@ export class TicketGithubLinksService {
     private readonly deskAccess: DeskAccess,
     private readonly config: ConfigService,
     private readonly publisher: GithubIssuePublisher,
+    private readonly github: GithubDestinations,
+    private readonly permissions: PermissionsService,
   ) {}
 
   private async authorize(user: CurrentUserPayload) {
@@ -93,8 +106,25 @@ export class TicketGithubLinksService {
   async read(ticketId: string, user: CurrentUserPayload) {
     const { repositories, scope } = await this.authorize(user);
     const canManage = await this.canManage(this.prisma, ticketId, user, scope);
+    const context = await this.context(
+      this.prisma,
+      ticketId,
+      repositories,
+      canManage,
+    );
+    const issueDestinations = context.destinations.map(
+      ({ deliveryId, typeName, repository }) => ({
+        deliveryId,
+        typeName,
+        repository,
+      }),
+    );
     const links = await this.prisma.ticketGithubLink.findMany({
-      where: { ticketId, repository: { in: repositories } },
+      where: {
+        ticketId,
+        repository: { in: repositories },
+        OR: visibleLinks(context.organizationId),
+      },
       select: linkFields,
       orderBy: [{ repository: 'asc' }, { number: 'asc' }],
     });
@@ -103,7 +133,83 @@ export class TicketGithubLinksService {
       repositories.length > 0 &&
       this.flags.isEnabled('github-criar-issue') &&
       this.publisher.available();
-    return { canManage, canCreate, repositories, links };
+    return {
+      canManage,
+      canCreate,
+      repositories,
+      links,
+      requiresDelivery: context.requiresDelivery,
+      issueDestinations,
+      pendingIssues: [],
+    };
+  }
+
+  private context(
+    db: Prisma.TransactionClient,
+    ticketId: string,
+    repositories: string[],
+    canManage = true,
+  ) {
+    const owner =
+      canManage && this.github.available()
+        ? (
+            this.config.get<string>('GITHUB_DESTINATION_OWNER') ??
+            'dmrepositorio'
+          )
+            .trim()
+            .toLowerCase()
+        : null;
+    return issueContext(db, ticketId, owner, repositories);
+  }
+
+  async verifyDestination(
+    ticketId: string,
+    repository: string,
+    deliveryId: string | undefined,
+    repositories: string[],
+  ) {
+    const context = await this.context(this.prisma, ticketId, repositories);
+    const target = issueTarget(context, repository, deliveryId);
+    if (target) {
+      const result = await this.github.resolve(target, {});
+      if (
+        result.owner !== target.saved.owner ||
+        result.repository !== target.saved.repository ||
+        result.stale
+      )
+        throw staleDelivery();
+    }
+    return target;
+  }
+
+  async recheckDestination(
+    tx: Prisma.TransactionClient,
+    ticketId: string,
+    repository: string,
+    deliveryId: string | undefined,
+    repositories: string[],
+    expected: ReturnType<typeof issueTarget>,
+    user: CurrentUserPayload,
+  ) {
+    const context = await this.context(tx, ticketId, repositories);
+    const current = issueTarget(context, repository, deliveryId);
+    if (JSON.stringify(current) !== JSON.stringify(expected))
+      throw staleDelivery();
+    if (!current) return;
+    const actor = await tx.user.findUnique({
+      where: { id: user.id },
+      select: { active: true, role: true, organizationId: true },
+    });
+    if (
+      !actor?.active ||
+      actor.role !== user.role ||
+      (actor.organizationId ?? null) !== (user.organizationId ?? null) ||
+      !(await this.permissions.hasPermission(
+        user.id,
+        'MANAGE_JIRA_GITHUB_ISSUES',
+      ))
+    )
+      throw new ForbiddenException();
   }
 
   async management(ticketId: string, user: CurrentUserPayload) {
@@ -127,8 +233,33 @@ export class TicketGithubLinksService {
   }
 
   async create(ticketId: string, body: unknown, user: CurrentUserPayload) {
+    const access = await this.authorize(user);
+    if (!(await this.canManage(this.prisma, ticketId, user, access.scope)))
+      throw new ForbiddenException();
+    const link = parseGithubLink(body, access.repositories);
+    const target =
+      link.kind === 'ISSUE'
+        ? await this.verifyDestination(
+            ticketId,
+            link.repository,
+            link.deliveryId,
+            access.repositories,
+          )
+        : null;
+    if (target) await this.publisher.verifyIssue(link.repository, link.number);
     return this.write(ticketId, user, async (tx, repositories) => {
-      const link = parseGithubLink(body, repositories);
+      if (!repositories.includes(link.repository))
+        throw new ForbiddenException();
+      if (link.kind === 'ISSUE')
+        await this.recheckDestination(
+          tx,
+          ticketId,
+          link.repository,
+          link.deliveryId,
+          repositories,
+          target,
+          user,
+        );
       try {
         return await tx.ticketGithubLink.create({
           data: { ticketId, ...link },
@@ -151,8 +282,14 @@ export class TicketGithubLinksService {
 
   async remove(ticketId: string, linkId: string, user: CurrentUserPayload) {
     return this.write(ticketId, user, async (tx, repositories) => {
+      const context = await this.context(tx, ticketId, repositories, false);
       const result = await tx.ticketGithubLink.deleteMany({
-        where: { ticketId, id: linkId, repository: { in: repositories } },
+        where: {
+          ticketId,
+          id: linkId,
+          repository: { in: repositories },
+          OR: visibleLinks(context.organizationId),
+        },
       });
       if (result.count !== 1) throw new NotFoundException();
       return { id: linkId };

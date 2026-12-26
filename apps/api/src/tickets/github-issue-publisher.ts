@@ -1,5 +1,6 @@
 import {
   BadGatewayException,
+  BadRequestException,
   GatewayTimeoutException,
   Injectable,
   ServiceUnavailableException,
@@ -12,7 +13,7 @@ import { z } from 'zod';
 const installationGrant = z.object({
   token: z.string().min(1),
   repositories: z.tuple([z.object({ full_name: z.string() })]),
-  permissions: z.object({ issues: z.literal('write') }),
+  permissions: z.object({ issues: z.enum(['read', 'write']) }),
 });
 const createdIssue = z.object({ number: z.int().positive().max(2147483647) });
 
@@ -20,9 +21,9 @@ function unavailable() {
   return new ServiceUnavailableException('Integração com GitHub indisponível.');
 }
 
-function post(path: string, bearer: string, content: object) {
+function request(path: string, bearer: string, content?: object) {
   return fetch(`https://api.github.com${path}`, {
-    method: 'POST',
+    method: content ? 'POST' : 'GET',
     redirect: 'error',
     signal: AbortSignal.timeout(10_000),
     headers: {
@@ -70,9 +71,40 @@ export class GithubIssuePublisher {
     return this.credentials() !== null;
   }
 
-  async verifyIssue(_repository: string, _number: number) {}
+  async verifyIssue(repository: string, number: number) {
+    const token = await this.token(repository, 'read');
+    const path = '/repos/' + repository;
+    const issue = await request(path + '/issues/' + number, token)
+      .then(async (response) => {
+        if (response.status !== 200 || response.redirected) throw unavailable();
+        return createdIssue
+          .extend({
+            repository_url: z.string(),
+            pull_request: z.never().optional(),
+          })
+          .safeParse(await response.json());
+      })
+      .catch(() => {
+        throw unavailable();
+      });
+    if (
+      !issue.success ||
+      issue.data.number !== number ||
+      issue.data.repository_url.toLowerCase() !==
+        'https://api.github.com' + path
+    )
+      throw new BadRequestException(
+        'Confira a issue e o repositório da entrega.',
+      );
+  }
 
   async prepare(repository: string) {
+    const token = await this.token(repository, 'write');
+    return (title: string, body: string) =>
+      this.publish(repository, token, title, body);
+  }
+
+  private async token(repository: string, permission: 'read' | 'write') {
     const credentials = this.credentials();
     if (!credentials) throw unavailable();
     const { appId, installationId, privateKey } = credentials;
@@ -82,21 +114,23 @@ export class GithubIssuePublisher {
         { iss: appId, iat: now - 60, exp: now + 480 },
         { algorithm: 'RS256', privateKey },
       );
-      const response = await post(
+      const response = await request(
         `/app/installations/${installationId}/access_tokens`,
         jwt,
         {
           repositories: [repository.split('/')[1]],
-          permissions: { issues: 'write' },
+          permissions: { issues: permission },
         },
       );
       if (response.status !== 201) throw unavailable();
       const grant = installationGrant.parse(await response.json());
       // O pedido de token usa apenas o nome. Verifique também o proprietário devolvido.
-      if (grant.repositories[0].full_name.toLowerCase() !== repository)
+      if (
+        grant.permissions.issues !== permission ||
+        grant.repositories[0].full_name.toLowerCase() !== repository
+      )
         throw unavailable();
-      return (title: string, body: string) =>
-        this.publish(repository, grant.token, title, body);
+      return grant.token;
     } catch {
       throw unavailable();
     }
@@ -109,7 +143,7 @@ export class GithubIssuePublisher {
     body: string,
   ) {
     try {
-      const response = await post(`/repos/${repository}/issues`, token, {
+      const response = await request(`/repos/${repository}/issues`, token, {
         title,
         body,
       });

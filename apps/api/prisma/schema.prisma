@@ -1224,6 +1224,9 @@ enum TicketGithubLinkKind {
 }
 
 model TicketGithubLink {
+  deliveryId String?
+  delivery   TicketTechnicalDelivery? @relation(fields: [deliveryId], references: [id], onDelete: NoAction)
+  @@index([deliveryId])
   id         String               @id @default(uuid())
   ticketId   String
   ticket     Ticket               @relation(fields: [ticketId], references: [id], onDelete: Cascade)
@@ -1246,6 +1249,7 @@ model DevelopmentType {
 
 /// O nome sugerido fica congelado quando o catálogo ou o acrônimo mudar.
 model TicketTechnicalDelivery {
+  githubLinks TicketGithubLink[]
   githubOwner    String?         @db.VarChar(39)
   githubRepository String?         @db.VarChar(100)
   id             String          @id @default(uuid())
@@ -1313,6 +1317,9 @@ model RepositoryReservation {
 
 /// Sem título, corpo, JWT ou token. Número ausente e rejected=false indicam envio pendente ou incerto.
 model TicketGithubIssueAttempt {
+  deliveryId String?
+  linkedAt   DateTime?
+  @@index([deliveryId])
   requestId   String   @id @db.Uuid
   actorId     String
   ticketId    String

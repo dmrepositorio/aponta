@@ -59,12 +59,10 @@ function setup(repos?: string) {
   const publisher = { available: () => false, verifyIssue: jest.fn() };
   const destinations = {
     available: () => true,
-    resolve: jest
-      .fn()
-      .mockResolvedValue({
-        owner: 'dmrepositorio',
-        repository: 'snk-java-abc',
-      }),
+    resolve: jest.fn().mockResolvedValue({
+      owner: 'dmrepositorio',
+      repository: 'snk-java-abc',
+    }),
   };
   const permissions = { hasPermission: jest.fn().mockResolvedValue(true) };
   const service = new TicketGithubLinksService(
@@ -206,7 +204,11 @@ it('aceita membro de grupo e limita a leitura à lista normalizada sem revelar o
   expect(config.get).toHaveBeenCalledWith('GITHUB_LINK_REPOSITORIES');
   expect(db.ticketGithubLink.findMany).toHaveBeenCalledWith(
     expect.objectContaining({
-      where: { ticketId: 't', repository: { in: repositories } },
+      where: {
+        ticketId: 't',
+        repository: { in: repositories },
+        OR: [{ deliveryId: null }, { delivery: { organizationId: 'org' } }],
+      },
       select: {
         id: true,
         repository: true,
@@ -290,7 +292,12 @@ it('desvincula pelo chamado, repositórios e id juntos e não confirma uma remo�
   const { service, db } = setup();
   await service.remove('t', 'l', staff);
   expect(db.ticketGithubLink.deleteMany).toHaveBeenCalledWith({
-    where: { ticketId: 't', repository: { in: [repository] }, id: 'l' },
+    where: {
+      ticketId: 't',
+      repository: { in: [repository] },
+      id: 'l',
+      OR: [{ deliveryId: null }, { delivery: { organizationId: 'org' } }],
+    },
   });
   db.ticketGithubLink.deleteMany.mockResolvedValue({ count: 0 });
   await expect(service.remove('t', 'l', staff)).rejects.toThrow(
