@@ -29,3 +29,7 @@ Acompanhar em #1032. As cinco subtarefas estão vinculadas à #1022 com dependê
 - [ ] T3–T4. Estender `apps/web-e2e/destinations-offline.cjs` e `apps/web-e2e/src/technical-deliveries.spec.ts`. Executar `scripts/e2e_destinations_offline.sh` com banco isolado. Contar zero criações indevidas, uma sob concorrência e nenhuma adicional na retomada. Confirmar o vínculo persistido.
 - [ ] T5. Cobrir `TechnicalDestination.test.tsx` e `TicketGithub.test.tsx`. Apresentar prévia com dados sintéticos e validar teclado, celular e desktop.
 - [ ] Em cada etapa, registrar RED e GREEN e rodar `pnpm test:afetados`. Antes do QA, executar `pnpm exec nx run-many -t typecheck build -p api web web-e2e` e `pnpm test:projeto`. Revisão independente no SHA final, CI e fila nativa. A publicação não ativa a escrita.
+
+## Ajuste aprovado no PR #1040 · AC-16
+
+Na mesma entrega #1032, estender a prévia da #1036 e a confirmação da #1038. Recalcular o nome no servidor, invalidar a prévia anterior e reservar o nome aprovado junto com a atualização da entrega. Na #1039, reusar o campo do DS com prefixo e acrônimo fixos. Validar conflito, cancelamento, confirmação antiga e recarga por testes focados e E2E isolado. Solicitar novo parecer sobre o commit final.
