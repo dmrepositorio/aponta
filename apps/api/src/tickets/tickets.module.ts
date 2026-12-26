@@ -1,3 +1,4 @@
+import { GithubDestinations } from './github-destinations';
 import { ConfigModule } from '@nestjs/config';
 import { Module } from '@nestjs/common';
 import { TicketAcceptanceController } from './ticket-acceptance.controller';
@@ -50,6 +51,7 @@ import { ScopeAccess } from '../core/security/scope-access';
   providers: [
     TicketsService,
     TechnicalDeliveriesService,
+    GithubDestinations,
     DevelopmentTypesService,
     TicketGithubLinksService,
     TicketAcceptanceService,

@@ -65,13 +65,20 @@ test('GitHub mantém o vínculo por chamado, bloqueia cliente e desvincula só n
     const path = '/api/tickets/' + id + '/github-links';
     const address = 'https://github.com/dmrepositorio/aponta/issues/1015';
     await page.goto('/tickets/' + id + '?tab=github');
+    const linksView = page.getByRole('button', { name: /^Issues e PRs/ });
+    await expect(
+      page.getByRole('button', { name: /^Entregas/ }),
+    ).toHaveAttribute('aria-pressed', 'true');
+    await linksView.click();
     await page
       .getByLabel('URL da issue ou pull request')
       .fill(address + '#issuecomment-1');
     await page.getByRole('button', { name: 'Vincular', exact: true }).click();
     const link = page.getByRole('link', { name: /Issue #1015/ });
+    await expect(linksView).toHaveText('Issues e PRs (1)');
     await expect(link).toHaveAttribute('href', address);
     await page.reload();
+    await linksView.click();
     await expect(link).toBeVisible();
     const duplicate = await request.post(path, {
       headers,
@@ -104,8 +111,11 @@ test('GitHub mantém o vínculo por chamado, bloqueia cliente e desvincula só n
       .getByRole('dialog')
       .getByRole('button', { name: 'Desvincular' })
       .click();
+    await expect(linksView).toHaveText('Issues e PRs (0)');
     await expect(page.getByText(/Nenhum vínculo/)).toBeVisible();
     await page.reload();
+    await linksView.click();
+    await expect(linksView).toHaveText('Issues e PRs (0)');
     await expect(page.getByText(/Nenhum vínculo/)).toBeVisible();
   } finally {
     await prisma.ticket.deleteMany({ where: { id: { in: [id, other] } } });

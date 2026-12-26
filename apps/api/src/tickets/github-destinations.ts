@@ -1,0 +1,104 @@
+import {
+  BadRequestException,
+  Injectable,
+  ServiceUnavailableException,
+} from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { createPrivateKey } from 'node:crypto';
+import { z } from 'zod';
+import { FeatureFlagsService } from '../feature-flags/feature-flags.service';
+import { GithubDestinationClient } from './github-destination-client';
+import { resolveTechnicalRepositories } from './technical-repository';
+
+const repoName = z.string().regex(/^[a-z0-9-]{1,100}$/i);
+const selection = z.strictObject({ repository: repoName.optional() });
+interface Target {
+  acronym: string;
+  type: { prefix: string; aliases: string[] };
+  specialty: string | null;
+  saved: { owner: string; repository: string } | null;
+}
+function invalid() {
+  return new BadRequestException(
+    'Escolha um repositório disponível para esta entrega.',
+  );
+}
+@Injectable()
+export class GithubDestinations {
+  constructor(
+    private readonly config: ConfigService,
+    private readonly flags: FeatureFlagsService,
+  ) {}
+  private settings() {
+    if (!this.flags.isEnabled('github-destinos')) return null;
+    const appId = this.config.get<string>('GITHUB_APP_ID');
+    const installationId = this.config.get<string>(
+      'GITHUB_APP_INSTALLATION_ID',
+    );
+    const pem = this.config.get<string>('GITHUB_APP_PRIVATE_KEY');
+    const owner = (
+      this.config.get<string>('GITHUB_DESTINATION_OWNER') ?? 'dmrepositorio'
+    )
+      .trim()
+      .toLowerCase();
+    if (
+      !pem ||
+      !appId ||
+      !installationId ||
+      !(/^[1-9]\d*$/.test(appId) && /^[1-9]\d*$/.test(installationId)) ||
+      owner.length > 39 ||
+      !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(owner)
+    )
+      return null;
+    try {
+      const privateKey = createPrivateKey(pem.replaceAll('\\n', '\n'));
+      if (
+        privateKey.asymmetricKeyType !== 'rsa' ||
+        (privateKey.asymmetricKeyDetails?.modulusLength ?? 0) < 2048
+      )
+        return null;
+      return { appId, installationId, privateKey, owner };
+    } catch {
+      return null;
+    }
+  }
+  available() {
+    return !!this.settings();
+  }
+  async resolve(target: Target, body: unknown) {
+    const settings = this.settings();
+    if (!settings)
+      throw new ServiceUnavailableException(
+        'Consulta de destinos GitHub indisponível.',
+      );
+    const parsed = selection.safeParse(body);
+    if (!parsed.success) throw invalid();
+    const { owner } = settings;
+    const { saved } = target;
+    const choice = parsed.data;
+    const candidates = await new GithubDestinationClient(
+      settings,
+    ).listRepositories();
+    const { matches, selected } = resolveTechnicalRepositories(
+      candidates,
+      owner,
+      target.type,
+      target.acronym,
+      target.specialty ?? undefined,
+    );
+    const repositories = matches.map((candidate) => candidate.name);
+    const previous =
+      saved?.owner === owner && repositories.includes(saved.repository)
+        ? saved
+        : null;
+    if (choice.repository && !repositories.includes(choice.repository))
+      throw invalid();
+    const repository =
+      choice.repository ??
+      (saved ? previous?.repository : selected?.name) ??
+      null;
+    // Um destino obsoleto exige escolha explícita, mesmo se restar só uma opção.
+    const stale = !!saved && !repository;
+    return { owner, repositories, repository, stale };
+  }
+}

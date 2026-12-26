@@ -37,6 +37,16 @@ export class TechnicalDeliveriesController {
   ) {
     return this.deliveries.create(id, body, user);
   }
+  @Post(':deliveryId/destination')
+  @Header('Cache-Control', 'private, no-store')
+  destination(
+    @Param('id') id: string,
+    @Param('deliveryId') deliveryId: string,
+    @Body() body: unknown,
+    @CurrentUser() user: CurrentUserPayload,
+  ) {
+    return this.deliveries.destination(id, deliveryId, body, user);
+  }
   @Delete(':deliveryId')
   remove(
     @Param('id') id: string,
