@@ -13,6 +13,15 @@ import { TicketGithubIssuesService } from './ticket-github-issues.service';
 @Controller('tickets/:id/github-issues')
 export class TicketGithubIssuesController {
   constructor(private readonly issues: TicketGithubIssuesService) {}
+  @Post('reconcile')
+  reconcile(
+    @Param('id') ticketId: string,
+    @Body() body: unknown,
+    @CurrentUser() user: CurrentUserPayload,
+  ) {
+    return this.issues.reconcile(ticketId, body, user);
+  }
+
   @Post()
   create(
     @Param('id') ticketId: string,

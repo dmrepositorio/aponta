@@ -1317,6 +1317,9 @@ model RepositoryReservation {
 
 /// Sem título, corpo, JWT ou token. Número ausente e rejected=false indicam envio pendente ou incerto.
 model TicketGithubIssueAttempt {
+  uncertainAt DateTime?
+  serviceDeskId String?
+  organizationId String?
   deliveryId String?
   linkedAt   DateTime?
   @@index([deliveryId])

@@ -64,6 +64,10 @@ export class TicketGithubIssuesService {
     private readonly flags: FeatureFlagsService,
   ) {}
 
+  reconcile(ticketId: string, body: unknown, user: CurrentUserPayload) {
+    return this.links.reconcile(ticketId, body, user);
+  }
+
   async create(ticketId: string, body: unknown, user: CurrentUserPayload) {
     if (!this.flags.isEnabled('github-criar-issue')) throw unavailable();
     const parsed = issueInput.safeParse(body);
@@ -121,6 +125,7 @@ export class TicketGithubIssuesService {
     } catch (error) {
       if (error instanceof BadGatewayException)
         await this.recordOutcome(attempt, null);
+      else await this.markUncertain(attempt);
       throw error;
     }
     await this.recordOutcome(attempt, number);
@@ -195,8 +200,8 @@ export class TicketGithubIssuesService {
           !this.flags.isRbacPermissionOnly();
         await assertIssueActor(tx, user, this.permissions, legacyAdmin);
         const reserved = await tx.$executeRaw`
-         INSERT INTO "TicketGithubIssueAttempt" ("requestId","ticketId","actorId","repository","deliveryId","contentHash")
-         VALUES (${requestId}::uuid,${ticketId},${actorId},${repository},${attempt.deliveryId ?? null},${contentHash})
+         INSERT INTO "TicketGithubIssueAttempt" ("requestId","ticketId","actorId","repository","deliveryId","organizationId","serviceDeskId","contentHash")
+         VALUES (${requestId}::uuid,${ticketId},${actorId},${repository},${attempt.deliveryId ?? null},${target?.organizationId ?? null},${target?.serviceDeskId ?? null},${contentHash})
          ON CONFLICT ("requestId") DO NOTHING
        `;
         if (reserved !== 1) throw uncertain();
@@ -204,6 +209,20 @@ export class TicketGithubIssuesService {
     } catch (error) {
       if (error instanceof HttpException) throw error;
       throw unavailable();
+    }
+  }
+
+  private async markUncertain(attempt: Attempt) {
+    if (!attempt.deliveryId) return;
+    try {
+      await this.prisma.$executeRaw`
+        UPDATE "TicketGithubIssueAttempt" SET "uncertainAt"=CURRENT_TIMESTAMP
+        WHERE "requestId"=${attempt.requestId}::uuid AND "actorId"=${attempt.actorId}
+          AND "ticketId"=${attempt.ticketId} AND "deliveryId"=${attempt.deliveryId}
+          AND "number" IS NULL AND NOT "rejected" AND "linkedAt" IS NULL
+      `;
+    } catch {
+      // Uma queda do banco deixa a reserva recuperável após a janela de abandono.
     }
   }
 
@@ -220,7 +239,7 @@ export class TicketGithubIssuesService {
      `;
         return;
       } catch {
-        if (retry === 1) return;
+        if (retry === 1) await this.markUncertain(attempt);
       }
   }
 }

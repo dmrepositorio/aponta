@@ -1,3 +1,10 @@
+import {
+  confirmedNumber,
+  parseConfirmation,
+  reconcileAttempt,
+  unavailableAttempt,
+  uncertainIssues,
+} from './issue-reconciliation';
 import { GithubDestinations } from './github-destinations';
 import { PermissionsService } from '../permissions/permissions.service';
 import {
@@ -117,6 +124,12 @@ export class TicketGithubLinksService {
       repositories,
       canManage,
     );
+    const actorAllowed =
+      context.destinations.length > 0 &&
+      (await this.permissions.hasPermission(
+        user.id,
+        'MANAGE_JIRA_GITHUB_ISSUES',
+      ));
     const issueDestinations = context.destinations.map(
       ({ deliveryId, typeName, repository }) => ({
         deliveryId,
@@ -145,6 +158,9 @@ export class TicketGithubLinksService {
       links,
       requiresDelivery: context.requiresDelivery,
       issueDestinations,
+      uncertainIssues: actorAllowed
+        ? await uncertainIssues(this.prisma, ticketId, user.id, context)
+        : [],
       pendingIssues: issueDestinations.length
         ? await this.prisma.ticketGithubIssueAttempt.findMany({
             where: {
@@ -190,16 +206,20 @@ export class TicketGithubLinksService {
   ) {
     const context = await this.context(this.prisma, ticketId, repositories);
     const target = issueTarget(context, repository, deliveryId);
-    if (target) {
-      const result = await this.github.resolve(target, {});
-      if (
-        result.owner !== target.saved.owner ||
-        result.repository !== target.saved.repository ||
-        result.stale
-      )
-        throw staleDelivery();
-    }
+    if (target) await this.resolveTarget(target);
     return target;
+  }
+
+  private async resolveTarget(
+    target: NonNullable<ReturnType<typeof issueTarget>>,
+  ) {
+    const result = await this.github.resolve(target, {});
+    if (
+      result.owner !== target.saved.owner ||
+      result.repository !== target.saved.repository ||
+      result.stale
+    )
+      throw staleDelivery();
   }
 
   async recheckDestination(
@@ -283,32 +303,94 @@ export class TicketGithubLinksService {
         });
         if (existing) return existing;
       }
-      try {
-        return await tx.ticketGithubLink.create({
-          data: { ticketId, ...link },
-          select: linkFields,
-        });
-      } catch (error) {
-        if (
-          error &&
-          typeof error === 'object' &&
-          'code' in error &&
-          error.code === 'P2002'
-        )
-          throw new ConflictException(
-            'Este item já está vinculado ao chamado.',
-          );
-        throw error;
-      }
+      return this.storeLink(tx, ticketId, link);
     });
   }
 
-  async reconcile(
-    _ticketId: string,
-    _body: unknown,
-    _user: CurrentUserPayload,
+  private async storeLink(
+    tx: Prisma.TransactionClient,
+    ticketId: string,
+    link: ReturnType<typeof parseGithubLink>,
   ) {
-    return null;
+    try {
+      return await tx.ticketGithubLink.create({
+        data: { ticketId, ...link },
+        select: linkFields,
+      });
+    } catch (error) {
+      if (
+        error &&
+        typeof error === 'object' &&
+        'code' in error &&
+        error.code === 'P2002'
+      )
+        throw new ConflictException('Este item já está vinculado ao chamado.');
+      throw error;
+    }
+  }
+
+  async reconcile(ticketId: string, body: unknown, user: CurrentUserPayload) {
+    const { requestId, url } = parseConfirmation(body);
+    const access = await this.authorize(user);
+    if (!(await this.canManage(this.prisma, ticketId, user, access.scope)))
+      throw new ForbiddenException();
+    await assertIssueActor(this.prisma, user, this.permissions);
+    const context = await this.context(
+      this.prisma,
+      ticketId,
+      access.repositories,
+    );
+    const available = await uncertainIssues(
+      this.prisma,
+      ticketId,
+      user.id,
+      context,
+    );
+    const attempt = available.find((row) => row.requestId === requestId);
+    if (!attempt?.deliveryId) throw unavailableAttempt();
+    const { deliveryId, repository } = attempt;
+    const target = issueTarget(context, repository, deliveryId);
+    if (!target) throw staleDelivery();
+    const number = confirmedNumber(url, repository);
+    if (number !== null) {
+      await this.resolveTarget(target);
+      await this.publisher.verifyIssue(repository, number);
+    }
+    return this.write(ticketId, user, async (tx, repositories) => {
+      await this.recheckDestination(
+        tx,
+        ticketId,
+        repository,
+        deliveryId,
+        repositories,
+        target,
+      );
+      await assertIssueActor(tx, user, this.permissions);
+      await reconcileAttempt(
+        tx,
+        { requestId, ticketId, deliveryId, repository, actorId: user.id },
+        target,
+        number,
+      );
+      if (number === null) return { number: null, linked: false };
+      const existing = await tx.ticketGithubLink.findFirst({
+        where: { ticketId, repository, number },
+        select: { kind: true, deliveryId: true },
+      });
+      if (
+        existing &&
+        (existing.kind !== 'ISSUE' || existing.deliveryId !== deliveryId)
+      )
+        throw unavailableAttempt();
+      if (!existing)
+        await this.storeLink(tx, ticketId, {
+          repository,
+          number,
+          kind: 'ISSUE',
+          deliveryId,
+        });
+      return { number, linked: true };
+    });
   }
 
   async remove(ticketId: string, linkId: string, user: CurrentUserPayload) {
