@@ -5,7 +5,6 @@ import { z } from 'zod';
 
 const permissions = {
   metadata: 'read',
-  organization_projects: 'read',
 } as const;
 const login = z.string().min(1).toLowerCase();
 const installation = z.object({
@@ -18,7 +17,6 @@ const grant = z.object({
   token: z.string().min(1),
   permissions: z.strictObject({
     metadata: z.literal('read'),
-    organization_projects: z.literal('read'),
   }),
 });
 const repoPage = z.object({
@@ -33,40 +31,6 @@ const repoPage = z.object({
     )
     .max(100),
 });
-const project = z.object({
-  owner: z.object({ __typename: z.string().min(1), login }),
-  title: z.string().min(1),
-  number: z.int().positive().max(2147483647),
-  closed: z.boolean(),
-});
-const graphResponse = z.object({
-  errors: z.array(z.unknown()).max(0).optional(),
-  ['data']: z.object({
-    repository: z.object({
-      name: z.string(),
-      owner: z.object({ login }),
-      isArchived: z.literal(false),
-      projectsV2: z.object({
-        nodes: z.array(project).max(100),
-        pageInfo: z.object({
-          hasNextPage: z.boolean(),
-          endCursor: z.string().min(1).nullable(),
-        }),
-      }),
-    }),
-  }),
-});
-// Consultar a conexão do repositório limita o resultado aos projetos associados.
-const query = `query LinkedProjects($owner:String!, $name:String!, $after:String) {
- repository(owner:$owner, name:$name) {
-   name owner { login } isArchived
-   projectsV2(first:100, after:$after) {
-     pageInfo { hasNextPage endCursor }
-     nodes { number title closed owner { __typename ... on Organization { login } ... on User { login } } }
-   }
- }
-}`;
-
 function invalid() {
   return new BadGatewayException(
     'Não foi possível verificar os destinos no GitHub.',
@@ -118,7 +82,7 @@ export class GithubDestinationClient {
     }
   }
 
-  async open() {
+  async listRepositories() {
     const { appId, installationId, owner, privateKey } = this.credentials;
     const now = Math.floor(Date.now() / 1000);
     const jwt = new JwtService().sign(
@@ -140,10 +104,7 @@ export class GithubDestinationClient {
       { permissions },
       201,
     );
-    return {
-      repositories: await this.repositories(token),
-      projects: (name: string) => this.projects(token, name),
-    };
+    return this.repositories(token);
   }
 
   private async repositories(token: string) {
@@ -172,42 +133,6 @@ export class GithubDestinationClient {
       }
       if (repos.size === total) return [...repos.values()];
       if (!result.repositories.length || repos.size > total) throw invalid();
-    }
-    throw invalid();
-  }
-
-  private async projects(token: string, name: string) {
-    const { owner } = this.credentials;
-    const projects = new Map<number, { number: number; title: string }>();
-    const cursors = new Set<string>();
-    let after: string | null = null;
-    for (let page = 1; page <= 100; page++) {
-      const result: z.infer<typeof graphResponse> = await this.send(
-        '/graphql',
-        token,
-        graphResponse,
-        { query, variables: { owner, name, after } },
-      );
-      const repo = result.data.repository;
-      if (repo.owner.login !== owner || repo.name !== name) throw invalid();
-      const { nodes, pageInfo } = repo.projectsV2;
-      for (const entry of nodes) {
-        if (
-          entry.closed ||
-          entry.owner.__typename !== 'Organization' ||
-          entry.owner.login !== owner
-        )
-          continue;
-        if (projects.has(entry.number)) throw invalid();
-        projects.set(entry.number, {
-          number: entry.number,
-          title: entry.title,
-        });
-      }
-      if (!pageInfo.hasNextPage) return [...projects.values()];
-      after = pageInfo.endCursor;
-      if (!after || !nodes.length || cursors.has(after)) throw invalid();
-      cursors.add(after);
     }
     throw invalid();
   }

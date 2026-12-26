@@ -2,9 +2,19 @@ import json
 from pathlib import Path
 import shutil
 import tempfile
+import tomllib
 import unittest
 
 from check_agent_skills import validate_workflow
+
+
+class ProjectMemoryTest(unittest.TestCase):
+    def test_shared_memory_scope(self):
+        marker = Path(__file__).resolve().parents[1] / '.ai-memory.toml'
+        with marker.open('rb') as config:
+            scope = tomllib.load(config)
+        self.assertEqual('default', scope.get('workspace'))
+        self.assertEqual('dmrepositorio-aponta', scope.get('project'))
 
 
 class WorkflowTest(unittest.TestCase):

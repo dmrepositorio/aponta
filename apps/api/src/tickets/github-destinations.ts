@@ -10,48 +10,19 @@ import { FeatureFlagsService } from '../feature-flags/feature-flags.service';
 import { GithubDestinationClient } from './github-destination-client';
 import { resolveTechnicalRepositories } from './technical-repository';
 
-const projectNumber = z.int().positive().max(2147483647);
 const repoName = z.string().regex(/^[a-z0-9-]{1,100}$/i);
-const selection = z
-  .strictObject({
-    repository: repoName.optional(),
-    projectNumber: projectNumber.optional(),
-  })
-  .refine((choice) => !choice.projectNumber || !!choice.repository);
-const defaults = z.record(repoName, projectNumber);
+const selection = z.strictObject({ repository: repoName.optional() });
 interface Target {
   acronym: string;
   type: { prefix: string; aliases: string[] };
   specialty: string | null;
-  saved: { owner: string; repository: string; projectNumber: number } | null;
+  saved: { owner: string; repository: string } | null;
 }
 function invalid() {
   return new BadRequestException(
-    'Escolha um repositório e um projeto disponíveis para esta entrega.',
+    'Escolha um repositório disponível para esta entrega.',
   );
 }
-function chooseProject(
-  projects: { number: number }[],
-  requested: number | undefined,
-  previous: number | undefined,
-  preferred: number | undefined,
-  rechecking: boolean,
-) {
-  const valid = (number?: number) =>
-    projects.find((candidate) => candidate.number === number)?.number;
-  if (requested && !valid(requested)) throw invalid();
-  const existing = valid(previous);
-  // Nunca substituir um destino obsoleto sem uma nova escolha explícita.
-  const stale = rechecking && !existing;
-  const projectNumber = stale
-    ? null
-    : (requested ??
-      existing ??
-      valid(preferred) ??
-      (projects.length === 1 ? projects[0].number : null));
-  return { projectNumber, stale };
-}
-
 @Injectable()
 export class GithubDestinations {
   constructor(
@@ -86,13 +57,7 @@ export class GithubDestinations {
         (privateKey.asymmetricKeyDetails?.modulusLength ?? 0) < 2048
       )
         return null;
-      const preferred = defaults.parse(
-        JSON.parse(
-          this.config.get<string>('GITHUB_DESTINATION_DEFAULT_PROJECTS') ??
-            '{}',
-        ),
-      );
-      return { appId, installationId, privateKey, owner, preferred };
+      return { appId, installationId, privateKey, owner };
     } catch {
       return null;
     }
@@ -108,12 +73,14 @@ export class GithubDestinations {
       );
     const parsed = selection.safeParse(body);
     if (!parsed.success) throw invalid();
-    const { owner, preferred } = settings;
+    const { owner } = settings;
     const { saved } = target;
     const choice = parsed.data;
-    const github = await new GithubDestinationClient(settings).open();
+    const candidates = await new GithubDestinationClient(
+      settings,
+    ).listRepositories();
     const { matches, selected } = resolveTechnicalRepositories(
-      github.repositories,
+      candidates,
       owner,
       target.type,
       target.acronym,
@@ -130,14 +97,8 @@ export class GithubDestinations {
       choice.repository ??
       (saved ? previous?.repository : selected?.name) ??
       null;
-    const projects = repository ? await github.projects(repository) : [];
-    const { projectNumber, stale } = chooseProject(
-      projects,
-      choice.projectNumber,
-      previous?.repository === repository ? previous.projectNumber : undefined,
-      repository ? preferred[repository.toLowerCase()] : undefined,
-      !!saved && !choice.repository,
-    );
-    return { owner, repositories, repository, projects, projectNumber, stale };
+    // Um destino obsoleto exige escolha explícita, mesmo se restar só uma opção.
+    const stale = !!saved && !repository;
+    return { owner, repositories, repository, stale };
   }
 }

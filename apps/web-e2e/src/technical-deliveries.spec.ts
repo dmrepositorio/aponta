@@ -109,8 +109,10 @@ test('Entregas técnicas validam cliente, catálogo e escopo sem acessar o GitHu
     await expect(dialog.getByText(suggested)).toBeVisible();
     await dialog.getByRole('button', { name: 'Adicionar entrega' }).click();
     await expect(dialog).toBeHidden();
-    const project = page.getByRole('link', { name: /Fiscal · #8/ });
-    if (offline) await expect(project).toBeVisible();
+    const repositoryLink = page.getByRole('link', {
+      name: 'dmrepositorio/' + suggested,
+    });
+    if (offline) await expect(repositoryLink).toBeVisible();
     await page.reload();
     const repositoryLabel = page.getByText(
       offline ? 'dmrepositorio/' + suggested : suggested,
@@ -118,9 +120,7 @@ test('Entregas técnicas validam cliente, catálogo e escopo sem acessar o GitHu
     );
     await expect(repositoryLabel).toBeVisible();
     if (offline) {
-      await expect(
-        page.getByRole('link', { name: 'dmrepositorio/' + suggested }),
-      ).toHaveAttribute(
+      await expect(repositoryLink).toHaveAttribute(
         'href',
         'https://github.com/dmrepositorio/' + suggested,
       );
@@ -134,19 +134,18 @@ test('Entregas técnicas validam cliente, catálogo e escopo sem acessar o GitHu
     });
     expect(stored.organizationId).toBe(organizationId);
     if (offline) {
-      await expect(project).toHaveAttribute(
-        'href',
-        'https://github.com/orgs/dmrepositorio/projects/8',
-      );
+      await expect(page.locator('a[href*="/projects/"]')).toHaveCount(0);
+      expect(stored.githubRepository).toBe(suggested);
+      expect(stored.githubOwner).toBe('dmrepositorio');
       const destination = path + '/' + stored.id + '/destination';
       const results = await request.get(path, { headers });
-      expect((await results.json()).deliveries[0].destination).toMatchObject({
+      expect((await results.json()).deliveries[0].destination).toEqual({
         repository: suggested,
-        projectNumber: 8,
+        owner: 'dmrepositorio',
       });
       const invalid = await request.post(destination, {
         headers,
-        data: { repository: 'snk-java-fiscal-xyz', projectNumber: 8 },
+        data: { repository: 'snk-java-fiscal-xyz' },
       });
       expect(invalid.status()).toBe(400);
       const wrongTicket = await request.post(
@@ -158,7 +157,7 @@ test('Entregas técnicas validam cliente, catálogo e escopo sem acessar o GitHu
         { headers, data: {} },
       );
       expect(wrongTicket.status()).toBe(404);
-    } else await expect(project).toHaveCount(0);
+    } else await expect(repositoryLink).toHaveCount(0);
     const catalog = await request.post('/api/development-types', {
       headers,
       data: {

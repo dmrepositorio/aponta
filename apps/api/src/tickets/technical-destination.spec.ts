@@ -14,45 +14,19 @@ const repository = (repo = name) => ({
   name: repo,
   archived: false,
 });
-const permissions = { metadata: 'read', organization_projects: 'read' };
+const permissions = { metadata: 'read' };
 const installation = {
   id: 42,
   app_id: 1,
   account: { login: owner, type: 'Organization' },
   suspended_at: null,
 };
-const project = {
-  owner: { __typename: 'Organization', login: owner },
-  number: 12,
-  title: 'ABC',
-  closed: false,
-};
-function projects(
-  nodes: (typeof project)[],
-  cursor: string | null = null,
-  repo = name,
-) {
-  return {
-    ['data']: {
-      repository: {
-        name: repo,
-        isArchived: false,
-        owner: { login: owner },
-        projectsV2: {
-          nodes,
-          pageInfo: { endCursor: cursor, hasNextPage: !!cursor },
-        },
-      },
-    },
-  };
-}
 function setup(settings: Record<string, string> = {}) {
   const config = new ConfigService({
     GITHUB_APP_ID: '1',
     GITHUB_APP_INSTALLATION_ID: '42',
     GITHUB_APP_PRIVATE_KEY: privateKey,
     GITHUB_DESTINATION_OWNER: owner,
-    GITHUB_DESTINATION_DEFAULT_PROJECTS: '{}',
     ...settings,
   });
   const flags = { isEnabled: jest.fn(() => true) };
@@ -63,8 +37,6 @@ function setup(settings: Record<string, string> = {}) {
     specialty: null,
     githubOwner: null,
     githubRepository: null,
-    githubProjectNumber: null,
-    githubProjectTitle: null,
   };
   const db = {
     ticket: {
@@ -81,8 +53,6 @@ function setup(settings: Record<string, string> = {}) {
           repositoryName: name,
           githubOwner: owner,
           githubRepository: name,
-          githubProjectNumber: 12,
-          githubProjectTitle: 'ABC',
         },
       ]),
     },
@@ -134,8 +104,6 @@ it('oculta o destino salvo sem permissão de gestão ou flag', async () => {
         destination: {
           owner,
           repository: name,
-          projectNumber: 12,
-          projectTitle: 'ABC',
         },
       },
     ],
@@ -147,7 +115,9 @@ it('oculta o destino salvo sem permissão de gestão ou flag', async () => {
   });
   access.management.mockResolvedValue(true);
   flags.isEnabled.mockReturnValue(false);
-  expect(JSON.stringify(await read())).not.toContain('ABC');
+  expect((await read()).deliveries).toEqual([
+    { id: 'd', typeName: 'Java', repositoryName: name, destination: null },
+  ]);
 });
 it('recusa permissões insuficientes, escopo incorreto e nome congelado divergente antes da rede', async () => {
   const { run, request, db, access, delivery } = setup();
@@ -164,7 +134,7 @@ it('recusa permissões insuficientes, escopo incorreto e nome congelado divergen
   await expect(run()).rejects.toMatchObject({ status: 409 });
   expect(request).not.toHaveBeenCalled();
 });
-it('pagina a instalação e os projetos vinculados, salva apenas o par único autorizado após a rede', async () => {
+it('pagina a instalação só com leitura de metadados e salva o repositório único após a rede', async () => {
   const { run, connect, reply, request, db, access } = setup();
   const others = [
     repository('snk-java-other'),
@@ -172,22 +142,11 @@ it('pagina a instalação e os projetos vinculados, salva apenas o par único au
   ];
   connect(others, 3);
   reply({ total_count: 3, repositories: [repository()] });
-  reply(
-    projects(
-      [
-        { ...project, closed: true },
-        { ...project, owner: { ...project.owner, login: 'other' } },
-      ],
-      'cursor',
-    ),
-  );
-  reply(projects([project]));
-  await expect(run()).resolves.toMatchObject({
+  await expect(run()).resolves.toEqual({
     owner,
     repositories: [name],
     repository: name,
-    projects: [{ number: 12, title: 'ABC' }],
-    projectNumber: 12,
+    stale: false,
   });
   expect(request.mock.calls.map(([url]) => url)).toEqual(
     [
@@ -195,8 +154,6 @@ it('pagina a instalação e os projetos vinculados, salva apenas o par único au
       '/app/installations/42/access_tokens',
       '/installation/repositories?per_page=100&page=1',
       '/installation/repositories?per_page=100&page=2',
-      '/graphql',
-      '/graphql',
     ].map((path) => 'https://api.github.com' + path),
   );
   for (const [, options] of request.mock.calls)
@@ -207,86 +164,65 @@ it('pagina a instalação e os projetos vinculados, salva apenas o par único au
   expect(JSON.parse(String(request.mock.calls[1][1]?.body))).toEqual({
     permissions,
   });
-  expect(JSON.parse(String(request.mock.calls[5][1]?.body))).toMatchObject({
-    variables: { owner, name, after: 'cursor' },
-    query: expect.stringContaining('projectsV2'),
-  });
   expect(access.write.mock.invocationCallOrder[0]).toBeGreaterThan(
-    request.mock.invocationCallOrder[5],
+    request.mock.invocationCallOrder[3],
   );
   expect(db.$executeRaw.mock.calls[0]).toEqual(
-    expect.arrayContaining(['d', 't', owner, name, 12, 'ABC']),
+    expect.arrayContaining(['d', 't', owner, name]),
   );
 });
-it('distingue lista vazia, ambiguidade e escolha explícita entre aliases; não aceita outro cliente ou projeto', async () => {
-  const { run, connect, db, reply } = setup();
+it('distingue lista vazia e ambiguidade, valida escolha explícita e recusa outro cliente', async () => {
+  const { run, db, connect } = setup();
   connect([]);
-  await expect(run()).resolves.toMatchObject({
+  await expect(run()).resolves.toEqual({
+    owner,
     repositories: [],
     repository: null,
-    projects: [],
-    projectNumber: null,
+    stale: false,
   });
   const candidates = [repository(), repository('legacy-abc')];
   connect(candidates);
-  await expect(run()).resolves.toMatchObject({
+  await expect(run()).resolves.toEqual({
+    owner,
+    repositories: [name, 'legacy-abc'],
     repository: null,
-    projectNumber: null,
+    stale: false,
   });
   connect(candidates);
   await expect(run({ repository: 'snk-java-other' })).rejects.toMatchObject({
     status: 400,
   });
-  connect(candidates);
-  reply(projects([project]));
-  await expect(
-    run({ repository: name, projectNumber: 7 }),
-  ).rejects.toMatchObject({ status: 400 });
-  connect(candidates);
-  reply(projects([project, { ...project, number: 7 }]));
-  await expect(run({ repository: name })).resolves.toMatchObject({
-    projectNumber: null,
-  });
   expect(db.$executeRaw).not.toHaveBeenCalled();
   connect(candidates);
-  reply(projects([project], null, 'legacy-abc'));
-  await expect(
-    run({ repository: 'legacy-abc', projectNumber: 12 }),
-  ).resolves.toMatchObject({ repository: 'legacy-abc', projectNumber: 12 });
+  await expect(run({ repository: 'legacy-abc' })).resolves.toEqual({
+    owner,
+    repositories: [name, 'legacy-abc'],
+    repository: 'legacy-abc',
+    stale: false,
+  });
   expect(db.$executeRaw).toHaveBeenCalledTimes(1);
 });
-it('prioriza escolha válida, indica seleção obsoleta e só reaplica o padrão após escolha explícita', async () => {
-  const { run, delivery, connect, reply, db } = setup({
-    GITHUB_DESTINATION_DEFAULT_PROJECTS: JSON.stringify({ [name]: 7 }),
-  });
+it('preserva escolha válida entre vários repositórios e permite alterá-la', async () => {
+  const { run, connect, delivery } = setup();
   Object.assign(delivery, {
     githubOwner: owner,
-    githubRepository: name,
-    githubProjectNumber: 12,
-    githubProjectTitle: 'ABC',
+    githubRepository: 'legacy-abc',
   });
-  const alternative = { ...project, number: 7 };
-  connect();
-  reply(projects([project, alternative]));
-  await expect(run()).resolves.toMatchObject({ projectNumber: 12 });
-  db.$executeRaw.mockClear();
-  connect();
-  reply(projects([alternative]));
+  const candidates = [repository(), repository('legacy-abc')];
+  connect(candidates);
   await expect(run()).resolves.toMatchObject({
-    stale: true,
-    projectNumber: null,
+    repository: 'legacy-abc',
+    stale: false,
   });
-  expect(db.$executeRaw).not.toHaveBeenCalled();
-  connect();
-  reply(projects([alternative, { ...project, number: 8 }]));
+  connect(candidates);
   await expect(run({ repository: name })).resolves.toMatchObject({
-    projectNumber: 7,
+    repository: name,
+    stale: false,
   });
 });
 it('não persiste após mudança de configuração do tipo durante a consulta', async () => {
-  const { run, db, connect, reply, delivery } = setup();
+  const { run, db, connect, delivery } = setup();
   connect();
-  reply(projects([project]));
   db.ticketTechnicalDelivery.findFirst
     .mockResolvedValueOnce(delivery)
     .mockResolvedValueOnce({
@@ -296,8 +232,8 @@ it('não persiste após mudança de configuração do tipo durante a consulta', 
   await expect(run()).rejects.toMatchObject({ status: 409 });
   expect(db.$executeRaw).not.toHaveBeenCalled();
 });
-it('recusa instalação alheia, token de escrita, falha GraphQL parcial, consulta negada e timeout', async () => {
-  const { run, connect, reply, request, db } = setup();
+it('recusa instalação alheia, token de escrita, consulta negada e timeout', async () => {
+  const { run, reply, request, db } = setup();
   reply({ ...installation, account: { login: 'other', type: 'Organization' } });
   await expect(run()).rejects.toMatchObject({ status: 502 });
   expect(request).toHaveBeenCalledTimes(1);
@@ -306,9 +242,6 @@ it('recusa instalação alheia, token de escrita, falha GraphQL parcial, consult
     { token: 'opaque', permissions: { ...permissions, issues: 'write' } },
     201,
   );
-  await expect(run()).rejects.toMatchObject({ status: 502 });
-  connect();
-  reply({ ...projects([project]), errors: [{ message: 'denied' }] });
   await expect(run()).rejects.toMatchObject({ status: 502 });
   reply({}, 403);
   await expect(run()).rejects.toMatchObject({ status: 502 });
@@ -325,7 +258,7 @@ it('rejeita seleção incompleta e metadados vindos do navegador', async () => {
   const { run, request } = setup();
   for (const body of [
     { projectNumber: 1 },
-    { repository: name, projectNumber: 0 },
+    { repository: name, projectNumber: 7 },
     { owner, repository: name },
     { repository: name, acronym: 'other' },
   ]) {
@@ -338,33 +271,24 @@ it('sinaliza um repositório removido mesmo se restar uma alternativa única', a
   Object.assign(delivery, {
     githubOwner: owner,
     githubRepository: 'legacy-abc',
-    githubProjectNumber: 12,
-    githubProjectTitle: 'ABC',
   });
   connect();
   await expect(run()).resolves.toMatchObject({
     stale: true,
     repositories: [name],
     repository: null,
-    projectNumber: null,
   });
   expect(db.$executeRaw).not.toHaveBeenCalled();
 });
-it('falha de forma segura em resposta parcial, divergência de repositório e cursor repetido', async () => {
+it('falha de forma segura com lista parcial, página repetida ou dono divergente', async () => {
   const { run, connect, reply, db } = setup();
-  connect();
-  reply(projects([project], null, 'snk-java-other'));
+  connect([repository()], 2);
+  reply({ total_count: 2, repositories: [] });
   await expect(run()).rejects.toMatchObject({ status: 502 });
-  connect();
-  reply(projects([project], 'a'));
-  reply(projects([{ ...project, number: 7 }], 'a'));
+  connect([repository()], 2);
+  reply({ total_count: 2, repositories: [repository()] });
   await expect(run()).rejects.toMatchObject({ status: 502 });
-  connect();
-  reply(
-    projects([
-      { ...project, owner: { __typename: 'Organization', login: '' } },
-    ]),
-  );
+  connect([{ ...repository(), owner: { login: 'other' } }]);
   await expect(run()).rejects.toMatchObject({ status: 502 });
   expect(db.$executeRaw).not.toHaveBeenCalled();
 });

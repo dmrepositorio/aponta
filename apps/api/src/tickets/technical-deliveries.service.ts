@@ -37,21 +37,12 @@ async function customer(db: Prisma.TransactionClient, ticketId: string) {
 const savedFields = {
   githubOwner: true,
   githubRepository: true,
-  githubProjectNumber: true,
-  githubProjectTitle: true,
 } as const;
 function savedDestination(
   row: Prisma.TicketTechnicalDeliveryGetPayload<{ select: typeof savedFields }>,
 ) {
-  const {
-    githubOwner: owner,
-    githubRepository: repository,
-    githubProjectNumber: projectNumber,
-    githubProjectTitle: projectTitle,
-  } = row;
-  return owner && repository && projectNumber && projectTitle
-    ? { owner, repository, projectNumber, projectTitle }
-    : null;
+  const { githubOwner: owner, githubRepository: repository } = row;
+  return owner && repository ? { owner, repository } : null;
 }
 async function destinationTarget(
   db: Prisma.TransactionClient,
@@ -162,11 +153,10 @@ export class TechnicalDeliveriesService {
         throw new ConflictException(
           'A entrega mudou durante a consulta. Atualize e tente novamente.',
         );
-      const { owner, repository, projectNumber, projects } = result;
-      const project = projects.find((entry) => entry.number === projectNumber);
-      if (repository && project) {
+      const { owner, repository } = result;
+      if (repository) {
         const updated =
-          await tx.$executeRaw`UPDATE "TicketTechnicalDelivery" SET "githubOwner"=${owner},"githubRepository"=${repository},"githubProjectNumber"=${project.number},"githubProjectTitle"=${project.title}
+          await tx.$executeRaw`UPDATE "TicketTechnicalDelivery" SET "githubOwner"=${owner},"githubRepository"=${repository}
          WHERE "id"=${id} AND "ticketId"=${ticketId} AND "organizationId"=${target.organizationId}`;
         if (updated !== 1) throw new NotFoundException();
       }
