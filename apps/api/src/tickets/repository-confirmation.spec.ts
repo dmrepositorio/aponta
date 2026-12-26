@@ -149,21 +149,23 @@ it('prepara, revalida, reserva, envia uma vez e vincula sob o escopo do chamado'
   expect(status).toHaveBeenCalledWith(200);
   expect(prepareCreation).toHaveBeenCalledWith(preview);
   expect(inspect).toHaveBeenCalledWith('ticket', 'delivery', user);
-  expect(reserve).toHaveBeenCalledWith(preview);
+  expect(reserve).toHaveBeenCalledWith(preview, tx);
   expect(send).toHaveBeenCalledTimes(1);
   expect(recordCreated).toHaveBeenCalledWith('reservation', '333');
   expect(write).toHaveBeenCalledWith('ticket', user, expect.any(Function));
   expect(markLinked).toHaveBeenCalledWith('reservation', tx);
   expect(assertAllowed).toHaveBeenCalledWith('ticket', user);
+  expect(write).toHaveBeenCalledTimes(2);
   const order = [
-    prepareCreation,
-    inspect,
-    reserve,
-    send,
-    recordCreated,
-    write,
-    markLinked,
-  ].map((fn) => fn.mock.invocationCallOrder[0]);
+    prepareCreation.mock.invocationCallOrder[0],
+    inspect.mock.invocationCallOrder[0],
+    write.mock.invocationCallOrder[0],
+    reserve.mock.invocationCallOrder[0],
+    send.mock.invocationCallOrder[0],
+    recordCreated.mock.invocationCallOrder[0],
+    write.mock.invocationCallOrder[1],
+    markLinked.mock.invocationCallOrder[0],
+  ];
   expect(order).toEqual([...order].sort((a, b) => a - b));
   expect(tx.ticketTechnicalDelivery.updateMany).toHaveBeenCalledWith({
     where: expect.objectContaining({
@@ -308,7 +310,10 @@ it('recusa identidade remota divergente e retoma vínculo que falhou sem recriar
     write,
     markLinked,
   } = setup();
-  write.mockRejectedValueOnce(new Error('conflict'));
+  send.mockImplementationOnce(async () => {
+    write.mockRejectedValueOnce(new Error('conflict'));
+    return '333';
+  });
   await expect(run()).resolves.toEqual({ pending: true });
   findByConfirmation.mockResolvedValue({
     ...reservation,
@@ -348,5 +353,26 @@ it('retoma reserva do primeiro clique se o destino surgir durante a inspeção d
   reconcileCreation.mockResolvedValueOnce(null);
   await expect(run()).resolves.toEqual({ pending: true });
   expect(reserve).not.toHaveBeenCalled();
+  expect(send).not.toHaveBeenCalled();
+});
+
+it('não reserva nem envia se a exclusão venceu a corrida entre inspeção e lock do chamado', async () => {
+  const { run, tx, write, reserve, send } = setup();
+  write.mockImplementationOnce(async (id, actor, operation) => {
+    tx.ticketTechnicalDelivery.findFirst.mockResolvedValue(null);
+    return operation(tx);
+  });
+  await expect(run()).rejects.toMatchObject({ status: 404 });
+  expect(reserve).not.toHaveBeenCalled();
+  expect(send).not.toHaveBeenCalled();
+});
+it('só envia após confirmação da transação da reserva', async () => {
+  const { run, tx, write, reserve, send } = setup();
+  write.mockImplementationOnce(async (id, actor, operation) => {
+    await operation(tx);
+    throw new Error('rollback');
+  });
+  await expect(run()).rejects.toThrow('rollback');
+  expect(reserve).toHaveBeenCalledWith(preview, tx);
   expect(send).not.toHaveBeenCalled();
 });

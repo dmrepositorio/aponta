@@ -37,10 +37,14 @@ function setup() {
   const service = new RepositoryReservationService({
     repositoryReservation,
   } as never);
-  return { repositoryReservation, service };
+  return {
+    repositoryReservation,
+    service,
+    tx: { repositoryReservation } as never,
+  };
 }
 it('disputa a chave normalizada por inserção atômica sem leitura prévia nem atualização da tentativa original', async () => {
-  const { service, repositoryReservation: db } = setup();
+  const { service, repositoryReservation: db, tx } = setup();
   db.createMany
     .mockResolvedValueOnce({ count: 1 })
     .mockResolvedValueOnce({ count: 0 });
@@ -53,8 +57,8 @@ it('disputa a chave normalizada por inserção atômica sem leitura prévia nem 
     ticketId: 'other-ticket',
   };
   const results = await Promise.all([
-    service.reserve(preview),
-    service.reserve(other),
+    service.reserve(preview, tx),
+    service.reserve(other, tx),
   ]);
   expect(results).toEqual([
     { acquired: true, reservation: pending },
@@ -73,9 +77,9 @@ it('disputa a chave normalizada por inserção atômica sem leitura prévia nem 
   expect(db.updateMany).not.toHaveBeenCalled();
 });
 it('mantém uma tentativa incerta sem prazo de liberação e permite procurá-la pelo destino ou pela confirmação', async () => {
-  const { service, repositoryReservation: db } = setup();
+  const { service, repositoryReservation: db, tx } = setup();
   db.createMany.mockResolvedValue({ count: 0 });
-  await expect(service.reserve(preview)).resolves.toEqual({
+  await expect(service.reserve(preview, tx)).resolves.toEqual({
     acquired: false,
     reservation: pending,
   });
@@ -92,14 +96,14 @@ it('mantém uma tentativa incerta sem prazo de liberação e permite procurá-la
   expect(db.updateMany).not.toHaveBeenCalled();
 });
 it('não libera criação para prévia expirada nem para conflito sem reserva correspondente', async () => {
-  const { service, repositoryReservation: db } = setup();
+  const { service, repositoryReservation: db, tx } = setup();
   await expect(
-    service.reserve({ ...preview, expiresAt: new Date(0) }),
+    service.reserve({ ...preview, expiresAt: new Date(0) }, tx),
   ).rejects.toThrow(ConflictException);
   expect(db.createMany).not.toHaveBeenCalled();
   db.createMany.mockResolvedValueOnce({ count: 0 });
   db.findUnique.mockResolvedValueOnce(null);
-  await expect(service.reserve(preview)).rejects.toThrow(ConflictException);
+  await expect(service.reserve(preview, tx)).rejects.toThrow(ConflictException);
 });
 it('grava o identificador uma só vez e não regride um vínculo já concluído', async () => {
   const { service, repositoryReservation: db } = setup();
@@ -144,4 +148,14 @@ it('conclui no mesmo contexto transacional do vínculo e rejeita reserva pendent
   await expect(service.markLinked(pending.id, tx)).rejects.toThrow(
     ConflictException,
   );
+});
+
+it('insere e consulta a reserva na mesma transação que bloqueia o chamado', async () => {
+  const { service, repositoryReservation: outside } = setup();
+  const { tx, repositoryReservation: inside } = setup();
+  await service.reserve(preview, tx);
+  expect(inside.createMany).toHaveBeenCalledTimes(1);
+  expect(inside.findUnique).toHaveBeenCalledTimes(1);
+  expect(outside.createMany).not.toHaveBeenCalled();
+  expect(outside.findUnique).not.toHaveBeenCalled();
 });

@@ -31,6 +31,7 @@ function setup() {
       findMany: jest.fn().mockResolvedValue([java]),
       findFirst: jest.fn().mockResolvedValue(java),
     },
+    repositoryReservation: { findFirst: jest.fn().mockResolvedValue(null) },
     ticketTechnicalDelivery: {
       findMany: jest.fn().mockResolvedValue([created]),
       deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
@@ -140,3 +141,36 @@ it('seleciona o modelo apenas no catálogo administrativo', async () => {
     }),
   );
 });
+
+it.each(['pending', 'created', 'linked'])(
+  'preserva a retomada durante a remoção no estado %s',
+  async (state) => {
+    const { db, service, access } = setup();
+    db.ticketTechnicalDelivery.deleteMany.mockResolvedValue({ count: 1 });
+    db.repositoryReservation.findFirst.mockImplementation(async ({ where }) =>
+      where.state.in.includes(state) ? { id: 'r' } : null,
+    );
+    if (state === 'linked') {
+      await expect(service.remove('t', 'd', user)).resolves.toEqual({
+        id: 'd',
+      });
+      expect(db.ticketTechnicalDelivery.deleteMany).toHaveBeenCalledTimes(1);
+    } else {
+      await expect(service.remove('t', 'd', user)).rejects.toMatchObject({
+        status: 409,
+        message: expect.stringMatching(/vínculo/i),
+      });
+      expect(db.ticketTechnicalDelivery.deleteMany).not.toHaveBeenCalled();
+    }
+    expect(access.write).toHaveBeenCalledWith('t', user, expect.any(Function));
+    expect(db.repositoryReservation.findFirst).toHaveBeenCalledWith({
+      where: {
+        ticketId: 't',
+        deliveryId: 'd',
+        organizationId: 'org',
+        state: { in: ['pending', 'created'] },
+      },
+      select: { id: true },
+    });
+  },
+);
