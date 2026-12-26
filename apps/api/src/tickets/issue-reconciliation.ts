@@ -1,7 +1,11 @@
 import { BadRequestException, ConflictException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { z } from 'zod';
-import type { issueContext, issueTarget } from './issue-delivery';
+import {
+  staleDelivery,
+  type issueContext,
+  type issueTarget,
+} from './issue-delivery';
 import { parseGithubLink } from './ticket-github-link-input';
 
 const duplicateIssue = z.union([
@@ -121,4 +125,64 @@ export async function reconcileAttempt(
     if (duplicateIssue.safeParse(error).success) throw unavailableAttempt();
     throw error;
   }
+}
+
+export async function markLinked(
+  tx: Prisma.TransactionClient,
+  identity: { ticketId: string; repository: string; number: number },
+  deliveryId: string,
+  privateTarget: ReturnType<typeof issueTarget>,
+) {
+  const { ticketId, repository, number } = identity;
+  // A reserva e o vínculo são confirmados juntos. Uma divergência de entrega
+  // desfaz a atualização e desvincular mais tarde não reabre a pendência.
+  const pending = await tx.$queryRaw<
+    {
+      deliveryId: string;
+      organizationId: string | null;
+      serviceDeskId: string | null;
+    }[]
+  >`
+          UPDATE "TicketGithubIssueAttempt" SET "linkedAt" = CURRENT_TIMESTAMP
+            WHERE "ticketId" = ${ticketId} AND "repository" = ${repository}
+              AND "number" = ${number} AND "deliveryId" IS NOT NULL AND "linkedAt" IS NULL
+          RETURNING "deliveryId", "organizationId", "serviceDeskId"
+        `;
+  if (
+    pending.some(
+      (row) =>
+        row.deliveryId !== deliveryId ||
+        (privateTarget &&
+          (row.organizationId !== privateTarget.organizationId ||
+            row.serviceDeskId !== privateTarget.serviceDeskId)),
+    )
+  )
+    throw staleDelivery();
+}
+
+export async function pendingIssues(
+  db: Prisma.TransactionClient,
+  ticketId: string,
+  context: Context,
+  repositories: string[],
+) {
+  if (!context.destinations.length) return [];
+  return db.ticketGithubIssueAttempt.findMany({
+    where: {
+      ticketId,
+      linkedAt: null,
+      rejected: false,
+      number: { not: null },
+      OR: context.destinations.map(({ deliveryId, repository, target }) => ({
+        deliveryId,
+        repository,
+        ...(!repositories.includes(repository) && {
+          organizationId: target.organizationId,
+          serviceDeskId: target.serviceDeskId,
+        }),
+      })),
+    },
+    select: { deliveryId: true, repository: true, number: true },
+    orderBy: { createdAt: 'asc' },
+  });
 }

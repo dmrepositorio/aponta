@@ -24,7 +24,11 @@ const linkBody = z.strictObject({
 const githubPath =
   /^https:\/\/github\.com\/([a-z0-9_.-]+\/[a-z0-9_.-]+)\/(issues|pull)\/([1-9][0-9]{0,9})(?:[?#]\S*)?$/i;
 
-export function parseGithubLink(body: unknown, repositories: string[]) {
+export function parseGithubLink(
+  body: unknown,
+  repositories: string[],
+  checkDelivery = false,
+) {
   const result = linkBody.safeParse(body);
   const match = result.success && githubPath.exec(result.data.url);
   if (!match)
@@ -32,7 +36,16 @@ export function parseGithubLink(body: unknown, repositories: string[]) {
       'Informe o endereço de uma issue ou de um pull request do GitHub.',
     );
   const repository = match[1].toLowerCase();
-  if (!repositories.includes(repository))
+  // Para issues técnicas, quem chama ainda precisa verificar o destino salvo
+  // e a instalação antes de usar a referência. PRs nunca recebem a exceção.
+  if (
+    !repositories.includes(repository) &&
+    !(
+      checkDelivery &&
+      result.data.deliveryId &&
+      match[2].toLowerCase() === 'issues'
+    )
+  )
     throw new BadRequestException('Repositório não permitido.');
   const number = Number(match[3]);
   if (number > 2147483647) throw new BadRequestException('Número inválido.');

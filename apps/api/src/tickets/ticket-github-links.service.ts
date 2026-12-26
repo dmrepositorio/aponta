@@ -1,5 +1,7 @@
 import {
   confirmedNumber,
+  markLinked,
+  pendingIssues,
   parseConfirmation,
   reconcileAttempt,
   unavailableAttempt,
@@ -9,6 +11,8 @@ import { GithubDestinations } from './github-destinations';
 import { PermissionsService } from '../permissions/permissions.service';
 import {
   assertIssueActor,
+  visibleWhere,
+  restrictedDestinations,
   issueContext,
   issueTarget,
   staleDelivery,
@@ -43,32 +47,6 @@ const linkFields = {
   number: true,
   kind: true,
 } as const;
-
-function visibleLinks(organizationId: string | undefined) {
-  return [
-    { deliveryId: null },
-    ...(organizationId ? [{ delivery: { organizationId } }] : []),
-  ];
-}
-
-type IssueContext = Awaited<ReturnType<typeof issueContext>>;
-function visibleWhere(
-  context: IssueContext,
-  repositories: string[],
-): Prisma.TicketGithubLinkWhereInput {
-  const global = {
-    repository: { in: repositories },
-    OR: visibleLinks(context.organizationId),
-  };
-  const scoped = context.destinations
-    .filter((row) => !repositories.includes(row.repository))
-    .map(({ repository, deliveryId }) => ({
-      repository,
-      deliveryId,
-      kind: 'ISSUE' as const,
-    }));
-  return scoped.length ? { OR: [global, ...scoped] } : global;
-}
 
 @Injectable()
 export class TicketGithubLinksService {
@@ -224,28 +202,12 @@ export class TicketGithubLinksService {
       uncertainIssues: actorAllowed
         ? await uncertainIssues(this.prisma, ticketId, user.id, context)
         : [],
-      pendingIssues: issueDestinations.length
-        ? await this.prisma.ticketGithubIssueAttempt.findMany({
-            where: {
-              ticketId,
-              linkedAt: null,
-              rejected: false,
-              number: { not: null },
-              OR: context.destinations.map(
-                ({ deliveryId, repository, target }) => ({
-                  deliveryId,
-                  repository,
-                  ...(!repositories.includes(repository) && {
-                    organizationId: target.organizationId,
-                    serviceDeskId: target.serviceDeskId,
-                  }),
-                }),
-              ),
-            },
-            select: { deliveryId: true, repository: true, number: true },
-            orderBy: { createdAt: 'asc' },
-          })
-        : [],
+      pendingIssues: await pendingIssues(
+        this.prisma,
+        ticketId,
+        context,
+        repositories,
+      ),
     };
   }
 
@@ -273,9 +235,22 @@ export class TicketGithubLinksService {
     deliveryId: string | undefined,
     repositories: string[],
   ) {
-    const context = await this.context(this.prisma, ticketId, repositories);
+    const scoped = !repositories.includes(repository);
+    if (
+      scoped &&
+      (!deliveryId || !this.flags.isEnabled('github-issues-por-entrega'))
+    )
+      throw staleDelivery();
+    const context = await this.context(
+      this.prisma,
+      ticketId,
+      scoped ? null : repositories,
+    );
     const target = issueTarget(context, repository, deliveryId);
-    if (target) await this.resolveTarget(target);
+    if (scoped) {
+      const eligible = await this.github.privateIssueRepositories();
+      if (!target || !eligible.includes(repository)) throw staleDelivery();
+    } else if (target) await this.resolveTarget(target);
     return target;
   }
 
@@ -299,7 +274,19 @@ export class TicketGithubLinksService {
     repositories: string[],
     expected: ReturnType<typeof issueTarget>,
   ) {
-    const context = await this.context(tx, ticketId, repositories);
+    const scoped = !repositories.includes(repository);
+    if (
+      scoped &&
+      (!expected ||
+        !deliveryId ||
+        !this.flags.isEnabled('github-issues-por-entrega'))
+    )
+      throw staleDelivery();
+    const context = await this.context(
+      tx,
+      ticketId,
+      scoped ? null : repositories,
+    );
     const current = issueTarget(context, repository, deliveryId);
     if (JSON.stringify(current) !== JSON.stringify(expected))
       throw staleDelivery();
@@ -329,7 +316,13 @@ export class TicketGithubLinksService {
     const access = await this.authorize(user);
     if (!(await this.canManage(this.prisma, ticketId, user, access.scope)))
       throw new ForbiddenException();
-    const link = parseGithubLink(body, access.repositories);
+    const link = parseGithubLink(
+      body,
+      access.repositories,
+      this.flags.isEnabled('github-issues-por-entrega'),
+    );
+    if (!access.repositories.includes(link.repository))
+      await assertIssueActor(this.prisma, user, this.permissions);
     const target =
       link.kind === 'ISSUE'
         ? await this.verifyDestination(
@@ -341,7 +334,7 @@ export class TicketGithubLinksService {
         : null;
     if (target) await this.publisher.verifyIssue(link.repository, link.number);
     return this.write(ticketId, user, async (tx, repositories) => {
-      if (!repositories.includes(link.repository))
+      if (!target && !repositories.includes(link.repository))
         throw new ForbiddenException();
       if (link.kind === 'ISSUE')
         await this.recheckDestination(
@@ -356,16 +349,12 @@ export class TicketGithubLinksService {
         await assertIssueActor(tx, user, this.permissions);
         const { deliveryId, repository, number } = link;
         const identity = { ticketId, repository, number };
-        // A reserva e o vínculo são confirmados juntos. Uma divergência de entrega
-        // desfaz a atualização e desvincular mais tarde não reabre a pendência.
-        const pending = await tx.$queryRaw<{ deliveryId: string }[]>`
-          UPDATE "TicketGithubIssueAttempt" SET "linkedAt" = CURRENT_TIMESTAMP
-            WHERE "ticketId" = ${ticketId} AND "repository" = ${repository}
-              AND "number" = ${number} AND "deliveryId" IS NOT NULL AND "linkedAt" IS NULL
-          RETURNING "deliveryId"
-        `;
-        if (pending.some((row) => row.deliveryId !== deliveryId))
-          throw staleDelivery();
+        await markLinked(
+          tx,
+          identity,
+          deliveryId,
+          !repositories.includes(repository) ? target : null,
+        );
         const existing = await tx.ticketGithubLink.findFirst({
           where: { ...identity, deliveryId, kind: 'ISSUE' },
           select: linkFields,
@@ -404,10 +393,11 @@ export class TicketGithubLinksService {
     if (!(await this.canManage(this.prisma, ticketId, user, access.scope)))
       throw new ForbiddenException();
     await assertIssueActor(this.prisma, user, this.permissions);
-    const context = await this.context(
-      this.prisma,
+    const context = await this.readableContext(
       ticketId,
+      user,
       access.repositories,
+      true,
     );
     const available = await uncertainIssues(
       this.prisma,
@@ -422,7 +412,8 @@ export class TicketGithubLinksService {
     if (!target) throw staleDelivery();
     const number = confirmedNumber(url, repository);
     if (number !== null) {
-      await this.resolveTarget(target);
+      if (access.repositories.includes(repository))
+        await this.resolveTarget(target);
       await this.publisher.verifyIssue(repository, number);
     }
     return this.write(ticketId, user, async (tx, repositories) => {
@@ -463,14 +454,30 @@ export class TicketGithubLinksService {
   }
 
   async remove(ticketId: string, linkId: string, user: CurrentUserPayload) {
+    const access = await this.authorize(user);
+    if (!(await this.canManage(this.prisma, ticketId, user, access.scope)))
+      throw new ForbiddenException();
+    const verified = this.flags.isEnabled('github-issues-por-entrega')
+      ? await this.readableContext(ticketId, user, access.repositories, true)
+      : null;
     return this.write(ticketId, user, async (tx, repositories) => {
-      const context = await this.context(tx, ticketId, repositories, false);
+      const scoped =
+        verified?.destinations.some(
+          (row) => !repositories.includes(row.repository),
+        ) && this.flags.isEnabled('github-issues-por-entrega');
+      if (scoped) await assertIssueActor(tx, user, this.permissions);
+      const current = await this.context(
+        tx,
+        ticketId,
+        scoped ? null : repositories,
+        !!scoped,
+      );
+      const context = restrictedDestinations(current, verified);
       const result = await tx.ticketGithubLink.deleteMany({
         where: {
           ticketId,
           id: linkId,
-          repository: { in: repositories },
-          OR: visibleLinks(context.organizationId),
+          ...visibleWhere(context, repositories),
         },
       });
       if (result.count !== 1) throw new NotFoundException();
