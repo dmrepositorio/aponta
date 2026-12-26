@@ -18,6 +18,13 @@ const developmentType = z.strictObject({
     .max(80)
     .regex(/^[^\x00-\x1f]+$/),
   prefix: repositorySegment,
+  templateRepository: z
+    .string()
+    .trim()
+    .max(100)
+    .regex(/^[a-z0-9][a-z0-9._-]*$/i)
+    .refine((name) => !name.toLowerCase().endsWith('.git'))
+    .nullish(),
   aliases: z.array(repositorySegment).max(20),
   active: z.boolean(),
 });
@@ -68,6 +75,7 @@ export class DevelopmentTypesService {
         active: true,
         ...(current && {
           name: current.name,
+          templateRepository: current.templateRepository,
           prefix: current.prefix,
           aliases: current.aliases,
           active: current.active,
