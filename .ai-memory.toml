@@ -1,3 +1,2 @@
-# Identifica o projeto no ai-memory. Sem isto, cada pasta ou máquina pode criar um projeto diferente.
 workspace = "default"
-project = "alfredo-maia-aponta"
+project = "dmrepositorio-aponta"
