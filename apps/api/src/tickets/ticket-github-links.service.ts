@@ -303,6 +303,14 @@ export class TicketGithubLinksService {
     });
   }
 
+  async reconcile(
+    _ticketId: string,
+    _body: unknown,
+    _user: CurrentUserPayload,
+  ) {
+    return null;
+  }
+
   async remove(ticketId: string, linkId: string, user: CurrentUserPayload) {
     return this.write(ticketId, user, async (tx, repositories) => {
       const context = await this.context(tx, ticketId, repositories, false);

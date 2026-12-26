@@ -310,3 +310,32 @@ it('grava número antes da associação e protege o reenvio com outra entrega', 
   ).rejects.toMatchObject({ status: 409 });
   expect(publish).toHaveBeenCalledTimes(1);
 });
+
+it('marca incerteza explicitamente após timeout, mantendo a reserva original', async () => {
+  const { service, db, publish, links } = techFixture();
+  links.verifyDestination.mockResolvedValue({
+    serviceDeskId: 'desk',
+    organizationId: 'org',
+  });
+  publish.mockRejectedValue(new GatewayTimeoutException());
+  await expect(service.create('t', technicalInput, staff)).rejects.toThrow(
+    GatewayTimeoutException,
+  );
+  expect(db.$executeRaw.mock.calls[0]).toEqual(
+    expect.arrayContaining(['org', 'desk', deliveryId]),
+  );
+  expect(db.$executeRaw.mock.calls[1][0].join('')).toContain('"uncertainAt"');
+  expect(db.$executeRaw.mock.calls[1]).toContain(requestId);
+  expect(publish).toHaveBeenCalledTimes(1);
+});
+it('marca incerteza se as duas gravações do número falharem', async () => {
+  const { service, db, publish } = techFixture();
+  db.$executeRaw
+    .mockResolvedValueOnce(1)
+    .mockRejectedValueOnce(new Error())
+    .mockRejectedValueOnce(new Error());
+  await service.create('t', technicalInput, staff);
+  expect(db.$executeRaw.mock.calls).toHaveLength(4);
+  expect(db.$executeRaw.mock.calls[3][0].join('')).toContain('"uncertainAt"');
+  expect(publish).toHaveBeenCalledTimes(1);
+});

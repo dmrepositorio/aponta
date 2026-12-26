@@ -167,6 +167,7 @@ it('permite apenas leitura quando a mesa exige vínculo e o agente não pertence
     requiresDelivery: false,
     issueDestinations: [],
     pendingIssues: [],
+    uncertainIssues: [],
     repositories: [repository],
     links: [link],
   });
@@ -198,6 +199,7 @@ it('aceita membro de grupo e limita a leitura à lista normalizada sem revelar o
     requiresDelivery: false,
     issueDestinations: [],
     pendingIssues: [],
+    uncertainIssues: [],
     repositories,
     links: [link],
   });
