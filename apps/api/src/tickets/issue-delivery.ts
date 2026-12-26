@@ -17,7 +17,7 @@ export async function issueContext(
   db: Prisma.TransactionClient,
   ticketId: string,
   owner: string | null,
-  repositories: string[],
+  repositories: string[] | null,
 ) {
   const ticket = await db.ticket.findUnique({
     where: { id: ticketId },
@@ -62,7 +62,7 @@ export async function issueContext(
       return [];
     const repository = (owner + '/' + githubRepository).toLowerCase();
     if (
-      !repositories.includes(repository) ||
+      (repositories !== null && !repositories.includes(repository)) ||
       !resolveTechnicalRepositories(
         [{ owner, name: githubRepository, archived: false }],
         owner,

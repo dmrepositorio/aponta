@@ -28,6 +28,10 @@ const repoPage = z.object({
         owner: z.object({ login }),
         name: z.string().min(1).max(100),
         archived: z.boolean(),
+        private: z.boolean().optional(),
+        visibility: z.string().optional(),
+        disabled: z.boolean().optional(),
+        has_issues: z.boolean().optional(),
         id: z.int().positive().optional(),
         is_template: z.boolean().optional(),
       }),
@@ -130,6 +134,7 @@ export class GithubDestinationClient {
         archived: boolean;
         id?: number;
         isTemplate?: boolean;
+        privateIssues: boolean;
       }
     >();
     let total: number | undefined;
@@ -151,6 +156,13 @@ export class GithubDestinationClient {
           archived: repo.archived,
           id: repo.id,
           isTemplate: repo.is_template,
+          privateIssues:
+            repo.private === true &&
+            repo.visibility === 'private' &&
+            repo.disabled === false &&
+            repo.has_issues === true &&
+            !repo.archived &&
+            !repo.is_template,
         });
       }
       if (repos.size === total) return [...repos.values()];

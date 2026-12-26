@@ -51,6 +51,25 @@ function visibleLinks(organizationId: string | undefined) {
   ];
 }
 
+type IssueContext = Awaited<ReturnType<typeof issueContext>>;
+function visibleWhere(
+  context: IssueContext,
+  repositories: string[],
+): Prisma.TicketGithubLinkWhereInput {
+  const global = {
+    repository: { in: repositories },
+    OR: visibleLinks(context.organizationId),
+  };
+  const scoped = context.destinations
+    .filter((row) => !repositories.includes(row.repository))
+    .map(({ repository, deliveryId }) => ({
+      repository,
+      deliveryId,
+      kind: 'ISSUE' as const,
+    }));
+  return scoped.length ? { OR: [global, ...scoped] } : global;
+}
+
 @Injectable()
 export class TicketGithubLinksService {
   constructor(
@@ -115,12 +134,57 @@ export class TicketGithubLinksService {
     }
   }
 
-  async read(ticketId: string, user: CurrentUserPayload) {
-    const { repositories, scope } = await this.authorize(user);
-    const canManage = await this.canManage(this.prisma, ticketId, user, scope);
+  private async readableContext(
+    ticketId: string,
+    user: CurrentUserPayload,
+    repositories: string[],
+    canManage: boolean,
+  ) {
+    const scoped =
+      canManage && this.flags.isEnabled('github-issues-por-entrega');
     const context = await this.context(
       this.prisma,
       ticketId,
+      scoped ? null : repositories,
+      canManage,
+    );
+    if (
+      !scoped ||
+      !context.destinations.some(
+        (row) => !repositories.includes(row.repository),
+      )
+    )
+      return context;
+    const globalOnly = () => ({
+      ...context,
+      destinations: context.destinations.filter((row) =>
+        repositories.includes(row.repository),
+      ),
+    });
+    if (
+      !(await this.permissions.hasPermission(
+        user.id,
+        'MANAGE_JIRA_GITHUB_ISSUES',
+      ))
+    )
+      return globalOnly();
+    // A falha do GitHub não impede a consulta dos vínculos da lista explícita.
+    const eligible = await this.github
+      .privateIssueRepositories()
+      .catch(() => []);
+    const { scope } = await this.authorize(user);
+    if (!(await this.canManage(this.prisma, ticketId, user, scope)))
+      throw new ForbiddenException();
+    await assertIssueActor(this.prisma, user, this.permissions);
+    return this.context(this.prisma, ticketId, [...repositories, ...eligible]);
+  }
+
+  async read(ticketId: string, user: CurrentUserPayload) {
+    const { repositories, scope } = await this.authorize(user);
+    const canManage = await this.canManage(this.prisma, ticketId, user, scope);
+    const context = await this.readableContext(
+      ticketId,
+      user,
       repositories,
       canManage,
     );
@@ -140,15 +204,14 @@ export class TicketGithubLinksService {
     const links = await this.prisma.ticketGithubLink.findMany({
       where: {
         ticketId,
-        repository: { in: repositories },
-        OR: visibleLinks(context.organizationId),
+        ...visibleWhere(context, repositories),
       },
       select: linkFields,
       orderBy: [{ repository: 'asc' }, { number: 'asc' }],
     });
     const canCreate =
       canManage &&
-      repositories.length > 0 &&
+      (context.requiresDelivery ? actorAllowed : repositories.length > 0) &&
       this.flags.isEnabled('github-criar-issue') &&
       this.publisher.available();
     return {
@@ -168,10 +231,16 @@ export class TicketGithubLinksService {
               linkedAt: null,
               rejected: false,
               number: { not: null },
-              OR: issueDestinations.map(({ deliveryId, repository }) => ({
-                deliveryId,
-                repository,
-              })),
+              OR: context.destinations.map(
+                ({ deliveryId, repository, target }) => ({
+                  deliveryId,
+                  repository,
+                  ...(!repositories.includes(repository) && {
+                    organizationId: target.organizationId,
+                    serviceDeskId: target.serviceDeskId,
+                  }),
+                }),
+              ),
             },
             select: { deliveryId: true, repository: true, number: true },
             orderBy: { createdAt: 'asc' },
@@ -183,7 +252,7 @@ export class TicketGithubLinksService {
   private context(
     db: Prisma.TransactionClient,
     ticketId: string,
-    repositories: string[],
+    repositories: string[] | null,
     canManage = true,
   ) {
     const owner =

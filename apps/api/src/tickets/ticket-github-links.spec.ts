@@ -58,6 +58,7 @@ function setup(repos?: string) {
   };
   const publisher = { available: () => false, verifyIssue: jest.fn() };
   const destinations = {
+    privateIssueRepositories: jest.fn().mockResolvedValue([]),
     available: () => true,
     resolve: jest.fn().mockResolvedValue({
       owner: 'dmrepositorio',
