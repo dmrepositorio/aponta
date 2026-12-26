@@ -15,6 +15,7 @@ const candidate = {
   name: repoName,
   owner: { login: owner },
   private: true,
+  visibility: 'private',
   archived: false,
   disabled: false,
   has_issues: true,
@@ -30,7 +31,7 @@ function fixture(globalList = '') {
     repositoryName: repoName,
     githubOwner: owner,
     githubRepository: repoName,
-    specialty: null,
+    specialty: null as string | null,
   };
   const ticket = {
     serviceDeskId: 'desk',
@@ -104,6 +105,8 @@ it('autoriza privados vinculados apenas como destinos de issues, em uma consulta
   ticket.technicalDeliveries.push({
     ...delivery,
     id: 'd2',
+    specialty: 'fiscal',
+    repositoryName: second,
     githubRepository: second,
   });
   list(candidate, { ...candidate, name: second });
@@ -134,6 +137,8 @@ it('autoriza privados vinculados apenas como destinos de issues, em uma consulta
 });
 it.each([
   { private: false },
+  { visibility: 'internal' },
+  { visibility: undefined },
   { private: undefined },
   { archived: true },
   { has_issues: false },
