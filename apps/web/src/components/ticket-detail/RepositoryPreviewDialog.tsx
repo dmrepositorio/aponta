@@ -125,7 +125,7 @@ export function RepositoryPreviewDialog({
       <div className="mt-4 space-y-3">
         {editable && (
           <EzTextInput
-            label="Especialidade (opcional)"
+            label="Nome do repositório (opcional)"
             placeholder="Ex. fiscal"
             autoCapitalize="none"
             autoComplete="off"
