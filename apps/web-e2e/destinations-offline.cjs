@@ -14,14 +14,18 @@ globalThis.fetch = async (input, options) => {
       account: { login, type: 'Organization' },
       suspended_at: null,
     });
-  if (url.pathname === '/app/installations/42/access_tokens')
+  if (url.pathname === '/app/installations/42/access_tokens') {
+    assert.deepEqual(JSON.parse(options.body).permissions, {
+      metadata: 'read',
+    });
     return Response.json(
       {
         token: 'offline',
-        permissions: { metadata: 'read', organization_projects: 'read' },
+        permissions: { metadata: 'read' },
       },
       { status: 201 },
     );
+  }
   assert.equal(
     new Headers(options.headers).get('authorization'),
     'Bearer offline',
@@ -35,30 +39,5 @@ globalThis.fetch = async (input, options) => {
         { owner, name: 'snk-java-acoffline', archived: true },
       ],
     });
-  assert.equal(url.pathname, '/graphql');
-  const { query, variables } = JSON.parse(options.body);
-  assert.doesNotMatch(query, /mutation/i);
-  assert.equal(variables.name, name);
-  const project = {
-    owner: { __typename: 'Organization', login },
-    title: 'Fiscal',
-    number: 8,
-    closed: false,
-  };
-  return Response.json({
-    data: {
-      repository: {
-        name,
-        owner,
-        isArchived: false,
-        projectsV2: {
-          nodes: [
-            project,
-            { ...project, title: 'Arquivado', number: 11, closed: true },
-          ],
-          pageInfo: { hasNextPage: false, endCursor: null },
-        },
-      },
-    },
-  });
+  assert.fail('Rota inesperada na consulta de repositórios');
 };
