@@ -64,7 +64,7 @@ function useGithubLinks(
   deliveries: ReturnType<typeof useDeliveryList>,
 ) {
   const endpoint = '/tickets/' + ticketId + '/github-links';
-  const query = useQuery<LinkList>({
+  const query = useQuery({
     queryKey: ['tickets', ticketId, 'github-links', userId],
     queryFn: async () => (await api.get<LinkList>(endpoint)).data,
     select: (listing) => ({
