@@ -1234,6 +1234,7 @@ model TicketGithubLink {
 }
 
 model DevelopmentType {
+  templateRepository String? @db.VarChar(100)
   id         String                    @id @default(uuid())
   name       String                    @db.VarChar(80)
   prefix     String                    @unique @db.VarChar(32)

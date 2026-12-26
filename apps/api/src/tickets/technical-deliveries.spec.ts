@@ -123,3 +123,19 @@ it('protege as duas escritas pelas permissões da mesa e não remove entrega alh
     ForbiddenException,
   );
 });
+
+it('seleciona o modelo apenas no catálogo administrativo', async () => {
+  const { service, db } = setup();
+  await service.read('t', user);
+  expect(db.developmentType.findMany).toHaveBeenCalledWith(
+    expect.objectContaining({
+      select: expect.objectContaining({ templateRepository: false }),
+    }),
+  );
+  await service.read('t', { ...user, role: 'ADMIN' });
+  expect(db.developmentType.findMany).toHaveBeenLastCalledWith(
+    expect.objectContaining({
+      select: expect.objectContaining({ templateRepository: true }),
+    }),
+  );
+});

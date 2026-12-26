@@ -8,7 +8,7 @@ import { useAuthStore } from '../stores/authStore';
 import { TicketDetailPage } from './TicketDetailPage';
 
 vi.mock('../lib/api', () => ({
-  api: { get: vi.fn(), post: vi.fn(), delete: vi.fn() },
+  api: { get: vi.fn(), patch: vi.fn(), post: vi.fn(), delete: vi.fn() },
 }));
 const endpoint = '/tickets/t1/github-links';
 const repository = 'dmrepositorio/aponta';
@@ -346,4 +346,37 @@ it('separa as entregas dos vínculos do chamado e preserva a URL ao alternar', a
   await showLinks(user);
   expect(screen.getByLabelText(label)).toHaveValue('https://github.com/');
   expect(api.post).not.toHaveBeenCalled();
+});
+
+it('mostra o template e permite removê-lo sem aceitar outra organização', async () => {
+  const user = await openTicket({
+    technical: {
+      types: [
+        {
+          id: 'java',
+          name: 'Java',
+          prefix: 'snk-java',
+          active: true,
+          aliases: [],
+          templateRepository: 'template-snk-java',
+        },
+      ],
+    },
+  });
+  await user.click(
+    await screen.findByRole('button', { name: 'Gerenciar tipos' }),
+  );
+  expect(await screen.findByText(/template-snk-java/)).toBeVisible();
+  await user.click(screen.getByRole('button', { name: 'Editar Java' }));
+  const field = screen.getByLabelText(/Repositório modelo/);
+  expect(field).toHaveValue('template-snk-java');
+  await user.type(field, '/outro');
+  const save = screen.getByRole('button', { name: 'Salvar tipo' });
+  expect(save).toBeDisabled();
+  await user.clear(field);
+  await user.click(save);
+  expect(api.patch).toHaveBeenCalledWith(
+    '/development-types/java',
+    expect.objectContaining({ templateRepository: null }),
+  );
 });
