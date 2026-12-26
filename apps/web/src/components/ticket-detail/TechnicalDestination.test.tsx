@@ -348,7 +348,7 @@ async function openEditor(
   await user.click(await button(create));
   const modal = within(await screen.findByRole('dialog'));
   const field = modal.getByRole('textbox', {
-    name: 'Especialidade (opcional)',
+    name: 'Nome do repositório (opcional)',
   });
   return { user, modal, field, submit: await button(confirm) };
 }

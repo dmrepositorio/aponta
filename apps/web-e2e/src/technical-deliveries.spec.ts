@@ -296,7 +296,7 @@ test('Entregas técnicas validam cliente, catálogo e escopo sem acessar o GitHu
       expect(
         await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth),
       ).toBeTruthy();
-      const specialty = dialog.getByLabel(/Especialidade/);
+      const specialty = dialog.getByLabel(/Nome do repositório/);
       const confirmCreation = dialog.getByRole('button', {
         name: 'Confirmar criação',
       });
