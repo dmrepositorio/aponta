@@ -90,7 +90,16 @@ globalThis.fetch = async (input, options) => {
       repositories: [
         template,
         ...generated.values(),
-        { owner, name, archived: false },
+        {
+          owner,
+          name,
+          archived: false,
+          private: true,
+          visibility: 'private',
+          disabled: false,
+          has_issues: true,
+          is_template: false,
+        },
         { owner, name: 'snk-java-fiscal-xyz', archived: false },
         { owner, name: 'snk-java-acoffline', archived: true },
       ],
