@@ -195,6 +195,7 @@ export function TechnicalDestination({
           owner={result.owner}
           suggested={suggested}
           {...option}
+          refresh={onLinked}
           reload={() => resolve({})}
           onLinked={(destination) => {
             setCreated(destination);

@@ -1,8 +1,14 @@
+import { RepositoryPreviewDialog } from './RepositoryPreviewDialog';
+import {
+  useRepositoryPreview,
+  requestOptions,
+  type RepositoryPreview,
+} from './useRepositoryPreview';
 import { useRef, useState } from 'react';
 import { isAxiosError } from 'axios';
-import { GitBranch, LockKeyhole, RefreshCw } from 'lucide-react';
+import { GitBranch, RefreshCw } from 'lucide-react';
 import { api } from '../../lib/api';
-import { EzButton, EzDialog } from '../ds';
+import { EzButton } from '../ds';
 import type { SavedDestination } from './TechnicalDestination';
 
 export interface CreationOption {
@@ -20,17 +26,10 @@ interface Props extends CreationOption {
   owner: string;
   suggested: string;
   reload: () => void;
+  refresh: () => void;
   onLinked: (destination: SavedDestination) => void;
 }
-const requestOptions = { timeout: 60_000 };
-
-interface Preview {
-  name: string;
-  owner: string;
-  template: string;
-  private: true;
-  confirmationId: string;
-}
+type Attempt = Pick<RepositoryPreview, 'name' | 'confirmationId'>;
 
 const creationHint = {
   incomplete:
@@ -53,28 +52,6 @@ function messageFor(error: unknown) {
   return 'Não foi possível preparar a criação. Consulte novamente ou peça ao administrador para conferir o modelo e o acesso ao GitHub.';
 }
 
-function PreviewFields({ preview }: { preview: Preview }) {
-  const fields = [
-    ['Organização', preview.owner],
-    ['Repositório', preview.name],
-    ['Modelo', preview.template],
-    ['Visibilidade', 'Privada'],
-  ];
-  return (
-    <dl className="mt-4 divide-y divide-gray-200 rounded-control border border-gray-200 bg-gray-90/50 px-4">
-      {fields.map(([label, value]) => (
-        <div key={label} className="py-2.5">
-          <dt className="text-xs text-gray-600">{label}</dt>
-          <dd className="mt-0.5 flex items-center gap-1.5 font-semibold text-gray-900 [overflow-wrap:anywhere]">
-            {label === 'Visibilidade' && <LockKeyhole size={14} aria-hidden />}
-            {value}
-          </dd>
-        </div>
-      ))}
-    </dl>
-  );
-}
-
 export function RepositoryCreation({
   path,
   owner,
@@ -82,11 +59,14 @@ export function RepositoryCreation({
   creation,
   confirmationId,
   reload,
+  refresh,
   onLinked,
 }: Props) {
-  const [preview, setPreview] = useState<Preview | null>(null);
-  const [attempt, setAttempt] = useState(
-    creation === 'pending' ? confirmationId : undefined,
+  const [preview, setPreview] = useState<RepositoryPreview | null>(null);
+  const [attempt, setAttempt] = useState<Attempt | undefined>(
+    creation === 'pending' && confirmationId
+      ? { confirmationId, name: suggested }
+      : undefined,
   );
   const [failure, setFailure] = useState('');
   const [busy, setBusy] = useState<'preview' | 'confirm' | null>(null);
@@ -96,18 +76,16 @@ export function RepositoryCreation({
   const available = creation === 'available' && !pending;
   const endpoint = path.replace(/\/destination$/, '/repository');
 
+  const request = useRepositoryPreview(endpoint);
   async function prepare() {
     if (locked.current) return;
     locked.current = true;
     setBusy('preview');
     setFailure('');
     try {
-      const result = (
-        await api.post<Preview>(endpoint + '/preview', {}, requestOptions)
-      ).data;
+      const result = await request();
       if (
-        !result?.private ||
-        result.private !== true ||
+        result?.private !== true ||
         result.owner !== owner ||
         result.name !== suggested ||
         !result.template ||
@@ -123,9 +101,10 @@ export function RepositoryCreation({
     }
   }
 
-  async function confirm() {
-    const id = preview?.confirmationId ?? attempt;
-    if (!id || locked.current) return;
+  async function confirm(expected: Attempt, editable: boolean) {
+    if (locked.current) return;
+    let keepOpen = false;
+    const { confirmationId: id, name } = expected;
     locked.current = true;
     setBusy('confirm');
     setFailure('');
@@ -141,21 +120,29 @@ export function RepositoryCreation({
         linked &&
         'repository' in linked &&
         linked.owner === owner &&
-        linked.repository === suggested
+        linked.repository === name
       ) {
         onLinked(linked);
-      } else setAttempt(id);
+      } else {
+        setAttempt({ confirmationId: id, name });
+        if (response.status === 202) refresh();
+      }
     } catch (error) {
       // Uma falha de transporte não garante que o GitHub deixou de criar o repositório.
       const status = isAxiosError(error) ? error.response?.status : undefined;
+      if (editable && status === 409) {
+        keepOpen = true;
+        return 'conflict' as const;
+      }
       if (status && [400, 401, 403, 404, 409].includes(status))
         setFailure(messageFor(error));
-      else setAttempt(id);
+      else setAttempt({ confirmationId: id, name });
     } finally {
-      setPreview(null);
+      if (!keepOpen) setPreview(null);
       setBusy(null);
       locked.current = false;
     }
+    return undefined;
   }
 
   return (
@@ -190,7 +177,7 @@ export function RepositoryCreation({
             size="small"
             label="Retomar vínculo"
             loading={busy === 'confirm'}
-            onClick={confirm}
+            onClick={() => void confirm(attempt, false)}
           />
         )}
         <EzButton
@@ -203,21 +190,18 @@ export function RepositoryCreation({
           onClick={reload}
         />
       </div>
-      <EzDialog
-        open={!!preview}
-        title="Criar repositório privado"
-        message="Confira os dados. Ao confirmar, o GitHub criará o repositório a partir do modelo e o Aponta o vinculará à entrega."
-        confirmLabel="Confirmar criação"
-        confirmLoading={busy === 'confirm'}
-        lockWhileLoading
-        onConfirm={confirm}
-        onCancel={() => {
-          setPreview(null);
-          trigger.current?.focus();
-        }}
-      >
-        {preview && <PreviewFields preview={preview} />}
-      </EzDialog>
+      {preview && (
+        <RepositoryPreviewDialog
+          initial={preview}
+          request={request}
+          busy={busy === 'confirm'}
+          confirm={confirm}
+          cancel={() => {
+            setPreview(null);
+            trigger.current?.focus();
+          }}
+        />
+      )}
     </div>
   );
 }
