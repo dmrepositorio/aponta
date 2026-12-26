@@ -25,7 +25,14 @@ import {
   type PendingIssue,
 } from './GithubIssueDestination';
 
+import { parseReference } from './githubReference';
+import {
+  IssueReconciliation,
+  type UncertainIssue,
+} from './IssueReconciliation';
+
 interface LinkList {
+  uncertainIssues?: UncertainIssue[];
   requiresDelivery?: boolean;
   issueDestinations?: IssueDestination[];
   pendingIssues?: PendingIssue[];
@@ -33,29 +40,6 @@ interface LinkList {
   canManage: boolean;
   repositories: string[];
   links: GithubLink[];
-}
-
-// Transmitir só a referência, nunca parâmetros da página ou âncoras de comentários.
-function parseReference(input: string, allowed: string[]) {
-  const match =
-    /^https:\/\/github\.com\/([a-z\d-]+\/[a-z\d._-]+)\/(issues|pull)\/([1-9]\d{0,9})\/?(?:[?#][^\s]*)?$/i.exec(
-      input.trim(),
-    );
-  if (!match || Number(match[3]) > 2147483647) return null;
-  const repository = match[1].toLowerCase();
-  if (!allowed.includes(repository)) return null;
-  return {
-    repository,
-    isIssue: match[2].toLowerCase() === 'issues',
-    number: Number(match[3]),
-    url:
-      'https://github.com/' +
-      repository +
-      '/' +
-      match[2].toLowerCase() +
-      '/' +
-      match[3],
-  };
 }
 
 function useGithubLinks(
@@ -291,7 +275,12 @@ function LinkedItems({
           !noDestination &&
           repositories.length > 0 && (
             <TicketGithubIssue
-              key={JSON.stringify([repositories, destinations, pendingIssues])}
+              key={JSON.stringify([
+                repositories,
+                destinations,
+                pendingIssues,
+                query.data.uncertainIssues,
+              ])}
               destinations={destinations}
               ticketId={ticketId}
               repositories={repositories}
@@ -299,6 +288,13 @@ function LinkedItems({
             />
           )}
       </div>
+      <IssueReconciliation
+        canManage={canManage}
+        ticketId={ticketId}
+        attempts={query.data.uncertainIssues}
+        disabled={busy}
+        reload={() => void query.refetch()}
+      />
       {canManage && pendingIssues.length > 0 && (
         <PendingIssues issues={pendingIssues} busy={busy} resume={resume} />
       )}
@@ -474,7 +470,9 @@ function LinkedList({
         />
       ))}
     </ul>
-  ) : repositories.length > 0 && !pendingIssues.length ? (
+  ) : repositories.length > 0 &&
+    !pendingIssues.length &&
+    !listing.uncertainIssues?.length ? (
     <p className="rounded-control border border-dashed border-gray-200 p-5 text-center text-gray-600">
       Nenhum vínculo com o GitHub neste chamado.
     </p>

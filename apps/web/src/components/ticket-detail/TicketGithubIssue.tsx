@@ -298,7 +298,7 @@ export function TicketGithubIssue({
   function finish(repo: string, result: Publication | null) {
     setOpen(false);
     setOutcome({ repo, result });
-    if (result?.linked || destinations) reload();
+    reload();
   }
   return (
     <>
