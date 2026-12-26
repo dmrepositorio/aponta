@@ -133,6 +133,11 @@ export function TechnicalDeliveries({
       <DeliveryRows
         endpoint={endpoint}
         userId={userId}
+        onLinked={() =>
+          void cache.invalidateQueries({
+            queryKey: ['technical-deliveries', ticketId, userId],
+          })
+        }
         listing={query.data}
         canAdd={canAdd}
         setRemoving={setRemoving}
@@ -175,12 +180,14 @@ function DeliveryRows({
   endpoint,
   userId,
   listing,
+  onLinked,
   canAdd,
   setRemoving,
 }: {
   endpoint: string;
   userId: string;
   listing: DeliveryList;
+  onLinked: () => void;
   canAdd: boolean;
   setRemoving: (item: Delivery) => void;
 }) {
@@ -235,6 +242,9 @@ function DeliveryRows({
                 <div className="col-span-full min-w-0">
                   <TechnicalDestination
                     key={JSON.stringify([
+                      endpoint,
+                      userId,
+                      item.repositoryName,
                       organization?.id,
                       acronym,
                       item.destination,
@@ -243,6 +253,7 @@ function DeliveryRows({
                     userId={userId}
                     suggested={item.repositoryName}
                     saved={item.destination}
+                    onLinked={onLinked}
                   />
                 </div>
               )}
