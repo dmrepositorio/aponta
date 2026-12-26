@@ -117,3 +117,42 @@ it.each([500, 201, 200, 302, 408, 0, 422])(
     expect(fetchMock).toHaveBeenCalledTimes(2);
   },
 );
+
+const issue = {
+  number: 42,
+  repository_url: 'https://api.github.com/repos/' + repository,
+};
+function readFixture(payload: object) {
+  const { publisher, fetchMock } = setup();
+  fetchMock
+    .mockResolvedValueOnce(
+      Response.json(
+        { ...grant, permissions: { issues: 'read' } },
+        { status: 201 },
+      ),
+    )
+    .mockResolvedValueOnce(Response.json(payload));
+  return { publisher, fetchMock };
+}
+it('pede apenas leitura da issue do repositório confirmado', async () => {
+  const { publisher, fetchMock } = readFixture(issue);
+  await publisher.verifyIssue(repository, 42);
+  expect(fetchMock).toHaveBeenCalledTimes(2);
+  expect(JSON.parse(String(fetchMock.mock.calls[0][1]?.body))).toEqual({
+    repositories: ['aponta'],
+    permissions: { issues: 'read' },
+  });
+  expect(fetchMock).toHaveBeenLastCalledWith(
+    issue.repository_url + '/issues/42',
+    expect.objectContaining({ method: 'GET', redirect: 'error' }),
+  );
+});
+it.each([
+  { ...issue, number: 41 },
+  { ...issue, pull_request: {} },
+  { ...issue, repository_url: issue.repository_url + '2' },
+  {},
+])('recusa PR ou referência divergente %#', async (payload) => {
+  const { publisher } = readFixture(payload);
+  await expect(publisher.verifyIssue(repository, 42)).rejects.toThrow();
+});

@@ -21,6 +21,8 @@ const created = {
 };
 function setup() {
   const db = {
+    ticketGithubLink: { findFirst: jest.fn().mockResolvedValue(null) },
+    ticketGithubIssueAttempt: { findFirst: jest.fn().mockResolvedValue(null) },
     ticket: {
       findUnique: jest.fn().mockResolvedValue({
         commercialOrganization: client,
@@ -172,5 +174,16 @@ it.each(['pending', 'created', 'linked'])(
       },
       select: { id: true },
     });
+  },
+);
+it.each(['ticketGithubLink', 'ticketGithubIssueAttempt'] as const)(
+  'impede exclusão com %s ativo',
+  async (source) => {
+    const { db, service } = setup();
+    db[source].findFirst.mockResolvedValue({ id: 'active' });
+    await expect(service.remove('t', 'd', user)).rejects.toMatchObject({
+      status: 409,
+    });
+    expect(db.ticketTechnicalDelivery.deleteMany).not.toHaveBeenCalled();
   },
 );

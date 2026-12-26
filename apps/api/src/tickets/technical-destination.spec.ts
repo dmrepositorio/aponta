@@ -45,6 +45,8 @@ function setup(settings: Record<string, string> = {}) {
     githubRepository: null,
   };
   const db = {
+    ticketGithubLink: { findFirst: jest.fn().mockResolvedValue(null) },
+    ticketGithubIssueAttempt: { findFirst: jest.fn().mockResolvedValue(null) },
     repositoryReservation: { findFirst: jest.fn().mockResolvedValue(null) },
     ticket: {
       findUnique: jest.fn().mockResolvedValue({
@@ -371,4 +373,15 @@ it('orienta a configurar o modelo sem oferecer criação se a consulta completa 
   option.mockResolvedValue('available');
   connect([]);
   await expect(run()).resolves.toMatchObject({ creation: 'model-required' });
+});
+it('impede trocar o destino de uma entrega com issue', async () => {
+  const { db, delivery, connect, run } = setup();
+  Object.assign(delivery, { githubOwner: owner, githubRepository: name });
+  db.ticketGithubLink.findFirst.mockResolvedValue({ id: 'linked' });
+  const other = 'snk-java-fiscal-abc';
+  connect([repository(), repository(other)]);
+  await expect(run({ repository: other })).rejects.toMatchObject({
+    status: 409,
+  });
+  expect(db.$executeRaw).not.toHaveBeenCalled();
 });

@@ -70,6 +70,8 @@ export class GithubIssuePublisher {
     return this.credentials() !== null;
   }
 
+  async verifyIssue(_repository: string, _number: number) {}
+
   async prepare(repository: string) {
     const credentials = this.credentials();
     if (!credentials) throw unavailable();

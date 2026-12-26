@@ -19,8 +19,23 @@ const link = { id: 'link', repository, kind: 'ISSUE', number: 42 };
 const desk = { listedGroupsOnly: false, agents: [], agentGroups: [] };
 
 function setup(repos?: string) {
+  const context = {
+    serviceDeskId: 'desk',
+    commercialOrganization: { id: 'org', acronym: 'abc' },
+    technicalDeliveries: [] as object[],
+  };
   const db = {
-    ticket: { findFirst: jest.fn().mockResolvedValue({ serviceDesk: desk }) },
+    user: {
+      findUnique: jest.fn().mockResolvedValue({ ...staff, active: true }),
+    },
+    ticketGithubIssueAttempt: {
+      findMany: jest.fn().mockResolvedValue([]),
+      updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+    },
+    ticket: {
+      findUnique: jest.fn().mockResolvedValue(context),
+      findFirst: jest.fn().mockResolvedValue({ serviceDesk: desk }),
+    },
     ticketGithubLink: {
       findMany: jest.fn().mockResolvedValue([link]),
       create: jest.fn().mockResolvedValue(link),
@@ -36,16 +51,43 @@ function setup(repos?: string) {
   const access = {
     resolve: jest.fn().mockResolvedValue({ scope: 'ASSIGNED' }),
   };
-  const config = { get: jest.fn().mockReturnValue(repos) };
+  const config = {
+    get: jest.fn((name: string) =>
+      name === 'GITHUB_LINK_REPOSITORIES' ? repos : undefined,
+    ),
+  };
+  const publisher = { available: () => false, verifyIssue: jest.fn() };
+  const destinations = {
+    available: () => true,
+    resolve: jest
+      .fn()
+      .mockResolvedValue({
+        owner: 'dmrepositorio',
+        repository: 'snk-java-abc',
+      }),
+  };
+  const permissions = { hasPermission: jest.fn().mockResolvedValue(true) };
   const service = new TicketGithubLinksService(
     db as never,
     flags as never,
     scope as never,
     access as never,
     config as never,
-    { available: () => false } as never,
+    publisher as never,
+    destinations as never,
+    permissions as never,
   );
-  return { service, db, flags, scope, config };
+  return {
+    service,
+    db,
+    flags,
+    scope,
+    config,
+    context,
+    publisher,
+    destinations,
+    permissions,
+  };
 }
 
 it('exige sessão JWT e permissão de GitHub na classe inteira', () => {
@@ -124,6 +166,9 @@ it('permite apenas leitura quando a mesa exige vínculo e o agente não pertence
   await expect(service.read('t', staff)).resolves.toEqual({
     canManage: false,
     canCreate: false,
+    requiresDelivery: false,
+    issueDestinations: [],
+    pendingIssues: [],
     repositories: [repository],
     links: [link],
   });
@@ -152,6 +197,9 @@ it('aceita membro de grupo e limita a leitura à lista normalizada sem revelar o
   await expect(service.read('t', staff)).resolves.toEqual({
     canManage: true,
     canCreate: false,
+    requiresDelivery: false,
+    issueDestinations: [],
+    pendingIssues: [],
     repositories,
     links: [link],
   });
@@ -159,7 +207,13 @@ it('aceita membro de grupo e limita a leitura à lista normalizada sem revelar o
   expect(db.ticketGithubLink.findMany).toHaveBeenCalledWith(
     expect.objectContaining({
       where: { ticketId: 't', repository: { in: repositories } },
-      select: { id: true, repository: true, kind: true, number: true },
+      select: {
+        id: true,
+        repository: true,
+        kind: true,
+        number: true,
+        deliveryId: true,
+      },
     }),
   );
 });
@@ -178,7 +232,13 @@ it.each([
   );
   expect(db.ticketGithubLink.create).toHaveBeenCalledWith({
     data: { ticketId: 't', repository, number: 42, kind },
-    select: { id: true, repository: true, kind: true, number: true },
+    select: {
+      id: true,
+      repository: true,
+      kind: true,
+      number: true,
+      deliveryId: true,
+    },
   });
 });
 
@@ -236,4 +296,101 @@ it('desvincula pelo chamado, repositórios e id juntos e não confirma uma remo�
   await expect(service.remove('t', 'l', staff)).rejects.toThrow(
     NotFoundException,
   );
+});
+
+const destination = 'dmrepositorio/snk-java-abc';
+const technicalLink = {
+  url: 'https://github.com/' + destination + '/issues/42',
+  deliveryId: 'd',
+};
+function technical() {
+  const fixture = setup(destination + ',' + repository);
+  const delivery = {
+    id: 'd',
+    typeName: 'Java',
+    organizationId: 'org',
+    repositoryName: 'snk-java-abc',
+    specialty: null,
+    typeId: 'java',
+    type: { active: true, prefix: 'snk-java', aliases: [] },
+    githubOwner: 'dmrepositorio',
+    githubRepository: 'snk-java-abc',
+  };
+  fixture.context.technicalDeliveries.push(delivery);
+  return { ...fixture, delivery };
+}
+it('exige entrega para issue mesmo quando a URL está na lista e preserva o PR avulso', async () => {
+  const { service, db } = technical();
+  await expect(service.create('t', valid, staff)).rejects.toMatchObject({
+    status: 400,
+  });
+  await service.create(
+    't',
+    { url: valid.url.replace('/issues/', '/pull/') },
+    staff,
+  );
+  expect(db.ticketGithubLink.create).toHaveBeenCalledTimes(1);
+});
+it('oferece só destinos configurados do cliente e da lista e valida a issue antes de gravar', async () => {
+  const { context, service, delivery, publisher, db } = technical();
+  context.technicalDeliveries.push(
+    { ...delivery, id: 'foreign', organizationId: 'other' },
+    { ...delivery, id: 'wrong', githubRepository: 'snk-java-outro' },
+    { ...delivery, id: 'excluded', githubRepository: 'snk-java-fiscal-abc' },
+  );
+  await expect(service.read('t', staff)).resolves.toMatchObject({
+    requiresDelivery: true,
+    issueDestinations: [
+      { deliveryId: 'd', repository: destination, typeName: 'Java' },
+    ],
+  });
+  await service.create('t', technicalLink, staff);
+  expect(publisher.verifyIssue).toHaveBeenCalledWith(destination, 42);
+  expect(db.ticketGithubLink.create).toHaveBeenCalledWith(
+    expect.objectContaining({
+      data: {
+        ticketId: 't',
+        deliveryId: 'd',
+        repository: destination,
+        number: 42,
+        kind: 'ISSUE',
+      },
+    }),
+  );
+});
+it.each([
+  { ...valid, deliveryId: 'd' },
+  { ...technicalLink, deliveryId: 'other' },
+  { url: technicalLink.url.replace('issues', 'pull'), deliveryId: 'd' },
+])('recusa outra entrega ou destino %#', async (body) => {
+  const { service, db, publisher } = technical();
+  await expect(service.create('t', body, staff)).rejects.toThrow();
+  expect(publisher.verifyIssue).not.toHaveBeenCalled();
+  expect(db.ticketGithubLink.create).not.toHaveBeenCalled();
+});
+it.each(['destino', 'mesa', 'permissão', 'cliente'])(
+  'recusa troca de %s durante consulta',
+  async (field) => {
+    const { service, db, publisher, delivery, context, permissions } =
+      technical();
+    publisher.verifyIssue.mockImplementation(() => {
+      if (field === 'destino') delivery.githubRepository = 'snk-java-outro';
+      if (field === 'mesa') context.serviceDeskId = 'other';
+      if (field === 'cliente') context.commercialOrganization.id = 'other';
+      if (field === 'permissão')
+        permissions.hasPermission.mockResolvedValue(false);
+    });
+    await expect(service.create('t', technicalLink, staff)).rejects.toThrow();
+    expect(publisher.verifyIssue).toHaveBeenCalled();
+    expect(db.ticketGithubLink.create).not.toHaveBeenCalled();
+  },
+);
+it('interrompe antes de buscar issue de destino obsoleto', async () => {
+  const { service, db, destinations, publisher } = technical();
+  destinations.resolve.mockResolvedValue({ repository: null, stale: true });
+  await expect(service.create('t', technicalLink, staff)).rejects.toMatchObject(
+    { status: 409 },
+  );
+  expect(publisher.verifyIssue).not.toHaveBeenCalled();
+  expect(db.ticketGithubLink.create).not.toHaveBeenCalled();
 });
