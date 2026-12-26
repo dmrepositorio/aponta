@@ -250,3 +250,44 @@ it('distingue entregas do mesmo tipo que usam o mesmo repositório', async () =>
   expect(new Set(options).size).toEqual(options.length);
   expect(options.some((label) => label?.includes('snk-java-abc'))).toBe(true);
 });
+
+it('vincula por teclado a issue privada fora da lista global e recusa o PR do mesmo destino', async () => {
+  const user = await openLinks([java], { repositories: ['dm/aponta'] });
+  await user.click(address());
+  await user.paste(url.replace('/issues/', '/pull/'));
+  await user.keyboard('{Enter}');
+  expect(api.post).not.toHaveBeenCalled();
+  expect(screen.getByText(/Informe a URL/)).toBeVisible();
+  await user.clear(address());
+  await user.paste(url);
+  expect(screen.getByText('Entrega técnica · Java')).toBeVisible();
+  await user.keyboard('{Enter}');
+  expect(api.post).toHaveBeenCalledExactlyOnceWith(endpoint, {
+    url,
+    deliveryId: java.deliveryId,
+  });
+});
+
+it('permite revisar e publicar na entrega privada com a lista global vazia', async () => {
+  const user = await openLinks([java], { repositories: [] });
+  expect(screen.queryByText(/Nenhum repositório habilitado/)).toBeNull();
+  await user.click(button('Criar issue'));
+  const dialog = within(screen.getByRole('dialog'));
+  await user.type(dialog.getByLabelText(/Título da issue/), 'Teste');
+  await user.type(dialog.getByLabelText(/Descrição da issue/), 'Corpo');
+  await user.click(button('Revisar'));
+  expect(dialog.getByText(java.repository)).toBeVisible();
+  await user.click(dialog.getByRole('checkbox'));
+  await user.click(button('Publicar no GitHub'));
+  expect(api.post).toHaveBeenCalledExactlyOnceWith(
+    '/tickets/t1/github-issues',
+    {
+      repository: java.repository,
+      deliveryId: java.deliveryId,
+      title: 'Teste',
+      body: 'Corpo',
+      requestId: expect.any(String),
+      confirmed: true,
+    },
+  );
+});
