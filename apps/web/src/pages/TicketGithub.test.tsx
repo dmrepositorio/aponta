@@ -380,3 +380,40 @@ it('mostra o template e permite removê-lo sem aceitar outra organização', asy
     expect.objectContaining({ templateRepository: null }),
   );
 });
+
+it('recupera a tentativa pendente do autor ao abrir a aba GitHub sem solicitar outra criação', async () => {
+  const owner = 'dmrepositorio';
+  const name = 'snk-java-abc';
+  const confirmationId = 'pending-id';
+  vi.mocked(api.post)
+    .mockResolvedValueOnce({
+      data: {
+        owner,
+        repositories: [],
+        repository: null,
+        creation: 'pending',
+        confirmationId,
+      },
+    })
+    .mockResolvedValueOnce({ data: { owner, repository: name }, status: 200 });
+  const user = await openTicket({
+    technical: {
+      destinationsEnabled: true,
+      canConfigure: false,
+      deliveries: [{ id: 'd', typeName: 'Java', repositoryName: name }],
+    },
+  });
+  const resume = await screen.findByRole('button', { name: 'Retomar vínculo' });
+  expect(
+    screen.queryByRole('button', { name: 'Criar repositório' }),
+  ).toBeNull();
+  await user.click(resume);
+  expect(
+    await screen.findByRole('link', { name: owner + '/' + name }),
+  ).toBeVisible();
+  expect(api.post).toHaveBeenLastCalledWith(
+    technicalPath + '/d/repository/confirm',
+    { confirmationId },
+  );
+  expect(api.post).toHaveBeenCalledTimes(2);
+});

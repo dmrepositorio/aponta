@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';
 import { api } from '../../lib/api';
@@ -166,4 +166,131 @@ it('exige escolha explícita quando o repositório salvo deixa de estar disponí
   await user.click(screen.getByRole('option', { name: repo }));
   expect(post).toHaveBeenLastCalledWith(path, { repository: repo });
   expect(await screen.findByRole('link', { name: 'dm/' + repo })).toBeVisible();
+});
+
+const empty = { owner, repositories: [], repository: null };
+const available = { ...empty, creation: 'available' };
+const confirmationId = 'confirmation';
+const preview = {
+  owner,
+  name: repo,
+  private: true,
+  template: 'modelo-java',
+  confirmationId,
+};
+const base = path.replace('/destination', '/repository');
+const create = 'Criar repositório';
+const confirm = 'Confirmar criação';
+const resume = 'Retomar vínculo';
+const button = (name: string) => screen.findByRole('button', { name });
+function start() {
+  post
+    .mockReset()
+    .mockResolvedValueOnce({ data: available })
+    .mockResolvedValueOnce({ data: preview });
+  return mount();
+}
+it('mostra a prévia privada pelo teclado e devolve o foco ao cancelar sem criar', async () => {
+  const user = start();
+  const trigger = await button(create);
+  expect(screen.queryByRole('link')).toBeNull();
+  trigger.focus();
+  await user.keyboard('{Enter}');
+  const dialog = await screen.findByRole('dialog', {
+    name: 'Criar repositório privado',
+  });
+  expect(dialog).toContainElement(document.activeElement as HTMLElement);
+  for (const value of [owner, repo, preview.template, 'Privada'])
+    expect(within(dialog).getByText(value)).toBeVisible();
+  expect(post).toHaveBeenLastCalledWith(base + '/preview', {});
+  await user.keyboard('{Escape}');
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(trigger).toHaveFocus();
+  expect(post).toHaveBeenCalledTimes(2);
+});
+it('confirma apenas o identificador, bloqueia envio duplo e atualiza a lista persistida', async () => {
+  const before = vi.mocked(api.get).mock.calls.length;
+  const user = start();
+  let done!: (value: { data: typeof saved; status: number }) => void;
+  post.mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        done = resolve;
+      }),
+  );
+  await user.click(await button(create));
+  const send = await button(confirm);
+  await user.click(send);
+  expect(send).toBeDisabled();
+  await user.keyboard('{Escape}');
+  expect(screen.getByRole('dialog')).toBeVisible();
+  expect(post).toHaveBeenLastCalledWith(base + '/confirm', { confirmationId });
+  expect(post).toHaveBeenCalledTimes(3);
+  done({ status: 200, data: saved });
+  expect(await screen.findByRole('link', { name: 'dm/' + repo })).toBeVisible();
+  expect(screen.queryByRole('dialog')).toBeNull();
+  await waitFor(() => expect(api.get).toHaveBeenCalledTimes(before + 2));
+});
+it.each([
+  { creation: 'restricted' },
+  { creation: 'pending' },
+  { stale: true },
+  { stale: true, creation: 'available' },
+])('não permite criação nem atalho manual no estado %j', async (mode) => {
+  post.mockReset().mockResolvedValueOnce({ data: { ...empty, ...mode } });
+  mount();
+  await button('Consultar novamente');
+  expect(screen.queryByRole('button', { name: create })).toBeNull();
+  expect(screen.queryByRole('button', { name: resume })).toBeNull();
+  expect(screen.queryByRole('link')).toBeNull();
+  expect(post).toHaveBeenCalledTimes(1);
+});
+it.each(['timeout', 'pending'])(
+  'retoma após %s usando a mesma confirmação e sem nova prévia',
+  async (mode) => {
+    const user = start();
+    if (mode === 'timeout') post.mockRejectedValueOnce(new Error('segredo'));
+    else post.mockResolvedValueOnce({ status: 202, data: { pending: true } });
+    post.mockResolvedValueOnce({ status: 200, data: saved });
+    await user.click(await button(create));
+    await user.click(await button(confirm));
+    const retry = await button(resume);
+    expect(screen.queryByRole('button', { name: create })).toBeNull();
+    expect(screen.queryByText(/segredo/)).toBeNull();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    await user.click(retry);
+    expect(
+      await screen.findByRole('link', { name: 'dm/' + repo }),
+    ).toBeVisible();
+    expect(post.mock.calls.slice(-2)).toEqual([
+      [base + '/confirm', { confirmationId }],
+      [base + '/confirm', { confirmationId }],
+    ]);
+  },
+);
+it('não expõe erro interno em prévia indisponível e aceita nova consulta', async () => {
+  post
+    .mockReset()
+    .mockResolvedValueOnce({ data: available })
+    .mockRejectedValueOnce(new Error('segredo'))
+    .mockResolvedValueOnce({ data: single });
+  const user = mount();
+  await user.click(await button(create));
+  expect(await screen.findByRole('alert')).not.toHaveTextContent('segredo');
+  expect(screen.queryByRole('dialog')).toBeNull();
+  await user.click(await button('Consultar novamente'));
+  expect(await screen.findByRole('link', { name: 'dm/' + repo })).toBeVisible();
+});
+it('descarta confirmação vencida e pede nova consulta', async () => {
+  const user = start();
+  post.mockRejectedValueOnce({
+    isAxiosError: true,
+    response: { status: 409, data: { message: 'segredo' } },
+  });
+  await user.click(await button(create));
+  await user.click(await button(confirm));
+  expect(await screen.findByRole('alert')).toHaveTextContent(/consult/i);
+  expect(screen.queryByText(/segredo/)).toBeNull();
+  expect(screen.queryByRole('button', { name: resume })).toBeNull();
+  expect(screen.queryByRole('dialog')).toBeNull();
 });
