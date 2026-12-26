@@ -102,6 +102,21 @@ export class RepositoryConfirmationService {
     // A reserva sobrevive à limpeza de prévias. Repetições não passam pelo envio.
     const existing = await this.reservations.findByConfirmation(confirmationId);
     if (existing) return this.resume(existing, scope);
+    try {
+      return await this.start(scope);
+    } catch (error) {
+      // Outro clique pode ter criado o destino durante a inspeção deste pedido.
+      if (!(error instanceof ConflictException)) throw error;
+      const concurrent =
+        await this.reservations.findByConfirmation(confirmationId);
+      if (!concurrent) throw error;
+      await this.access.assertAllowed(ticketId, user);
+      return this.resume(concurrent, scope);
+    }
+  }
+
+  private async start(scope: RequestScope) {
+    const { ticketId, deliveryId, user, confirmationId } = scope;
     const preview = await this.prisma.repositoryPreview.findUnique({
       where: { id: confirmationId },
     });
