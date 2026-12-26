@@ -1,9 +1,14 @@
-import { expect, type APIRequestContext } from '@playwright/test';
+import {
+  expect,
+  type APIRequestContext,
+  type APIResponse,
+} from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 
 export async function verifyGeneratedIssue(
   request: APIRequestContext,
   headers: Record<string, string>,
+  post: (route: string, body: object) => Promise<APIResponse>,
   ticketId: string,
   deliveryId: string,
   name: string,
@@ -17,16 +22,13 @@ export async function verifyGeneratedIssue(
     expect.objectContaining({ deliveryId, repository }),
   );
   expect(listing.canCreate).toBe(true);
-  const created = await request.post(base + '/github-issues', {
-    headers,
-    data: {
-      requestId: randomUUID(),
-      title: 'Primeira issue',
-      body: 'Teste do modelo',
-      confirmed: true,
-      deliveryId,
-      repository,
-    },
+  const created = await post(base + '/github-issues', {
+    requestId: randomUUID(),
+    title: 'Primeira issue',
+    body: 'Teste do modelo',
+    confirmed: true,
+    deliveryId,
+    repository,
   });
   expect(await created.json()).toMatchObject({ number: 51, linked: true });
   const refreshed = await (await request.get(path, { headers })).json();

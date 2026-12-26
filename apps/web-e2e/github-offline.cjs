@@ -1,10 +1,13 @@
-// Precarregado apenas por scripts/e2e_github_offline.sh. Nunca carregado pelo produto.
+// Exclusivo dos ensaios offline de issues e criação de repositórios. Nunca carregado pelo produto.
 const assert = require('node:assert/strict');
 require('./destinations-offline.cjs');
 const destinationFetch = globalThis.fetch;
 const technical = 'snk-java-fiscal-acoffline';
 const repository = 'dmrepositorio/' + technical;
 const issues = '/repos/' + repository + '/issues';
+const generated = 'teste-acoffline-financeiro-acoffline';
+const generatedPath = '/repos/dmrepositorio/' + generated;
+let generatedCount = 0;
 let standaloneCount = 0;
 let technicalCount = 0;
 let firstRead = true;
@@ -20,7 +23,7 @@ globalThis.fetch = async (input, options) => {
     payload.permissions?.issues
   ) {
     const [name] = payload.repositories;
-    assert.ok([technical, 'aponta'].includes(name));
+    assert.ok([technical, generated, 'aponta'].includes(name));
     assert.deepEqual(payload.repositories, [name]);
     assert.ok(['read', 'write'].includes(payload.permissions.issues));
     return Response.json(
@@ -33,6 +36,25 @@ globalThis.fetch = async (input, options) => {
     );
   }
   const auth = new Headers(options?.headers).get('Authorization');
+  if (url.pathname === generatedPath + '/issues') {
+    assert.equal(options.method, 'POST');
+    assert.equal(auth, 'Bearer offline-write');
+    assert.deepEqual(payload, {
+      title: 'Primeira issue',
+      body: 'Teste do modelo',
+    });
+    assert.equal(++generatedCount, 1);
+    return Response.json({ number: 51 }, { status: 201 });
+  }
+  if (url.pathname === generatedPath + '/issues/51') {
+    assert.equal(options.method ?? 'GET', 'GET');
+    assert.equal(auth, 'Bearer offline-read');
+    assert.equal(generatedCount, 1);
+    return Response.json({
+      number: 51,
+      repository_url: 'https://api.github.com' + generatedPath,
+    });
+  }
   if (url.pathname.startsWith(issues + '/')) {
     assert.equal(options.method ?? 'GET', 'GET');
     assert.equal(auth, 'Bearer offline-read');
