@@ -224,15 +224,16 @@ test('Entregas técnicas validam cliente, catálogo e escopo sem acessar o GitHu
       expect(results.map((r) => r.status()).sort()).toEqual([202, 409]);
       const winner = results.findIndex((r) => r.status() === 202);
       expect(await prisma.repositoryReservation.count({ where })).toBe(1);
-      const retry = await post(
-        paths[winner] + '/confirm',
-        confirmations[winner],
-      );
-      expect(retry.status()).toBe(200);
-      expect(await retry.json()).toMatchObject({
-        owner: 'dmrepositorio',
-        repository: extra.repositoryName,
-      });
+      const winnerId = winner === 0 ? id : other;
+      await page.goto('/tickets/' + winnerId + '?tab=github');
+      await page.reload();
+      await page.getByRole('button', { name: 'Retomar vínculo' }).click();
+      await expect(
+        page.getByRole('link', {
+          name: 'dmrepositorio/' + extra.repositoryName,
+          exact: true,
+        }),
+      ).toBeVisible();
       expect(
         await prisma.repositoryReservation.findFirst({ where }),
       ).toMatchObject({ state: 'linked', remoteId: '5001' });
@@ -241,6 +242,49 @@ test('Entregas técnicas validam cliente, catálogo e escopo sem acessar o GitHu
           await post(paths[winner] + '/confirm', confirmations[winner])
         ).status(),
       ).toBe(200);
+
+      const mobile = await (
+        await post(path, { typeId: custom.id, specialty: 'mobile' })
+      ).json();
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.goto('/tickets/' + id + '?tab=github');
+      await page.reload();
+      const start = page.getByRole('button', {
+        name: 'Criar repositório',
+        exact: true,
+      });
+      await start.focus();
+      await page.keyboard.press('Enter');
+      await expect(
+        dialog.getByText('template-teste', { exact: true }),
+      ).toBeVisible();
+      await expect(
+        dialog.getByText(mobile.repositoryName, { exact: true }),
+      ).toBeVisible();
+      expect(
+        await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth),
+      ).toBeTruthy();
+      await page.keyboard.press('Escape');
+      await expect(dialog).toBeHidden();
+      expect(await prisma.repositoryReservation.count({ where })).toBe(1);
+      await start.click();
+      await dialog.getByRole('button', { name: 'Confirmar criação' }).click();
+      const mobileLink = page.getByRole('link', {
+        name: 'dmrepositorio/' + mobile.repositoryName,
+        exact: true,
+      });
+      await expect(mobileLink).toBeVisible();
+      await page.reload();
+      await expect(mobileLink).toBeVisible();
+      expect(
+        await prisma.repositoryReservation.count({
+          where: { ...where, state: 'linked' },
+        }),
+      ).toBe(2);
+      expect(
+        (await request.delete(path + '/' + mobile.id, { headers })).ok(),
+      ).toBeTruthy();
+      await page.setViewportSize({ width: 1440, height: 900 });
     }
     const disable = await request.patch('/api/development-types/' + custom.id, {
       headers,
@@ -309,6 +353,7 @@ test('Entregas técnicas validam cliente, catálogo e escopo sem acessar o GitHu
         })
       ).status(),
     ).toBe(403);
+    if (offline) await page.reload();
     await page.getByRole('button', { name: /Remover entrega/ }).click();
     await dialog.getByRole('button', { name: 'Remover', exact: true }).click();
     await expect(repositoryLabel).toHaveCount(0);
