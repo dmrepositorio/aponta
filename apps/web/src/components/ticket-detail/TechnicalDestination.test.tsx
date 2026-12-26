@@ -426,6 +426,11 @@ it('ignora validação antiga após nova edição e impede confirmar um nome div
   await user.type(field, 'fiscal');
   await waitFor(() => expect(post).toHaveBeenCalledTimes(3));
   await user.type(field, '-2');
+  // O servidor descarta a prévia anterior ao terminar a próxima. Não sobrepor consultas.
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 420));
+  });
+  expect(post).toHaveBeenCalledTimes(3);
   await act(async () => finish({ data: revised }));
   expect(submit).toBeDisabled();
   expect(modal.getByText('snk-java-fiscal-2-abc')).toBeVisible();
