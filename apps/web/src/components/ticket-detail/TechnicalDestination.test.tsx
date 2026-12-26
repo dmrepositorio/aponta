@@ -202,7 +202,11 @@ it('mostra a prévia privada pelo teclado e devolve o foco ao cancelar sem criar
   expect(dialog).toContainElement(document.activeElement as HTMLElement);
   for (const value of [owner, repo, preview.template, 'Privada'])
     expect(within(dialog).getByText(value)).toBeVisible();
-  expect(post).toHaveBeenLastCalledWith(base + '/preview', {});
+  expect(post).toHaveBeenLastCalledWith(
+    base + '/preview',
+    {},
+    { timeout: 60000 },
+  );
   await user.keyboard('{Escape}');
   expect(screen.queryByRole('dialog')).toBeNull();
   expect(trigger).toHaveFocus();
@@ -224,7 +228,11 @@ it('confirma apenas o identificador, bloqueia envio duplo e atualiza a lista per
   expect(send).toBeDisabled();
   await user.keyboard('{Escape}');
   expect(screen.getByRole('dialog')).toBeVisible();
-  expect(post).toHaveBeenLastCalledWith(base + '/confirm', { confirmationId });
+  expect(post).toHaveBeenLastCalledWith(
+    base + '/confirm',
+    { confirmationId },
+    { timeout: 60000 },
+  );
   expect(post).toHaveBeenCalledTimes(3);
   done({ status: 200, data: saved });
   expect(await screen.findByRole('link', { name: 'dm/' + repo })).toBeVisible();
@@ -263,8 +271,8 @@ it.each(['timeout', 'pending'])(
       await screen.findByRole('link', { name: 'dm/' + repo }),
     ).toBeVisible();
     expect(post.mock.calls.slice(-2)).toEqual([
-      [base + '/confirm', { confirmationId }],
-      [base + '/confirm', { confirmationId }],
+      [base + '/confirm', { confirmationId }, { timeout: 60000 }],
+      [base + '/confirm', { confirmationId }, { timeout: 60000 }],
     ]);
   },
 );

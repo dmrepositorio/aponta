@@ -16,6 +16,8 @@ interface Props extends CreationOption {
   reload: () => void;
   onLinked: (destination: SavedDestination) => void;
 }
+const requestOptions = { timeout: 60_000 };
+
 interface Preview {
   name: string;
   owner: string;
@@ -82,7 +84,9 @@ export function RepositoryCreation({
     setBusy('preview');
     setFailure('');
     try {
-      const result = (await api.post<Preview>(endpoint + '/preview', {})).data;
+      const result = (
+        await api.post<Preview>(endpoint + '/preview', {}, requestOptions)
+      ).data;
       if (
         !result?.private ||
         result.private !== true ||
@@ -111,6 +115,7 @@ export function RepositoryCreation({
       const response = await api.post<SavedDestination | { pending: true }>(
         endpoint + '/confirm',
         { confirmationId: id },
+        requestOptions,
       );
       const linked = response.data;
       if (

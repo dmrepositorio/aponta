@@ -414,6 +414,7 @@ it('recupera a tentativa pendente do autor ao abrir a aba GitHub sem solicitar o
   expect(api.post).toHaveBeenLastCalledWith(
     technicalPath + '/d/repository/confirm',
     { confirmationId },
+    { timeout: 60000 },
   );
   expect(api.post).toHaveBeenCalledTimes(2);
 });
