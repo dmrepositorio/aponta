@@ -17,6 +17,13 @@ export interface FeatureFlag {
 
 export const FEATURE_FLAGS: readonly FeatureFlag[] = [
   {
+    key: 'ticket-commercial-organization-on-create',
+    description: 'Escolher a empresa comercial na abertura de chamados',
+    owner: 'alfredo',
+    defaultValue: false,
+    removeBy: '2027-03-31',
+  },
+  {
     key: 'github-criar-repositorios',
     description: 'Criar repositórios privados por modelo nas entregas técnicas',
     owner: 'alfredo',

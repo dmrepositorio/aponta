@@ -1,3 +1,4 @@
+import { CommercialCreationAccess } from './commercial-creation-access';
 import { Injectable, Logger, Optional } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { Prisma, Ticket, TicketStatus } from '@prisma/client';
@@ -52,6 +53,7 @@ export class TicketsService {
     // Opcional: specs que montam o service sem a flag seguem com o ator da mesa por perfil.
     @Optional() private readonly deskAccess?: DeskAccess,
     @Optional() private readonly scope?: ScopeAccess,
+    @Optional() private readonly commercialAccess?: CommercialCreationAccess,
   ) {
     this.operations = {
       prisma,
@@ -60,6 +62,7 @@ export class TicketsService {
       transitionAccess,
       deskAccess,
       scope,
+      commercialAccess,
       logger: this.logger,
       findOne: (id, currentUser) => this.findOne(id, currentUser),
     };
@@ -84,6 +87,7 @@ export class TicketsService {
       this.transitionAccess,
       this.deskAccess,
       this.scope,
+      this.commercialAccess,
     );
   }
 

@@ -1,3 +1,4 @@
+import { CommercialCreationAccess } from './commercial-creation-access';
 import { RepositoryConfirmationController } from './repository-confirmation.controller';
 import { RepositoryConfirmationService } from './repository-confirmation.service';
 import { RepositoryReservationService } from './repository-reservation.service';
@@ -61,6 +62,7 @@ import { ScopeAccess } from '../core/security/scope-access';
     AttachmentsController,
   ],
   providers: [
+    CommercialCreationAccess,
     TicketsService,
     TechnicalDeliveriesService,
     GithubDestinations,
