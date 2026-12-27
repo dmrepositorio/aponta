@@ -1,16 +1,16 @@
 # Empresa comercial na abertura de chamado · #1051
 
-[SPEC aprovada](../docs/delivery/specs/GH-1051.md) em `fd3eda91`, base `bbecd6b1`. Fluxo completo por impacto em autorização, isolamento e atribuição comercial. Divisão proposta para revisão humana. Após aprovação, vincular as tarefas à [issue principal](https://github.com/dmrepositorio/aponta/issues/1051) no GitHub Issues. Uma branch e um PR, em sequência.
+[SPEC aprovada](../docs/delivery/specs/GH-1051.md) em `fd3eda91`, base `bbecd6b1`. Fluxo completo por impacto em autorização, isolamento e atribuição comercial. Divisão aprovada em 27/12/2026. Tarefas vinculadas à [issue principal](https://github.com/dmrepositorio/aponta/issues/1051) no GitHub Issues. Uma branch e um PR, em sequência.
 
 A empresa escolhida precisa sobreviver à recarga e identificar o cliente em Apontamentos e GitHub. Gravar o campo já existente na criação evita um segundo pedido e um chamado parcialmente regularizado. Preservar solicitante, visibilidade, regras de cobrança, histórico e regularização posterior. Sem migração ou consulta nova de clientes.
 
-## 1. Autorizar a escolha comercial
+## 1. #1054 · Autorizar a escolha comercial
 
 AC-03, AC-05 e AC-07. Sem dependências. Registrar `ticket-commercial-organization-on-create` em `feature-flags.ts`, desligada, responsável alfredo, remoção até 31/03/2027. Usar `PermissionsService`, `DeskAccess` e os módulos já disponíveis em `TicketsModule`. Levar a decisão até `TicketOperationContext`, inclusive no clone transacional de `TicketsService`. Manter o novo campo fora do contrato público até a gravação segura da etapa 2.
 
 Provar em teste de autorização que ADMIN legado e atendentes internos com `MANAGE_BILLING` podem escolher. No modo exclusivo exigir a permissão inclusive de ADMIN. Exigir ALL ou ASSIGNED e negar externos, NONE e ORGANIZATION, mesmo com permissão comercial. Sem autorização ou com a chave desligada impedir a consulta à empresa escolhida. Sem escolha preservar a abertura atual.
 
-## 2. Persistir somente o cliente da mesa efetiva
+## 2. #1055 · Persistir somente o cliente da mesa efetiva
 
 AC-01, AC-02, AC-03, AC-04, AC-05 e AC-07. Depende de 1. Primeiro reproduzir a divergência em `ticket-creation.spec.ts` verificando o valor gravado para ADMIN sem empresa. Em `create-ticket.dto.ts` aceitar `commercialOrganizationId` opcional, UUID válido. Em `ticket-creation.ts` aplicar a autorização da etapa 1 e preservar as regras de abertura. Resolver a mesa final após o catálogo. Validar `isDeskUsableBy`, cliente ativo e vínculo explícito na transação que grava o chamado. Proteger a leitura da mesa, empresa e vínculo contra mudanças concorrentes até a gravação.
 
@@ -18,13 +18,13 @@ Provar 201 e leitura posterior com o mesmo solicitante. Inverter a compatibilida
 
 **Conferência da API.** Antes de seguir, rodar os testes focados e integrar com PostgreSQL descartável via `scripts/e2e_isolated.sh`. Cobrir JWT e token pessoal nos dois modos de RBAC, leitura direta e lista por CLIENT e CLIENT_MASTER de outro cliente. Conferir o fluxo sem campo e a regressão DMTE-485. A empresa comercial nunca concede acesso.
 
-## 3. Distinguir filtro e atribuição no formulário
+## 3. #1056 · Distinguir filtro e atribuição no formulário
 
 AC-01, AC-02 e AC-05, AC-06 e AC-07. Depende de 2. Em `CreateTicketPage.tsx` e `TicketForm.tsx` reaproveitar o seletor pesquisável do DS, a chave e as permissões efetivas de `/auth/me`. Enviar só o novo campo quando houver escolha comercial autorizada. Preservar o filtro por `organizationId` no catálogo. A mesa global continua disponível para filtragem sem atribuição. Se já houver intenção de atribuir, orientar a corrigir a mesa ou retirar explicitamente a escolha.
 
 Em testes do formulário e da página conferir os dois caminhos, inclusive catálogo com cliente travado. Ao perder o vínculo, permitir corrigir a combinação no próprio fluxo sem passar pelo descarte de `requestLeaveForm`. Preservar título e descrição, sem reenvio automático. Verificar o payload quando a permissão ainda carrega, quando é revogada e com a chave desligada. Não omitir silenciosamente uma atribuição solicitada.
 
-## 4. Comprovar o resultado para o usuário
+## 4. #1057 · Comprovar o resultado para o usuário
 
 AC-01 a AC-07. Depende de 3. Em `apps/web-e2e/src`, testar abertura em branco por ADMIN sem empresa e via catálogo por atendente de B escolhendo A. Usar Playwright, login real de teste, dados fictícios e o banco isolado. Conferir POST, GET após recarga e banco. Confirmar cliente A em Apontamentos e na aba GitHub, simulando só a fronteira externa como em `scripts/e2e_github_offline.sh`. Sem criar recursos reais.
 
