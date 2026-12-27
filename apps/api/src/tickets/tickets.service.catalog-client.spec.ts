@@ -131,6 +131,28 @@ describe('TicketsService.create: não catalogado (DMTE-485)', () => {
       serviceDeskId: '123e4567-e89b-12d3-a456-426614174001',
     };
 
+    it('aceita a empresa comercial informada por UUID', async () => {
+      const commercialOrganizationId = '123e4567-e89b-12d3-a456-426614174002';
+      await expect(
+        run({ ...ok, commercialOrganizationId }),
+      ).resolves.toMatchObject({ commercialOrganizationId });
+    });
+
+    it.each([null, '', 'abc'])(
+      'recusa empresa comercial inválida %p',
+      async (commercialOrganizationId) => {
+        await expect(
+          run({ ...ok, commercialOrganizationId }),
+        ).rejects.toBeInstanceOf(BadRequestException);
+      },
+    );
+
+    it('recusa solicitante indicado pelo cliente', async () => {
+      await expect(
+        run({ ...ok, requesterId: ok.serviceDeskId }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+    });
+
     it('AC-11: aceita semCatalogo booleano', async () => {
       await expect(run({ ...ok, semCatalogo: true })).resolves.toMatchObject({
         semCatalogo: true,
