@@ -2,6 +2,7 @@
 // "Enviar também como resposta" e os botões (issue 674).
 import type { useEffectivePermissions } from '../../hooks/usePermissions';
 import type { useCreateWorklog } from '../../hooks/useWorklogs';
+import { CommercialTicketContext } from '../contracts/CommercialTicketContext';
 import { EzAlert, EzModal } from '../ds';
 import type { createWorklogSubmit } from './createWorklogSubmit';
 import type { WorklogAuthUser, WorklogNextStage } from './ticketWorklogsFormat';
@@ -82,6 +83,8 @@ export function TicketWorklogFormModal({
       maxWidth="5xl"
       className="sm:max-h-[92vh]"
     >
+      {/* A regularização tem envio próprio. Aninhar os formulários recarrega o chamado. */}
+      <CommercialTicketContext ticketId={ticketId} isAdmin={isAdmin} />
       <form
         onSubmit={handleSubmit}
         className="space-y-4 pt-1"
@@ -121,11 +124,7 @@ export function TicketWorklogFormModal({
           isAdmin={isAdmin}
           canViewValues={canViewValues}
         />
-        <TicketWorklogFormContract
-          {...fields}
-          ticketId={ticketId}
-          isAdmin={isAdmin}
-        />
+        <TicketWorklogFormContract {...fields} />
         {/* Row 4: Descrição */}
         <TicketWorklogFormDescription
           {...fields}

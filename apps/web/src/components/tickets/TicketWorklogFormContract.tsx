@@ -1,24 +1,17 @@
-// Contexto comercial e o contrato aplicável do apontamento, com os avisos de elegibilidade (issue 674).
-import { CommercialTicketContext } from '../contracts/CommercialTicketContext';
+// O contrato aplicável do apontamento, com os avisos de elegibilidade (issue 674).
 import { EzAlert, EzComboBox } from '../ds';
 import type { WorklogFormFields } from './useWorklogFormFields';
 
 export function TicketWorklogFormContract({
-  ticketId,
-  isAdmin,
   contractId,
   setContractId,
   eligibleContracts,
 }: Pick<
   WorklogFormFields,
   'contractId' | 'setContractId' | 'eligibleContracts'
-> & {
-  ticketId: string;
-  isAdmin: boolean;
-}) {
+>) {
   return (
     <div className="space-y-2">
-      <CommercialTicketContext ticketId={ticketId} isAdmin={isAdmin} />
       <EzComboBox
         id="worklog-contract"
         label="Contrato aplicável"
