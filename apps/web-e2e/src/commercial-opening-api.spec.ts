@@ -102,7 +102,32 @@ test('abertura comercial valida identidade, mesa efetiva e isolamento em Postgre
         },
       ])
         expect((await post(admin.headers, fields)).status()).toBe(400);
+      await db.serviceDesk.update({
+        where: { id: assigned.id },
+        data: { agents: { disconnect: { id: agent.id } } },
+      });
+      expect((await post(personal, explicit)).status()).toBe(403);
       expect(await count()).toBe(cases.length);
+      if (process.env['E2E_RBAC_PERMISSION_ONLY'] === '1') {
+        await db.permissionGroupUser.deleteMany({
+          where: { userId: admin.id },
+        });
+        const minimal = await db.permissionGroup.create({
+          data: {
+            name: 'Mesas ' + customer.id,
+            permissions: ['VIEW_ALL_SERVICE_DESKS'],
+          },
+        });
+        try {
+          await db.permissionGroupUser.create({
+            data: { userId: admin.id, permissionGroupId: minimal.id },
+          });
+          expect((await post(admin.headers, explicit)).status()).toBe(403);
+          expect(await count()).toBe(cases.length);
+        } finally {
+          await db.permissionGroup.delete({ where: { id: minimal.id } });
+        }
+      }
     }
     const original = await post(agent.headers, { serviceDeskId: other.id });
     expect(original.status()).toBe(201);
@@ -116,7 +141,11 @@ test('abertura comercial valida identidade, mesa efetiva e isolamento em Postgre
 });
 
 if (enabled) {
-  for (const change of ['inativação', 'desvinculação']) {
+  for (const change of [
+    'inativação',
+    'desvinculação',
+    'troca de mesa no catálogo',
+  ]) {
     test(
       'não grava durante ' + change + ' concorrente do cliente',
       async ({ request }) => {
@@ -131,6 +160,11 @@ if (enabled) {
                   where: { id: customer.id },
                   data: { active: false },
                 });
+              else if (change === 'troca de mesa no catálogo')
+                await tx.serviceCatalogItem.update({
+                  where: { id: f.item.id },
+                  data: { defaultServiceDeskId: f.other.id },
+                });
               else
                 await tx.serviceDesk.update({
                   where: { id: assigned.id },
@@ -142,6 +176,7 @@ if (enabled) {
                   data: {
                     commercialOrganizationId: customer.id,
                     serviceDeskId: assigned.id,
+                    catalogItemId: f.item.id,
                     title: 'Concorrência',
                     description: 'Abertura',
                   },
