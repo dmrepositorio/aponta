@@ -102,18 +102,22 @@ export function TicketForm({
     queryKey: ['organizations', { active: true }],
     queryFn: async () => {
       // Tiflux-parity: clientes inativos não devem aparecer como opção ao abrir tickets (issue #56).
-      const { data } = await api.get<Organization[]>('/organizations', {
-        params: { active: true },
-      });
-      return data;
+      const { data: activeOrganizations } = await api.get<Organization[]>(
+        '/organizations',
+        {
+          params: { active: true },
+        },
+      );
+      return activeOrganizations;
     },
   });
 
   const { data: serviceDesks = [], isPending: loadingDesks } = useQuery({
     queryKey: ['service-desks'],
     queryFn: async () => {
-      const { data } = await api.get<ServiceDesk[]>('/service-desks');
-      return data;
+      const { data: deskOptions } =
+        await api.get<ServiceDesk[]>('/service-desks');
+      return deskOptions;
     },
   });
 
@@ -121,11 +125,11 @@ export function TicketForm({
     queryKey: ['users'],
     queryFn: async () => {
       // Endpoint to ideally list all users
-      const { data } = await api
+      const { data: requesters } = await api
         .get<UserData[]>('/users')
         .catch(() => ({ data: [] }));
-      return data.length
-        ? data
+      return requesters.length
+        ? requesters
         : currentUser
           ? [{ id: currentUser.sub, name: currentUser.email }]
           : [];
@@ -151,7 +155,7 @@ export function TicketForm({
   const { data: tickets = [] } = useQuery({
     queryKey: ['tickets-parent-options', debouncedParentSearch],
     queryFn: async () => {
-      const { data } = await api
+      const { data: parentTickets } = await api
         .get<{ data: ParentTicketRow[] } | ParentTicketRow[]>('/tickets', {
           params: {
             limit: PARENT_SEARCH_LIMIT,
@@ -159,7 +163,9 @@ export function TicketForm({
           },
         })
         .catch(() => ({ data: [] as ParentTicketRow[] }));
-      const rows = Array.isArray(data) ? data : (data?.data ?? []);
+      const rows = Array.isArray(parentTickets)
+        ? parentTickets
+        : (parentTickets?.data ?? []);
       return rows.map((t) => ({
         protocol: t.protocol,
         title: t.title,
@@ -291,15 +297,15 @@ export function TicketForm({
   const followerOptions = users.map((u) => ({ label: u.name, value: u.id }));
 
   // Mesa que exige anexo: sem arquivo não envia; o erro fica junto do upload e o foco vai para ele.
-  const submitValues = (data: TicketFormValues, saveAndNew?: boolean) => {
+  const submitValues = (values: TicketFormValues, saveAndNew?: boolean) => {
     if (blocked) return;
-    if (selectedDesk?.requireAttachments && !data.attachments?.length) {
+    if (selectedDesk?.requireAttachments && !values.attachments?.length) {
       setAttachmentsRequiredError(true);
       uploadRef.current?.focus();
       return;
     }
     onSubmit({
-      ...data,
+      ...values,
       ...(saveAndNew ? { saveAndNew: true } : {}),
       ...(assigning ? { commercialOrganizationId: watchOrgId } : {}),
     });
@@ -307,7 +313,7 @@ export function TicketForm({
 
   return (
     <EzForm
-      onSubmit={handleSubmit((data) => submitValues(data))}
+      onSubmit={handleSubmit((values) => submitValues(values))}
       noValidate
       className="w-full gap-6 bg-white p-6 md:p-8 rounded-card border border-gray-100 shadow-card"
     >
@@ -417,7 +423,7 @@ export function TicketForm({
           <EzButton
             type="button"
             variant="secondary"
-            onClick={handleSubmit((data) => submitValues(data, true))}
+            onClick={handleSubmit((values) => submitValues(values, true))}
             disabled={isSubmitting || blocked}
             label="Salvar e criar novo"
             className="w-full sm:w-auto"
