@@ -109,6 +109,14 @@ if (
             f.customer.id,
           );
           await expect(page).toHaveURL('/tickets/' + id);
+          // A URL muda antes de o detalhe consumir o primeiro GET. Aguardar o
+          // título evita capturar essa resposta e perdê-la durante a recarga.
+          await expect(
+            page.getByRole('heading', {
+              name: width === 390 ? f.item.title : 'Impressora sem conexão',
+              exact: true,
+            }),
+          ).toBeVisible();
           const read = page.waitForResponse(
             (r) =>
               new URL(r.url()).pathname === '/api/tickets/' + id &&
