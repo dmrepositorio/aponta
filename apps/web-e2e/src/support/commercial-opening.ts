@@ -26,7 +26,10 @@ export async function commercialOpening() {
     data: { name: 'Origem ' + suffix, acronym: 'b' + suffix },
   });
   const billing = await db.permissionGroup.create({
-    data: { name: 'Comercial ' + suffix, permissions: ['MANAGE_BILLING'] },
+    data: {
+      name: 'Comercial ' + suffix,
+      permissions: ['MANAGE_BILLING', 'MANAGE_JIRA_GITHUB_ISSUES'],
+    },
   });
   const identities: string[] = [];
   async function actor(role: Role, organizationId?: string, canBill = false) {
@@ -83,7 +86,12 @@ export async function commercialOpening() {
   const other = await desk('Origem', origin.id);
   const global = await desk('Global');
   const category = await db.serviceCatalogCategory.create({
-    data: { name: 'Catálogo ' + suffix },
+    data: {
+      name: 'Catálogo ' + suffix,
+      isActive:
+        process.env['FEATURE_TICKET_COMMERCIAL_ORGANIZATION_ON_CREATE'] ===
+        'true',
+    },
   });
   const item = await db.serviceCatalogItem.create({
     data: {
@@ -96,6 +104,10 @@ export async function commercialOpening() {
     try {
       const desks = [assigned.id, other.id, global.id];
       await db.ticket.deleteMany({ where: { serviceDeskId: { in: desks } } });
+      const contract = { organizationId: customer.id };
+      await db.contractTerm.deleteMany({ where: { contract } });
+      await db.contractLifecycleEvent.deleteMany({ where: { contract } });
+      await db.contract.deleteMany({ where: contract });
       await db.serviceCatalogCategory.delete({ where: { id: category.id } });
       await db.serviceDesk.deleteMany({ where: { id: { in: desks } } });
       await db.apiToken.deleteMany({ where: { userId: { in: identities } } });
