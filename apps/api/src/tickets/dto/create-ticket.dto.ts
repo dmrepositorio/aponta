@@ -8,6 +8,7 @@ import {
   IsUUID,
   MaxLength,
   Min,
+  ValidateIf,
 } from 'class-validator';
 import { TicketPriority } from '@prisma/client';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
@@ -19,6 +20,14 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
  * caller (requesterId), never client-controlled. See TicketsService.create.
  */
 export class CreateTicketDto {
+  @ApiPropertyOptional({
+    description: 'Empresa comercial ativa vinculada à mesa efetiva do chamado.',
+    format: 'uuid',
+  })
+  @ValidateIf((_, value) => value !== undefined)
+  @IsUUID()
+  commercialOrganizationId?: string;
+
   @ApiPropertyOptional({
     description: 'Optional ID of the Catalog Item to bind this ticket to.',
     example: '123e4567-e89b-12d3-a456-426614174000',
