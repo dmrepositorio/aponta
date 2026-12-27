@@ -45,6 +45,7 @@ async function form({
     | { isAdmin: boolean; isRbacPermissionOnly: boolean; permissions: string[] }
     | Promise<never>,
   global = false,
+  loadingDesks = false,
 } = {}) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: Infinity } },
@@ -58,9 +59,15 @@ async function form({
       '/catalog': catalog
         ? [{ id: 'group', name: 'Acesso', items: [service] }]
         : [],
-      '/service-desks': [
-        { id: 'desk', name: 'Suporte', organizations: global ? [] : customers },
-      ],
+      '/service-desks': loadingDesks
+        ? new Promise<never>(() => undefined)
+        : [
+            {
+              id: 'desk',
+              name: 'Suporte',
+              organizations: global ? [] : customers,
+            },
+          ],
     };
     return { data: await (responses[url] ?? []) };
   });
@@ -116,8 +123,9 @@ it('permite corrigir cliente do catálogo após recusa sem apagar o rascunho ou 
   await user.click(submit());
   await screen.findByText('Empresa indisponível para esta mesa.');
   await user.click(screen.getByRole('button', { name: /trocar cliente/i }));
-  expect(await screen.findByLabelText('Cliente')).toHaveFocus();
-  await user.type(screen.getByLabelText('Cliente'), 'Beta');
+  const input = screen.getByRole('combobox', { name: 'Cliente' });
+  expect(input).toHaveFocus();
+  await user.type(input, 'Beta');
   await user.click(await screen.findByText('Beta'));
   expect(screen.getByLabelText(/título \(assunto\)/i)).toHaveValue(
     service.title,
@@ -194,4 +202,13 @@ it('não perde a intenção comercial se a permissão for revogada', async () =>
   await screen.findByText(/permissão|indisponível/i);
   await user.click(submit());
   expect(api.post).not.toHaveBeenCalled();
+});
+
+it('aguarda a mesa do catálogo antes de avisar sobre o vínculo', async () => {
+  await form({ catalog: true, loadingDesks: true });
+  expect(submit()).toBeDisabled();
+  expect(screen.queryByText(/não está vinculado/i)).not.toBeInTheDocument();
+  expect(
+    screen.queryByRole('button', { name: /trocar cliente/i }),
+  ).not.toBeInTheDocument();
 });
