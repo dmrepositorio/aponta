@@ -14,9 +14,11 @@ export function registerVaultTools(server: McpServer, api: AxiosInstance) {
     },
     async () => {
       try {
-        const { data } = await api.get('/vault/credentials');
+        const credentials = (await api.get('/vault/credentials')).data;
         return {
-          content: [{ type: 'text', text: JSON.stringify(data, null, 2) }],
+          content: [
+            { type: 'text', text: JSON.stringify(credentials, null, 2) },
+          ],
         };
       } catch (error) {
         return {
