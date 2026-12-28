@@ -301,7 +301,7 @@ export async function createWorklog(
           sourceContractChanged: pre.contractId !== valuation.contractId,
         };
       }
-      const data: Prisma.WorklogUncheckedCreateInput = {
+      const worklogColumns: Prisma.WorklogUncheckedCreateInput = {
         ticketId,
         authorId,
         description,
@@ -327,7 +327,7 @@ export async function createWorklog(
       };
 
       const saved = await database.worklog.create({
-        data,
+        data: worklogColumns,
         include: {
           author: {
             select: {
