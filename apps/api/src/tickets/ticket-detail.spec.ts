@@ -105,6 +105,30 @@ describe('findTicketDetail: visibilidade por perfil, flag desligada (#605)', () 
 });
 
 describe('findTicketDetail: resposta (#605)', () => {
+  it('projeta somente nome e sigla do cliente comercial para a equipe interna', async () => {
+    const { ctx } = setup(row());
+    await findTicketDetail(ctx, 't1', user(Role.ADMIN));
+    expect(ctx.prisma.ticket.findUnique).toHaveBeenCalledWith(
+      expect.objectContaining({
+        include: expect.objectContaining({
+          commercialOrganization: { select: { acronym: true, name: true } },
+        }),
+      }),
+    );
+  });
+
+  it('não consulta dados comerciais para cliente mestre do solicitante', async () => {
+    const { ctx } = setup(row({ commercialOrganizationId: 'org-b' }));
+    await findTicketDetail(ctx, 't1', user(Role.CLIENT_MASTER, 'org-a'));
+    expect(ctx.prisma.ticket.findUnique).not.toHaveBeenCalledWith(
+      expect.objectContaining({
+        include: expect.objectContaining({
+          commercialOrganization: expect.any(Object),
+        }),
+      }),
+    );
+  });
+
   it('lista os próximos estágios e não devolve vínculos da mesa nem do solicitante', async () => {
     const toStage = {
       id: 's2',
