@@ -93,6 +93,16 @@ describe('SchedulePage', () => {
     ).toBeInTheDocument();
   });
 
+  it('#895: Cliente Master consulta a agenda sem o botão de criar', async () => {
+    vi.mocked(api.get).mockResolvedValue({ data: mockAppointments });
+    loginAs('CLIENT_MASTER');
+    renderPage();
+    expect(await screen.findByText('Alinhamento Semanal')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /novo agendamento/i }),
+    ).not.toBeInTheDocument();
+  });
+
   it('renders appointments list on the current week', async () => {
     vi.mocked(api.get).mockResolvedValue({ data: mockAppointments });
     loginAs('AGENT');
@@ -492,7 +502,7 @@ describe('SchedulePage', () => {
   });
 
   describe('perfis e RBAC na UI (SCH-03, SCH-06)', () => {
-    it.each(['ADMIN', 'AGENT', 'CLIENT_MASTER'] as const)(
+    it.each(['ADMIN', 'AGENT'] as const)(
       '%s vê "Novo Agendamento" e o menu "Ações"',
       (role) => {
         vi.mocked(api.get).mockResolvedValue({ data: [] });
@@ -508,18 +518,22 @@ describe('SchedulePage', () => {
       },
     );
 
-    it('CLIENT não vê "Novo Agendamento" nem o menu "Ações"', () => {
-      vi.mocked(api.get).mockResolvedValue({ data: [] });
-      loginAs('CLIENT');
-      renderPage();
+    // #895: a API já recusava a criação ao Cliente Master; a tela agora concorda.
+    it.each(['CLIENT', 'CLIENT_MASTER'] as const)(
+      '%s não vê "Novo Agendamento" nem o menu "Ações"',
+      (role) => {
+        vi.mocked(api.get).mockResolvedValue({ data: [] });
+        loginAs(role);
+        renderPage();
 
-      expect(
-        screen.queryByRole('button', { name: /novo agendamento/i }),
-      ).not.toBeInTheDocument();
-      expect(
-        screen.queryByRole('button', { name: /ações/i }),
-      ).not.toBeInTheDocument();
-    });
+        expect(
+          screen.queryByRole('button', { name: /novo agendamento/i }),
+        ).not.toBeInTheDocument();
+        expect(
+          screen.queryByRole('button', { name: /ações/i }),
+        ).not.toBeInTheDocument();
+      },
+    );
 
     it.each(['AGENT', 'CLIENT', 'CLIENT_MASTER'] as const)(
       '%s nunca consulta /users/agents',

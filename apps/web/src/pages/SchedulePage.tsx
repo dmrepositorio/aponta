@@ -3,7 +3,10 @@ import { useMediaQuery } from '../hooks/useMediaQuery';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../lib/api';
 import { useAuthStore } from '../stores/authStore';
-import { useHasPermission } from '../hooks/usePermissions';
+import {
+  useEffectivePermissions,
+  useHasPermission,
+} from '../hooks/usePermissions';
 import {
   Appointment,
   AppointmentType,
@@ -35,6 +38,7 @@ export function SchedulePage() {
   const user = useAuthStore((state) => state.user);
   // #556 Lote 4c: com a flag ligada, usa MANAGE_SERVICE_DESKS para habilitar a query de atendentes.
   const canManageServiceDesks = useHasPermission('MANAGE_SERVICE_DESKS');
+  const { data: effectivePermissions } = useEffectivePermissions();
 
   // Selected date anchor (defaults to current date)
   const [currentDate, setCurrentDate] = useState(() => new Date());
@@ -267,7 +271,10 @@ export function SchedulePage() {
     setIsCreateModalOpen(true);
   };
 
-  const canCreate = user?.role !== 'CLIENT';
+  // Mesma regra da API, que exige CREATE_TICKET_SCHEDULING: o Cliente Master só consulta (#895).
+  const canCreate = effectivePermissions?.isRbacPermissionOnly
+    ? effectivePermissions.permissions.includes('CREATE_TICKET_SCHEDULING')
+    : user?.role !== 'CLIENT' && user?.role !== 'CLIENT_MASTER';
   // #556 Lote 4c: isAdmin controla o seletor de atendente no card (acesso de escrita/filtro),
   // então usa canManageServiceDesks: com a flag ligada, só quem tem MANAGE_SERVICE_DESKS vê o filtro;
   // com a flag desligada, useHasPermission retorna true para ADMIN (bypass preservado).
