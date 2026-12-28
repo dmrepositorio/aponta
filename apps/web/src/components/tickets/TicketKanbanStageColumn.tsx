@@ -53,7 +53,7 @@ export function TicketKanbanStageColumn({
       className={cn(
         KANBAN_COLUMN_CLASS,
         'flex-col gap-3 rounded-lg border p-4 min-h-[500px] transition-colors',
-        snapshot.isDraggingOver && !dropDisabled
+        snapshot.isDraggingOver && !dropDisabled && !isUnreachableWhileDragging
           ? 'border-brand-500 bg-brand-100/30 ring-1 ring-brand-200'
           : 'border-gray-200 bg-gray-80',
         isUnreachableWhileDragging && 'opacity-50',

@@ -885,7 +885,7 @@ describe('TicketKanban', () => {
       expect(api.patch).not.toHaveBeenCalled();
     });
 
-    it('dims (disables) columns unreachable from the dragged card while dragging', async () => {
+    it('esmaece a coluna sem transição permitida e explica a recusa ao soltar nela (issue 928)', async () => {
       mockApiGet();
       await renderKanban({
         tickets: [ticketAt('s-n1')],
@@ -907,13 +907,37 @@ describe('TicketKanban', () => {
         } as DragStart);
       });
 
-      await waitFor(() => {
-        expect(capturedDroppables['s-aguardando-cliente'].isDropDisabled).toBe(
-          true,
-        );
+      // O estágio final abre recolhido, e coluna recolhida não recebe cartão.
+      fireEvent.click(stripButton(/Aguardando Cliente/));
+      const column = (stageId: string) =>
+        screen
+          .getByTestId(`collapse-column-${stageId}`)
+          .closest('[data-testid="kanban-column"]');
+      await waitFor(() =>
+        expect(column('s-aguardando-cliente')).toHaveClass('opacity-50'),
+      );
+      expect(column('s-n1')).not.toHaveClass('opacity-50'); // origin stays enabled
+      expect(column('s-n2')).not.toHaveClass('opacity-50'); // allowed next stage
+      // Desligada, a coluna faria a biblioteca devolver destino nulo, sem aviso.
+      expect(capturedDroppables['s-aguardando-cliente'].isDropDisabled).toBe(
+        false,
+      );
+
+      act(() => {
+        capturedOnDragEnd!({
+          destination: { droppableId: 's-aguardando-cliente', index: 0 },
+          source: { droppableId: 's-n1', index: 0 },
+          draggableId: 't1',
+          reason: 'DROP',
+          mode: 'FLUID',
+          type: 'DEFAULT',
+          combine: null,
+        } as DropResult);
       });
-      expect(capturedDroppables['s-n1'].isDropDisabled).toBe(false); // origin stays enabled
-      expect(capturedDroppables['s-n2'].isDropDisabled).toBe(false); // allowed next stage
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        'Transição de estágio não permitida para este chamado.',
+      );
+      expect(api.patch).not.toHaveBeenCalled();
     });
 
     it('rolls back the optimistic update and surfaces the backend message when the stage API call rejects with 400', async () => {

@@ -74,11 +74,11 @@ export function TicketKanbanStageBoard({
             const isUnreachableWhileDragging =
               draggingAllowedColumnIds !== null &&
               !draggingAllowedColumnIds.has(col.id);
+            // A coluna sem transição permitida aceita soltar de propósito: desligada, a biblioteca
+            // não informa o destino e o cartão voltava sem explicação (issue 928). Quem recusa e
+            // avisa é o onDragEnd do TicketKanban.
             const dropDisabled =
-              isClient ||
-              col.id === NO_STAGE_COLUMN_ID ||
-              isUnreachableWhileDragging ||
-              isCollapsed;
+              isClient || col.id === NO_STAGE_COLUMN_ID || isCollapsed;
 
             return (
               <Droppable
