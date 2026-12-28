@@ -22,8 +22,8 @@ export function useThemePreference() {
     enabled: !!userId,
     staleTime: Infinity,
     queryFn: async () => {
-      const { data } = await api.get<{ theme?: unknown }>(THEME_URL);
-      return isThemeChoice(data?.theme) ? data.theme : 'light';
+      const appearance = (await api.get<{ theme?: unknown }>(THEME_URL)).data;
+      return isThemeChoice(appearance?.theme) ? appearance.theme : 'light';
     },
   });
 
