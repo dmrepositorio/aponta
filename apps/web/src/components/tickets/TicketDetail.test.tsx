@@ -108,6 +108,11 @@ describe('TicketDetail', () => {
     expect(api.get).not.toHaveBeenCalledWith('/tickets/t-1/checklists');
   });
 
+  it('omite o campo quando a leitura não autoriza a identificação comercial', () => {
+    renderDetail(ticket);
+    expect(screen.queryByText('Cliente')).not.toBeInTheDocument();
+  });
+
   it('mostra o nome sozinho sem sigla', () => {
     const current = {
       ...ticket,

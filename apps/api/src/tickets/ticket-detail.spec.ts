@@ -117,6 +117,26 @@ describe('findTicketDetail: resposta (#605)', () => {
     );
   });
 
+  it.each([{ requester: { organizationId: 'org-a' } }, { requesterId: 'u1' }])(
+    'não expõe outra empresa a um atendente com escopo restrito %j',
+    async (where) => {
+      const { ctx } = setup(
+        row({ requesterId: 'u1', commercialOrganizationId: 'org-b' }),
+      );
+      ctx.scope = {
+        isPermissionOnly: () => true,
+        ticketWhere: async () => where,
+      } as typeof ctx.scope;
+      ctx.prisma.ticket.count = jest.fn().mockResolvedValue(1);
+      await findTicketDetail(ctx, 't1', user(Role.AGENT, 'org-a'));
+      expect(ctx.prisma.ticket.findUnique).toHaveBeenCalledWith(
+        expect.objectContaining({
+          include: expect.objectContaining({ commercialOrganization: false }),
+        }),
+      );
+    },
+  );
+
   it('não consulta dados comerciais para cliente mestre do solicitante', async () => {
     const { ctx } = setup(row({ commercialOrganizationId: 'org-b' }));
     await findTicketDetail(ctx, 't1', user(Role.CLIENT_MASTER, 'org-a'));
