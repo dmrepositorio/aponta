@@ -45,6 +45,22 @@ function stubApiGet({
   });
 }
 
+const organizationField = () =>
+  screen.getByRole('combobox', { name: 'Empresa comercial do chamado' });
+
+async function waitForOrganizations() {
+  fireEvent.click(await screen.findByRole('combobox'));
+  await screen.findByRole('option', { name: 'Empresa Nove' });
+}
+
+/** #730: digita parte do nome e escolhe a única empresa que sobrou na lista. */
+function chooseOrganization(typed: string) {
+  fireEvent.change(organizationField(), { target: { value: typed } });
+  const options = screen.getAllByRole('option');
+  expect(options.map((option) => option.textContent)).toEqual(['Empresa Nove']);
+  fireEvent.click(options[0]);
+}
+
 describe('CommercialTicketContext', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -78,7 +94,7 @@ describe('CommercialTicketContext', () => {
     );
     expect(
       screen.queryByLabelText('Empresa comercial do chamado', {
-        selector: 'select',
+        selector: 'input',
       }),
     ).not.toBeInTheDocument();
     expect(api.get).not.toHaveBeenCalledWith('/organizations');
@@ -87,27 +103,19 @@ describe('CommercialTicketContext', () => {
   it('lets an admin pick an organization and regularizes the ticket', async () => {
     stubApiGet({
       commercialOrganizationId: null,
-      organizations: [{ id: 'org-9', name: 'Empresa Nove' }],
+      organizations: [
+        { id: 'org-9', name: 'Empresa Nove' },
+        { id: 'org-1', name: 'Outra' },
+      ],
     });
     vi.mocked(api.patch).mockResolvedValue({ data: {} });
     renderContext({ isAdmin: true });
-    await waitFor(() =>
-      expect(
-        screen.getByRole('option', { name: 'Empresa Nove', hidden: true }),
-      ).toBeInTheDocument(),
-    );
+    await waitForOrganizations();
     const button = screen.getByRole('button', {
       name: 'Regularizar empresa comercial',
     });
     expect(button).toBeDisabled();
-    fireEvent.change(
-      screen.getByLabelText('Empresa comercial do chamado', {
-        selector: 'select',
-      }),
-      {
-        target: { value: 'org-9' },
-      },
-    );
+    chooseOrganization('nov');
     expect(button).not.toBeDisabled();
     fireEvent.click(button);
     await waitFor(() =>
@@ -123,13 +131,9 @@ describe('CommercialTicketContext', () => {
       organizations: [{ id: 'org-9', name: 'Empresa Nove' }],
     });
     renderContext({ isAdmin: true });
-    await waitFor(() =>
-      expect(
-        screen.getByRole('option', { name: 'Empresa Nove', hidden: true }),
-      ).toBeInTheDocument(),
-    );
+    await waitForOrganizations();
     const form = screen
-      .getByLabelText('Empresa comercial do chamado', { selector: 'select' })
+      .getByLabelText('Empresa comercial do chamado', { selector: 'input' })
       .closest('form');
     expect(form).not.toBeNull();
     fireEvent.submit(form as HTMLFormElement);
@@ -143,19 +147,8 @@ describe('CommercialTicketContext', () => {
     });
     vi.mocked(api.patch).mockRejectedValue(new Error('fail'));
     renderContext({ isAdmin: true });
-    await waitFor(() =>
-      expect(
-        screen.getByRole('option', { name: 'Empresa Nove', hidden: true }),
-      ).toBeInTheDocument(),
-    );
-    fireEvent.change(
-      screen.getByLabelText('Empresa comercial do chamado', {
-        selector: 'select',
-      }),
-      {
-        target: { value: 'org-9' },
-      },
-    );
+    await waitForOrganizations();
+    chooseOrganization('nov');
     fireEvent.click(
       screen.getByRole('button', { name: 'Regularizar empresa comercial' }),
     );
