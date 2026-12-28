@@ -16,6 +16,8 @@ const SCREENS = [
   'tickets-list',
   'ticket-worklogs',
   'tickets-kanban',
+  // Tema do sistema inteiro (#721): não é uma tela, mas é a mesma preferência por usuário.
+  'appearance',
 ];
 const MAX_BODY_BYTES = 64 * 1024;
 

@@ -302,3 +302,136 @@
     border-top: 1px solid var(--color-gray-200);
   }
 }
+
+/* Tema escuro (#721). As telas já pintam por variável, inclusive `bg-white` e `text-white`, que no
+   Tailwind 4 leem --color-white; por isso o tema inteiro cabe aqui e o claro não muda. Cada escala
+   se inverte: o tom que era texto escuro vira claro e o que era fundo claro vira escuro. Assim o par
+   `bg-brand-600 text-white` passa a ser fundo claro com texto escuro e segue legível.
+   O contraste dos pares usados nas telas é conferido em theme.contrast.test.ts. */
+:root {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --color-white: #1b1d21;
+
+  --color-gray-50: #17191c;
+  --color-gray-70: #1b1d21;
+  --color-gray-80: #121316;
+  --color-gray-90: #26282d;
+  --color-gray-100: #303338;
+  --color-gray-200: #3d4047;
+  --color-gray-300: #5c6068;
+  --color-gray-400: #9a9da5;
+  --color-gray-500: #b4b7bd;
+  --color-gray-600: #dcdde0;
+  --color-gray-700: #e4e5e7;
+  --color-gray-800: #ececee;
+  --color-gray-900: #f4f4f5;
+  --color-gray-1000: #ffffff;
+
+  --color-brand-50: #10241e;
+  --color-brand-100: #143329;
+  --color-brand-200: #1b4a3b;
+  --color-brand-300: #23654f;
+  --color-brand-400: #2c8a6b;
+  --color-brand-500: #35a883;
+  --color-brand-600: #4cc39c;
+  --color-brand-700: #6fd3b1;
+  --color-brand-800: #93e0c6;
+  --color-brand-900: #b7ecd9;
+  --color-brand-1000: #dbf6ec;
+
+  --color-green-50: #0e1d0b;
+  --color-green-100: #12260f;
+  --color-green-200: #1a3a15;
+  --color-green-300: #26591d;
+  --color-green-400: #368028;
+  --color-green-500: #4da43b;
+  --color-green-600: #6cc25a;
+  --color-green-700: #8dd27e;
+  --color-green-800: #aee0a3;
+  --color-green-900: #cdedc6;
+  --color-green-1000: #e8f7e4;
+
+  --color-yellow-50: #1f1904;
+  --color-yellow-100: #2a2206;
+  --color-yellow-200: #40330a;
+  --color-yellow-300: #62500e;
+  --color-yellow-400: #8a7012;
+  --color-yellow-500: #d3a51c;
+  --color-yellow-600: #efb936;
+  --color-yellow-700: #f3c75f;
+  --color-yellow-800: #f7d788;
+  --color-yellow-900: #fae6b3;
+  --color-yellow-1000: #fdf4dc;
+
+  --color-red-50: #260e14;
+  --color-red-100: #32121a;
+  --color-red-200: #4c1a26;
+  --color-red-300: #742637;
+  --color-red-400: #a83a50;
+  --color-red-500: #e0607a;
+  --color-red-600: #f0798f;
+  --color-red-700: #f597a8;
+  --color-red-800: #f9b5c1;
+  --color-red-900: #fcd3da;
+  --color-red-1000: #feecef;
+
+  --color-petroleum-70: #1f242d;
+  --color-petroleum-80: #1f242d;
+  --color-petroleum-90: #262c37;
+  --color-petroleum-100: #323a48;
+  --color-petroleum-200: #465063;
+  --color-petroleum-300: #66718a;
+  --color-petroleum-400: #8d98ad;
+  --color-petroleum-500: #a7b1c3;
+  --color-petroleum-600: #c1c9d6;
+  --color-petroleum-700: #d0d6e0;
+  --color-petroleum-800: #dfe3ea;
+  --color-petroleum-900: #ecf0f3;
+  --color-petroleum-1000: #f7f8fa;
+
+  --color-amber-50: #261c05;
+  --color-amber-100: #33260a;
+  --color-amber-200: #4d3a10;
+  --color-amber-400: #a87a1c;
+  --color-amber-500: #e0a832;
+  --color-amber-700: #f2c566;
+  --color-amber-800: #f7d791;
+
+  --color-blue-100: #14253f;
+  --color-blue-600: #74a9f7;
+  --color-blue-800: #b0cffb;
+
+  --color-emerald-100: #0f2f25;
+  --color-emerald-200: #17493a;
+  --color-emerald-800: #93e0c6;
+
+  --color-teal-100: #0f2f2e;
+  --color-teal-200: #174947;
+  --color-teal-500: #2fb3a8;
+  --color-teal-600: #4fcabf;
+  --color-teal-800: #97e3dc;
+
+  --color-grid-row-hover: #262c37;
+  --shadow-card: 0 1px 2px 0 rgb(0 0 0 / 0.4), 0 1px 3px 0 rgb(0 0 0 / 0.5);
+  --shadow-popover: 0 4px 24px rgb(0 0 0 / 0.5);
+}
+
+/* O véu atrás de janelas é sempre escuro; com a escala invertida, gray-900 o deixaria claro. */
+:root[data-theme='dark'] .bg-gray-900\/60 {
+  background-color: rgb(0 0 0 / 0.6);
+}
+:root[data-theme='dark'] .bg-gray-900\/40 {
+  background-color: rgb(0 0 0 / 0.4);
+}
+
+/* Texto colado de e-mail ou do Word traz cor fixa, quase sempre preto sobre branco. No escuro ele
+   sumiria, então o conteúdo rico usa a cor do tema. O conteúdo gravado não é alterado. */
+:root[data-theme='dark'] :is(.article-content, .ProseMirror) [style*='color'] {
+  color: inherit !important;
+  background-color: transparent !important;
+}

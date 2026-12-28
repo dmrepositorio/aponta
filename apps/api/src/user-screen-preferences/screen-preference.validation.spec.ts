@@ -39,3 +39,15 @@ describe('grid.columnSizing', () => {
     );
   });
 });
+
+describe('theme (#721)', () => {
+  it.each(['light', 'dark', 'system'])('aceita %s', (theme) => {
+    expect(() => validateScreenPreference({ theme })).not.toThrow();
+  });
+
+  it.each(['azul', '', null, 1])('rejeita %p', (theme) => {
+    expect(() => validateScreenPreference({ theme })).toThrow(
+      BadRequestException,
+    );
+  });
+});

@@ -15,7 +15,7 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: vi.fn(() => vi.fn()) };
 });
 
-vi.mock('../../lib/api', () => ({ api: { get: vi.fn() } }));
+vi.mock('../../lib/api', () => ({ api: { get: vi.fn(), put: vi.fn() } }));
 
 describe('UserMenu', () => {
   beforeEach(() => {
@@ -51,6 +51,21 @@ describe('UserMenu', () => {
     expect(
       screen.queryByText('alfredo@dmtecnologia.com.br'),
     ).not.toBeInTheDocument();
+  });
+
+  it('#721: oferece os três temas, marca o atual e grava a troca', async () => {
+    const user = userEvent.setup();
+    vi.mocked(api.get).mockResolvedValue({ data: {} });
+    vi.mocked(api.put).mockResolvedValue({ data: {} });
+    renderMenu();
+    await user.click(screen.getByText('alfredo@dmtecnologia.com.br'));
+    expect(screen.getByText('Tema claro')).toHaveTextContent('(atual)');
+    expect(screen.getByText('Tema do sistema')).toBeInTheDocument();
+    await user.click(screen.getByText('Tema escuro'));
+    expect(document.documentElement.dataset.theme).toBe('dark');
+    expect(api.put).toHaveBeenCalledWith('/me/screen-preferences/appearance', {
+      theme: 'dark',
+    });
   });
 
   it('opens the dropdown with Minha Conta and Sair when clicked, and navigates to /my-account', async () => {
