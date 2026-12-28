@@ -1,5 +1,5 @@
 import { NotFoundException } from '@nestjs/common';
-import { Role, Ticket, TicketStatus } from '@prisma/client';
+import { Prisma, Role, Ticket, TicketStatus } from '@prisma/client';
 import { isTicketBilled } from '../service-desks/desk-policy';
 import { CurrentUserPayload } from './decorators/current-user.decorator';
 import {
@@ -12,16 +12,40 @@ import {
   StatusDeskPolicy,
 } from './ticket-status-transitions';
 
-function ticketCustomerFields(role: Role) {
-  // A empresa do solicitante pode ser outra. O vínculo comercial é interno.
-  const internal =
-    role === Role.ADMIN || role === Role.AGENT || role === Role.AGENT_MASTER;
-  return {
-    commercialOrganization: internal
-      ? { select: { acronym: true, name: true } }
-      : false,
-    requester: { select: { organizationId: true } },
-  } as const;
+const customerSelect = { acronym: true, name: true } as const;
+
+function internalReader(role: Role) {
+  return (
+    role === Role.ADMIN || role === Role.AGENT || role === Role.AGENT_MASTER
+  );
+}
+
+async function scopedTicketAccess(
+  ctx: TicketOperationContext,
+  user: CurrentUserPayload,
+  ticket: Ticket,
+  scope: Prisma.TicketWhereInput,
+) {
+  const matches = await ctx.prisma.ticket.count({
+    where: { id: ticket.id, AND: [scope] },
+  });
+  if (!matches) return false;
+
+  // A empresa do solicitante pode ser outra. Só carregar a empresa comercial
+  // após confirmar acesso total ou por mesa, nunca por solicitante ou organização.
+  if (
+    internalReader(user.role) &&
+    (Object.keys(scope).length === 0 || scope.serviceDesk)
+  ) {
+    const commercialOrganization = ticket.commercialOrganizationId
+      ? await ctx.prisma.organization.findUnique({
+          where: { id: ticket.commercialOrganizationId },
+          select: customerSelect,
+        })
+      : null;
+    Object.assign(ticket, { commercialOrganization });
+  }
+  return true;
 }
 
 export async function findTicketDetail(
@@ -29,10 +53,15 @@ export async function findTicketDetail(
   id: string,
   currentUser: CurrentUserPayload,
 ): Promise<Ticket> {
+  const permissionScope = ctx.scope?.isPermissionOnly() ? ctx.scope : null;
   const ticket = await ctx.prisma.ticket.findUnique({
     where: { id },
     include: {
-      ...ticketCustomerFields(currentUser.role),
+      commercialOrganization:
+        !permissionScope && internalReader(currentUser.role)
+          ? { select: customerSelect }
+          : false,
+      requester: { select: { organizationId: true } },
       parentTicket: {
         select: { id: true, protocol: true, title: true, status: true },
       },
@@ -106,12 +135,14 @@ export async function findTicketDetail(
 
   let isAuthorized = false;
 
-  if (ctx.scope?.isPermissionOnly()) {
+  if (permissionScope) {
     // Flag ligada: o mesmo escopo do findAll (ScopeResolver), aplicado ao chamado pedido.
-    isAuthorized =
-      (await ctx.prisma.ticket.count({
-        where: { id, AND: [await ctx.scope.ticketWhere(currentUser)] },
-      })) > 0;
+    isAuthorized = await scopedTicketAccess(
+      ctx,
+      currentUser,
+      ticket,
+      await permissionScope.ticketWhere(currentUser),
+    );
   } else if (currentUser.role === Role.ADMIN) {
     isAuthorized = true;
   } else if (currentUser.role === Role.CLIENT) {

@@ -159,7 +159,7 @@ export function TicketDetail({ ticket }: TicketDetailProps) {
 
   return (
     <div className="space-y-4">
-      {isAgentOrAdmin && (
+      {isAgentOrAdmin && customer !== undefined && (
         <dl className="flex items-baseline gap-2 text-sm">
           <dt className="text-gray-500">Cliente</dt>
           <dd className="min-w-0 break-words font-semibold text-gray-900">
