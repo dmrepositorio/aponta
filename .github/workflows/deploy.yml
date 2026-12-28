@@ -95,11 +95,28 @@ jobs:
             printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > "$dir/known_hosts"
             checking=yes
           fi
-          # Só a conexão TCP admite novas tentativas. Nunca repita a sessão remota.
-          timeout 40m ssh -F /dev/null -T -p 2000 -i "$dir/key" -l "$DEPLOY_USER" \
-            -o BatchMode=yes -o IdentitiesOnly=yes -o ConnectionAttempts=3 -o ConnectTimeout=15 \
-            -o "UserKnownHostsFile=$dir/known_hosts" -o "StrictHostKeyChecking=$checking" \
-            -- "$DEPLOY_HOST" "DEPLOY_SHA=$DEPLOY_SHA bash -seuo pipefail" <<'REMOTE'
+          ssh_options=(-F /dev/null -T -p 2000 -i "$dir/key" -l "$DEPLOY_USER"
+            -o BatchMode=yes -o IdentitiesOnly=yes -o ConnectTimeout=15
+            -o "UserKnownHostsFile=$dir/known_hosts" -o "StrictHostKeyChecking=$checking"
+            -o "ControlPath=$dir/control")
+          trap 'ssh "${ssh_options[@]}" -O exit -- "$DEPLOY_HOST" >/dev/null 2>&1 || true; rm -rf -- "$dir"' EXIT
+          # Só abrir a conexão admite novas tentativas, com espera (#1029). Nada roda no servidor aqui,
+          # e a publicação reaproveita esta conexão: ela não depende de conectar outra vez.
+          waits=(15 30 60 120)
+          until timeout 60s ssh "${ssh_options[@]}" -o ControlMaster=yes -o ControlPersist=yes \
+            -f -N -- "$DEPLOY_HOST" </dev/null >/dev/null; do
+            if [[ ${#waits[@]} -eq 0 ]]; then
+              echo "::error title=Não conectou::Sem conexão com o servidor depois de 5 tentativas. A publicação não começou e pode ser repetida."
+              exit 1
+            fi
+            echo "Não conectou ao servidor. Nova tentativa em ${waits[0]} segundos."
+            sleep "${waits[0]}"
+            waits=("${waits[@]:1}")
+          done
+          # Nunca repita a sessão remota: ela pode ter parado no meio de uma migração.
+          status=0
+          timeout 40m ssh "${ssh_options[@]}" -o ControlMaster=no \
+            -- "$DEPLOY_HOST" "DEPLOY_SHA=$DEPLOY_SHA bash -seuo pipefail" <<'REMOTE' || status=$?
           cd /home/hermes/repos/aponta
           git fetch origin main
           release="$HOME/deploy/aponta/releases/$DEPLOY_SHA"
@@ -107,6 +124,10 @@ jobs:
           git archive "$DEPLOY_SHA" | tar -x -C "$release"
           python3 "$release/scripts/aponta_release.py" deploy --sha "$DEPLOY_SHA"
           REMOTE
+          if [[ $status -ne 0 ]]; then
+            echo "::error title=A publicação falhou::Falhou depois de conectar (código $status). Confira no servidor o que foi aplicado antes de repetir; ver docs/delivery/RELEASE.md."
+          fi
+          exit "$status"
 
   # Depois do deploy com smoke verde, as issues das linhas `Entrega: #N` dos PRs publicados fecham
   # sozinhas, e a SPEC pai fecha com a última sub-issue. `Refs` nunca fecha. Ver docs/delivery/RELEASE.md.

@@ -42,20 +42,50 @@ class RunnerTest(unittest.TestCase):
         self.stub('ssh', """
             echo "$*" >> calls
             test -z "${DEPLOY_KEY:-}"
+            if [[ "$*" == *" -N "* || "$*" == *" -O exit "* ]]; then exit 0; fi
             cat > remote
             exit 255
         """)
         result = self.run_step(command)
         self.assertEqual(result.returncode, 255, result.stderr)
-        args = self.calls.read_text().splitlines()
-        self.assertEqual(len(args), 1)
-        for option in ['ConnectionAttempts=3', 'ConnectTimeout=15', 'BatchMode=yes', 'IdentitiesOnly=yes']:
+        self.assertIn('title=A publicação falhou', result.stdout)
+        calls = self.calls.read_text().splitlines()
+        # Abrir a conexão, publicar uma única vez e fechar.
+        self.assertEqual(len(calls), 3)
+        self.assertNotIn(self.env['DEPLOY_SHA'], calls[0] + calls[2])
+        args = [calls[1]]
+        for option in ['ConnectTimeout=15', 'BatchMode=yes', 'IdentitiesOnly=yes', 'ControlMaster=no']:
             self.assertIn(option, args[0])
-        self.assertNotIn('fake-key', args[0] + result.stdout + result.stderr)
+        self.assertNotIn('fake-key', '\n'.join(calls) + result.stdout + result.stderr)
         self.assertIn(self.env['DEPLOY_SHA'], args[0])
         subprocess.run(['bash', '-n', self.folder / 'remote'], check=True)
         self.assertEqual((self.folder / 'remote').read_text().count('aponta_release.py'), 1)
         self.assertFalse(any(path.is_dir() for path in self.folder.iterdir()))
+
+    def test_connection_failure_is_retried_with_waits_and_never_deploys(self):
+        command = self.deploy_command()
+        self.stub('ssh', 'echo "$*" >> calls; exit 255')
+        self.stub('sleep', 'echo "$1" >> waits')
+        result = self.run_step(command)
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn('title=Não conectou', result.stdout)
+        self.assertNotIn('title=A publicação falhou', result.stdout)
+        attempts = [call for call in self.calls.read_text().splitlines() if ' -N ' in call]
+        self.assertEqual(len(attempts), 5)
+        self.assertNotIn(self.env['DEPLOY_SHA'], self.calls.read_text())
+        self.assertEqual((self.folder / 'waits').read_text().split(), ['15', '30', '60', '120'])
+
+    def test_deploys_after_a_transient_connection_failure(self):
+        command = self.deploy_command()
+        self.stub('ssh', """
+            echo "$*" >> calls
+            if [[ "$*" == *" -N "* && $(wc -l < calls) -eq 1 ]]; then exit 255; fi
+            if [[ "$*" == *bash* ]]; then cat >/dev/null; fi
+        """)
+        self.stub('sleep', ':')
+        result = self.run_step(command)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.calls.read_text().count(self.env['DEPLOY_SHA']), 1)
 
     def test_refuse_invalid_sha_and_verify_configured_host(self):
         command = self.deploy_command()

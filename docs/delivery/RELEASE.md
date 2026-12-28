@@ -98,7 +98,7 @@ Registro em `apps/api/src/feature-flags/feature-flags.ts`: chave, descrição, r
 
 ## Falhas de conexão e respostas 502
 
-O CD executa uma sessão OpenSSH com até três tentativas de conexão TCP de 15 segundos cada e limite total de 40 minutos. O log do servidor é a referência quando a conexão cai depois do início da sessão. Antes de considerar nova execução, confira o histórico de publicação e os commits de `/version.json` e `/api/version`. Uma sessão interrompida pode ter deixado o processo remoto em execução.
+O CD primeiro abre a conexão OpenSSH, com até cinco tentativas de 15 segundos e espera de 15, 30, 60 e 120 segundos entre elas (#1029). Se nenhuma conectar, o run termina com `Não conectou`: a publicação não começou e o run pode ser repetido. Com a conexão aberta, a publicação roda uma única vez por ela, com limite de 40 minutos, e uma falha termina com `A publicação falhou`. Essa nunca é repetida sozinha. O log do servidor é a referência quando a conexão cai depois do início da sessão. Antes de considerar nova execução, confira o histórico de publicação e os commits de `/version.json` e `/api/version`. Uma sessão interrompida pode ter deixado o processo remoto em execução.
 
 O secret opcional `DEPLOY_KNOWN_HOSTS` recebe a linha de known_hosts para `[host]:2000` com a chave pública conferida por um canal independente com a administração do servidor. Quando configurado, o CD recusa uma chave diferente ou desconhecida. Sem esse secret, o runner aceita a primeira chave em cada execução e não autentica a identidade do servidor entre execuções. Não use uma chave coletada da rede sem conferência. O acesso usa o mesmo `DEPLOY_USER` e uma chave privada OpenSSH sem senha em `DEPLOY_KEY`.
 
