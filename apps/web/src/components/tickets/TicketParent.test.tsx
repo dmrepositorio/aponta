@@ -72,6 +72,17 @@ describe('TicketParentChild', () => {
     ).toBeInTheDocument();
   });
 
+  it('mantém a ação de vincular junto ao título quando não há vínculos', () => {
+    loginAs('AGENT');
+    renderComponent(baseTicket);
+
+    const heading = screen.getByRole('heading', { name: /agrupamento/i });
+    expect(heading.closest('header')).not.toBeNull();
+    expect(heading.closest('header')).toContainElement(
+      screen.getByRole('button', { name: /vincular a um chamado pai/i }),
+    );
+  });
+
   it('shows the parent ticket card and allows unlinking when ticket is a child', async () => {
     vi.mocked(api.patch).mockResolvedValue({ data: {} });
     loginAs('AGENT');
