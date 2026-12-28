@@ -19,6 +19,8 @@ interface TabsContextValue {
   tabs: AppTab[];
   openTab: (path: string, title: string) => void;
   closeTab: (path: string) => void;
+  /** Fecha tudo e volta para a aba inicial, Chamados. */
+  closeAllTabs: () => void;
 }
 
 const STORAGE_KEY = 'aponta_tabs';
@@ -92,8 +94,13 @@ export function TabsProvider({ children }: { children: ReactNode }) {
     [location.pathname, navigate],
   );
 
+  const closeAllTabs = useCallback(() => {
+    setTabs([HOME_TAB]);
+    navigate(HOME_TAB.path);
+  }, [navigate]);
+
   return (
-    <TabsContext.Provider value={{ tabs, openTab, closeTab }}>
+    <TabsContext.Provider value={{ tabs, openTab, closeTab, closeAllTabs }}>
       {children}
     </TabsContext.Provider>
   );

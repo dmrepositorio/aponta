@@ -47,6 +47,22 @@ describe('TabBar', () => {
     ).not.toBeInTheDocument();
   });
 
+  it('#727: "Fechar todas" deixa só Chamados e navega para ela', async () => {
+    const user = userEvent.setup();
+    renderBar();
+    expect(
+      screen.queryByRole('button', { name: 'Fechar todas' }),
+    ).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /Open #AP-0001/ }));
+    await user.click(screen.getByRole('button', { name: 'Fechar todas' }));
+    expect(screen.getAllByRole('tab')).toHaveLength(1);
+    expect(screen.getByRole('tab', { name: 'Chamados' })).toBeInTheDocument();
+    expect(screen.getByTestId('location-probe')).toHaveTextContent('/');
+    expect(screen.getByTestId('location-probe')).not.toHaveTextContent(
+      '/tickets',
+    );
+  });
+
   it('DMTE-501 AC-01: with two tabs, "Chamados" also has a close button', async () => {
     const user = userEvent.setup();
     renderBar();
