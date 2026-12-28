@@ -42,7 +42,14 @@ export const NAV_ITEMS = [
     // Lote 4b (#555): permissão que habilita este item quando rbac-permission-only está ligado.
     permissions: ['MANAGE_CLIENTS_AND_RESOURCE_GROUPS'],
   },
-  { to: '/service-desks', label: 'Mesa', icon: <Box /> },
+  {
+    to: '/service-desks',
+    label: 'Mesa',
+    icon: <Box />,
+    permissions: ['MANAGE_SERVICE_DESKS'],
+    // O Gerente gere mesas pelo grupo, mas a lista por perfil o deixava sem o item (#894).
+    shownByPermissionInLegacyMode: true,
+  },
   {
     to: '/contracts',
     label: 'Contratos',
@@ -163,7 +170,11 @@ export function Sidebar({ inDrawer = false, onNavigate }: SidebarProps = {}) {
     if (perms?.isRbacPermissionOnly && item.permissions) {
       return item.permissions.some((p) => perms.permissions.includes(p));
     }
-    return allowList.includes(item.label);
+    return (
+      allowList.includes(item.label) ||
+      (item.shownByPermissionInLegacyMode === true &&
+        item.permissions.some((p) => perms?.permissions.includes(p)))
+    );
   });
 
   return (

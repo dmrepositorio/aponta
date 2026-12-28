@@ -384,6 +384,15 @@ describe('Sidebar: flag rbac-permission-only ON (#555)', () => {
     expect(screen.getByText('Mesa')).toBeInTheDocument();
   });
 
+  it.each([false, true])(
+    '#894: Gerente com MANAGE_SERVICE_DESKS vê Mesa (flag %s)',
+    async (flagOn) => {
+      loginAsWithPerms('AGENT_MASTER', ['MANAGE_SERVICE_DESKS'], flagOn);
+      renderSidebar();
+      expect(await screen.findByText('Mesa')).toBeInTheDocument();
+    },
+  );
+
   it('flag OFF: role AGENT não vê Clientes nem Mesa (comportamento atual preservado)', () => {
     loginAsWithPerms('AGENT', [], false);
     renderSidebar();
