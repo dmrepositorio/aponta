@@ -2,6 +2,8 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, useNavigate } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { api } from '../../lib/api';
 import { UserMenu } from './UserMenu';
 import { useAuthStore } from '../../stores/authStore';
 
@@ -13,8 +15,11 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: vi.fn(() => vi.fn()) };
 });
 
+vi.mock('../../lib/api', () => ({ api: { get: vi.fn() } }));
+
 describe('UserMenu', () => {
   beforeEach(() => {
+    vi.mocked(api.get).mockReturnValue(new Promise(() => undefined));
     useAuthStore.setState({
       token: 'fake-token',
       user: { sub: 'u-1', email: 'alfredo@dmtecnologia.com.br', role: 'ADMIN' },
@@ -23,9 +28,11 @@ describe('UserMenu', () => {
 
   function renderMenu() {
     return render(
-      <MemoryRouter>
-        <UserMenu />
-      </MemoryRouter>,
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter>
+          <UserMenu />
+        </MemoryRouter>
+      </QueryClientProvider>,
     );
   }
 
@@ -34,6 +41,15 @@ describe('UserMenu', () => {
     expect(screen.getByText('alfredo@dmtecnologia.com.br')).toBeInTheDocument();
     expect(
       screen.queryByRole('menuitem', { name: /minha conta/i }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('#892: mostra o nome cadastrado no lugar do e-mail', async () => {
+    vi.mocked(api.get).mockResolvedValue({ data: { name: 'Seed Agent' } });
+    renderMenu();
+    expect(await screen.findByText('Seed Agent')).toBeInTheDocument();
+    expect(
+      screen.queryByText('alfredo@dmtecnologia.com.br'),
     ).not.toBeInTheDocument();
   });
 

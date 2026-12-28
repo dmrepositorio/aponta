@@ -1,9 +1,11 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import axios from 'axios';
 import { api } from '../../lib/api';
+import { EFFECTIVE_PERMISSIONS_QUERY_KEY } from '../../hooks/usePermissions';
 import { useAuthStore } from '../../stores/authStore';
 import { EzAlert, EzButton, EzTextInput } from '../ds';
 
@@ -68,6 +70,7 @@ export function ProfileTab() {
     };
   }, [reset, attempt]);
 
+  const queryClient = useQueryClient();
   const onSubmit = async (values: ProfileFormValues) => {
     setSubmitError(null);
     setSuccess(false);
@@ -75,6 +78,10 @@ export function ProfileTab() {
       await api.patch('/auth/me', values);
       reset(values);
       setSuccess(true);
+      // O menu do usuário mostra o nome que vem desta consulta (#896).
+      void queryClient.invalidateQueries({
+        queryKey: EFFECTIVE_PERMISSIONS_QUERY_KEY,
+      });
     } catch (error) {
       if (axios.isAxiosError(error) && error.response?.status === 409) {
         setSubmitError('Esse e-mail já está em uso por outra conta.');

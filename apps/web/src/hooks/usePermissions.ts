@@ -3,6 +3,8 @@ import { api } from '../lib/api';
 import { useAuthStore } from '../stores/authStore';
 
 interface EffectivePermissions {
+  /** Nome cadastrado: o JWT só traz o e-mail (#892). */
+  name?: string;
   isAdmin: boolean;
   /** Lote 4a (#554): true quando rbac-permission-only está ligado no backend; false = comportamento atual com bypass de ADMIN. */
   isRbacPermissionOnly: boolean;
@@ -31,10 +33,11 @@ interface MeResponse extends EffectivePermissions {
 export function useEffectivePermissions() {
   const token = useAuthStore((state) => state.token);
   return useQuery<EffectivePermissions>({
-    queryKey: ['auth', 'me', 'permissions'],
+    queryKey: EFFECTIVE_PERMISSIONS_QUERY_KEY,
     queryFn: async () => {
       const { data: me } = await api.get<MeResponse>('/auth/me');
       return {
+        name: me.name,
         isAdmin: me.isAdmin,
         isRbacPermissionOnly: me.isRbacPermissionOnly === true,
         permissions: me.permissions ?? [],
@@ -49,6 +52,13 @@ export function useEffectivePermissions() {
     enabled: !!token,
   });
 }
+
+/** Chave do /auth/me em cache; quem altera o próprio cadastro a invalida (#896). */
+export const EFFECTIVE_PERMISSIONS_QUERY_KEY = [
+  'auth',
+  'me',
+  'permissions',
+] as const;
 
 export function useHasPermission(key: string): boolean {
   const { data: perms } = useEffectivePermissions();
