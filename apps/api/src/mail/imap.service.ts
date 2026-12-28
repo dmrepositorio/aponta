@@ -1,14 +1,18 @@
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { EventEmitter2 } from '@nestjs/event-emitter';
-import { ImapFlow } from 'imapflow';
+import {
+  ImapFlow,
+  type FetchMessageObject,
+  type ImapFlowOptions,
+} from 'imapflow';
 import { simpleParser } from 'mailparser';
 import { Cron, CronExpression } from '@nestjs/schedule';
 
 @Injectable()
 export class ImapService implements OnModuleInit {
   private readonly logger = new Logger(ImapService.name);
-  private client: ImapFlow | null = null;
+  private connection: ImapFlowOptions | null = null;
   private isProcessing = false;
   private readonly isEnabled: boolean;
 
@@ -26,7 +30,7 @@ export class ImapService implements OnModuleInit {
       const secure = this.configService.get<boolean>('IMAP_SECURE') ?? true;
 
       if (host && user && pass) {
-        this.client = new ImapFlow({
+        this.connection = {
           host,
           port,
           secure,
@@ -35,16 +39,15 @@ export class ImapService implements OnModuleInit {
             pass,
           },
           logger: false, // disable internal noise
-        });
+        };
       } else {
         this.logger.warn('IMAP config is incomplete. Poller disabled.');
-        this.client = null;
       }
     }
   }
 
   async onModuleInit() {
-    if (!this.isEnabled || !this.client) return;
+    if (!this.isEnabled || !this.connection) return;
     this.logger.log(
       'IMAP Poller configured. Scheduled to check inbox periodically.',
     );
@@ -52,17 +55,27 @@ export class ImapService implements OnModuleInit {
 
   @Cron(CronExpression.EVERY_MINUTE)
   async pollInbox() {
-    if (!this.client || this.isProcessing) return;
+    if (!this.connection || this.isProcessing) return;
     this.isProcessing = true;
+    // O ImapFlow não reconecta depois do logout: cada ciclo usa uma instância nova (#929).
+    const client = new ImapFlow(this.connection);
 
     try {
-      await this.client.connect();
+      await client.connect();
 
-      const lock = await this.client.getMailboxLock('INBOX');
+      const lock = await client.getMailboxLock('INBOX');
       try {
-        const messages = this.client.fetch({ seen: false }, { source: true });
+        // O lote é lido inteiro antes de marcar mensagens: o ImapFlow trava quando outro
+        // comando roda com o FETCH aberto, e a resposta seguinte nunca era lida (#929).
+        const messages: FetchMessageObject[] = [];
+        for await (const message of client.fetch(
+          { seen: false },
+          { source: true },
+        )) {
+          messages.push(message);
+        }
 
-        for await (const message of messages) {
+        for (const message of messages) {
           try {
             if (!message.source) continue;
             const parsed = await simpleParser(message.source as any);
@@ -79,7 +92,7 @@ export class ImapService implements OnModuleInit {
               });
             }
 
-            await this.client.messageFlagsAdd(`${message.uid}`, ['\\Seen'], {
+            await client.messageFlagsAdd(`${message.uid}`, ['\\Seen'], {
               uid: true,
             });
           } catch (err) {
@@ -99,9 +112,9 @@ export class ImapService implements OnModuleInit {
       );
     } finally {
       this.isProcessing = false;
-      if (this.client.usable) {
+      if (client.usable) {
         try {
-          await this.client.logout();
+          await client.logout();
         } catch (e) {
           this.logger.debug('Logout failed', e);
         }
