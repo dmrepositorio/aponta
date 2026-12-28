@@ -27,6 +27,11 @@ import {
 } from './worklog-operation-context';
 import { commercialContext } from './worklog-commercial-context';
 import { createWorklog } from './worklog-creation';
+import {
+  addWorklogAttachment,
+  StoredWorklogFile,
+  WORKLOG_ATTACHMENTS_SELECT,
+} from './worklog-attachments';
 import { maskValue } from './worklog-value-mask';
 import {
   createPreAppointment,
@@ -193,6 +198,7 @@ export class WorklogsService {
     const logs = await this.prisma.worklog.findMany({
       where: { ticketId, voidedAt: null },
       include: {
+        attachments: WORKLOG_ATTACHMENTS_SELECT,
         author: {
           select: {
             id: true,
@@ -207,6 +213,21 @@ export class WorklogsService {
       currentUser.id,
     );
     return logs.map((log) => maskValue(log, canViewValues));
+  }
+
+  addAttachment(
+    ticketId: string,
+    worklogId: string,
+    file: StoredWorklogFile,
+    currentUser: CurrentUserPayload,
+  ) {
+    return addWorklogAttachment(
+      this.operations,
+      ticketId,
+      worklogId,
+      file,
+      currentUser,
+    );
   }
 
   async delete(

@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { AttendanceType, Role, ValuationType } from '@prisma/client';
 import { WorklogsService } from './worklogs.service';
+import { WORKLOG_ATTACHMENTS_SELECT } from './worklog-attachments';
 import { PermissionsService } from '../permissions/permissions.service';
 import { FeatureFlagsService } from '../feature-flags/feature-flags.service';
 import { WorklogApprovalsService } from './worklog-approvals.service';
@@ -39,6 +40,7 @@ describe('WorklogsService', () => {
       findMany: jest.Mock;
       findUnique: jest.Mock;
       delete: jest.Mock;
+      update: jest.Mock;
     };
     preAppointment: {
       create: jest.Mock;
@@ -132,6 +134,7 @@ describe('WorklogsService', () => {
       },
       worklog: {
         create: jest.fn(),
+        update: jest.fn(),
         findMany: jest.fn().mockResolvedValue([]),
         findUnique: jest.fn(),
         delete: jest.fn(),
@@ -523,6 +526,11 @@ describe('WorklogsService', () => {
         { content: 'Diagnóstico concluído', isInternal: false },
         agentUser,
       );
+      // #732: por este vínculo os anexos do apontamento aparecem na resposta.
+      expect(mockPrisma.worklog.update).toHaveBeenCalledWith({
+        where: { id: 'wl-6' },
+        data: { replyCommentId: 'c-1' },
+      });
     });
 
     it('should not create a comment when sendAsReply is omitted', async () => {
@@ -1120,6 +1128,7 @@ describe('WorklogsService', () => {
 
     it('runs deferred effects only after the transaction commits', async () => {
       const effect = jest.fn();
+      mockCommentsService.create.mockResolvedValue({ id: 'c-1' });
       mockCommentsService.withTransaction.mockImplementation((_db, effects) => {
         effects.push(effect);
         return mockCommentsService;
@@ -1162,7 +1171,10 @@ describe('WorklogsService', () => {
       expect(result).toHaveLength(1);
       expect(mockPrisma.worklog.findMany).toHaveBeenCalledWith({
         where: { ticketId: 'ticket-1', voidedAt: null },
-        include: { author: { select: { id: true, name: true, email: true } } },
+        include: {
+          author: { select: { id: true, name: true, email: true } },
+          attachments: WORKLOG_ATTACHMENTS_SELECT,
+        },
         orderBy: { createdAt: 'desc' },
       });
     });

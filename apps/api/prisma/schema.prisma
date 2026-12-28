@@ -673,7 +673,13 @@ model TicketAttachment {
   uploaderId String
   uploader   User   @relation(fields: [uploaderId], references: [id])
 
+  /// #732: anexo de um apontamento. Cascade, e não SetNull: sem o vínculo ele viraria anexo comum e apareceria ao cliente.
+  worklogId String?
+  worklog   Worklog? @relation(fields: [worklogId], references: [id], onDelete: Cascade)
+
   createdAt DateTime @default(now())
+
+  @@index([worklogId])
 }
 
 model Comment {
@@ -686,6 +692,9 @@ model Comment {
 
   authorId String
   author   User   @relation(fields: [authorId], references: [id])
+
+  /// #732: apontamento enviado também como esta resposta; os anexos dele aparecem nela.
+  sourceWorklog Worklog?
 
   createdAt DateTime @default(now())
 
@@ -950,6 +959,10 @@ model Worklog {
   approvalDecidedAt    DateTime?
   approvalDecisionNote String?
   approvalRequestedBy  String?
+  /// #732: resposta pública criada por "Enviar apontamento também como resposta".
+  replyCommentId String?            @unique
+  replyComment   Comment?           @relation(fields: [replyCommentId], references: [id], onDelete: SetNull)
+  attachments    TicketAttachment[]
   createdAt      DateTime       @default(now())
 
   @@index([contractId, startTime])

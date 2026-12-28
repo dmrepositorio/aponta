@@ -161,7 +161,23 @@ export class CommentsService {
     const comments = await this.prisma.comment.findMany({
       where,
       orderBy: { createdAt: 'asc' },
-      include: { author: { select: { id: true, name: true, role: true } } },
+      include: {
+        author: { select: { id: true, name: true, role: true } },
+        // Só os anexos: o apontamento de origem (horas e valores) não pode chegar ao cliente (#732).
+        sourceWorklog: {
+          select: {
+            attachments: {
+              select: {
+                id: true,
+                originalName: true,
+                mimeType: true,
+                fileUrl: true,
+              },
+              orderBy: { createdAt: 'asc' },
+            },
+          },
+        },
+      },
     });
 
     // Batch: authorKind para cada autor único — evita N queries quando possível.
@@ -177,8 +193,9 @@ export class CommentsService {
         }),
     );
 
-    return comments.map((comment) => ({
+    return comments.map(({ sourceWorklog, ...comment }) => ({
       ...comment,
+      attachments: sourceWorklog?.attachments,
       author: toCommentAuthorView(
         comment.author,
         hideTeamNames,

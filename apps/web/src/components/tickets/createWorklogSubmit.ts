@@ -16,12 +16,16 @@ interface WorklogSubmitContext {
   canViewValues: boolean;
   computedMinutes: number;
   setIsModalOpen: (open: boolean) => void;
+  uploadAttachments: (worklogId: string, files: File[]) => Promise<string[]>;
+  setAttachmentWarnings: (warnings: string[]) => void;
 }
 
 export function createWorklogSubmit(ctx: WorklogSubmitContext) {
   const { setFormError, setApprovalNotice, createMutation } = ctx;
   const { finalNextStage, isAdmin, canViewValues } = ctx;
   const { computedMinutes, setIsModalOpen } = ctx;
+  const { uploadAttachments, setAttachmentWarnings } = ctx;
+  const { attachmentFiles, setAttachmentFiles } = ctx.fields;
   const { description, eligibleContracts, contractId } = ctx.fields;
   const { valuationType, bonusReason, manualValue } = ctx.fields;
   const { nextStageId, day, startTimeOfDay } = ctx.fields;
@@ -90,6 +94,7 @@ export function createWorklogSubmit(ctx: WorklogSubmitContext) {
 
     try {
       setApprovalNotice(null);
+      setAttachmentWarnings([]);
       const saved = await createMutation.mutateAsync({
         startTime: toISO(day, startTimeOfDay),
         endTime: toISO(day, endTimeOfDay),
@@ -110,6 +115,12 @@ export function createWorklogSubmit(ctx: WorklogSubmitContext) {
 
       if (saved?.approvalStatus === 'PENDING')
         setApprovalNotice(saved.approvalReason ?? '');
+      if (attachmentFiles.length > 0) {
+        setAttachmentWarnings(
+          await uploadAttachments(saved.id, attachmentFiles),
+        );
+        setAttachmentFiles([]);
+      }
       try {
         localStorage.removeItem(draftStorageKey);
       } catch {

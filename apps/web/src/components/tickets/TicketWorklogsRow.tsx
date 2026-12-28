@@ -5,6 +5,7 @@ import { ChevronDown, ChevronUp, Trash2, User } from 'lucide-react';
 import type { useDeleteWorklog, Worklog } from '../../hooks/useWorklogs';
 import { WorklogValuation } from '../contracts/WorklogValuation';
 import { EzTag } from '../ds';
+import { AttachmentLinks } from './AttachmentLinks';
 import { RichContentView } from './RichContentView';
 import {
   formatAttendanceType,
@@ -177,6 +178,7 @@ export function TicketWorklogsRow({
                 Detalhamento das atividades
               </span>
               <WorklogDescriptionView description={wl.description} />
+              <AttachmentLinks attachments={wl.attachments} />
               {canSeeValuation && (
                 <WorklogValuation worklog={wl} showFinancial={canViewValues} />
               )}

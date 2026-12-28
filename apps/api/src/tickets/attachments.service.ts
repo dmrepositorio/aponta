@@ -31,7 +31,15 @@ export class AttachmentsService {
 
   findAllByTicket(ticketId: string) {
     return this.prisma.ticketAttachment.findMany({
-      where: { ticketId },
+      // O cliente lê esta lista e não lê apontamentos: anexo de apontamento só entra se foi enviado
+      // também como resposta (#732).
+      where: {
+        ticketId,
+        OR: [
+          { worklogId: null },
+          { worklog: { replyCommentId: { not: null } } },
+        ],
+      },
       orderBy: { createdAt: 'desc' },
       include: { uploader: { select: { id: true, name: true, email: true } } },
     });

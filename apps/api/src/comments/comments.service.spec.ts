@@ -186,6 +186,24 @@ describe('CommentsService', () => {
 
   describe('findByTicket', () => {
     const authorSelect = { select: { id: true, name: true, role: true } };
+
+    // #732: do apontamento de origem saem só os anexos; horas e valores nunca vão na resposta.
+    const commentInclude = {
+      author: authorSelect,
+      sourceWorklog: {
+        select: {
+          attachments: {
+            select: {
+              id: true,
+              originalName: true,
+              mimeType: true,
+              fileUrl: true,
+            },
+            orderBy: { createdAt: 'asc' },
+          },
+        },
+      },
+    };
     const agentAuthor = {
       id: 'agent-1',
       name: 'Ana Agente',
@@ -212,7 +230,7 @@ describe('CommentsService', () => {
       expect(mockPrismaService.comment.findMany).toHaveBeenCalledWith({
         where: { ticketId: 'ticket-1' },
         orderBy: { createdAt: 'asc' },
-        include: { author: authorSelect },
+        include: commentInclude,
       });
       expect(result).toEqual(comments);
     });
@@ -226,7 +244,7 @@ describe('CommentsService', () => {
       expect(mockPrismaService.comment.findMany).toHaveBeenCalledWith({
         where: { ticketId: 'ticket-1' },
         orderBy: { createdAt: 'asc' },
-        include: { author: authorSelect },
+        include: commentInclude,
       });
     });
 
@@ -241,7 +259,7 @@ describe('CommentsService', () => {
       expect(mockPrismaService.comment.findMany).toHaveBeenCalledWith({
         where: { ticketId: 'ticket-1', isInternal: false },
         orderBy: { createdAt: 'asc' },
-        include: { author: authorSelect },
+        include: commentInclude,
       });
       expect(result).toEqual([
         { id: 'c1', isInternal: false, author: clientAuthor },

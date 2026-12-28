@@ -8,6 +8,7 @@ import type { createWorklogSubmit } from './createWorklogSubmit';
 import type { WorklogAuthUser, WorklogNextStage } from './ticketWorklogsFormat';
 import { TicketWorklogFormActions } from './TicketWorklogFormActions';
 import { TicketWorklogFormAssignment } from './TicketWorklogFormAssignment';
+import { TicketWorklogFormAttachments } from './TicketWorklogFormAttachments';
 import { TicketWorklogFormContract } from './TicketWorklogFormContract';
 import { TicketWorklogFormDescription } from './TicketWorklogFormDescription';
 import { TicketWorklogFormDraftAlert } from './TicketWorklogFormDraftAlert';
@@ -130,6 +131,8 @@ export function TicketWorklogFormModal({
           {...fields}
           handleUploadImageFile={handleUploadImageFile}
         />
+
+        <TicketWorklogFormAttachments {...fields} />
 
         {/* Checkbox: Enviar também como resposta */}
         <div className="pt-1">

@@ -107,6 +107,8 @@ export function useWorklogFormFields({
   const [selectedAuthorId, setSelectedAuthorId] = useState<string>(
     initialDraft?.selectedAuthorId || '',
   );
+  // Fora do rascunho: o navegador não guarda arquivo no localStorage.
+  const [attachmentFiles, setAttachmentFiles] = useState<File[]>([]);
   const [isUploadingImage, setIsUploadingImage] = useState<boolean>(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [hasDraftLoaded, setHasDraftLoaded] = useState<boolean>(
@@ -154,6 +156,8 @@ export function useWorklogFormFields({
     setSendAsReply,
     selectedAuthorId,
     setSelectedAuthorId,
+    attachmentFiles,
+    setAttachmentFiles,
     isUploadingImage,
     setIsUploadingImage,
     uploadError,

@@ -11,30 +11,18 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { diskStorage } from 'multer';
-import { randomUUID } from 'crypto';
-import { resolveSafeUploadExtension } from '../common/safe-upload-extension';
 import { TicketsService } from './tickets.service';
 import { AttachmentsService } from './attachments.service';
+import {
+  storedFileColumns,
+  TICKET_ATTACHMENT_UPLOAD,
+} from './ticket-attachment-upload';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { CurrentUserPayload } from './decorators/current-user.decorator';
 
 interface AuthenticatedRequest {
   user: CurrentUserPayload;
 }
-
-const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
-const ALLOWED_MIME = [
-  'image/png',
-  'image/jpeg',
-  'image/jpg',
-  'image/webp',
-  'application/pdf',
-  'text/plain',
-  'application/zip',
-  'application/msword',
-  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-];
 
 @Controller('tickets/:ticketId/attachments')
 @UseGuards(JwtAuthGuard)
@@ -45,33 +33,7 @@ export class AttachmentsController {
   ) {}
 
   @Post()
-  @UseInterceptors(
-    FileInterceptor('file', {
-      storage: diskStorage({
-        destination: './uploads',
-        // Extension is derived ONLY from the already-allowlisted MIME
-        // type, never from the client-supplied `originalname` — see
-        // safe-upload-extension.ts for why that matters.
-        filename: (_req, file, cb) => {
-          const unique = randomUUID();
-          cb(null, `${unique}${resolveSafeUploadExtension(file.mimetype)}`);
-        },
-      }),
-      limits: { fileSize: MAX_FILE_SIZE },
-      fileFilter: (_req, file, cb) => {
-        if (!ALLOWED_MIME.includes(file.mimetype)) {
-          cb(
-            new BadRequestException(
-              `Tipo de arquivo não permitido: ${file.mimetype}`,
-            ),
-            false,
-          );
-          return;
-        }
-        cb(null, true);
-      },
-    }),
-  )
+  @UseInterceptors(FileInterceptor('file', TICKET_ATTACHMENT_UPLOAD))
   async upload(
     @Param('ticketId') ticketId: string,
     @UploadedFile() file: Express.Multer.File,
@@ -86,10 +48,7 @@ export class AttachmentsController {
     return this.attachmentsService.create({
       ticketId,
       uploaderId: req.user.id,
-      filename: file.filename,
-      originalName: file.originalname,
-      mimeType: file.mimetype,
-      fileUrl: `/uploads/${file.filename}`,
+      ...storedFileColumns(file),
     });
   }
 

@@ -42,6 +42,12 @@ export interface Worklog {
   approvalType?: 'LANCAMENTO' | 'CRONOMETRO_ENCERRADO' | null;
   approvalStatus?: 'PENDING' | 'APPROVED' | 'REJECTED' | null;
   approvalReason?: string | null;
+  attachments?: {
+    id: string;
+    originalName: string;
+    mimeType: string;
+    fileUrl: string;
+  }[];
 }
 
 export interface CreateWorklogInput {

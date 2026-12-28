@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { api } from '../../lib/api';
 import { EzAlert, EzSpinner, EzTag } from '../ds';
 import { formatDateTime } from '../../lib/formatDateTime';
+import { AttachmentLinks, type LinkedAttachment } from './AttachmentLinks';
 import { RichContentView } from './RichContentView';
 
 export interface TicketComment {
@@ -13,6 +14,8 @@ export interface TicketComment {
   /** Nulo/ausente: comentário sem autor resolvido (exibido como "Sistema"). */
   author?: TicketCommentAuthor | null;
   createdAt: string;
+  /** Só na resposta criada junto com um apontamento (issue 732). */
+  attachments?: LinkedAttachment[];
 }
 
 export interface TicketCommentAuthor {
@@ -99,6 +102,7 @@ export function TicketComments({ ticketId }: TicketCommentsProps) {
           </div>
           <div className="text-sm text-gray-900">
             <RichContentView content={comment.content} />
+            <AttachmentLinks attachments={comment.attachments} />
           </div>
         </li>
       ))}

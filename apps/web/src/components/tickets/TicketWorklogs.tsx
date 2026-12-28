@@ -30,6 +30,8 @@ import { TicketWorklogsHistory } from './TicketWorklogsHistory';
 import { TicketWorklogsHistoryToolbar } from './TicketWorklogsHistoryToolbar';
 import { TicketWorklogsPreAppointments } from './TicketWorklogsPreAppointments';
 import { TicketWorklogsSummaryCards } from './TicketWorklogsSummaryCards';
+import { EzAlert } from '../ds';
+import { uploadWorklogAttachments } from './uploadWorklogAttachments';
 import { uploadWorklogImage } from './uploadWorklogImage';
 import { useWorklogDraftAutosave } from './useWorklogDraftAutosave';
 import { useWorklogFormFields } from './useWorklogFormFields';
@@ -170,6 +172,7 @@ export function TicketWorklogs({
   const [formError, setFormError] = useState<string | null>(null);
   // DMTE-462 T5: motivo explicado quando o lançamento salvo ficou pendente de liberação.
   const [approvalNotice, setApprovalNotice] = useState<string | null>(null);
+  const [attachmentWarnings, setAttachmentWarnings] = useState<string[]>([]);
   const [expandedRows, setExpandedRows] = useState<Record<string, boolean>>({});
   const [order, setOrder] = useState<WorklogOrder>({
     sortField: 'day',
@@ -250,6 +253,9 @@ export function TicketWorklogs({
     canViewValues,
     computedMinutes,
     setIsModalOpen,
+    uploadAttachments: (worklogId, files) =>
+      uploadWorklogAttachments(files, { ticketId, worklogId, queryClient }),
+    setAttachmentWarnings,
   });
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -359,6 +365,12 @@ export function TicketWorklogs({
           toggleExpandAll={toggleExpandAll}
           allRowsExpanded={allRowsExpanded}
         />
+
+        {attachmentWarnings.length > 0 && (
+          <EzAlert variant="warning" onClose={() => setAttachmentWarnings([])}>
+            Apontamento salvo. {attachmentWarnings.join(' ')}
+          </EzAlert>
+        )}
 
         {/* Worklogs Table */}
         <TicketWorklogsHistory

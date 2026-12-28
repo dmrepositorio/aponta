@@ -11,6 +11,7 @@ import { FeatureFlagsModule } from '../feature-flags/feature-flags.module';
 import { NotificationsModule } from '../notifications/notifications.module';
 import { WorklogAutoCloseService } from './worklog-autoclose.service';
 import { WorklogApprovalsService } from './worklog-approvals.service';
+import { WorklogAttachmentsController } from './worklog-attachments.controller';
 import { WorklogApprovalsController } from './worklog-approvals.controller';
 import { DeskAccess } from '../service-desks/desk-access';
 import { ScopeAccess } from '../core/security/scope-access';
@@ -26,7 +27,11 @@ import { ScopeAccess } from '../core/security/scope-access';
     FeatureFlagsModule,
     NotificationsModule,
   ],
-  controllers: [WorklogsController, WorklogApprovalsController],
+  controllers: [
+    WorklogsController,
+    WorklogApprovalsController,
+    WorklogAttachmentsController,
+  ],
   providers: [
     WorklogsService,
     WorklogAutoCloseService,

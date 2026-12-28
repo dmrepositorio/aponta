@@ -346,13 +346,18 @@ export async function createWorklog(
       }
 
       if (dto.sendAsReply) {
-        await ctx.commentsService
+        const reply = await ctx.commentsService
           .withTransaction(database, afterCommit)
           .create(
             ticketId,
             { content: description, isInternal: false },
             currentUser,
           );
+        // Os arquivos sobem depois do lançamento; por este vínculo eles aparecem na resposta (#732).
+        await database.worklog.update({
+          where: { id: saved.id },
+          data: { replyCommentId: reply.id },
+        });
       }
 
       return saved;

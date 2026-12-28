@@ -92,6 +92,7 @@ export function useWorklogDraftAutosave(
     } catch {
       // ignore
     }
+    fields.setAttachmentFiles([]);
     setDescription('');
     setDay(todayStr());
     setStartTimeOfDay('08:00');
