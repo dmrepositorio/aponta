@@ -31,6 +31,14 @@ export class CreateArticleDto {
   @IsEnum(ArticleVisibility)
   visibility?: ArticleVisibility;
 
+  @ApiPropertyOptional({
+    description: 'Knowledge folder in which the article is created',
+  })
+  @IsOptional()
+  @IsString()
+  @IsNotEmpty()
+  folderId?: string;
+
   @ApiPropertyOptional({ description: 'Tags for categorization' })
   @IsOptional()
   @IsArray()

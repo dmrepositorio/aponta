@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ForbiddenException,
   Injectable,
   NotFoundException,
@@ -208,9 +209,18 @@ export class ArticlesService {
     }
   }
 
-  create(dto: CreateArticleDto, currentUser: CurrentUserPayload) {
+  async create(dto: CreateArticleDto, currentUser: CurrentUserPayload) {
     const { agentGroupIds, organizationIds, serviceCatalogItemIds, ...rest } =
       dto;
+
+    // A pasta pode ter sido excluída com o formulário aberto; sem isto o banco devolveria 500.
+    if (rest.folderId) {
+      const folder = await this.prisma.knowledgeFolder.findUnique({
+        where: { id: rest.folderId },
+        select: { id: true },
+      });
+      if (!folder) throw new BadRequestException('Pasta não encontrada');
+    }
 
     return this.prisma.article.create({
       data: {
@@ -220,6 +230,7 @@ export class ArticlesService {
         autoShareWithNewOrganizations: rest.autoShareWithNewOrganizations,
         tags: rest.tags,
         authorId: currentUser.id,
+        ...(rest.folderId && { folderId: rest.folderId }),
         ...(agentGroupIds && {
           allowedAgentGroups: {
             connect: agentGroupIds.map((gid) => ({ id: gid })),
