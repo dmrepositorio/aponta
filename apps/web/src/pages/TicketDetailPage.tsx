@@ -9,7 +9,7 @@ import {
 } from 'react-router-dom';
 import { isAxiosError, type AxiosError } from 'axios';
 import { ArrowLeft } from 'lucide-react';
-import { CommentForm } from '../components/tickets/CommentForm';
+import { TicketReplyPanel } from '../components/tickets/TicketReplyPanel';
 import { TicketComments } from '../components/tickets/TicketComments';
 import { TicketDetail } from '../components/tickets/TicketDetail';
 import { TicketAttachments } from '../components/tickets/TicketAttachments';
@@ -354,12 +354,7 @@ export function TicketDetailPage() {
               className={activeTab === 'comunicacao' ? 'space-y-6' : 'hidden'}
               data-testid="tab-panel-comunicacao"
             >
-              <div className="space-y-4">
-                <h3 className="text-[15px] font-semibold text-gray-900">
-                  Enviar resposta para o cliente
-                </h3>
-                <CommentForm key={ticket.id} ticketId={ticket.id} />
-              </div>
+              <TicketReplyPanel key={ticket.id} ticketId={ticket.id} />
               <div className="space-y-4 pt-4 border-t border-gray-100">
                 <h3 className="text-[15px] font-semibold text-gray-900">
                   Comunicados enviados e recebidos

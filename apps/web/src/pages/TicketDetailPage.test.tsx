@@ -98,7 +98,10 @@ function mockApi() {
         data: {
           id: 'u-1',
           isAdmin: false,
-          permissions: ['CREATE_EDIT_WORKLOGS'],
+          permissions: [
+            'CREATE_EDIT_WORKLOGS',
+            'VIEW_ADD_INTERNAL_COMMUNICATION',
+          ],
           canDeleteTickets,
         },
       });
