@@ -14,7 +14,7 @@ export function registerVaultTools(server: McpServer, api: AxiosInstance) {
     },
     async () => {
       try {
-        const { data } = await api.get('/vault');
+        const { data } = await api.get('/vault/credentials');
         return {
           content: [{ type: 'text', text: JSON.stringify(data, null, 2) }],
         };
@@ -37,17 +37,18 @@ export function registerVaultTools(server: McpServer, api: AxiosInstance) {
         name: z.string().describe('Nome/identificação da credencial'),
         username: z.string(),
         password: z.string(),
-        organizationId: z
-          .string()
-          .uuid()
-          .describe('Organização (CNPJ) à qual a credencial pertence'),
         url: z.string().optional(),
         notes: z.string().optional(),
       },
     },
-    async (params) => {
+    async ({ notes, ...credential }) => {
       try {
-        const { data } = await api.post('/vault', params);
+        // A API recusa campo desconhecido: a observação se chama `description` e o cofre é único,
+        // sem organização por credencial (#914).
+        const { data } = await api.post('/vault/credentials', {
+          ...credential,
+          ...(notes !== undefined && { description: notes }),
+        });
         return {
           content: [{ type: 'text', text: JSON.stringify(data, null, 2) }],
         };
