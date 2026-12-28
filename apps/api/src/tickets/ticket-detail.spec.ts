@@ -1,5 +1,7 @@
 import { NotFoundException } from '@nestjs/common';
 import { Role, TicketStatus } from '@prisma/client';
+import { ScopeAccess } from '../core/security/scope-access';
+import { SCOPE_KEYS } from '../core/security/scope-resolver';
 import { fakeTicketOperationContext } from '../testing/fake-ticket-operation-context';
 import { CurrentUserPayload } from './decorators/current-user.decorator';
 import { findTicketDetail } from './ticket-detail';
@@ -32,6 +34,11 @@ function row(overrides: Record<string, unknown> = {}) {
 function setup(ticket: unknown) {
   return fakeTicketOperationContext({
     ticket: { findUnique: jest.fn().mockResolvedValue(ticket) },
+    organization: {
+      findUnique: jest
+        .fn()
+        .mockResolvedValue({ acronym: 'abc', name: 'Empresa ABC' }),
+    },
     worklog: { findMany: jest.fn().mockResolvedValue([]) },
   });
 }
@@ -105,6 +112,76 @@ describe('findTicketDetail: visibilidade por perfil, flag desligada (#605)', () 
 });
 
 describe('findTicketDetail: resposta (#605)', () => {
+  it('projeta somente nome e sigla do cliente comercial para a equipe interna', async () => {
+    const { ctx } = setup(row());
+    await findTicketDetail(ctx, 't1', user(Role.ADMIN));
+    expect(ctx.prisma.ticket.findUnique).toHaveBeenCalledWith(
+      expect.objectContaining({
+        include: expect.objectContaining({
+          commercialOrganization: { select: { acronym: true, name: true } },
+        }),
+      }),
+    );
+  });
+
+  it.each([
+    [SCOPE_KEYS.TICKETS_ORGANIZATION, false],
+    [SCOPE_KEYS.TICKETS_OWN, false],
+    [SCOPE_KEYS.TICKETS_DESKS, true],
+    [SCOPE_KEYS.TICKETS_ALL, true],
+  ] as const)(
+    'respeita a visibilidade comercial do atendente com %s',
+    async (permission, visible) => {
+      const { ctx } = setup(
+        row({ requesterId: 'u1', commercialOrganizationId: 'org-b' }),
+      );
+      ctx.scope = new ScopeAccess(
+        { isRbacPermissionOnly: () => true } as ConstructorParameters<
+          typeof ScopeAccess
+        >[0],
+        {
+          getEffectivePermissions: async (_userId: string) =>
+            new Set<string>([permission]),
+        } as ConstructorParameters<typeof ScopeAccess>[1],
+      );
+      ctx.prisma.ticket.count = jest.fn().mockResolvedValue(1);
+      const detail = await findTicketDetail(
+        ctx,
+        't1',
+        user(Role.AGENT, 'org-a'),
+      );
+      if (visible) {
+        expect(detail).toMatchObject({
+          commercialOrganization: { acronym: 'abc', name: 'Empresa ABC' },
+        });
+        expect(ctx.prisma.organization.findUnique).toHaveBeenCalledWith({
+          where: { id: 'org-b' },
+          select: { acronym: true, name: true },
+        });
+      } else {
+        expect(detail).not.toHaveProperty('commercialOrganization');
+        expect(ctx.prisma.organization.findUnique).not.toHaveBeenCalled();
+      }
+      expect(ctx.prisma.ticket.findUnique).toHaveBeenCalledWith(
+        expect.objectContaining({
+          include: expect.objectContaining({ commercialOrganization: false }),
+        }),
+      );
+    },
+  );
+
+  it('não consulta dados comerciais para cliente mestre do solicitante', async () => {
+    const { ctx } = setup(row({ commercialOrganizationId: 'org-b' }));
+    await findTicketDetail(ctx, 't1', user(Role.CLIENT_MASTER, 'org-a'));
+    expect(ctx.prisma.ticket.findUnique).not.toHaveBeenCalledWith(
+      expect.objectContaining({
+        include: expect.objectContaining({
+          commercialOrganization: expect.any(Object),
+        }),
+      }),
+    );
+  });
+
   it('lista os próximos estágios e não devolve vínculos da mesa nem do solicitante', async () => {
     const toStage = {
       id: 's2',

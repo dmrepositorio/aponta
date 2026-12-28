@@ -95,6 +95,39 @@ describe('TicketDetail', () => {
     });
   });
 
+  it('identifica o cliente comercial sem o painel de validação na aba geral', async () => {
+    const current = {
+      ...ticket,
+      commercialOrganization: { acronym: 'abc', name: 'Empresa ABC' },
+    };
+    renderDetail(current);
+    expect(await screen.findByText('ABC · Empresa ABC')).toBeVisible();
+    expect(
+      screen.queryByText(/Validação \(Checklist\)/),
+    ).not.toBeInTheDocument();
+    expect(api.get).not.toHaveBeenCalledWith('/tickets/t-1/checklists');
+  });
+
+  it('omite o campo quando a leitura não autoriza a identificação comercial', () => {
+    renderDetail(ticket);
+    expect(screen.queryByText('Cliente')).not.toBeInTheDocument();
+  });
+
+  it('mostra o nome sozinho sem sigla', () => {
+    const current = {
+      ...ticket,
+      commercialOrganization: { acronym: null, name: 'Empresa XYZ' },
+    };
+    renderDetail(current);
+    expect(screen.getByText('Empresa XYZ')).toBeVisible();
+  });
+
+  it('não confunde um chamado sem vínculo comercial com a empresa do solicitante', () => {
+    const current = { ...ticket, commercialOrganization: null };
+    renderDetail(current);
+    expect(screen.getByText('Não informado')).toBeVisible();
+  });
+
   // DET-08/DET-17: seletor de agente é agora EzSearchSelect (combobox) com busca.
   it('GH-446 DET-08: falha ao atribuir mostra alerta de erro', async () => {
     vi.mocked(api.patch).mockRejectedValue(new Error('Request failed'));

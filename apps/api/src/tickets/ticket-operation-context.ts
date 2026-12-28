@@ -1,3 +1,4 @@
+import { CommercialCreationAccess } from './commercial-creation-access';
 import { Logger } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { Ticket } from '@prisma/client';
@@ -26,6 +27,7 @@ export interface TicketOperationContext {
   // Opcionais pelo mesmo motivo do construtor do service: specs sem a flag montam sem eles.
   deskAccess?: DeskAccess;
   scope?: ScopeAccess;
+  commercialAccess?: CommercialCreationAccess;
   logger: Logger;
   /** O `findOne` do próprio service: `remove` e `updateParent` conferem a visibilidade por ele. */
   findOne(id: string, currentUser: CurrentUserPayload): Promise<Ticket>;

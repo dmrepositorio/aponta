@@ -83,6 +83,22 @@ describe('TicketAttachments', () => {
     });
   });
 
+  it('oferece só a seleção junto ao título até que haja arquivo para enviar', async () => {
+    vi.mocked(api.get).mockResolvedValue({ data: [] });
+    loginAs('ADMIN');
+    renderComponent();
+
+    await screen.findByText(/nenhum anexo neste chamado ainda/i);
+    expect(screen.queryByText(/nenhum arquivo selecionado/i)).toBeNull();
+    expect(
+      screen.queryByRole('button', { name: /anexar arquivo/i }),
+    ).toBeNull();
+    const heading = screen.getByRole('heading', { name: /anexos/i });
+    expect(heading.closest('header')).toContainElement(
+      screen.getByLabelText(/selecionar arquivo/i),
+    );
+  });
+
   it('lists attachments and shows "Remover" for an ADMIN on any attachment', async () => {
     vi.mocked(api.get).mockResolvedValue({ data: attachments });
     loginAs('ADMIN');

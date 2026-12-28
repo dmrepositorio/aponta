@@ -6,6 +6,7 @@ import {
 } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useCommercialOpening } from '../hooks/useCommercialOpening';
 import { useEscapeLayer } from '../hooks/useEscapeLayer';
 import { ArrowLeft, FileText } from 'lucide-react';
 import { api } from '../lib/api';
@@ -77,6 +78,7 @@ export function CreateTicketPage() {
   const submittingRef = useRef(false);
 
   const currentUser = useAuthStore((state) => state.user);
+  const commercialOpening = useCommercialOpening(currentUser?.role);
   const isClientBase =
     currentUser?.role === 'CLIENT' || currentUser?.role === 'CLIENT_MASTER';
   const [organizationId, setOrganizationId] = useState('');
@@ -115,10 +117,12 @@ export function CreateTicketPage() {
   const mutation = useMutation({
     mutationFn: async (values: TicketFormValues & { saveAndNew?: boolean }) => {
       // O POST aceita apenas os campos do CreateTicketDto. O ValidationPipe rejeita
-      // campos extras, inclusive os de cliente, solicitante, seguidores e agendamento.
+      // organizationId, requesterId, seguidores e agendamento. O filtro só vira empresa
+      // comercial quando há escolha autorizada e vínculo explícito na mesa.
       // Após a criação, o vínculo usa PATCH /tickets/:id/parent com o protocolo
       // escolhido e cada arquivo segue por POST /tickets/:id/attachments.
       const payload: {
+        commercialOrganizationId?: string;
         catalogItemId?: string;
         semCatalogo?: boolean;
         title: string;
@@ -133,6 +137,8 @@ export function CreateTicketPage() {
         priority: values.priority,
         attachmentCount: values.attachments?.length ?? 0,
       };
+      if (values.commercialOrganizationId)
+        payload.commercialOrganizationId = values.commercialOrganizationId;
       if (selectedCatalogItem && selectedCatalogItem.id !== 'custom') {
         payload.catalogItemId = selectedCatalogItem.id;
         payload.serviceDeskId = selectedCatalogItem.defaultServiceDeskId;
@@ -183,6 +189,7 @@ export function CreateTicketPage() {
         return;
       }
       if (values.saveAndNew) {
+        if (organizationId) setOrganizationId(values.organizationId ?? '');
         setFormKey((key) => key + 1);
         setSavedNotice(true);
         return;
@@ -288,6 +295,13 @@ export function CreateTicketPage() {
           <div className="max-w-sm">
             <EzSearch
               id="catalog-organization"
+              message={
+                commercialOpening === 'assign'
+                  ? 'Define a empresa comercial nos serviços vinculados.'
+                  : commercialOpening === 'filter'
+                    ? 'Apenas filtra o catálogo.'
+                    : undefined
+              }
               label="Cliente"
               placeholder="Buscar cliente…"
               autoComplete="off"
@@ -404,6 +418,8 @@ export function CreateTicketPage() {
           selectedCatalogItem?.id === 'custom' ? undefined : selectedCatalogItem
         }
         lockedOrganizationId={organizationId || undefined}
+        commercialOpening={isClientBase ? undefined : commercialOpening}
+        onCorrectCustomer={() => setSubmitError(null)}
         onSubmit={(values) => {
           if (submittingRef.current) return;
           submittingRef.current = true;

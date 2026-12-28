@@ -1,10 +1,14 @@
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import { TicketPriority, TicketStatus } from '@prisma/client';
 import {
   fakeTicketOperationContext,
   prismaKnownRequestError,
   ticketOperationAdmin,
 } from '../testing/fake-ticket-operation-context';
+import { FeatureFlagsService } from '../feature-flags/feature-flags.service';
+import { FEATURE_FLAGS } from '../feature-flags/feature-flags';
+import { PermissionsService } from '../permissions/permissions.service';
+import { CommercialCreationAccess } from './commercial-creation-access';
 import { CreateTicketDto } from './dto/create-ticket.dto';
 import { createTicket } from './ticket-creation';
 
@@ -41,6 +45,8 @@ const dto = {
 /** `create` roda dentro de `$transaction`: o callback recebe `tx`, que aqui é o mesmo objeto de mentira. */
 function setup(create: jest.Mock, catalogItem: unknown = null) {
   const tx = {
+    $queryRaw: jest.fn().mockResolvedValue([{ id: 'link' }]),
+    serviceDesk: { findUnique: jest.fn().mockResolvedValue(desk) },
     ticket: {
       findFirst: jest.fn().mockResolvedValue({ protocol: 'AP-2026-0007' }),
       create,
@@ -156,5 +162,113 @@ describe('createTicket (#605)', () => {
       other,
     );
     expect(create).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('Empresa comercial na mesa efetiva (#1055)', () => {
+  const selection = {
+    ...dto,
+    commercialOrganizationId: '123e4567-e89b-12d3-a456-426614174002',
+  };
+  function commercialSetup(catalogItem: unknown = null) {
+    const fake = setup(
+      jest.fn().mockImplementation(async (args) => args.data),
+      catalogItem,
+    );
+    fake.ctx.commercialAccess = new CommercialCreationAccess(
+      new FeatureFlagsService(FEATURE_FLAGS, {
+        FEATURE_TICKET_COMMERCIAL_ORGANIZATION_ON_CREATE: 'true',
+      }),
+      {} as PermissionsService,
+    );
+    return fake;
+  }
+
+  it('preserva o administrador sem empresa como solicitante e salva a escolha', async () => {
+    const { ctx } = commercialSetup();
+    const ticket = await createTicket(ctx, selection, ticketOperationAdmin);
+    expect(ticket).toMatchObject({
+      requesterId: ticketOperationAdmin.id,
+      commercialOrganizationId: selection.commercialOrganizationId,
+    });
+  });
+
+  it('revalida a mesa do catálogo e não a mesa enviada no formulário', async () => {
+    const { ctx, tx } = commercialSetup({
+      isActive: true,
+      defaultPriority: TicketPriority.HIGH,
+      defaultServiceDeskId: 'desk-final',
+    });
+    const ticket = await createTicket(
+      ctx,
+      { ...selection, catalogItemId: 'item', semCatalogo: undefined },
+      ticketOperationAdmin,
+    );
+    expect(tx.serviceDesk.findUnique).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: 'desk-final' } }),
+    );
+    expect(ticket.serviceDeskId).toBe('desk-final');
+  });
+
+  it('recusa antes de consultar o cliente quando a atribuição está indisponível', async () => {
+    const { ctx, tx, emit } = setup(
+      jest.fn().mockImplementation(async (args) => args.data),
+    );
+    await expect(
+      createTicket(ctx, selection, ticketOperationAdmin),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(tx.$queryRaw).not.toHaveBeenCalled();
+    expect(tx.ticket.create).not.toHaveBeenCalled();
+    expect(emit).not.toHaveBeenCalled();
+  });
+
+  it.each(['cliente inativo', 'mesa removida', 'vínculo ausente'])(
+    'rejeita %s sem gravar ou notificar',
+    async (reason) => {
+      const { ctx, tx, emit } = commercialSetup();
+      const missing = [
+        'cliente inativo',
+        'mesa removida',
+        'vínculo ausente',
+      ].indexOf(reason);
+      for (let i = 0; i < missing; i++)
+        tx.$queryRaw.mockResolvedValueOnce([{ id: 'exists' }]);
+      tx.$queryRaw.mockResolvedValueOnce([]);
+      await expect(
+        createTicket(ctx, selection, ticketOperationAdmin),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(tx.ticket.create).not.toHaveBeenCalled();
+      expect(emit).not.toHaveBeenCalled();
+    },
+  );
+
+  it('não grava se o item mudou de mesa ou foi desativado', async () => {
+    const { ctx, tx, emit } = commercialSetup({
+      isActive: true,
+      defaultPriority: TicketPriority.HIGH,
+      defaultServiceDeskId: 'desk-final',
+    });
+    tx.$queryRaw.mockImplementation(async (query) =>
+      query.sql.includes('ServiceCatalogItem') ? [] : [{ id: 'exists' }],
+    );
+    await expect(
+      createTicket(
+        ctx,
+        { ...selection, catalogItemId: 'item', semCatalogo: undefined },
+        ticketOperationAdmin,
+      ),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(tx.ticket.create).not.toHaveBeenCalled();
+    expect(emit).not.toHaveBeenCalled();
+  });
+
+  it('rejeita mesa desativada na transação', async () => {
+    const { ctx, tx, emit } = commercialSetup();
+    tx.serviceDesk.findUnique.mockResolvedValue({ ...desk, active: false });
+    await expect(
+      createTicket(ctx, selection, ticketOperationAdmin),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(tx.ticket.create).not.toHaveBeenCalled();
+    expect(emit).not.toHaveBeenCalled();
   });
 });

@@ -6,6 +6,7 @@ import { api } from '../../lib/api';
 import type { TicketPriority } from '../../hooks/useTickets';
 import { priorityLabels } from './TicketCard';
 import type { CatalogItem } from '../../pages/CreateTicketPage';
+import type { CommercialOpening } from '../../hooks/useCommercialOpening';
 import { useAuthStore } from '../../stores/authStore';
 
 // DS Components
@@ -47,12 +48,8 @@ const priorities = Object.keys(priorityLabels) as TicketPriority[];
 export const ticketFormSchema = z.object({
   title: z.string().trim().min(1, 'Título é obrigatório'),
   description: z.string().trim().min(1, 'Descrição é obrigatória'),
-  // NOTE: Issue #49 documents that Cliente/Solicitante are still backend
-  // gaps — there's no ServiceDesk<->Organization link and no seeded
-  // Organization data yet. Keeping these required here would make it
-  // IMPOSSIBLE to create any ticket at all (the DTO doesn't even accept
-  // these fields — see CreateTicketPage's mutationFn). They stay as
-  // optional UI affordances until that backend work lands.
+  // Cliente e solicitante seguem opcionais. A atribuição comercial é
+  // derivada no envio e nunca altera a identidade de quem abriu o chamado.
   organizationId: z.string().optional(),
   serviceDeskId: z.string().min(1, 'Mesa é obrigatória'),
   requesterId: z.string().optional(),
@@ -63,7 +60,9 @@ export const ticketFormSchema = z.object({
   attachments: z.array(z.custom<File>()).optional(),
 });
 
-export type TicketFormValues = z.infer<typeof ticketFormSchema>;
+export type TicketFormValues = z.infer<typeof ticketFormSchema> & {
+  commercialOrganizationId?: string;
+};
 
 interface TicketFormProps {
   onSubmit: (values: TicketFormValues & { saveAndNew?: boolean }) => void;
@@ -72,6 +71,8 @@ interface TicketFormProps {
   catalogOverride?: CatalogItem | null;
   /** Cliente escolhido no catálogo: chega preenchido e travado. */
   lockedOrganizationId?: string;
+  commercialOpening?: CommercialOpening;
+  onCorrectCustomer?: () => void;
   /** Avisa a página quando o formulário passa a ter (ou deixa de ter) alterações não enviadas. */
   onDirtyChange?: (dirty: boolean) => void;
 }
@@ -90,6 +91,8 @@ export function TicketForm({
   submitError,
   catalogOverride,
   lockedOrganizationId,
+  commercialOpening,
+  onCorrectCustomer,
   onDirtyChange,
 }: TicketFormProps) {
   const currentUser = useAuthStore((state) => state.user);
@@ -99,18 +102,22 @@ export function TicketForm({
     queryKey: ['organizations', { active: true }],
     queryFn: async () => {
       // Tiflux-parity: clientes inativos não devem aparecer como opção ao abrir tickets (issue #56).
-      const { data } = await api.get<Organization[]>('/organizations', {
-        params: { active: true },
-      });
-      return data;
+      const { data: activeOrganizations } = await api.get<Organization[]>(
+        '/organizations',
+        {
+          params: { active: true },
+        },
+      );
+      return activeOrganizations;
     },
   });
 
-  const { data: serviceDesks = [] } = useQuery({
+  const { data: serviceDesks = [], isPending: loadingDesks } = useQuery({
     queryKey: ['service-desks'],
     queryFn: async () => {
-      const { data } = await api.get<ServiceDesk[]>('/service-desks');
-      return data;
+      const { data: deskOptions } =
+        await api.get<ServiceDesk[]>('/service-desks');
+      return deskOptions;
     },
   });
 
@@ -118,11 +125,11 @@ export function TicketForm({
     queryKey: ['users'],
     queryFn: async () => {
       // Endpoint to ideally list all users
-      const { data } = await api
+      const { data: requesters } = await api
         .get<UserData[]>('/users')
         .catch(() => ({ data: [] }));
-      return data.length
-        ? data
+      return requesters.length
+        ? requesters
         : currentUser
           ? [{ id: currentUser.sub, name: currentUser.email }]
           : [];
@@ -148,7 +155,7 @@ export function TicketForm({
   const { data: tickets = [] } = useQuery({
     queryKey: ['tickets-parent-options', debouncedParentSearch],
     queryFn: async () => {
-      const { data } = await api
+      const { data: parentTickets } = await api
         .get<{ data: ParentTicketRow[] } | ParentTicketRow[]>('/tickets', {
           params: {
             limit: PARENT_SEARCH_LIMIT,
@@ -156,7 +163,9 @@ export function TicketForm({
           },
         })
         .catch(() => ({ data: [] as ParentTicketRow[] }));
-      const rows = Array.isArray(data) ? data : (data?.data ?? []);
+      const rows = Array.isArray(parentTickets)
+        ? parentTickets
+        : (parentTickets?.data ?? []);
       return rows.map((t) => ({
         protocol: t.protocol,
         title: t.title,
@@ -170,6 +179,7 @@ export function TicketForm({
 
   const {
     register,
+    setValue,
     handleSubmit,
     control,
     watch,
@@ -219,6 +229,31 @@ export function TicketForm({
     return true;
   });
   const selectedDesk = availableDesks.find((desk) => desk.id === watchDeskId);
+  const [correcting, setCorrecting] = useState(false);
+  const [requestedCustomer, setRequestedCustomer] = useState('');
+  const assigning = commercialOpening === 'assign' && !!watchOrgId;
+  // Se o acesso mudar durante a edição, nunca converter silenciosamente
+  // uma atribuição já solicitada em mero filtro.
+  useEffect(() => {
+    if (assigning || !watchOrgId) setRequestedCustomer(watchOrgId ?? '');
+  }, [assigning, watchOrgId]);
+  useEffect(() => {
+    if (correcting) document.getElementById('ticket-organization')?.focus();
+  }, [correcting]);
+  const revoked =
+    !!watchOrgId &&
+    requestedCustomer === watchOrgId &&
+    commercialOpening === 'filter';
+  const incompatible =
+    assigning &&
+    !loadingDesks &&
+    !!watchDeskId &&
+    !selectedDesk?.organizations?.some((org) => org.id === watchOrgId);
+  const checking =
+    !!watchOrgId &&
+    (commercialOpening === 'checking' || (assigning && loadingDesks));
+  const blocked = checking || revoked || incompatible;
+  const locked = !!lockedOrganizationId && !correcting;
   const availablePriorities = selectedDesk?.priorities?.length
     ? selectedDesk.priorities.filter((priority) => priority.enabled)
     : priorities.map((p) => ({
@@ -262,18 +297,23 @@ export function TicketForm({
   const followerOptions = users.map((u) => ({ label: u.name, value: u.id }));
 
   // Mesa que exige anexo: sem arquivo não envia; o erro fica junto do upload e o foco vai para ele.
-  const submitValues = (data: TicketFormValues, saveAndNew?: boolean) => {
-    if (selectedDesk?.requireAttachments && !data.attachments?.length) {
+  const submitValues = (values: TicketFormValues, saveAndNew?: boolean) => {
+    if (blocked) return;
+    if (selectedDesk?.requireAttachments && !values.attachments?.length) {
       setAttachmentsRequiredError(true);
       uploadRef.current?.focus();
       return;
     }
-    onSubmit(saveAndNew ? { ...data, saveAndNew: true } : data);
+    onSubmit({
+      ...values,
+      ...(saveAndNew ? { saveAndNew: true } : {}),
+      ...(assigning ? { commercialOrganizationId: watchOrgId } : {}),
+    });
   };
 
   return (
     <EzForm
-      onSubmit={handleSubmit((data) => submitValues(data))}
+      onSubmit={handleSubmit((values) => submitValues(values))}
       noValidate
       className="w-full gap-6 bg-white p-6 md:p-8 rounded-card border border-gray-100 shadow-card"
     >
@@ -286,8 +326,39 @@ export function TicketForm({
         availablePriorities={availablePriorities}
         isClientRole={currentUser?.role === 'CLIENT'}
         catalogOverride={catalogOverride}
-        lockedOrganizationId={lockedOrganizationId}
+        lockedOrganizationId={locked ? lockedOrganizationId : undefined}
+        customerHint={
+          checking
+            ? 'Verificando acesso…'
+            : assigning && !incompatible
+              ? 'Define a empresa comercial deste chamado.'
+              : commercialOpening === 'filter' && !revoked
+                ? 'Apenas filtra as mesas e os solicitantes.'
+                : undefined
+        }
       />
+      {(incompatible || revoked) && !checking && (
+        <EzAlert variant="warning">
+          {revoked
+            ? 'A atribuição comercial está indisponível. Retire o cliente para continuar.'
+            : 'O cliente não está vinculado a esta mesa. Selecione uma combinação vinculada ou retire o cliente.'}
+        </EzAlert>
+      )}
+      {locked &&
+        !checking &&
+        (incompatible || revoked || (assigning && submitError)) && (
+          <EzButton
+            type="button"
+            disabled={isSubmitting}
+            variant="secondary"
+            label="Trocar cliente"
+            onClick={() => {
+              setValue('organizationId', '', { shouldDirty: true });
+              setCorrecting(true);
+              onCorrectCustomer?.();
+            }}
+          />
+        )}
 
       <TicketFormContentFields
         control={control}
@@ -352,15 +423,15 @@ export function TicketForm({
           <EzButton
             type="button"
             variant="secondary"
-            onClick={handleSubmit((data) => submitValues(data, true))}
-            disabled={isSubmitting}
+            onClick={handleSubmit((values) => submitValues(values, true))}
+            disabled={isSubmitting || blocked}
             label="Salvar e criar novo"
             className="w-full sm:w-auto"
           />
           <EzButton
             type="submit"
             variant="primary"
-            disabled={isSubmitting}
+            disabled={isSubmitting || blocked}
             label={isSubmitting ? 'Enviando...' : 'Abrir chamado'}
             className="w-full sm:w-auto"
           />
