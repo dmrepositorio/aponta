@@ -90,7 +90,9 @@ describe('TicketAttachments', () => {
 
     await screen.findByText(/nenhum anexo neste chamado ainda/i);
     expect(screen.queryByText(/nenhum arquivo selecionado/i)).toBeNull();
-    expect(screen.queryByRole('button', { name: /anexar arquivo/i })).toBeNull();
+    expect(
+      screen.queryByRole('button', { name: /anexar arquivo/i }),
+    ).toBeNull();
     const heading = screen.getByRole('heading', { name: /anexos/i });
     expect(heading.closest('header')).toContainElement(
       screen.getByLabelText(/selecionar arquivo/i),
