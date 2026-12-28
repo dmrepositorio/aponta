@@ -35,6 +35,19 @@ export class MaskAccess {
     );
   }
 
+  /**
+   * Quem lê a conversa da equipe; os demais leem só a parte pública (#903). Mesma regra do
+   * PermissionsGuard, que exigia esta chave para toda leitura, com o bypass de ADMIN no modo legado.
+   */
+  async canReadTeamThread(user: CurrentUserPayload): Promise<boolean> {
+    if (user.role === Role.ADMIN && !this.flags.isRbacPermissionOnly())
+      return true;
+    return this.permissions.hasPermission(
+      user.id,
+      'VIEW_ADD_INTERNAL_COMMUNICATION',
+    );
+  }
+
   canViewTeamMemberNames(user: CurrentUserPayload): Promise<boolean> {
     return this.decide(
       user,

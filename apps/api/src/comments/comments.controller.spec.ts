@@ -3,6 +3,7 @@ import { GUARDS_METADATA } from '@nestjs/common/constants';
 import { Role } from '@prisma/client';
 import { CommentsController } from './comments.controller';
 import { CommentsService } from './comments.service';
+import { MaskAccess } from './mask-access';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { PermissionsGuard } from '../auth/guards/permissions.guard';
 import { PERMISSIONS_KEY } from '../auth/decorators/require-permission.decorator';
@@ -22,6 +23,10 @@ describe('CommentsController', () => {
       controllers: [CommentsController],
       providers: [
         { provide: CommentsService, useValue: mockCommentsService },
+        {
+          provide: MaskAccess,
+          useValue: { canReadTeamThread: async () => true },
+        },
         { provide: PermissionsService, useValue: { hasPermission: jest.fn() } },
         {
           provide: FeatureFlagsService,
@@ -78,8 +83,14 @@ describe('CommentsController', () => {
       for (const handler of [controller.create, controller.findByTicket]) {
         const guards = Reflect.getMetadata(GUARDS_METADATA, handler) ?? [];
         expect(guards).not.toContain(PermissionsGuard);
-        expect(Reflect.getMetadata(PERMISSIONS_KEY, handler)).toBeUndefined();
       }
+      // Só a leitura tem exigência própria, para o portal do cliente (#903).
+      expect(
+        Reflect.getMetadata(PERMISSIONS_KEY, controller.create),
+      ).toBeUndefined();
+      expect(
+        Reflect.getMetadata(PERMISSIONS_KEY, controller.findByTicket),
+      ).toEqual(['VIEW_ADD_INTERNAL_COMMUNICATION', 'ACCESS_CLIENT_PORTAL']);
     });
   });
 });

@@ -7,6 +7,7 @@ import { CurrentUserPayload } from '../tickets/decorators/current-user.decorator
 import { assertListedAgentMayMutate } from '../service-desks/desk-policy';
 import { DeskAccess } from '../service-desks/desk-access';
 import { ScopeAccess } from '../core/security/scope-access';
+import { TenantHelper } from '../core/security/tenant.helper';
 import { MaskAccess } from './mask-access';
 
 /** Autor do comentário: SOMENTE id, nome e papel (nunca e-mail, telefone etc.). */
@@ -150,6 +151,13 @@ export class CommentsService {
       where.isInternal = false;
     }
 
+    return this.listComments(where, !canViewNames);
+  }
+
+  private async listComments(
+    where: Prisma.CommentWhereInput,
+    hideTeamNames: boolean,
+  ): Promise<Array<Comment & { author: CommentAuthorView | null }>> {
     const comments = await this.prisma.comment.findMany({
       where,
       orderBy: { createdAt: 'asc' },
@@ -173,10 +181,33 @@ export class CommentsService {
       ...comment,
       author: toCommentAuthorView(
         comment.author,
-        !canViewNames,
+        hideTeamNames,
         authorKindMap.get(comment.author?.id ?? '') ?? 'TEAM',
       ),
     }));
+  }
+
+  /**
+   * Leitura de quem não tem a comunicação interna, isto é, o portal do cliente (#903). Não usa a
+   * MaskAccess: com `rbac-permission-only` desligada ela libera nota interna e nome da equipe ao
+   * CLIENT_MASTER, o que só não vazava porque o controller recusava a leitura. O chamado passa
+   * pelo mesmo escopo da lista de chamados, que barra outra organização.
+   */
+  async findPublicByTicket(
+    ticketId: string,
+    currentUser: CurrentUserPayload,
+  ): Promise<Array<Comment & { author: CommentAuthorView | null }>> {
+    const scopeWhere = this.scope
+      ? await this.scope.ticketWhere(currentUser)
+      : TenantHelper.getTicketWhere(currentUser);
+    const ticket = await this.prisma.ticket.findFirst({
+      where: { id: ticketId, AND: [scopeWhere] },
+      select: { id: true },
+    });
+    if (!ticket) {
+      throw new NotFoundException(`Ticket with ID ${ticketId} not found`);
+    }
+    return this.listComments({ ticketId, isInternal: false }, true);
   }
 
   /**
