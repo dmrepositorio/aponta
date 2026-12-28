@@ -415,10 +415,12 @@ describe('ContractsPage — Lote 4c RBAC', () => {
     );
   });
 
-  it('CON-RBAC-03: com flag ON e COM VIEW_CONTRACTS_ADMIN, ADMIN vê botão Incluir contrato', async () => {
+  it('CON-RBAC-03: com flag ON e COM MANAGE_CONTRACTS (#900), ADMIN vê botão Incluir contrato', async () => {
     loginAsAdmin();
     mockContractsApiGet(
-      mockMeFlagOnSemPermissao({ permissions: ['VIEW_CONTRACTS_ADMIN'] }),
+      mockMeFlagOnSemPermissao({
+        permissions: ['VIEW_CONTRACTS_ADMIN', 'MANAGE_CONTRACTS'],
+      }),
     );
     renderPage();
 
@@ -427,5 +429,20 @@ describe('ContractsPage — Lote 4c RBAC', () => {
         screen.getByRole('button', { name: /novo contrato/i }),
       ).toBeInTheDocument(),
     );
+  });
+
+  it('#900: quem só consulta contratos não vê o botão Novo contrato', async () => {
+    loginAsAdmin();
+    mockContractsApiGet(
+      mockMeFlagOnSemPermissao({ permissions: ['VIEW_CONTRACTS_ADMIN'] }),
+    );
+    renderPage();
+    await waitFor(() => expect(api.get).toHaveBeenCalledWith('/auth/me'));
+    await waitFor(() =>
+      expect(screen.getByText(/contratos/i)).toBeInTheDocument(),
+    );
+    expect(
+      screen.queryByRole('button', { name: /novo contrato/i }),
+    ).not.toBeInTheDocument();
   });
 });

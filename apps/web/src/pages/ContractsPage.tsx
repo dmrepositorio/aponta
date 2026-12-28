@@ -36,9 +36,11 @@ import {
 
 export function ContractsPage() {
   // #556 Lote 4c: com a flag ligada, usa permissões; sem flag usa role (retrocompatível).
-  const canManage = useHasPermission('VIEW_CONTRACTS_ADMIN');
+  // Consultar e gerir são chaves diferentes: o Atendente consulta, mas a API recusa que ele grave (#900).
+  const canManage = useHasPermission('MANAGE_CONTRACTS');
+  const canSeeAdminContracts = useHasPermission('VIEW_CONTRACTS_ADMIN');
   const canSeeClientContracts = useHasPermission('VIEW_CONTRACTS_CLIENT');
-  const showFinancial = canManage || canSeeClientContracts;
+  const showFinancial = canSeeAdminContracts || canSeeClientContracts;
   const queryClient = useQueryClient();
   // Sankhya parity (mesmo padrão de OrganizationsPage/ServiceDesksPage):
   // alternância Modo Grade (lista) / Modo Formulário (página cheia), sem
