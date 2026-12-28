@@ -22,10 +22,24 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+/** Resposta 401 da API para senha atual errada: a sessão continua válida (#897). */
+const WRONG_CURRENT_PASSWORD = 'Current password is incorrect';
+
+function isWrongCurrentPassword(responseBody: unknown): boolean {
+  return (
+    (responseBody as { message?: unknown } | undefined)?.message ===
+    WRONG_CURRENT_PASSWORD
+  );
+}
+
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (axios.isAxiosError(error) && error.response?.status === 401) {
+    if (
+      axios.isAxiosError(error) &&
+      error.response?.status === 401 &&
+      !isWrongCurrentPassword(error.response.data)
+    ) {
       useAuthStore.getState().logout();
     }
     return Promise.reject(error);
