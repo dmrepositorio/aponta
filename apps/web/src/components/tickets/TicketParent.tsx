@@ -100,7 +100,8 @@ export function TicketParentChild({ ticket }: { ticket: Ticket }) {
               <EzTextInput
                 id="parent-protocol"
                 className="[&_input]:pl-9"
-                placeholder="Digite o protocolo AP-202X-... e aperte Enter"
+                aria-label="Protocolo do chamado pai"
+                placeholder="Digite o protocolo e tecle Enter"
                 value={parentProtocol}
                 onChange={(e) => setParentProtocol(e.target.value)}
                 disabled={mutation.isPending}

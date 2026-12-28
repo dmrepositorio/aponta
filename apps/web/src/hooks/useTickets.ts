@@ -24,6 +24,7 @@ export type TicketSource = 'WEB' | 'EMAIL' | 'WHATSAPP';
 export type SlaStatus = 'ON_TRACK' | 'AT_RISK' | 'BREACHED';
 
 export interface Ticket {
+  commercialOrganization?: { acronym: string | null; name: string } | null;
   id: string;
   protocol: string;
   title: string;

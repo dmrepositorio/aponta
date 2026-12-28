@@ -12,6 +12,18 @@ import {
   StatusDeskPolicy,
 } from './ticket-status-transitions';
 
+function ticketCustomerFields(role: Role) {
+  // A empresa do solicitante pode ser outra. O vínculo comercial é interno.
+  const internal =
+    role === Role.ADMIN || role === Role.AGENT || role === Role.AGENT_MASTER;
+  return {
+    commercialOrganization: internal
+      ? { select: { acronym: true, name: true } }
+      : false,
+    requester: { select: { organizationId: true } },
+  } as const;
+}
+
 export async function findTicketDetail(
   ctx: TicketOperationContext,
   id: string,
@@ -20,7 +32,7 @@ export async function findTicketDetail(
   const ticket = await ctx.prisma.ticket.findUnique({
     where: { id },
     include: {
-      requester: { select: { organizationId: true } },
+      ...ticketCustomerFields(currentUser.role),
       parentTicket: {
         select: { id: true, protocol: true, title: true, status: true },
       },

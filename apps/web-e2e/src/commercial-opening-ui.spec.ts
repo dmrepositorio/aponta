@@ -124,6 +124,19 @@ if (
           );
           await page.reload();
           expect(await (await read).json()).toMatchObject(expected);
+          const general = page.getByTestId('tab-panel-geral');
+          await expect(
+            general.getByText(
+              f.customer.acronym?.toUpperCase() + ' · ' + f.customer.name,
+              { exact: true },
+            ),
+          ).toBeVisible();
+          await expect(general.getByText('Validação (Checklist)')).toHaveCount(
+            0,
+          );
+          expect(
+            await page.evaluate(() => document.documentElement.scrollWidth),
+          ).toBeLessThanOrEqual(width);
           expect(await f.db.ticket.findUnique({ where: { id } })).toMatchObject(
             expected,
           );

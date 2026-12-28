@@ -8,7 +8,6 @@ import { statusLabels } from './TicketCard';
 import { TicketPriorityTag, TicketStatusTag } from './TicketTags';
 import { SlaBadge } from './SlaBadge';
 import { SlaProgress } from './SlaProgress';
-import { TicketChecklist } from './TicketChecklist';
 import { TicketParentChild } from './TicketParent';
 import { RichContentView } from './RichContentView';
 import { EzAlert, EzDialog, EzSearchSelect, EzSelect, EzToast } from '../ds';
@@ -34,15 +33,15 @@ function AssigneePicker({
   onUnassign,
 }: AssigneePickerProps) {
   return (
-    <div className="mt-2 flex items-center gap-2 text-sm">
-      <label htmlFor="assignee" className="text-gray-500">
+    <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2 text-sm">
+      <label htmlFor="assignee" className="whitespace-nowrap text-gray-500">
         Atribuído a:
       </label>
       <EzSearchSelect
         id="assignee"
         aria-label="Atribuído a:"
         variant="compact"
-        className="min-w-[10rem]"
+        className="min-w-[10rem] flex-1 sm:min-w-[16rem]"
         placeholder="Buscar atendente…"
         value={value}
         disabled={disabled}
@@ -148,12 +147,26 @@ export function TicketDetail({ ticket }: TicketDetailProps) {
     ? 'Não foi possível alterar o status deste chamado. Verifique se a transição é permitida (ex.: é preciso passar por "Em Andamento" antes de "Resolvido").'
     : null;
 
+  const customer = ticket.commercialOrganization;
+  const customerLabel = customer
+    ? [customer.acronym?.trim().toUpperCase(), customer.name]
+        .filter(Boolean)
+        .join(' · ')
+    : 'Não informado';
   // Pausa = slaPausedAt definido e chamado não terminal, o mesmo critério do SlaProgress.
   const slaPaused =
     !['RESOLVED', 'CLOSED'].includes(ticket.status) && !!ticket.slaPausedAt;
 
   return (
     <div className="space-y-4">
+      {isAgentOrAdmin && (
+        <dl className="flex items-baseline gap-2 text-sm">
+          <dt className="text-gray-500">Cliente</dt>
+          <dd className="min-w-0 break-words font-semibold text-gray-900">
+            {customerLabel}
+          </dd>
+        </dl>
+      )}
       <div className="flex flex-wrap items-center gap-3">
         <div className="flex flex-wrap items-center gap-2">
           {!isAgentOrAdmin ? (
@@ -258,12 +271,7 @@ export function TicketDetail({ ticket }: TicketDetailProps) {
       </dl>
       <SlaProgress ticket={ticket} />
 
-      {isAgentOrAdmin && (
-        <>
-          <TicketChecklist ticketId={ticket.id} />
-          <TicketParentChild ticket={ticket} />
-        </>
-      )}
+      {isAgentOrAdmin && <TicketParentChild ticket={ticket} />}
     </div>
   );
 }
