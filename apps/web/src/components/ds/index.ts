@@ -84,6 +84,7 @@ export * from './EzTagInput';
 export * from './EzTextEdit';
 export * from './EzTileMedium';
 export * from './EzTimeInput';
+export * from './EzTypedTimeInput';
 export * from './EzTree';
 export * from './EzUnderface';
 export * from './EzEntityToolbar';
