@@ -322,6 +322,9 @@ export function LoginPage() {
         setSubmitError('E-mail ou senha inválidos.');
         // A senha fica no campo; o foco volta a ele para corrigir (LOG-02).
         setFocus('password');
+      } else if (axios.isAxiosError(error) && error.response?.status === 403) {
+        // A API só responde 403 depois de conferir a senha, então o aviso não revela contas (#910).
+        setSubmitError('Usuário inativo. Contate o administrador do sistema.');
       } else if (axios.isAxiosError(error) && error.response?.status === 429) {
         setSubmitError('Muitas tentativas. Aguarde um minuto e tente de novo.');
       } else {

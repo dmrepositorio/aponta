@@ -163,6 +163,25 @@ describe('LoginPage', () => {
     expect(screen.queryByText(/algo deu errado/i)).not.toBeInTheDocument();
   });
 
+  it('#910: usuário inativo com senha certa vê o motivo da recusa', async () => {
+    const user = userEvent.setup();
+    vi.mocked(api.post).mockRejectedValueOnce({
+      isAxiosError: true,
+      response: { status: 403 },
+    });
+
+    renderLoginPage();
+    await user.type(screen.getByLabelText(/e-mail/i), 'jane@example.com');
+    await user.type(screen.getByLabelText('Senha'), 'password123');
+    await user.click(screen.getByRole('button', { name: 'Entrar' }));
+
+    expect(
+      await screen.findByText(
+        'Usuário inativo. Contate o administrador do sistema.',
+      ),
+    ).toBeInTheDocument();
+  });
+
   describe('DMTE-550: Esqueci minha senha', () => {
     const ASK = { name: 'Esqueci minha senha' };
 
