@@ -129,6 +129,7 @@ export class ServiceDesksService {
       agentGroupIds,
       priorities,
       ticketSections,
+      expectedOrganizationIds,
       ...data
     } = updateServiceDeskDto;
     const persist = (db: Prisma.TransactionClient) =>
@@ -170,10 +171,17 @@ export class ServiceDesksService {
           include: { organizations: { select: { id: true } } },
         });
         if (!latest) throw new NotFoundException('Mesa não encontrada');
+        // `previous` é lido já neste PATCH, então só pega disputa entre requisições. A lista que a
+        // tela carregou pega a aba aberta antes de outra pessoa salvar (#926).
+        const loadedByEditor = expectedOrganizationIds
+          ? [...expectedOrganizationIds].sort()
+          : previous;
+        const current = JSON.stringify(
+          (latest.organizations ?? []).map((org) => org.id).sort(),
+        );
         if (
-          JSON.stringify(
-            (latest.organizations ?? []).map((org) => org.id).sort(),
-          ) !== JSON.stringify(previous)
+          current !== JSON.stringify(previous) ||
+          current !== JSON.stringify(loadedByEditor)
         )
           throw new ConflictException(
             'Vínculos alterados simultaneamente; recarregue a mesa',
