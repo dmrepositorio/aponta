@@ -2,6 +2,8 @@ import { Injectable } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
 import { MailService } from '../mail.service';
 import { ConfigService } from '@nestjs/config';
+import { TicketStatus } from '@prisma/client';
+import { TICKET_STATUS_LABELS } from '../ticket-status-labels';
 
 interface TicketPayload {
   ticket: any;
@@ -71,11 +73,13 @@ export class TicketEventsListener {
       return;
     }
 
+    const statusLabel =
+      TICKET_STATUS_LABELS[payload.ticket.status as TicketStatus];
     await this.mailService.sendEmail({
       to: payload.requesterEmail,
       replyTo: this.replyTo,
-      subject: `[Aponta] Status do chamado ${payload.ticket.protocol} mudou para ${payload.ticket.status}`,
-      text: `Olá!\n\nO status do seu chamado "${payload.ticket.title}" mudou para ${payload.ticket.status}.\n\nVeja mais detalhes aqui:\n${this.appUrl}/tickets/${payload.ticket.id}`,
+      subject: `[Aponta] Status do chamado ${payload.ticket.protocol} mudou para ${statusLabel}`,
+      text: `Olá!\n\nO status do seu chamado "${payload.ticket.title}" mudou para ${statusLabel}.\n\nVeja mais detalhes aqui:\n${this.appUrl}/tickets/${payload.ticket.id}`,
     });
   }
 
