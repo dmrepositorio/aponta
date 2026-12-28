@@ -76,6 +76,8 @@ export function ServiceDeskSlaEditor({
   const labelId = `desk-orgs-${deskId}`;
   const initialOrgIds = initial.organizations.map((org) => org.id);
   const [organizationIds, setOrganizationIds] = useState(initialOrgIds);
+  // Vínculos de quando a edição abriu; a API recusa a gravação se outra pessoa já os mudou (#926).
+  const [loadedOrgIds, setLoadedOrgIds] = useState(initialOrgIds);
   const [slaValues, setSlaValues] = useState<Record<string, string>>(() =>
     toSlaValues(initial),
   );
@@ -109,6 +111,7 @@ export function ServiceDeskSlaEditor({
     mutationFn: async () => {
       await api.patch(`/service-desks/${deskId}`, {
         organizationIds,
+        expectedOrganizationIds: loadedOrgIds,
         slaCriticalResponseHours: toApiValue(slaValues.CriticalResponse),
         slaCriticalResolveHours: toApiValue(slaValues.CriticalResolve),
         slaHighResponseHours: toApiValue(slaValues.HighResponse),
@@ -130,6 +133,7 @@ export function ServiceDeskSlaEditor({
   // Abrir a edição parte sempre do valor atual da mesa, não de um rascunho antigo.
   const startEditing = () => {
     setOrganizationIds(initialOrgIds);
+    setLoadedOrgIds(initialOrgIds);
     setSlaValues(initialSla);
     setIsEditing(true);
   };

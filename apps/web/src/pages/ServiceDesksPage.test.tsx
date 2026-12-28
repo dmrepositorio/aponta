@@ -392,7 +392,11 @@ describe('ServiceDesksPage', () => {
     await waitFor(() => {
       expect(api.patch).toHaveBeenCalledWith(
         '/service-desks/sd-1',
-        expect.objectContaining({ organizationIds: ['org-1'] }),
+        expect.objectContaining({
+          organizationIds: ['org-1'],
+          // #926: a lista que estava na tela, para a API recusar edição concorrente.
+          expectedOrganizationIds: ['org-1', 'org-2'],
+        }),
       );
     });
   });
