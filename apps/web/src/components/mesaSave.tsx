@@ -9,6 +9,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import axios from 'axios';
 import { api } from '../lib/api';
 import { EzToast } from './ds';
 
@@ -22,6 +23,21 @@ const SUCCESS_MS = 5000;
 
 interface Notice {
   variant: 'success' | 'error';
+  /** Motivo da recusa, já em português, vindo da API. */
+  reason?: string;
+}
+
+/**
+ * Regra de negócio recusada pela API (400 ou 409) chega como um texto só, pronto para a tela
+ * ("Estágio em uso não pode ser excluído", #925). Erro de validação de campo chega como lista
+ * técnica, em inglês, e continua com o aviso genérico.
+ */
+function refusalReason(error: unknown): string | undefined {
+  if (!axios.isAxiosError(error)) return undefined;
+  if (![400, 409].includes(error.response?.status ?? 0)) return undefined;
+  const message = (error.response?.data as { message?: unknown } | undefined)
+    ?.message;
+  return typeof message === 'string' ? message : undefined;
 }
 
 interface MesaSaveApi {
@@ -87,7 +103,9 @@ export function MesaSaveProvider({ children }: { children: ReactNode }) {
                   : 'Alterações salvas.'
               }
               description={
-                notice.variant === 'error' ? 'Tente novamente.' : undefined
+                notice.variant === 'error'
+                  ? (notice.reason ?? 'Tente novamente.')
+                  : undefined
               }
               onClose={() => setNotice(null)}
             />
@@ -114,7 +132,8 @@ export function useMesaSave(dirty: boolean) {
   return useMemo(
     () => ({
       saved: () => context?.notify({ variant: 'success' }),
-      failed: () => context?.notify({ variant: 'error' }),
+      failed: (error?: unknown) =>
+        context?.notify({ variant: 'error', reason: refusalReason(error) }),
     }),
     [context],
   );
