@@ -9,6 +9,7 @@ import { useNavigate } from 'react-router-dom';
 import { useEscapeLayer } from '../hooks/useEscapeLayer';
 import { ArrowLeft, FileText } from 'lucide-react';
 import { api } from '../lib/api';
+import { attachmentRefusalWarning } from '../lib/attachmentRefusal';
 import { useAuthStore } from '../stores/authStore';
 import type { Ticket, TicketPriority } from '../hooks/useTickets';
 import type { TicketFormValues } from '../components/tickets/TicketForm';
@@ -144,10 +145,13 @@ export function CreateTicketPage() {
 
       // Só o POST acima pode falhar a mutação: depois dele o chamado já existe, e reenviar o
       // formulário o duplicaria. Pai e anexos rodam em allSettled e a falha vira aviso por etapa.
-      const steps: { warning: string; run: () => Promise<unknown> }[] = [];
+      const steps: {
+        warning: (error: unknown) => string;
+        run: () => Promise<unknown>;
+      }[] = [];
       if (values.parentProtocol) {
         steps.push({
-          warning: 'O chamado não foi vinculado ao ticket pai.',
+          warning: () => 'O chamado não foi vinculado ao ticket pai.',
           run: () =>
             api.patch(`/tickets/${data.id}/parent`, {
               parentProtocol: values.parentProtocol,
@@ -156,7 +160,7 @@ export function CreateTicketPage() {
       }
       for (const file of values.attachments ?? []) {
         steps.push({
-          warning: `O anexo "${file.name}" não foi enviado.`,
+          warning: (error) => attachmentRefusalWarning(file.name, error),
           run: () => {
             const form = new FormData();
             form.append('file', file);
@@ -167,9 +171,11 @@ export function CreateTicketPage() {
         });
       }
       const results = await Promise.allSettled(steps.map((step) => step.run()));
-      const warnings = steps
-        .filter((_, index) => results[index].status === 'rejected')
-        .map((step) => step.warning);
+      const warnings = results.flatMap((result, index) =>
+        result.status === 'rejected'
+          ? [steps[index].warning(result.reason)]
+          : [],
+      );
 
       return { ticket: data, warnings };
     },
