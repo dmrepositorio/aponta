@@ -2,6 +2,7 @@ import type { Dispatch, SetStateAction } from 'react';
 import { CreditCard } from 'lucide-react';
 import { EzButton, EzCheck } from '../ds';
 import { OrganizationBillingFields } from './OrganizationBillingFields';
+import { dueDayRangeError } from './organizationFormSchemas';
 import type {
   OrganizationDetail,
   Organization,
@@ -85,7 +86,10 @@ export function OrganizationBillingTab({
         <div className="flex justify-end pt-2 border-t border-gray-100">
           <EzButton
             size="small"
-            disabled={updateOrgMutation.isPending}
+            disabled={
+              updateOrgMutation.isPending ||
+              !!dueDayRangeError(billingDraft?.billingDueDay)
+            }
             onClick={() => {
               const payload: Partial<Organization> = {
                 ...(billingDraft?.quarterlyBilling !== undefined

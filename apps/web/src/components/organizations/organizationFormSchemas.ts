@@ -6,6 +6,8 @@ export const clientAcronym = z
   .regex(/^[a-zA-Z0-9]{0,32}$/, 'Use até 32 letras sem acento ou números.')
   .toLowerCase();
 
+const DUE_DAY_RANGE_MESSAGE = 'Dia de vencimento deve ser entre 1 e 31';
+
 export const orgFormSchema = z
   .object({
     name: z.string().trim().min(1, 'Nome é obrigatório'),
@@ -30,7 +32,7 @@ export const orgFormSchema = z
             Number.isInteger(Number(val)) &&
             Number(val) >= 1 &&
             Number(val) <= 31),
-        { message: 'Dia de vencimento deve ser entre 1 e 31' },
+        { message: DUE_DAY_RANGE_MESSAGE },
       )
       .optional(),
     billingMethod: z.string().optional(),
@@ -49,6 +51,17 @@ export const orgFormSchema = z
   });
 
 export type OrgFormValues = z.infer<typeof orgFormSchema>;
+
+/** Mesmo intervalo do cadastro, para a aba Faturamento, que não usa este formulário (#920). */
+export function dueDayRangeError(
+  dueDay: number | string | undefined,
+): string | undefined {
+  if (dueDay === undefined || dueDay === '') return undefined;
+  const day = Number(dueDay);
+  return Number.isInteger(day) && day >= 1 && day <= 31
+    ? undefined
+    : DUE_DAY_RANGE_MESSAGE;
+}
 
 export const addressFormSchema = z.object({
   zipCode: z.string().trim().optional(),

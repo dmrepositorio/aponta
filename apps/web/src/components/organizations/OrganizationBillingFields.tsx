@@ -1,5 +1,6 @@
 import type { Dispatch, SetStateAction } from 'react';
 import { EzComboBox, EzTextArea, EzTextInput } from '../ds';
+import { dueDayRangeError } from './organizationFormSchemas';
 import type {
   OrganizationDetail,
   OrganizationBillingDraft,
@@ -16,6 +17,7 @@ export function OrganizationBillingFields({
   billingDraft,
   setBillingDraft,
 }: OrganizationBillingFieldsProps) {
+  const dueDayError = dueDayRangeError(billingDraft?.billingDueDay);
   return (
     <>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -48,6 +50,8 @@ export function OrganizationBillingFields({
               type="number"
               min="1"
               max="31"
+              hasError={!!dueDayError}
+              message={dueDayError}
               placeholder="ex: 10"
               value={
                 billingDraft?.billingDueDay !== undefined

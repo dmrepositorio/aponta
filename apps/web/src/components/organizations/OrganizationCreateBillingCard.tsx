@@ -4,10 +4,12 @@ import type { OrgFormValues } from './organizationFormSchemas';
 
 interface OrganizationCreateBillingCardProps {
   register: UseFormRegister<OrgFormValues>;
+  dueDayError?: string;
 }
 
 export function OrganizationCreateBillingCard({
   register,
+  dueDayError,
 }: OrganizationCreateBillingCardProps) {
   return (
     <div className="bg-white rounded-[8px] border border-gray-200 p-4 space-y-4">
@@ -34,6 +36,8 @@ export function OrganizationCreateBillingCard({
           min="1"
           max="31"
           placeholder="ex: 10"
+          hasError={!!dueDayError}
+          message={dueDayError}
           {...register('billingDueDay')}
         />
         <div className="flex flex-col justify-center space-y-2 pt-2">

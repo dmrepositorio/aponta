@@ -66,7 +66,10 @@ export function OrganizationCreateForm({
         setCnpjLookupError={setCnpjLookupError}
       />
 
-      <OrganizationCreateBillingCard register={register} />
+      <OrganizationCreateBillingCard
+        register={register}
+        dueDayError={errors.billingDueDay?.message}
+      />
 
       <div className="flex justify-end gap-3 pt-2">
         <EzButton type="button" variant="tertiary" onClick={backToList}>
