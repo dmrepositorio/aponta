@@ -33,27 +33,40 @@ export function TicketParentChild({ ticket }: { ticket: Ticket }) {
   if (!isAgentOrAdmin) return null;
 
   return (
-    <section className="mt-4 space-y-3 rounded-lg border border-gray-200 bg-gray-80 p-4">
-      <div className="flex items-center justify-between">
+    <section className="space-y-2 border-t border-gray-200 pt-2">
+      <header className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="flex items-center gap-2 text-sm font-semibold text-gray-900">
           {hasChildren ? (
-            <GitFork className="h-4 w-4" />
+            <GitFork className="h-4 w-4" aria-hidden="true" />
           ) : (
-            <Link2 className="h-4 w-4" />
+            <Link2 className="h-4 w-4" aria-hidden="true" />
           )}
-          Agrupamento de Chamados
+          Agrupamento<span className="sr-only"> de chamados</span>
         </h2>
-      </div>
+        {!isChild && !hasChildren && !isEditing && (
+          <>
+            <span className="sr-only">Este chamado não está vinculado.</span>
+            <EzButton
+              type="button"
+              variant="tertiary"
+              size="small"
+              onClick={() => setIsEditing(true)}
+            >
+              Vincular<span className="sr-only"> a um chamado pai</span>
+            </EzButton>
+          </>
+        )}
+      </header>
 
       {isChild && ticket.parentTicket && (
-        <div className="flex items-center justify-between rounded-lg border border-brand-200 bg-brand-100/40 p-3">
-          <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
             <span className="rounded border border-gray-200 bg-white px-2 py-1 font-mono text-xs font-bold text-brand-600">
               {ticket.parentTicket.protocol}
             </span>
             <a
               href={`/tickets/${ticket.parentTicket.id}`}
-              className="text-sm font-medium text-brand-600 hover:underline"
+              className="min-w-0 break-words text-sm font-medium text-brand-600 hover:underline"
             >
               {ticket.parentTicket.title}
             </a>
@@ -73,21 +86,8 @@ export function TicketParentChild({ ticket }: { ticket: Ticket }) {
         </div>
       )}
 
-      {!isChild && !hasChildren && !isEditing && (
-        <p className="flex items-center gap-2 text-xs text-gray-500">
-          Este chamado não está vinculado.
-          <button
-            type="button"
-            onClick={() => setIsEditing(true)}
-            className="cursor-pointer font-medium text-brand-600 hover:underline"
-          >
-            Vincular a um chamado Pai
-          </button>
-        </p>
-      )}
-
       {!isChild && (isEditing || hasChildren) && (
-        <div className="space-y-4">
+        <div className="space-y-2">
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -115,7 +115,7 @@ export function TicketParentChild({ ticket }: { ticket: Ticket }) {
           </form>
 
           {hasChildren && (
-            <div className="mt-4">
+            <div>
               <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-gray-500">
                 Este é o Chamado Pai de {ticket.subTickets?.length || 0}{' '}
                 Solicitações:
@@ -126,11 +126,11 @@ export function TicketParentChild({ ticket }: { ticket: Ticket }) {
                     key={sub.id}
                     className="flex flex-col gap-1 rounded-lg border border-gray-200 bg-white p-2 text-sm"
                   >
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center justify-between gap-1">
+                      <div className="flex min-w-0 items-center gap-2">
                         <a
                           href={`/tickets/${sub.id}`}
-                          className="font-mono text-xs font-bold text-gray-500 transition-colors hover:text-brand-600"
+                          className="shrink-0 font-mono text-xs font-bold text-gray-500 transition-colors hover:text-brand-600"
                         >
                           {sub.protocol}
                         </a>

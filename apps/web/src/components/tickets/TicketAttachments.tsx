@@ -150,19 +150,49 @@ export function TicketAttachments({ ticketId }: TicketAttachmentsProps) {
   };
 
   return (
-    <section className="space-y-3 rounded-lg border border-gray-200 bg-white p-4">
-      <h2 className="text-lg font-semibold text-gray-900">Anexos</h2>
+    <section className="space-y-2 border-t border-gray-200 pt-2">
+      <header className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="flex items-center gap-2 text-sm font-semibold text-gray-900">
+          <Paperclip className="h-4 w-4" aria-hidden="true" />
+          Anexos
+        </h2>
+        {isLoading && <EzSpinner label="Carregando anexos…" />}
+        {attachments?.length === 0 && (
+          <span className="sr-only">Nenhum anexo neste chamado ainda.</span>
+        )}
+        <input
+          id="attachment-file"
+          ref={fileInputRef}
+          type="file"
+          onChange={(e) => setSelectedFile(e.target.files?.[0] ?? null)}
+          disabled={uploadMutation.isPending}
+          className="peer sr-only"
+        />
+        <label
+          htmlFor="attachment-file"
+          className="cursor-pointer rounded-lg px-3 py-1.5 text-sm font-medium text-brand-600 hover:bg-gray-80 peer-focus-visible:ring-2 peer-focus-visible:ring-brand-600 peer-disabled:opacity-50"
+        >
+          Selecionar arquivo
+        </label>
+      </header>
 
-      {isLoading && (
-        <div className="flex justify-center py-4">
-          <EzSpinner label="Carregando anexos…" />
+      {selectedFile && (
+        <div className="flex items-center justify-end gap-2">
+          <span
+            className="truncate text-sm text-gray-700"
+            title={selectedFile.name}
+          >
+            {selectedFile.name}
+          </span>
+          <EzButton
+            type="button"
+            size="small"
+            onClick={handleUpload}
+            disabled={uploadMutation.isPending}
+          >
+            {uploadMutation.isPending ? 'Enviando…' : 'Anexar arquivo'}
+          </EzButton>
         </div>
-      )}
-
-      {attachments && attachments.length === 0 && (
-        <p className="text-sm text-gray-500">
-          Nenhum anexo neste chamado ainda.
-        </p>
       )}
 
       {attachments && attachments.length > 0 && (
@@ -178,33 +208,6 @@ export function TicketAttachments({ ticketId }: TicketAttachmentsProps) {
           ))}
         </ul>
       )}
-
-      <div className="flex flex-wrap items-center gap-2 pt-2">
-        <input
-          id="attachment-file"
-          ref={fileInputRef}
-          type="file"
-          onChange={(e) => setSelectedFile(e.target.files?.[0] ?? null)}
-          className="sr-only"
-        />
-        <label
-          htmlFor="attachment-file"
-          className="cursor-pointer rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-80"
-        >
-          Selecionar arquivo
-        </label>
-        <span className="truncate text-sm text-gray-500">
-          {selectedFile ? selectedFile.name : 'Nenhum arquivo selecionado'}
-        </span>
-        <EzButton
-          type="button"
-          size="small"
-          onClick={handleUpload}
-          disabled={!selectedFile || uploadMutation.isPending}
-        >
-          {uploadMutation.isPending ? 'Enviando…' : 'Anexar arquivo'}
-        </EzButton>
-      </div>
 
       {deleteMutation.isError && (
         <EzAlert variant="error" role="alert">
