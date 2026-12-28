@@ -10,6 +10,7 @@ import { useEscapeLayer } from '../hooks/useEscapeLayer';
 import { ArrowLeft, FileText } from 'lucide-react';
 import { api } from '../lib/api';
 import { attachmentRefusalWarning } from '../lib/attachmentRefusal';
+import { useCommercialOrganizationChoice } from '../hooks/useCommercialOrganizationChoice';
 import { useAuthStore } from '../stores/authStore';
 import type { Ticket, TicketPriority } from '../hooks/useTickets';
 import type { TicketFormValues } from '../components/tickets/TicketForm';
@@ -81,6 +82,9 @@ export function CreateTicketPage() {
   const isClientBase =
     currentUser?.role === 'CLIENT' || currentUser?.role === 'CLIENT_MASTER';
   const [organizationId, setOrganizationId] = useState('');
+  const commercialChoice = useCommercialOrganizationChoice();
+  // Cliente que a API recusou como empresa comercial; enquanto houver, o erro oferece a saída.
+  const [refusedOrganizationId, setRefusedOrganizationId] = useState('');
 
   const { data: organizations = [] } = useQuery({
     queryKey: ['organizations', { active: true }],
@@ -127,12 +131,16 @@ export function CreateTicketPage() {
         serviceDeskId: string;
         priority?: TicketPriority;
         attachmentCount?: number;
+        commercialOrganizationId?: string;
       } = {
         title: values.title,
         description: values.description,
         serviceDeskId: values.serviceDeskId,
         priority: values.priority,
         attachmentCount: values.attachments?.length ?? 0,
+        commercialOrganizationId: commercialChoice.commercialOrganizationFor(
+          values.organizationId,
+        ),
       };
       if (selectedCatalogItem && selectedCatalogItem.id !== 'custom') {
         payload.catalogItemId = selectedCatalogItem.id;
@@ -198,8 +206,11 @@ export function CreateTicketPage() {
     onSettled: () => {
       submittingRef.current = false;
     },
-    onError: (error) => {
-      setSubmitError(apiErrorMessage(error) ?? GENERIC_SUBMIT_ERROR);
+    onError: (error, values) => {
+      const message = apiErrorMessage(error) ?? GENERIC_SUBMIT_ERROR;
+      setSubmitError(message);
+      if (message.includes('empresa comercial'))
+        setRefusedOrganizationId(values.organizationId ?? '');
     },
   });
 
@@ -410,8 +421,32 @@ export function CreateTicketPage() {
           selectedCatalogItem?.id === 'custom' ? undefined : selectedCatalogItem
         }
         lockedOrganizationId={organizationId || undefined}
+        organizationHint={commercialChoice.hintFor}
+        submitErrorAction={
+          refusedOrganizationId && (
+            <EzButton
+              type="button"
+              variant="tertiary"
+              size="small"
+              label="Abrir sem definir a empresa comercial"
+              onClick={() => {
+                // Só registra a decisão; quem envia de novo é a pessoa.
+                commercialChoice.declineOrganization(refusedOrganizationId);
+                setRefusedOrganizationId('');
+                setSubmitError(null);
+              }}
+            />
+          )
+        }
         onSubmit={(values) => {
           if (submittingRef.current) return;
+          setRefusedOrganizationId('');
+          if (commercialChoice.isUndecided && values.organizationId) {
+            setSubmitError(
+              'Suas permissões ainda estão carregando. Tente de novo em instantes.',
+            );
+            return;
+          }
           submittingRef.current = true;
           setSubmitError(null);
           setSavedNotice(false);

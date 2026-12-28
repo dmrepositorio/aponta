@@ -8,6 +8,7 @@ import {
   IsUUID,
   MaxLength,
   Min,
+  ValidateIf,
 } from 'class-validator';
 import { TicketPriority } from '@prisma/client';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
@@ -82,4 +83,13 @@ export class CreateTicketDto {
   @IsOptional()
   @IsBoolean()
   semCatalogo?: boolean;
+
+  @ApiPropertyOptional({
+    description:
+      'Empresa comercial do chamado, vinculada à mesa. Só para quem tem autorização comercial; sem ela, vale a organização do solicitante.',
+  })
+  // Não é IsOptional: ele aceitaria null, e null explícito deve ser recusado (#1051).
+  @ValidateIf((_dto, value) => value !== undefined)
+  @IsUUID()
+  commercialOrganizationId?: string;
 }

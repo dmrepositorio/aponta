@@ -13,7 +13,7 @@ import { EzAlert, EzButton, EzDateInput, EzForm } from '../ds';
 import { TicketFormClassificationFields } from './TicketFormClassificationFields';
 import { TicketFormContentFields } from './TicketFormContentFields';
 import { TicketFormRelationFields } from './TicketFormRelationFields';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { CalendarClock } from 'lucide-react';
 
 interface ServiceDesk {
@@ -72,6 +72,10 @@ interface TicketFormProps {
   catalogOverride?: CatalogItem | null;
   /** Cliente escolhido no catálogo: chega preenchido e travado. */
   lockedOrganizationId?: string;
+  /** Diz se o Cliente define a empresa comercial ou só filtra (issue 1051). */
+  organizationHint?: (organizationId?: string) => string | undefined;
+  /** Saída oferecida junto do erro de envio, sem perder o que foi digitado. */
+  submitErrorAction?: ReactNode;
   /** Avisa a página quando o formulário passa a ter (ou deixa de ter) alterações não enviadas. */
   onDirtyChange?: (dirty: boolean) => void;
 }
@@ -90,6 +94,8 @@ export function TicketForm({
   submitError,
   catalogOverride,
   lockedOrganizationId,
+  organizationHint,
+  submitErrorAction,
   onDirtyChange,
 }: TicketFormProps) {
   const currentUser = useAuthStore((state) => state.user);
@@ -287,6 +293,7 @@ export function TicketForm({
         isClientRole={currentUser?.role === 'CLIENT'}
         catalogOverride={catalogOverride}
         lockedOrganizationId={lockedOrganizationId}
+        organizationHint={organizationHint?.(watchOrgId)}
       />
 
       <TicketFormContentFields
@@ -307,7 +314,12 @@ export function TicketForm({
         setSelectedParent={setSelectedParent}
       />
 
-      {submitError && <EzAlert variant="error">{submitError}</EzAlert>}
+      {submitError && (
+        <EzAlert variant="error">
+          {submitError}
+          {submitErrorAction && <div className="mt-2">{submitErrorAction}</div>}
+        </EzAlert>
+      )}
 
       {/* Anuncia o envio a leitores de tela; só existe enquanto envia, para não repetir o role=status de outros avisos da tela. */}
       {isSubmitting && (

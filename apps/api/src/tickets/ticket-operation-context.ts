@@ -8,6 +8,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { DeskAccess } from '../service-desks/desk-access';
 import { assertListedAgentMayMutate } from '../service-desks/desk-policy';
 import { CurrentUserPayload } from './decorators/current-user.decorator';
+import { CommercialOrganizationAccess } from './commercial-organization-access';
 import { TicketTransitionAccess } from './ticket-transition-access';
 
 export const UNIQUE_CONSTRAINT_VIOLATION = 'P2002';
@@ -26,6 +27,8 @@ export interface TicketOperationContext {
   // Opcionais pelo mesmo motivo do construtor do service: specs sem a flag montam sem eles.
   deskAccess?: DeskAccess;
   scope?: ScopeAccess;
+  /** Ausente nega a escolha explícita da empresa comercial (#1051). */
+  commercialAccess?: CommercialOrganizationAccess;
   logger: Logger;
   /** O `findOne` do próprio service: `remove` e `updateParent` conferem a visibilidade por ele. */
   findOne(id: string, currentUser: CurrentUserPayload): Promise<Ticket>;

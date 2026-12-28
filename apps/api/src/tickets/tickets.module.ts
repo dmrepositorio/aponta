@@ -32,6 +32,7 @@ import { AttachmentsService } from './attachments.service';
 import { PrismaModule } from '../prisma/prisma.module';
 import { FeatureFlagsModule } from '../feature-flags/feature-flags.module';
 import { AttachmentAccess } from './attachment-access';
+import { CommercialOrganizationAccess } from './commercial-organization-access';
 import { TicketTransitionAccess } from './ticket-transition-access';
 import { PermissionsModule } from '../permissions/permissions.module';
 import { CommentsModule } from '../comments/comments.module';
@@ -78,6 +79,7 @@ import { ScopeAccess } from '../core/security/scope-access';
     AttachmentsService,
     AttachmentAccess,
     TicketTransitionAccess,
+    CommercialOrganizationAccess,
     DeskAccess,
     ScopeAccess,
   ],

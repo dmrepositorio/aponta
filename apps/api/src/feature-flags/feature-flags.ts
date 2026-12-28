@@ -133,10 +133,22 @@ export const FEATURE_FLAGS: readonly FeatureFlag[] = [
     defaultValue: false,
     removeBy: '2027-03-31',
   },
+  {
+    key: 'ticket-commercial-organization-on-create',
+    description:
+      'Definir a empresa comercial do chamado na abertura, por quem tem autorização comercial (#1051)',
+    owner: 'alfredo',
+    defaultValue: false,
+    removeBy: '2027-03-31',
+  },
 ];
 
 /** Chave tipada da flag "tudo por regras" (#523); env FEATURE_RBAC_PERMISSION_ONLY. */
 export const RBAC_PERMISSION_ONLY_FLAG = 'rbac-permission-only';
+
+/** Escolha da empresa comercial na abertura (#1051); env FEATURE_TICKET_COMMERCIAL_ORGANIZATION_ON_CREATE. */
+export const COMMERCIAL_ORGANIZATION_ON_CREATE_FLAG =
+  'ticket-commercial-organization-on-create';
 
 export const FEATURE_FLAGS_TOKEN = 'FEATURE_FLAGS';
 export const FEATURE_ENV_TOKEN = 'FEATURE_ENV';

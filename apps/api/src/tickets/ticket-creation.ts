@@ -1,8 +1,15 @@
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import { Prisma, Ticket, TicketPriority, TicketStatus } from '@prisma/client';
-import { assertDeskAllowsOpen } from '../service-desks/desk-policy';
+import {
+  assertDeskAllowsOpen,
+  isDeskUsableBy,
+} from '../service-desks/desk-policy';
 import { CurrentUserPayload } from './decorators/current-user.decorator';
 import { CreateTicketDto } from './dto/create-ticket.dto';
+import {
+  assertMayChooseCommercialOrganization,
+  lockCommercialOrganizationLink,
+} from './ticket-commercial-organization';
 import { ticketDescriptionFields } from './ticket-description-fields';
 import {
   deskActorFor,
@@ -59,6 +66,8 @@ export async function createTicket(
   user: CurrentUserPayload,
 ): Promise<Ticket> {
   const requesterId = user.id;
+  if (dto.commercialOrganizationId !== undefined)
+    await assertMayChooseCommercialOrganization(ctx, user);
   let priority = dto.priority ?? TicketPriority.MEDIUM;
   let serviceDeskId = dto.serviceDeskId;
 
@@ -109,6 +118,7 @@ export async function createTicket(
       'Invalid serviceDeskId: service desk does not exist',
     );
   }
+  const actor = await deskActorFor(ctx, user);
   assertDeskAllowsOpen({
     desk: serviceDesk,
     user,
@@ -123,8 +133,17 @@ export async function createTicket(
     priority,
     resourceGroup: dto.resourceGroup,
     attachmentCount: dto.attachmentCount ?? 0,
-    actor: await deskActorFor(ctx, user),
+    actor,
   });
+  // A mesa é a final, já trocada pelo catálogo. A abertura comum aceita casos que o alcance de mesas
+  // recusa, e a escolha comercial não pode aproveitá-los (#1051).
+  if (
+    dto.commercialOrganizationId !== undefined &&
+    !isDeskUsableBy(serviceDesk, user, actor)
+  )
+    throw new ForbiddenException(
+      'Você não atende a mesa escolhida para definir a empresa comercial',
+    );
   // Depois das checagens de acesso e da mesa, antes de gravar (GH-368).
   const descriptionFields = ticketDescriptionFields(dto.description);
   const slaEnabled = serviceDesk.slaControlEnabled !== false;
@@ -144,6 +163,12 @@ export async function createTicket(
   for (let attempt = 0; attempt < MAX_PROTOCOL_RETRY_ATTEMPTS; attempt++) {
     try {
       return await ctx.prisma.$transaction(async (tx) => {
+        if (dto.commercialOrganizationId !== undefined)
+          await lockCommercialOrganizationLink(
+            tx,
+            dto.commercialOrganizationId,
+            serviceDeskId,
+          );
         const highest = await tx.ticket.findFirst({
           where: { protocol: { startsWith: yearPrefix } },
           orderBy: { protocol: 'desc' },
@@ -158,7 +183,8 @@ export async function createTicket(
             ...descriptionFields,
             serviceDeskId: serviceDeskId,
             requesterId,
-            commercialOrganizationId: requester?.organizationId ?? null,
+            commercialOrganizationId:
+              dto.commercialOrganizationId ?? requester?.organizationId ?? null,
             status: serviceDesk.defaultOpenStatus ?? TicketStatus.OPEN,
             stageId: serviceDesk.stages[0]?.id,
             priority,

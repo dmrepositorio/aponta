@@ -10,6 +10,7 @@ import {
 } from './dto/ticket-query.dto';
 import { CurrentUserPayload } from './decorators/current-user.decorator';
 import { MaskAccess } from '../comments/mask-access';
+import { CommercialOrganizationAccess } from './commercial-organization-access';
 import { TicketTransitionAccess } from './ticket-transition-access';
 import { ScopeAccess } from '../core/security/scope-access';
 import { DeskAccess } from '../service-desks/desk-access';
@@ -52,6 +53,8 @@ export class TicketsService {
     // Opcional: specs que montam o service sem a flag seguem com o ator da mesa por perfil.
     @Optional() private readonly deskAccess?: DeskAccess,
     @Optional() private readonly scope?: ScopeAccess,
+    @Optional()
+    private readonly commercialAccess?: CommercialOrganizationAccess,
   ) {
     this.operations = {
       prisma,
@@ -60,6 +63,7 @@ export class TicketsService {
       transitionAccess,
       deskAccess,
       scope,
+      commercialAccess,
       logger: this.logger,
       findOne: (id, currentUser) => this.findOne(id, currentUser),
     };
@@ -84,6 +88,7 @@ export class TicketsService {
       this.transitionAccess,
       this.deskAccess,
       this.scope,
+      this.commercialAccess,
     );
   }
 

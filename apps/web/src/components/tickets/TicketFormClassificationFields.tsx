@@ -24,6 +24,7 @@ interface TicketFormClassificationFieldsProps {
   disabled?: boolean;
   catalogOverride?: CatalogItem | null;
   lockedOrganizationId?: string;
+  organizationHint?: string;
 }
 
 export function TicketFormClassificationFields({
@@ -37,6 +38,7 @@ export function TicketFormClassificationFields({
   disabled = false,
   catalogOverride,
   lockedOrganizationId,
+  organizationHint,
 }: TicketFormClassificationFieldsProps) {
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6 pb-6 border-b border-gray-100">
@@ -57,7 +59,7 @@ export function TicketFormClassificationFields({
               value={field.value || null}
               onChange={(value) => field.onChange(value ?? '')}
               hasError={!!errors.organizationId}
-              message={errors.organizationId?.message}
+              message={errors.organizationId?.message ?? organizationHint}
               disabled={disabled || isClientRole || !!lockedOrganizationId}
             />
           )}
