@@ -537,9 +537,11 @@ describe('TicketDetailPage', () => {
         : get(url, config),
     );
     await user.click(header.getByTestId('ticket-header-play-btn'));
-    await user.selectOptions(
-      await header.findByLabelText('Contrato para iniciar'),
-      'c2',
+    await user.click(
+      await header.findByRole('combobox', { name: 'Contrato para iniciar' }),
+    );
+    await user.click(
+      await screen.findByRole('option', { name: 'Desenvolvimento' }),
     );
     await user.click(header.getByTestId('ticket-header-play-btn'));
     await header.findByTestId('ticket-header-stop-btn');

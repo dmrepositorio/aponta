@@ -93,7 +93,7 @@ export function TicketWorklogs({
   const createMutation = useCreateWorklog(ticketId);
   const deleteMutation = useDeleteWorklog(ticketId);
 
-  const localTimer = useActivityTimer(ticketId);
+  const localTimer = useActivityTimer(timerFromParent ? '' : ticketId);
   const {
     items: preAppointments,
     running,
@@ -287,6 +287,7 @@ export function TicketWorklogs({
       {/* Main Apontamentos Panel */}
       <section className="space-y-4 bg-white rounded-control border border-gray-200 p-5 shadow-xs">
         <TicketWorklogsHeader
+          timerInHeader={!!timerFromParent}
           timerSeconds={timerSeconds}
           timerActive={timerActive}
           timerPaused={timerPaused}
@@ -333,6 +334,7 @@ export function TicketWorklogs({
 
         {preAppointments.length > 0 && (
           <TicketWorklogsPreAppointments
+            timerInHeader={!!timerFromParent}
             preAppointments={preAppointments}
             pagedPreAppointments={pagedPreAppointments}
             prePage={prePage}
