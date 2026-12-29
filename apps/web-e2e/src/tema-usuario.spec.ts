@@ -34,6 +34,8 @@ async function deskContrast(page: Page) {
     .getByText('Mesa: Todas');
   await expect(text).toBeVisible();
   return text.evaluate((label) => {
+    // Ao carregar as preferências do quadro, o Kanban pode substituir o nó entre as leituras.
+    if (!label.isConnected) return Number.NaN;
     // O texto e o botão são transparentes. A superfície fica no primeiro pai opaco.
     let surface = label;
     while (
