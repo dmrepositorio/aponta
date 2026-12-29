@@ -55,6 +55,7 @@ function show(
   estimate: object,
   role: 'AGENT' | 'AGENT_MASTER' | 'ADMIN' | 'CLIENT' = 'AGENT',
   enabled = true,
+  currentTicket = ticket,
 ) {
   useAuthStore.setState({
     token: 'fixture',
@@ -65,7 +66,7 @@ function show(
       return { data: { permissions: ['CREATE_EDIT_WORKLOGS'] } };
     if (url === '/feature-flags')
       return { data: { 'technical-estimates': enabled } };
-    if (url === '/tickets/t-1') return { data: ticket };
+    if (url === '/tickets/t-1') return { data: { ...currentTicket } };
     if (url === path) {
       if (estimate instanceof Error) throw estimate;
       return { data: estimate };
@@ -92,6 +93,18 @@ function show(
 describe('#1063 estimativa técnica', () => {
   beforeEach(() => {
     vi.resetAllMocks();
+  });
+  it('#1064 atualiza o prazo de resolução ao iniciar o cronômetro sem mudar o de resposta', async () => {
+    const currentTicket = { ...ticket };
+    const user = show(saved, 'AGENT', true, currentTicket);
+    vi.mocked(api.post).mockImplementation(async () => {
+      currentTicket.resolveDeadline = '2026-12-28T19:00:00Z';
+      return { data: { id: 'pre-1' } };
+    });
+    expect(await screen.findByText('28/12/2026 14:00')).toBeVisible();
+    await user.click(await screen.findByTestId('ticket-header-play-btn'));
+    expect(await screen.findByText('28/12/2026 16:00')).toBeVisible();
+    expect(screen.getByText('28/12/2026 12:00')).toBeVisible();
   });
   it('encaminha o início pela aba Geral, exige minutos positivos e não inicia sem nova ação', async () => {
     const estimate = { ...pending };
