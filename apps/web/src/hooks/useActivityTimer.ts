@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { brasiliaTimeString } from '../lib/brasiliaTime';
 import { api } from '../lib/api';
+import { useAuthStore } from '../stores/authStore';
 import type { Contract } from './useContracts';
 import {
   useCreatePreAppointment,
@@ -45,7 +46,11 @@ export function useActivityTimer(ticketId: string): ActivityTimer {
   const pauseMut = usePausePreAppointment(ticketId);
   const resumeMut = useResumePreAppointment(ticketId);
 
-  const running = items.find((item) => !item.ending);
+  // A lista é compartilhada, mas os controles do cronômetro são pessoais.
+  const authorId = useAuthStore((state) => state.user?.sub);
+  const running = items.find(
+    (item) => item.authorId === authorId && !item.ending,
+  );
   const [timerSeconds, setTimerSeconds] = useState(0);
 
   const timerActive = Boolean(running);
@@ -133,7 +138,6 @@ export function useActivityTimer(ticketId: string): ActivityTimer {
     const targetId = id || running?.id;
     if (!targetId) return;
     await deleteMut.mutateAsync(targetId);
-    setTimerSeconds(0);
   };
 
   return {

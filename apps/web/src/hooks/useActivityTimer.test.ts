@@ -106,7 +106,7 @@ describe('useActivityTimer', () => {
   });
 
   afterEach(() => {
-    useAuthStore.setState({ user: null });
+    act(() => useAuthStore.setState({ user: null }));
     vi.useRealTimers();
   });
 
