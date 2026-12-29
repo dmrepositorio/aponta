@@ -235,7 +235,7 @@ export function TechnicalEstimatePanel({
     <section
       data-testid="technical-estimate"
       aria-label="Estimativa técnica"
-      className="mb-4 space-y-3 rounded-control border border-gray-200 bg-white p-4 text-gray-900"
+      className="mb-4 space-y-3 rounded-control border border-gray-200 bg-surface p-4 text-gray-900"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">

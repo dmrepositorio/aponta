@@ -105,6 +105,8 @@
      No claro é o branco de sempre; o tema escuro redefine. `gray-70` segue branco nos dois temas
      porque é o texto sobre botão de marca (`text-gray-70`), não superfície. */
   --color-surface: #ffffff;
+  /* A legenda mantém a mesma tinta sobre as fatias claras nos dois temas. */
+  --color-chart-ink: #0b0c0e;
 
   /* Grid tokens (Sankhya DS parity) */
   --color-grid-row-hover: #e4eaf1;
@@ -413,6 +415,6 @@
 :root[data-theme='dark'] .stroke-white {
   stroke: var(--color-surface);
 }
-:root[data-theme='dark'] circle[fill='white'] {
+:root[data-theme='dark'] [data-partial='true'] {
   fill: var(--color-surface);
 }

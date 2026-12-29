@@ -59,7 +59,7 @@ export const NativePicker = forwardRef<
 
     const wrapperClasses = cn(
       'relative flex items-center w-full overflow-hidden transition-colors border',
-      'rounded-[12px] bg-white group',
+      'rounded-[12px] bg-surface group',
       fieldHeight.standard,
       'ez-focus-within',
       hasError

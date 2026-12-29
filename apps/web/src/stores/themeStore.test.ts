@@ -22,10 +22,18 @@ beforeEach(() => {
 
 describe('themeStore (#721)', () => {
   it('AC-01: troca a tela na hora, antes de a API responder', async () => {
-    vi.mocked(api.put).mockReturnValue(new Promise(() => undefined));
-    void useThemeStore.getState().setPreference('dark');
+    let release = () => {};
+    vi.mocked(api.put).mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          release = () => resolve({ data: {} });
+        }),
+    );
+    const pending = useThemeStore.getState().setPreference('dark');
     expect(htmlTheme()).toBe('dark');
     expect(useThemeStore.getState().preference).toBe('dark');
+    release();
+    await pending;
   });
 
   it('AC-02: uma leitura pendente não desfaz a escolha mais recente', async () => {

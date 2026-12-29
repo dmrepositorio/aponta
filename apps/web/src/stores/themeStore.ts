@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { useAuthStore } from './authStore';
 import { api } from '../lib/api';
 import {
   DEFAULT_THEME,
@@ -27,23 +28,47 @@ const adopt = (preference: ThemePreference) => {
   return preference;
 };
 
+// Uma troca local ou nova sessão torna obsoleta a leitura anterior.
+let revision = 0;
+let pendingSave: { session: string | null; done: Promise<void> } | undefined;
+
+async function savePreference(
+  preference: ThemePreference,
+  session: string | null,
+) {
+  const previous = pendingSave;
+  if (previous && previous.session === session) await previous.done;
+  if (session !== useAuthStore.getState().token) return;
+  try {
+    await api.put(APPEARANCE_URL, { theme: preference });
+  } catch {
+    // Sem rede, a escolha continua valendo neste navegador.
+  }
+}
+
 export const useThemeStore = create<ThemeState>((set, get) => ({
   preference: readStoredTheme(),
 
   async setPreference(preference) {
+    revision++;
     set({ preference: adopt(preference) });
-    try {
-      await api.put(APPEARANCE_URL, { theme: preference });
-    } catch {
-      // Sem rede ou sessão vencida: a escolha vale neste navegador e é regravada na próxima troca.
-    }
+    // A tela muda imediatamente, mas o servidor deve receber as escolhas em ordem.
+    const session = useAuthStore.getState().token;
+    const done = savePreference(preference, session);
+    pendingSave = { session, done };
+    await done;
+    if (pendingSave?.done === done) pendingSave = undefined;
   },
 
   async loadFromServer() {
+    const request = ++revision;
+    const session = useAuthStore.getState().token;
     try {
       const { data: saved } = await api.get<{ theme?: unknown }>(
         APPEARANCE_URL,
       );
+      if (request !== revision || session !== useAuthStore.getState().token)
+        return;
       set({
         preference: adopt(
           isThemePreference(saved?.theme) ? saved.theme : DEFAULT_THEME,

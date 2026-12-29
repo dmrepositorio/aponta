@@ -75,7 +75,7 @@ export function TicketListTable({
     <tr
       key={ticket.id}
       {...openProps(ticket)}
-      className="bg-white cursor-pointer border-b border-gray-100 last:border-0 hover:bg-grid-row-hover focus-within:bg-grid-row-hover focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-500"
+      className="bg-surface cursor-pointer border-b border-gray-100 last:border-0 hover:bg-grid-row-hover focus-within:bg-grid-row-hover focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-500"
     >
       {visibleColumns.map((col, index) => (
         <td
