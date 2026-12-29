@@ -26,6 +26,8 @@ import { TicketAppointments } from '../components/ticket-detail/TicketAppointmen
 import { TicketValuation } from '../components/ticket-detail/TicketValuation';
 import { TicketGithub } from '../components/ticket-detail/TicketGithub';
 import { TicketHistory } from '../components/ticket-detail/TicketHistory';
+import { TechnicalEstimatePanel } from '../components/ticket-detail/TechnicalEstimatePanel';
+import { useTechnicalEstimate } from '../hooks/useTechnicalEstimate';
 import { useActivityTimer } from '../hooks/useActivityTimer';
 import { useEscapeLayer } from '../hooks/useEscapeLayer';
 import { useTicket } from '../hooks/useTicket';
@@ -95,6 +97,9 @@ export function TicketDetailPage() {
     !!ticket &&
     isTicketSectionEnabled(ticket, 'WORKLOGS');
   const activityTimer = useActivityTimer(showTimer ? ticket.id : '');
+  const technical = useTechnicalEstimate(showTimer ? ticket.id : '', () =>
+    setActiveTab('apontamentos'),
+  );
   const [timerError, setTimerError] = useState('');
   // DMTE-560: excluir ticket só aparece para quem tem DELETE_TICKETS no grupo (sem bypass de ADMIN).
   const permissions = useEffectivePermissions().data;
@@ -284,7 +289,7 @@ export function TicketDetailPage() {
         <TicketHeader
           key={ticket.id}
           ticket={ticket}
-          timer={showTimer ? activityTimer : undefined}
+          timer={showTimer ? technical.guardTimer(activityTimer) : undefined}
           onDelete={canDeleteTickets ? () => setDeleteOpen(true) : undefined}
           onTimerError={setTimerError}
           onChooseContract={() => {
@@ -338,10 +343,14 @@ export function TicketDetailPage() {
               className={activeTab === 'apontamentos' ? 'block' : 'hidden'}
               data-testid="tab-panel-apontamentos"
             >
+              <TechnicalEstimatePanel key={ticket.id} controls={technical} />
               <TicketWorklogs
                 ticketId={ticket.id}
                 isModalOpen={isWorklogModalOpen}
-                onModalOpenChange={setIsWorklogModalOpen}
+                onModalOpenChange={(open) => {
+                  if (!open || technical.allowFirstEntry())
+                    setIsWorklogModalOpen(open);
+                }}
                 timer={activityTimer}
                 nextStages={ticket.nextStages}
               />

@@ -90,7 +90,9 @@ function show(
 }
 
 describe('#1063 estimativa técnica', () => {
-  beforeEach(() => vi.resetAllMocks());
+  beforeEach(() => {
+    vi.resetAllMocks();
+  });
   it('encaminha o início pela aba Geral, exige minutos positivos e não inicia sem nova ação', async () => {
     const estimate = { ...pending };
     const user = show(estimate);
@@ -167,7 +169,7 @@ describe('#1063 estimativa técnica', () => {
     await user.type(screen.getByLabelText('Minutos'), '30');
     expect(confirm).toBeDisabled();
     await user.type(
-      screen.getByLabelText('Justificativa'),
+      screen.getByRole('textbox', { name: 'Justificativa' }),
       ' Mudança de escopo ',
     );
     await user.click(confirm);
