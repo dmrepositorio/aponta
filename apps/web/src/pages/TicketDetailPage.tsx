@@ -348,8 +348,8 @@ export function TicketDetailPage() {
                 ticketId={ticket.id}
                 hoursInEstimate={technical.hoursInEstimate}
                 isModalOpen={isWorklogModalOpen}
-                onModalOpenChange={(open) => {
-                  if (!open || technical.allowFirstEntry())
+                onModalOpenChange={async (open) => {
+                  if (!open || (await technical.allowFirstEntry()))
                     setIsWorklogModalOpen(open);
                 }}
                 timer={activityTimer}

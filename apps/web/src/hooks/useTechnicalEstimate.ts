@@ -68,11 +68,15 @@ export function useTechnicalEstimate(
     setEditingId(ticketId);
   }
 
-  function allowFirstEntry() {
+  async function allowFirstEntry() {
     if (!enabled) return true;
-    if (!estimate.isError && estimate.data?.minutes) return true;
+    // Compartilha a consulta em curso para não perder o clique em redes lentas.
+    const result = estimate.isPending
+      ? await estimate.refetch({ cancelRefetch: false })
+      : estimate;
+    if (!result.isError && result.data?.minutes) return true;
     showWorklogs();
-    if (!estimate.isError && estimate.data?.canCreate) edit();
+    if (!result.isError && result.data?.canCreate) edit();
     return false;
   }
 
@@ -89,7 +93,7 @@ export function useTechnicalEstimate(
     guardTimer: (timer: ActivityTimer): ActivityTimer => ({
       ...timer,
       handleStartTimer: async (contractId) => {
-        if (allowFirstEntry()) await timer.handleStartTimer(contractId);
+        if (await allowFirstEntry()) await timer.handleStartTimer(contractId);
       },
     }),
   };
