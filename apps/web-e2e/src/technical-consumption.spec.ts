@@ -74,6 +74,40 @@ if (process.env['FEATURE_TECHNICAL_ESTIMATES'] === 'true') {
         path: info.outputPath('simultaneo.png'),
         fullPage: true,
       });
+      const table = page.getByRole('table', {
+        name: 'Apontamentos do chamado',
+      });
+      const mine = page.getByTestId('worklog-item-' + first);
+      await expect.soft(mine).toContainText('Ana Costa', { timeout: 1200 });
+      await expect
+        .soft(page.getByTestId('worklog-item-' + second))
+        .toContainText('Bruno Lima', { timeout: 1200 });
+      await expect.soft(mine.locator('time')).toHaveCount(2, { timeout: 1200 });
+      const more = table.getByRole('button', {
+        name: 'Mais opções de ordenação',
+      });
+      await expect(more).toBeHidden();
+      await page.setViewportSize({ width: 390, height: 900 });
+      await expect(more).toBeVisible();
+      await expect(table.getByTestId('worklog-sort-author-btn')).toBeHidden();
+      await more.click();
+      await table.getByTestId('worklog-sort-author-btn').click();
+      await expect(table.locator('th[aria-sort]')).toHaveAttribute(
+        'aria-sort',
+        'ascending',
+      );
+      await page.screenshot({
+        path: info.outputPath('historico-celular.png'),
+        fullPage: true,
+      });
+      for (const width of [390, 320]) {
+        await page.setViewportSize({ width, height: 900 });
+        expect(
+          await table.evaluate(
+            (el) => el.scrollWidth <= el.parentElement!.clientWidth,
+          ),
+        ).toBe(true);
+      }
       const cancel = (id: string, actor = f.agent) =>
         request.delete(url + '/worklogs/' + id, { headers: actor.headers });
       expect((await cancel(first)).ok()).toBeTruthy();
