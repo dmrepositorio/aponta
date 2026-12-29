@@ -36,10 +36,21 @@ export function useWorklogApprovals() {
 export function useDecideWorklogApproval() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async ({ id, note }: { id: string; note?: string }) =>
+    mutationFn: async ({
+      id,
+      note,
+    }: {
+      id: string;
+      ticketId: string;
+      note?: string;
+    }) =>
       note === undefined
         ? (await api.post(`/worklog-approvals/${id}/approve`)).data
         : (await api.post(`/worklog-approvals/${id}/reject`, { note })).data,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: KEY }),
+    onSuccess: (_, { ticketId }) =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: KEY }),
+        queryClient.invalidateQueries({ queryKey: ['tickets', ticketId] }),
+      ]),
   });
 }

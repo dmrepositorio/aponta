@@ -10,6 +10,7 @@ import {
 import { TicketWorklogsTimerControls } from './TicketWorklogsTimerControls';
 
 export function TicketWorklogsHeader({
+  timerInHeader,
   timerSeconds,
   timerActive,
   timerPaused,
@@ -28,11 +29,12 @@ export function TicketWorklogsHeader({
   running,
   applyPreToForm,
 }: WorklogTimerControls & {
+  timerInHeader?: boolean;
   contractId: string;
   setFormError: (message: string | null) => void;
   setIsModalOpen: (open: boolean) => void;
   worklogs: Worklog[];
-  totalMinutes: number;
+  totalMinutes?: number;
   billableMinutes: number;
   nonBillableMinutes: number;
   running: PreAppointment | null | undefined;
@@ -49,27 +51,33 @@ export function TicketWorklogsHeader({
 
       <div className="flex flex-wrap items-center gap-3">
         {/* Activity Timer Controls */}
-        <TicketWorklogsTimerControls
-          timerSeconds={timerSeconds}
-          timerActive={timerActive}
-          timerPaused={timerPaused}
-          handleStartTimer={handleStartTimer}
-          handleResumeTimer={handleResumeTimer}
-          handlePauseTimer={handlePauseTimer}
-          handleStopTimer={handleStopTimer}
-          handleCancelTimer={handleCancelTimer}
-          contractId={contractId}
-          setFormError={setFormError}
-          setIsModalOpen={setIsModalOpen}
-        />
+        {!timerInHeader && (
+          <TicketWorklogsTimerControls
+            timerSeconds={timerSeconds}
+            timerActive={timerActive}
+            timerPaused={timerPaused}
+            handleStartTimer={handleStartTimer}
+            handleResumeTimer={handleResumeTimer}
+            handlePauseTimer={handlePauseTimer}
+            handleStopTimer={handleStopTimer}
+            handleCancelTimer={handleCancelTimer}
+            contractId={contractId}
+            setFormError={setFormError}
+            setIsModalOpen={setIsModalOpen}
+          />
+        )}
 
         {worklogs.length > 0 && (
           <div className="hidden sm:flex items-center gap-2 text-[13px]">
-            <span className="font-semibold text-gray-800">Total:</span>
-            <span className="font-mono font-bold text-brand-700 bg-brand-50 px-2 py-0.5 rounded-[4px] border border-brand-200">
-              {formatWorklogMinutes(totalMinutes)}
-            </span>
-            <span className="text-gray-400">|</span>
+            {totalMinutes !== undefined && (
+              <>
+                <span className="font-semibold text-gray-800">Total:</span>
+                <span className="font-mono font-bold text-brand-700 bg-brand-50 px-2 py-0.5 rounded-[4px] border border-brand-200">
+                  {formatWorklogMinutes(totalMinutes)}
+                </span>
+                <span className="text-gray-400">|</span>
+              </>
+            )}
             <span className="text-gray-600">
               Faturável:{' '}
               <strong className="text-green-700">

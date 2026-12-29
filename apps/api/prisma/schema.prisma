@@ -445,6 +445,7 @@ model Holiday {
 }
 
 model Ticket {
+  technicalEstimate TechnicalEstimate?
   technicalDeliveries TicketTechnicalDelivery[]
   githubIssueAttempts TicketGithubIssueAttempt[]
   githubLinks TicketGithubLink[]
@@ -1151,6 +1152,7 @@ enum NotificationType {
   WORKLOG_AUTOCLOSE
   WORKLOG_APPROVAL_PENDING
   WORKLOG_APPROVAL_DECIDED
+  WORKLOG_FIRST_MISSING
 }
 
 /// DMTE-462 T6: aviso guardado dentro do sistema para um usuário, mostrado no sino.
@@ -1334,4 +1336,36 @@ model TicketGithubIssueAttempt {
   createdAt   DateTime @default(now())
 
   @@index([ticketId])
+}
+
+/// Independente do Worklog e do cronômetro para que o cancelamento preserve o marco do SLA.
+model TechnicalEstimate {
+  ticketId         String   @id
+  ticket           Ticket   @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  minutes          Int
+  startedAt        DateTime?
+  originalDeadline DateTime?
+  history          TechnicalEstimateRevision[]
+}
+
+model TechnicalEstimateRevision {
+  id               Int      @id @default(autoincrement())
+  ticketId         String
+  estimate         TechnicalEstimate @relation(fields: [ticketId], references: [ticketId], onDelete: Cascade)
+  authorId         String
+  authorName       String
+  createdAt        DateTime @default(now())
+  minutes          Int
+  previousMinutes  Int?
+  previousDeadline DateTime?
+  resolveDeadline  DateTime?
+  reason           String?
+
+  @@index([ticketId, id])
+}
+
+/// Corte inicial dos avisos, independente de reinícios do executor.
+model TechnicalReminderPolicy {
+  id          Int      @id
+  enabledFrom DateTime @default(now())
 }

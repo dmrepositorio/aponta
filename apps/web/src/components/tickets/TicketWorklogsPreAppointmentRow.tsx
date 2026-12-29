@@ -12,6 +12,7 @@ export type PreAppointmentRowActions = Pick<
   WorklogTimerControls,
   'timerPaused' | 'handleResumeTimer' | 'handlePauseTimer' | 'handleCancelTimer'
 > & {
+  timerInHeader?: boolean;
   running: PreAppointment | null | undefined;
   handleOpenFromPre: (item: PreAppointment) => void;
   user: WorklogAuthUser;
@@ -20,6 +21,7 @@ export type PreAppointmentRowActions = Pick<
 export function TicketWorklogsPreAppointmentRow({
   item,
   running,
+  timerInHeader,
   timerPaused,
   handleResumeTimer,
   handlePauseTimer,
@@ -82,6 +84,7 @@ export function TicketWorklogsPreAppointmentRow({
       <td className="py-1.5 px-2 text-right">
         <div className="inline-flex items-center gap-2">
           {isRunning &&
+            !timerInHeader &&
             (timerPaused ? (
               <button
                 type="button"
@@ -117,7 +120,7 @@ export function TicketWorklogsPreAppointmentRow({
               <CheckCircle2 className="w-3.5 h-3.5" />
             </button>
           )}
-          {!item.lockedReason && (
+          {!item.lockedReason && !(timerInHeader && isRunning) && (
             <button
               type="button"
               data-testid="worklog-pre-delete-btn"

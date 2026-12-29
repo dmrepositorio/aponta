@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { commercialOpening } from './support/commercial-opening';
+import { commercialOpening, addContract } from './support/commercial-opening';
 
 type Scenario = Awaited<ReturnType<typeof commercialOpening>>;
 async function chooseCustomer(page: Page, selector: string, name: string) {
@@ -8,35 +8,6 @@ async function chooseCustomer(page: Page, selector: string, name: string) {
   await expect(page.getByRole('option', { name, exact: true })).toBeVisible();
   await input.press('Enter');
   await expect(input).toHaveValue(name);
-}
-async function addContract(f: Scenario) {
-  const startsAt = new Date(Date.now() - 7 * 86400000);
-  const state = {
-    approved: true,
-    active: true,
-    startsAt,
-    effectiveFrom: startsAt,
-  };
-  return f.db.contract.create({
-    data: {
-      name: 'Contrato ' + f.customer.name,
-      organizationId: f.customer.id,
-      type: 'HOURLY',
-      startsAt,
-      approved: true,
-      hourlyRateCents: 12000,
-      serviceDesks: { connect: { id: f.assigned.id } },
-      terms: {
-        create: {
-          ...state,
-          type: 'HOURLY',
-          hourlyRateCents: 12000,
-          serviceDeskIds: [f.assigned.id],
-        },
-      },
-      lifecycleEvents: { create: state },
-    },
-  });
 }
 async function openForm(page: Page, f: Scenario, catalog: boolean) {
   const actor = catalog ? f.agent : f.admin;

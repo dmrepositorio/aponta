@@ -65,9 +65,7 @@ export function useCreatePreAppointment(ticketId: string) {
       return res.data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: preAppointmentsQueryKey(ticketId),
-      });
+      queryClient.invalidateQueries({ queryKey: ['tickets', ticketId] });
     },
   });
 }
@@ -87,9 +85,7 @@ export function useStopPreAppointment(ticketId: string) {
       return res.data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: preAppointmentsQueryKey(ticketId),
-      });
+      queryClient.invalidateQueries({ queryKey: ['tickets', ticketId] });
     },
   });
 }
@@ -105,9 +101,7 @@ export function useDeletePreAppointment(ticketId: string) {
       return res.data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: preAppointmentsQueryKey(ticketId),
-      });
+      queryClient.invalidateQueries({ queryKey: ['tickets', ticketId] });
     },
   });
 }
@@ -126,9 +120,7 @@ function usePreAppointmentControl(
       return res.data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: preAppointmentsQueryKey(ticketId),
-      });
+      queryClient.invalidateQueries({ queryKey: ['tickets', ticketId] });
     },
   });
 }

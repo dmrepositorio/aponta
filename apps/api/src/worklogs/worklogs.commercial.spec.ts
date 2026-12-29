@@ -114,7 +114,7 @@ describe('mandatory commercial authorization', () => {
       hasPermission: jest.fn().mockResolvedValue(true),
     };
     flags = {
-      isEnabled: jest.fn().mockReturnValue(true),
+      isEnabled: jest.fn((key: string) => key === 'liberacoes-apontamento'),
       isRbacPermissionOnly: jest.fn().mockReturnValue(false),
     };
     approvals = { notifyPending: jest.fn().mockResolvedValue(undefined) };

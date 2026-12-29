@@ -6,6 +6,7 @@ export interface AppNotification {
   type:
     | 'WORKLOG_AUTOCLOSE'
     | 'WORKLOG_APPROVAL_PENDING'
+    | 'WORKLOG_FIRST_MISSING'
     | 'WORKLOG_APPROVAL_DECIDED';
   title: string;
   body: string;

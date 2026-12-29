@@ -1,4 +1,4 @@
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import { Ticket, TicketPriority, TicketStatus } from '@prisma/client';
 import { addBusinessHours } from '../scheduling/business-hours';
 import { getSlaStatus } from '../scheduling/sla-status';
@@ -204,6 +204,19 @@ export async function addTicketSlaHours(
   const resolveBase = existing.resolveDeadline ?? now;
   // GH-710: update e audit numa transação; sem audit o update é desfeito.
   return ctx.prisma.$transaction(async (tx) => {
+    if (ctx.flags?.isEnabled('technical-estimates')) {
+      // Serializa com a primeira estimativa para impedir prorrogação por rota paralela.
+      await tx.$queryRaw`SELECT id FROM "Ticket" WHERE id = ${id} FOR UPDATE`;
+      if (
+        await tx.technicalEstimate.findUnique({
+          where: { ticketId: id },
+          select: { minutes: true },
+        })
+      )
+        throw new ForbiddenException(
+          'Use a revisão da estimativa técnica para alterar o prazo.',
+        );
+    }
     const ticket = await tx.ticket.update({
       where: { id },
       data: {

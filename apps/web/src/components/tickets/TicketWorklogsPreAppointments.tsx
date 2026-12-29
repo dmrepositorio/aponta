@@ -15,6 +15,7 @@ export function TicketWorklogsPreAppointments({
   preTotalPages,
   setPrePage,
   running,
+  timerInHeader,
   timerPaused,
   handleResumeTimer,
   handlePauseTimer,
@@ -53,6 +54,7 @@ export function TicketWorklogsPreAppointments({
               key={item.id}
               item={item}
               running={running}
+              timerInHeader={timerInHeader}
               timerPaused={timerPaused}
               handleResumeTimer={handleResumeTimer}
               handlePauseTimer={handlePauseTimer}

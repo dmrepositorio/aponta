@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { brasiliaTimeString } from '../lib/brasiliaTime';
 import { api } from '../lib/api';
+import { useAuthStore } from '../stores/authStore';
 import type { Contract } from './useContracts';
 import {
   useCreatePreAppointment,
@@ -12,6 +13,12 @@ import {
   type PreAppointment,
 } from './usePreAppointments';
 
+export class TimerContractSelection extends Error {
+  constructor(readonly contracts: Contract[]) {
+    super('Selecione o contrato no lançamento antes de iniciar o cronômetro.');
+  }
+}
+
 export interface ActivityTimer {
   items: PreAppointment[];
   running: PreAppointment | undefined;
@@ -21,8 +28,8 @@ export interface ActivityTimer {
   timerActive: boolean;
   timerSeconds: number;
   handleStartTimer: (contractId?: string) => Promise<void>;
-  handlePauseTimer: () => void;
-  handleResumeTimer: () => void;
+  handlePauseTimer: () => Promise<void>;
+  handleResumeTimer: () => Promise<void>;
   handleStopTimer: () => Promise<void>;
   handleCancelTimer: (id?: string) => Promise<void>;
 }
@@ -39,7 +46,11 @@ export function useActivityTimer(ticketId: string): ActivityTimer {
   const pauseMut = usePausePreAppointment(ticketId);
   const resumeMut = useResumePreAppointment(ticketId);
 
-  const running = items.find((item) => !item.ending);
+  // A lista é compartilhada, mas os controles do cronômetro são pessoais.
+  const authorId = useAuthStore((state) => state.user?.sub);
+  const running = items.find(
+    (item) => item.authorId === authorId && !item.ending,
+  );
   const [timerSeconds, setTimerSeconds] = useState(0);
 
   const timerActive = Boolean(running);
@@ -91,11 +102,11 @@ export function useActivityTimer(ticketId: string): ActivityTimer {
       : eligible.length === 1
         ? eligible[0].id
         : undefined;
+    if (!selected && eligible.length > 1)
+      throw new TimerContractSelection(eligible);
     if (!selected)
       throw new Error(
-        eligible.length > 1
-          ? 'Selecione o contrato no lançamento antes de iniciar o cronômetro.'
-          : 'Cronômetro bloqueado: regularize contrato aprovado, vigência e vínculos com a mesa.',
+        'Cronômetro bloqueado: regularize contrato aprovado, vigência e vínculos com a mesa.',
       );
     await createMut.mutateAsync({
       contractId: selected,
@@ -105,12 +116,12 @@ export function useActivityTimer(ticketId: string): ActivityTimer {
     setTimerSeconds(0);
   };
 
-  const handlePauseTimer = () => {
-    if (running) void pauseMut.mutateAsync(running.id);
+  const handlePauseTimer = async () => {
+    if (running) await pauseMut.mutateAsync(running.id);
   };
 
-  const handleResumeTimer = () => {
-    if (running) void resumeMut.mutateAsync(running.id);
+  const handleResumeTimer = async () => {
+    if (running) await resumeMut.mutateAsync(running.id);
   };
 
   const handleStopTimer = async () => {
@@ -127,7 +138,6 @@ export function useActivityTimer(ticketId: string): ActivityTimer {
     const targetId = id || running?.id;
     if (!targetId) return;
     await deleteMut.mutateAsync(targetId);
-    setTimerSeconds(0);
   };
 
   return {

@@ -1,3 +1,4 @@
+import { FeatureFlagsService } from '../feature-flags/feature-flags.service';
 import { CommercialCreationAccess } from './commercial-creation-access';
 import { Logger } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
@@ -27,6 +28,7 @@ export interface TicketOperationContext {
   // Opcionais pelo mesmo motivo do construtor do service: specs sem a flag montam sem eles.
   deskAccess?: DeskAccess;
   scope?: ScopeAccess;
+  flags?: FeatureFlagsService;
   commercialAccess?: CommercialCreationAccess;
   logger: Logger;
   /** O `findOne` do próprio service: `remove` e `updateParent` conferem a visibilidade por ele. */

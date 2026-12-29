@@ -72,6 +72,7 @@ const comments = [
 ];
 
 const preAppointments: Array<{
+  pausedAt?: string | null;
   id: string;
   beginning: string;
   ending: string | null;
@@ -150,6 +151,13 @@ function mockApi() {
     return Promise.reject(new Error(`Unexpected PATCH ${url}`));
   });
   vi.mocked(api.post).mockImplementation((url: string, body: unknown) => {
+    if (url.endsWith('/pause') || url.endsWith('/resume')) {
+      preAppointments[0] = {
+        ...preAppointments[0],
+        pausedAt: url.endsWith('/pause') ? new Date().toISOString() : null,
+      };
+      return Promise.resolve({ data: preAppointments[0] });
+    }
     if (url === '/tickets/t-1/pre-appointments') {
       const input = body as { beginning?: string; initTime?: string };
       const beginning = input.beginning || new Date().toISOString();
@@ -466,6 +474,81 @@ describe('TicketDetailPage', () => {
     expect(
       screen.queryByTestId('ticket-worklogs-section'),
     ).not.toBeInTheDocument();
+  });
+
+  it('GH-1062 mantém somente o cronômetro do cabeçalho e o lançamento manual', async () => {
+    setRole('AGENT');
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(await screen.findByRole('tab', { name: /apontamentos/i }));
+    expect(screen.getAllByRole('button', { name: /^iniciar/i })).toHaveLength(
+      1,
+    );
+    expect(screen.getByTestId('open-worklog-modal-btn')).toBeVisible();
+    expect(screen.queryByTestId('worklog-timer-display')).toBeNull();
+  });
+
+  it('GH-1062 pausa, retoma e confirma o descarte no cabeçalho', async () => {
+    setRole('AGENT');
+    const user = userEvent.setup();
+    vi.mocked(api.delete).mockImplementationOnce(async () => {
+      preAppointments.pop();
+      return { data: {} };
+    });
+    renderPage();
+    const header = within(await screen.findByTestId('ticket-header-timer'));
+    header.getByRole('button', { name: /iniciar apontamento/i }).focus();
+    await user.keyboard('{Enter}');
+    await user.click(await header.findByRole('button', { name: /pausar/i }));
+    await user.click(await header.findByRole('button', { name: /retomar/i }));
+    expect(
+      await header.findByRole('button', { name: /pausar/i }),
+    ).toBeVisible();
+    await user.click(
+      header.getByRole('button', { name: /cancelar cronômetro/i }),
+    );
+    expect(api.delete).not.toHaveBeenCalled();
+    await user.click(
+      within(await screen.findByRole('dialog')).getByRole('button', {
+        name: 'Descartar',
+      }),
+    );
+    expect(
+      await header.findByRole('button', { name: /iniciar apontamento/i }),
+    ).toBeVisible();
+    expect(api.delete).toHaveBeenCalledWith(
+      '/tickets/t-1/pre-appointments/pre-1',
+    );
+  });
+
+  it('GH-1062 permite escolher entre dois contratos antes de iniciar', async () => {
+    setRole('AGENT');
+    const user = userEvent.setup();
+    renderPage();
+    const header = within(await screen.findByTestId('ticket-header-timer'));
+    const contracts = [
+      { id: 'c1', name: 'Suporte' },
+      { id: 'c2', name: 'Desenvolvimento' },
+    ];
+    const get = vi.mocked(api.get).getMockImplementation()!;
+    vi.mocked(api.get).mockImplementation((url, config) =>
+      url.endsWith('/worklog-contracts')
+        ? Promise.resolve({ data: contracts })
+        : get(url, config),
+    );
+    await user.click(header.getByTestId('ticket-header-play-btn'));
+    await user.click(
+      await header.findByRole('combobox', { name: 'Contrato para iniciar' }),
+    );
+    await user.click(
+      await screen.findByRole('option', { name: 'Desenvolvimento' }),
+    );
+    await user.click(header.getByTestId('ticket-header-play-btn'));
+    await header.findByTestId('ticket-header-stop-btn');
+    expect(api.post).toHaveBeenCalledWith(
+      '/tickets/t-1/pre-appointments',
+      expect.objectContaining({ contractId: 'c2' }),
+    );
   });
 
   it('starts a TiFlux-style pré-apontamento from the header play on any tab', async () => {

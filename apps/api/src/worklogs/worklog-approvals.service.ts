@@ -1,3 +1,6 @@
+import { ScopeAccess } from '../core/security/scope-access';
+import { DeskAccess } from '../service-desks/desk-access';
+import { FeatureFlagsService } from '../feature-flags/feature-flags.service';
 import {
   BadRequestException,
   ForbiddenException,
@@ -5,7 +8,12 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
-import { WorklogApprovalType } from '@prisma/client';
+import {
+  approvalTicketScope,
+  independentApprover,
+} from './technical-approval-scope';
+import { startTechnicalDeadline } from './technical-deadline';
+import { Prisma, WorklogApprovalType } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { PermissionsService } from '../permissions/permissions.service';
 import { MailService } from '../mail/mail.service';
@@ -36,6 +44,9 @@ export class WorklogApprovalsService {
     private readonly permissions: PermissionsService,
     private readonly mail: MailService,
     private readonly notifications: NotificationsService,
+    private readonly flags: FeatureFlagsService,
+    private readonly scope: ScopeAccess,
+    private readonly desks: DeskAccess,
   ) {}
 
   /** Pendentes dos tipos que a pessoa libera; sem valores financeiros. */
@@ -51,8 +62,13 @@ export class WorklogApprovalsService {
         allowed.push(type);
     }
     if (allowed.length === 0) return [];
+    const ticket = this.flags.isEnabled('technical-estimates')
+      ? await approvalTicketScope(user, this.scope, this.desks)
+      : undefined;
+    if (ticket === null) return [];
     return this.prisma.worklog.findMany({
       where: {
+        ...(ticket ? { ticket, ...independentApprover(user.id) } : {}),
         approvalStatus: 'PENDING',
         approvalType: { in: allowed },
         voidedAt: null,
@@ -77,17 +93,7 @@ export class WorklogApprovalsService {
   }
 
   async approve(id: string, user: CurrentUserPayload) {
-    const row = await this.decidable(id, user);
-    const { count } = await this.prisma.worklog.updateMany({
-      where: { id, approvalStatus: 'PENDING' },
-      data: {
-        approvalStatus: 'APPROVED',
-        approvalDecidedBy: user.id,
-        approvalDecidedAt: new Date(),
-      },
-    });
-    if (count === 0)
-      throw new BadRequestException('Esta liberação já foi decidida');
+    const row = await this.decide(id, user);
     await this.notifyDecision(row, true);
     return { id, approvalStatus: 'APPROVED' as const };
   }
@@ -96,23 +102,98 @@ export class WorklogApprovalsService {
   async reject(id: string, note: string | undefined, user: CurrentUserPayload) {
     const reason = note?.trim();
     if (!reason) throw new BadRequestException('Informe o motivo da negação');
-    const row = await this.decidable(id, user);
-    const now = new Date();
-    const { count } = await this.prisma.worklog.updateMany({
-      where: { id, approvalStatus: 'PENDING' },
-      data: {
-        approvalStatus: 'REJECTED',
-        voidedAt: now,
-        voidedBy: user.id,
-        approvalDecidedBy: user.id,
-        approvalDecidedAt: now,
-        approvalDecisionNote: reason,
-      },
-    });
-    if (count === 0)
-      throw new BadRequestException('Esta liberação já foi decidida');
+    const row = await this.decide(id, user, reason);
     await this.notifyDecision(row, false, reason);
     return { id, approvalStatus: 'REJECTED' as const };
+  }
+
+  private async decide(id: string, user: CurrentUserPayload, reason?: string) {
+    const ticket = this.flags.isEnabled('technical-estimates')
+      ? await approvalTicketScope(user, this.scope, this.desks)
+      : undefined;
+    if (ticket === null)
+      throw new ForbiddenException('Sem acesso à fila de liberações');
+    const save = async (db: Prisma.TransactionClient) => {
+      const row = await this.decidable(db, id, user, ticket);
+      const now = new Date();
+      const { count } = await db.worklog.updateMany({
+        where: {
+          id,
+          approvalStatus: 'PENDING',
+          ...(ticket
+            ? {
+                ticket,
+                voidedAt: null,
+                approvalType: row.approvalType,
+                ...independentApprover(user.id),
+              }
+            : {}),
+        },
+        data: {
+          approvalDecidedBy: user.id,
+          approvalDecidedAt: now,
+          approvalStatus: reason ? 'REJECTED' : 'APPROVED',
+          ...(reason
+            ? { voidedAt: now, voidedBy: user.id, approvalDecisionNote: reason }
+            : {}),
+        },
+      });
+      if (count === 0)
+        throw new BadRequestException('Esta liberação já foi decidida');
+      if (ticket && !reason)
+        await startTechnicalDeadline(db, {
+          ...row,
+          approvalStatus: 'APPROVED',
+        });
+      return row;
+    };
+    return ticket ? this.prisma.$transaction(save) : save(this.prisma);
+  }
+
+  private async pendingRecipients(
+    worklog: {
+      id: string;
+      ticketId: string;
+      authorId: string;
+      approvalRequestedBy?: string | null;
+    },
+    permission: string,
+  ) {
+    const candidates = (
+      await this.permissions.usersWithPermission(permission)
+    ).filter((u) => u.id !== worklog.authorId);
+    if (!this.flags.isEnabled('technical-estimates')) return candidates;
+    const people = await this.prisma.user.findMany({
+      where: {
+        id: { in: candidates.map((u) => u.id) },
+        active: true,
+        password: { not: null },
+      },
+      select: { id: true, role: true, organizationId: true, email: true },
+    });
+    const recipients: typeof people = [];
+    for (const person of people) {
+      if (
+        person.id === worklog.authorId ||
+        person.id === worklog.approvalRequestedBy
+      )
+        continue;
+      const ticket = await approvalTicketScope(person, this.scope, this.desks);
+      if (!ticket) continue;
+      const pending = await this.prisma.worklog.findFirst({
+        where: {
+          id: worklog.id,
+          ticketId: worklog.ticketId,
+          approvalStatus: 'PENDING',
+          voidedAt: null,
+          ticket,
+          ...independentApprover(person.id),
+        },
+        select: { id: true },
+      });
+      if (pending) recipients.push(person);
+    }
+    return recipients;
   }
 
   /** Avisa por e-mail quem libera o tipo, menos o autor. Falha de envio é registrada e não desfaz nada. */
@@ -120,6 +201,7 @@ export class WorklogApprovalsService {
     id: string;
     ticketId: string;
     authorId: string;
+    approvalRequestedBy?: string | null;
     approvalType?: string | null;
     approvalReason?: string | null;
     author?: { name: string } | null;
@@ -132,9 +214,9 @@ export class WorklogApprovalsService {
         select: { protocol: true, title: true },
       });
       if (!ticket) return;
-      const approvers = (
-        await this.permissions.usersWithPermission(type.permission)
-      ).filter((u) => u.id !== worklog.authorId);
+      const approvers = await this.pendingRecipients(worklog, type.permission);
+      if (!approvers.length && this.flags.isEnabled('technical-estimates'))
+        return;
       const author = worklog.author?.name ?? 'Um consultor';
       const body = (name: string, title: string, reason: string) =>
         `${name} lançou um apontamento no ticket ${ticket.protocol} (${title}) que depende da sua liberação (${type.label}). ${reason} Acesse "Liberações" no Aponta para liberar ou negar.`;
@@ -161,9 +243,14 @@ export class WorklogApprovalsService {
     }
   }
 
-  private async decidable(id: string, user: CurrentUserPayload) {
-    const row = await this.prisma.worklog.findUnique({
-      where: { id },
+  private async decidable(
+    db: Prisma.TransactionClient,
+    id: string,
+    user: CurrentUserPayload,
+    ticket?: Prisma.TicketWhereInput,
+  ) {
+    const row = await db.worklog.findUnique({
+      where: { id, ...(ticket ? { ticket } : {}) },
       include: {
         ticket: { select: { protocol: true, title: true } },
         author: { select: { id: true, name: true, email: true } },

@@ -1,3 +1,6 @@
+import { cancelTimer } from './technical-cancellation';
+import { startTechnicalDeadline } from './technical-deadline';
+import { requireTechnicalEstimate } from './estimate-enforcement';
 import {
   BadRequestException,
   ForbiddenException,
@@ -92,6 +95,7 @@ export async function createPreAppointment(
 ) {
   await assertTicketForPreAppointments(ctx, ticketId, currentUser);
 
+  await requireTechnicalEstimate(ctx, ticketId);
   // DMTE-462: sem a permissão o início é o relógio do servidor, nunca o enviado pelo navegador.
   const canEditStart = await ctx.permissions.canEditWorklogStartTime(
     currentUser.id,
@@ -186,7 +190,7 @@ export async function createPreAppointment(
         windowEndsAt: window.windowEndsAt,
       };
     }
-    return database.preAppointment.create({
+    const saved = await database.preAppointment.create({
       data: {
         ticketId,
         authorId: currentUser.id,
@@ -197,6 +201,14 @@ export async function createPreAppointment(
       },
       include: { author: AUTHOR_SELECT },
     });
+    if (ctx.flags.isEnabled('technical-estimates'))
+      await startTechnicalDeadline(database, {
+        ticketId,
+        authorId: currentUser.id,
+        startTime: beginning,
+        appointmentId: frozen?.appointmentId,
+      });
+    return saved;
   });
 }
 
@@ -386,6 +398,9 @@ export async function deletePreAppointment(
       'Você não tem permissão para remover o pré-apontamento de outro usuário',
     );
   }
+
+  if (ctx.flags.isEnabled('technical-estimates'))
+    return cancelTimer(ctx, pre, currentUser.id);
 
   // DMTE-462 T4: o que o sistema encerrou fica travado: só quem edita a hora inicial o remove (os demais, com aprovação no T5).
   if (

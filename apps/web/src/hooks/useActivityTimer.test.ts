@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { createElement, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { useAuthStore } from '../stores/authStore';
 import { api } from '../lib/api';
 import { useActivityTimer } from './useActivityTimer';
 import type { PreAppointment } from './usePreAppointments';
@@ -17,6 +18,19 @@ vi.mock('../lib/api', () => ({
 
 let store: PreAppointment[] = [];
 
+function sharedTimer(authorId: string): PreAppointment {
+  return {
+    id: 'pre-' + authorId,
+    beginning: '2026-10-14T22:36:00.000Z',
+    ending: null,
+    initTime: '19:36',
+    endTime: null,
+    ticketId: 'ticket-1',
+    authorId,
+    createdAt: '2026-10-14T22:36:00.000Z',
+  };
+}
+
 function wrapper({ children }: { children: ReactNode }) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
@@ -26,6 +40,9 @@ function wrapper({ children }: { children: ReactNode }) {
 
 describe('useActivityTimer', () => {
   beforeEach(() => {
+    useAuthStore.setState({
+      user: { sub: 'u-1', email: 'agent@example.test' },
+    });
     store = [];
     vi.clearAllMocks();
     vi.mocked(api.get).mockImplementation((url) =>
@@ -89,7 +106,72 @@ describe('useActivityTimer', () => {
   });
 
   afterEach(() => {
+    act(() => useAuthStore.setState({ user: null }));
     vi.useRealTimers();
+  });
+
+  it('mantém a lista compartilhada sem controlar o cronômetro de outro consultor', async () => {
+    store = [sharedTimer('u-2')];
+    const { result } = renderHook(() => useActivityTimer('ticket-1'), {
+      wrapper,
+    });
+    await waitFor(() => expect(result.current.items).toHaveLength(1));
+    expect(result.current.timerActive).toBe(false);
+    expect(result.current.timerStartISO).toBeNull();
+    await act(async () => {
+      await result.current.handlePauseTimer();
+      await result.current.handleResumeTimer();
+      await result.current.handleStopTimer();
+      await result.current.handleCancelTimer();
+    });
+    expect(api.post).not.toHaveBeenCalled();
+    expect(api.patch).not.toHaveBeenCalled();
+    expect(api.delete).not.toHaveBeenCalled();
+    await act(() => result.current.handleStartTimer());
+    await waitFor(() => expect(result.current.items).toHaveLength(2));
+    expect(result.current.running?.authorId).toBe('u-1');
+  });
+
+  it('após recarregar controla apenas o próprio pré mesmo quando o colega aparece primeiro', async () => {
+    const colleague = sharedTimer('u-2');
+    store = [colleague, sharedTimer('u-1')];
+    const { result } = renderHook(() => useActivityTimer('ticket-1'), {
+      wrapper,
+    });
+    await waitFor(() => expect(result.current.items).toHaveLength(2));
+    expect(result.current.running?.id).toBe('pre-u-1');
+    await act(() => result.current.handlePauseTimer());
+    await waitFor(() => expect(result.current.timerPaused).toBe(true));
+    expect(api.post).toHaveBeenCalledWith(
+      '/tickets/ticket-1/pre-appointments/pre-u-1/pause',
+    );
+    await act(() => result.current.handleResumeTimer());
+    await waitFor(() => expect(result.current.timerPaused).toBe(false));
+    expect(api.post).toHaveBeenCalledWith(
+      '/tickets/ticket-1/pre-appointments/pre-u-1/resume',
+    );
+    await act(() => result.current.handleStopTimer());
+    await waitFor(() => expect(result.current.timerActive).toBe(false));
+    expect(result.current.items[0]).toEqual(colleague);
+    expect(result.current.items[1].ending).not.toBeNull();
+  });
+
+  it('remover um pré encerrado pela lista preserva o tempo do próprio cronômetro pausado', async () => {
+    store = [
+      { ...sharedTimer('u-1'), pausedAt: '2026-10-14T22:38:00.000Z' },
+      {
+        ...sharedTimer('u-1'),
+        id: 'previous',
+        ending: '2026-10-14T22:37:00.000Z',
+      },
+    ];
+    const { result } = renderHook(() => useActivityTimer('ticket-1'), {
+      wrapper,
+    });
+    await waitFor(() => expect(result.current.timerSeconds).toBe(120));
+    await act(() => result.current.handleCancelTimer('previous'));
+    await waitFor(() => expect(result.current.items).toHaveLength(1));
+    expect(result.current.timerSeconds).toBe(120);
   });
 
   it('starts a running pré-apontamento persisted on the server', async () => {

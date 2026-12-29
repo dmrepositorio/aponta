@@ -1,5 +1,6 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
-import { NotificationType } from '@prisma/client';
+import { createHash } from 'node:crypto';
+import { NotificationType, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { FeatureFlagsService } from '../feature-flags/feature-flags.service';
 
@@ -22,6 +23,27 @@ export class NotificationsService {
     private readonly prisma: PrismaService,
     private readonly flags: FeatureFlagsService,
   ) {}
+
+  async notifyOnce(
+    tx: Prisma.TransactionClient,
+    userIds: string[],
+    notification: NewNotification,
+    key: string,
+  ): Promise<number> {
+    if (!this.flags.isEnabled('sino-notificacoes') || !userIds.length) return 0;
+    // A chave primária arbitra a corrida entre executores sem uma leitura prévia.
+    const result = await tx.notification.createMany({
+      skipDuplicates: true,
+      data: [...new Set(userIds)].map((userId) => ({
+        ...notification,
+        userId,
+        id: createHash('sha256')
+          .update(JSON.stringify([notification.type, key, userId]))
+          .digest('hex'),
+      })),
+    });
+    return result.count;
+  }
 
   async list(userId: string) {
     const [items, unread] = await Promise.all([

@@ -63,6 +63,7 @@ export function addBusinessHours(
   hours: number,
   businessHours: BH[],
   holidays: Hol[],
+  maxDays = 800,
 ): Date {
   if (businessHours.length === 0) {
     return new Date(start.getTime() + hours * 3600 * 1000);
@@ -70,12 +71,11 @@ export function addBusinessHours(
 
   let remainingMs = hours * 3600 * 1000;
   let cursor = new Date(start);
-  // Safety valve: never loop more than ~2 years of days looking for business time.
+  // Safety valve: default to ~2 years of days looking for business time.
   let guard = 0;
-  const MAX_ITERATIONS = 800;
 
   while (remainingMs > 0) {
-    if (guard++ > MAX_ITERATIONS) {
+    if (guard++ > maxDays) {
       throw new Error(
         'addBusinessHours: could not find enough business time (check businessHours config)',
       );

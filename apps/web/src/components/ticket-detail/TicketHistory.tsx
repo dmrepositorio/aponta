@@ -40,6 +40,10 @@ function describeAudit(audit: TicketAudit): string {
   const prev = auditValueLabel(audit.prevVal);
   const next = auditValueLabel(audit.newVal);
   switch (audit.action) {
+    case 'WORKLOG_CANCELLED':
+      return 'Apontamento cancelado';
+    case 'PRE_APPOINTMENT_CANCELLED':
+      return 'Pré-apontamento cancelado';
     case 'STATUS_CHANGED':
       return `Status alterado de ${prev} para ${next}`;
     case 'PRIORITY_CHANGED':

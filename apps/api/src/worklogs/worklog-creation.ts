@@ -1,3 +1,6 @@
+import { needsLateRelease } from './technical-delay';
+import { startTechnicalDeadline } from './technical-deadline';
+import { requireTechnicalEstimate } from './estimate-enforcement';
 import {
   BadRequestException,
   ForbiddenException,
@@ -32,6 +35,7 @@ export async function createWorklog(
   dto: CreateWorklogDto,
   currentUser: CurrentUserPayload,
 ) {
+  const received = new Date();
   const ticket = await ctx.prisma.ticket.findUnique({
     where: { id: ticketId, AND: [await worklogTicketWhere(ctx, currentUser)] },
     include: {
@@ -64,6 +68,8 @@ export async function createWorklog(
     });
   }
 
+  await requireTechnicalEstimate(ctx, ticketId);
+  const technical = ctx.flags.isEnabled('technical-estimates');
   const start = new Date(dto.startTime);
   const end = new Date(dto.endTime);
 
@@ -301,7 +307,19 @@ export async function createWorklog(
           sourceContractChanged: pre.contractId !== valuation.contractId,
         };
       }
-      const data: Prisma.WorklogUncheckedCreateInput = {
+      if (
+        technical &&
+        !dto.preAppointmentId &&
+        (await needsLateRelease(database, ticketId, authorId, received))
+      ) {
+        const delay =
+          'Primeiro lançamento recebido pelo menos 8 horas úteis após o fim da agenda.';
+        approval = {
+          type: 'LANCAMENTO',
+          reason: approval ? approval.reason + ' ' + delay : delay,
+        };
+      }
+      const worklogFields: Prisma.WorklogUncheckedCreateInput = {
         ticketId,
         authorId,
         description,
@@ -327,7 +345,7 @@ export async function createWorklog(
       };
 
       const saved = await database.worklog.create({
-        data,
+        data: worklogFields,
         include: {
           author: {
             select: {
@@ -338,6 +356,8 @@ export async function createWorklog(
           },
         },
       });
+
+      if (technical) await startTechnicalDeadline(database, saved);
 
       if (dto.nextStageId) {
         await ctx.ticketsService
