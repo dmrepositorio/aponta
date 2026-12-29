@@ -146,6 +146,28 @@ if (process.env['FEATURE_TECHNICAL_ESTIMATES'] === 'true') {
       await verify(0);
       await post(f.agent, 15, new Date(startTime.getTime() + 3600000));
       await verify(15);
+
+      // O dia selecionado altera só o histórico, mesmo ao ultrapassar a estimativa.
+      const previousDay = (days: number) =>
+        new Date(startTime.getTime() - days * 86400000);
+      await post(f.agent, 465, previousDay(1));
+      await verify(480);
+      await page.reload();
+      await expect(panel).toContainText('Saldo de 0 min');
+      await post(f.agent, 60, previousDay(2));
+      await verify(540);
+      await page.reload();
+      await expect(panel).toContainText('112,5%');
+      const days = page.getByRole('group', { name: 'Dias do histórico' });
+      await expect(days.getByRole('button')).toHaveCount(4);
+      expect(
+        await days.evaluate((el) => el.scrollWidth <= el.clientWidth),
+      ).toBe(true);
+      await days.getByRole('button').nth(2).click();
+      await expect(page.getByTestId('worklog-footer-hours')).toHaveText(
+        '7h 45m',
+      );
+      await expect(panel).toContainText('Excedente de 1h');
     } finally {
       await f.dispose();
     }

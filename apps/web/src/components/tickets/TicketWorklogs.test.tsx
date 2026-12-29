@@ -1070,7 +1070,7 @@ describe('TicketWorklogs', () => {
 
       fireEvent.click(screen.getByTestId('worklog-pre-convert-btn'));
       expect(screen.getByTestId('worklog-form')).toBeInTheDocument();
-      expect(screen.getByTestId('worklog-day-input')).toHaveValue('2026-10-14');
+      expect(screen.getByTestId('worklog-day-input')).toHaveValue('14/10/2026');
       expect(screen.getByTestId('worklog-start-time-input')).toHaveValue(
         '19:15',
       );
@@ -1545,6 +1545,39 @@ describe('TicketWorklogs', () => {
     await user.click(days.getByRole('button', { name: 'Todos os dias' }));
     expect(screen.getByTestId('worklog-footer-hours')).toHaveTextContent(
       '1h 30m',
+    );
+  });
+
+  it('orienta o intervalo invertido sem consultar contratos com horas inválidas', async () => {
+    loginAs('AGENT');
+    renderComponent('t-1', true);
+    fireEvent.change(screen.getByTestId('worklog-end-time-input'), {
+      target: { value: '08:30' },
+    });
+    vi.mocked(api.get).mockClear();
+    fireEvent.change(screen.getByTestId('worklog-start-time-input'), {
+      target: { value: '14:15' },
+    });
+    expect(
+      screen.getByText('Informe um término depois do início.'),
+    ).toBeVisible();
+    expect(
+      vi
+        .mocked(api.get)
+        .mock.calls.some(([path]) => path.includes('/worklog-contracts')),
+    ).toBe(false);
+    fireEvent.change(screen.getByTestId('worklog-end-time-input'), {
+      target: { value: '15:15' },
+    });
+    expect(
+      screen.queryByText('Informe um término depois do início.'),
+    ).toBeNull();
+    await waitFor(() =>
+      expect(
+        vi
+          .mocked(api.get)
+          .mock.calls.some(([path]) => path.includes('/worklog-contracts')),
+      ).toBe(true),
     );
   });
 

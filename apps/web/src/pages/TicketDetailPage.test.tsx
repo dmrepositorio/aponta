@@ -521,6 +521,28 @@ describe('TicketDetailPage', () => {
     );
   });
 
+  it('oferece todas as seções em um seletor no celular quando há muitas abas', async () => {
+    vi.stubGlobal('matchMedia', () => ({
+      matches: true,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+    try {
+      setRole('AGENT');
+      const user = userEvent.setup();
+      renderPage();
+      const play = await screen.findByTestId('ticket-header-play-btn');
+      expect(play).toHaveClass('w-full');
+      await user.click(
+        screen.getByRole('combobox', { name: 'Seção do chamado' }),
+      );
+      await user.click(screen.getByRole('option', { name: 'Apontamentos' }));
+      expect(screen.getByTestId('tab-panel-apontamentos')).toBeVisible();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('GH-1062 permite escolher entre dois contratos antes de iniciar', async () => {
     setRole('AGENT');
     const user = userEvent.setup();
