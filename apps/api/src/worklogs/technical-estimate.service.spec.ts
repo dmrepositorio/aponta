@@ -25,12 +25,17 @@ function scenario(hasEstimate = false) {
     resolveDeadline: deadline,
     technicalEstimate: hasEstimate ? existing : null,
   };
-  const ticket = { findFirst: jest.fn().mockResolvedValue(row) };
+  const ticket = {
+    update: jest.fn(),
+    findFirst: jest.fn().mockResolvedValue(row),
+  };
   const lock = jest.fn().mockResolvedValue([{ id: 't' }]);
   const create = jest.fn().mockResolvedValue(existing);
   const update = jest.fn().mockResolvedValue({ ...existing, minutes: 360 });
   const db = {
     ticket,
+    businessHour: { findMany: jest.fn().mockResolvedValue([]) },
+    holiday: { findMany: jest.fn().mockResolvedValue([]) },
     $queryRaw: lock,
     technicalEstimate: { create, update },
     user: { findFirst: jest.fn().mockResolvedValue({ name: 'Autor' }) },
@@ -215,5 +220,24 @@ describe('Estimativa técnica #1063', () => {
       NotFoundException,
     );
     expect(db.ticket.findFirst).not.toHaveBeenCalled();
+  });
+
+  it('recalcula desde o marco original e registra os dois prazos na revisão', async () => {
+    const { db, row, service, update } = scenario(true);
+    const startedAt = new Date('2026-12-18T14:00:00-03:00');
+    db.ticket.findFirst.mockResolvedValue({
+      ...row,
+      technicalEstimate: { ...existing, startedAt },
+    });
+    await service.revise('t', manager, 90, 'novo escopo');
+    const resolveDeadline = new Date('2026-12-18T15:30:00-03:00');
+    expect(db.ticket.update).toHaveBeenCalledWith({
+      where: { id: 't' },
+      data: { resolveDeadline },
+    });
+    expect(update.mock.calls[0][0].data.history.create).toMatchObject({
+      previousDeadline: deadline,
+      resolveDeadline,
+    });
   });
 });
