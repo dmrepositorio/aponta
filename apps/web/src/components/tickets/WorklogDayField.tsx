@@ -1,5 +1,6 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { Calendar } from 'lucide-react';
+import { cn } from '../ds/utils';
 import { EzCalendar, EzTextInput } from '../ds';
 
 function calendarDay(date: Date) {
@@ -21,13 +22,16 @@ function displayDay(iso: string) {
 export function WorklogDayField({
   value,
   onChange,
-  readOnly,
+  readOnly = false,
+  filter,
 }: {
   value: string;
   onChange: (next: string) => void;
-  readOnly: boolean;
+  readOnly?: boolean;
+  filter?: 'Início' | 'Fim';
 }) {
   const calendarId = useId();
+  const fieldId = filter ? calendarId + '-input' : 'worklog-day';
   const input = useRef<HTMLInputElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const [partial, setPartial] = useState('');
@@ -78,11 +82,16 @@ export function WorklogDayField({
     >
       <EzTextInput
         ref={input}
-        id="worklog-day"
-        label="Dia"
-        required
-        data-testid="worklog-day-input"
-        className="[&_input]:min-w-0 [&_input]:tabular-nums"
+        id={fieldId}
+        label={filter ?? 'Dia'}
+        size={filter ? 'slim' : 'medium'}
+        required={!filter}
+        data-testid={filter ? undefined : 'worklog-day-input'}
+        className={cn(
+          '[&_input]:min-w-0 [&_input]:tabular-nums',
+          filter &&
+            '[&_input]:pl-2 [&_input]:text-[13px] [&_input+div]:pl-0 [&_input+div]:pr-2 [&_label]:text-[13px]',
+        )}
         value={text}
         placeholder="dd/mm/aaaa"
         autoComplete="off"
@@ -104,7 +113,11 @@ export function WorklogDayField({
           ) : (
             <button
               type="button"
-              aria-label="Escolher dia"
+              aria-label={
+                filter
+                  ? 'Escolher data de ' + filter.toLowerCase()
+                  : 'Escolher dia'
+              }
               aria-haspopup="dialog"
               aria-expanded={visible}
               aria-controls={visible ? calendarId : undefined}
@@ -121,9 +134,17 @@ export function WorklogDayField({
           ref={panel}
           id={calendarId}
           role="dialog"
-          aria-label="Dia do apontamento"
+          aria-label={
+            filter
+              ? 'Calendário de ' + filter.toLowerCase()
+              : 'Dia do apontamento'
+          }
           tabIndex={-1}
-          className="absolute top-full left-0 z-50 mt-1 w-full md:w-72 shadow-popover [&_button]:max-w-full [&_.grid>div]:max-w-full [&_.grid>div]:text-gray-600 [&_.grid>div]:text-xs"
+          className={cn(
+            'absolute top-full z-50 mt-1 shadow-popover [&_button]:max-w-full [&_.grid>div]:max-w-full [&_.grid>div]:text-gray-600 [&_.grid>div]:text-xs',
+            filter ? 'w-[min(17rem,calc(200%+0.5rem))]' : 'w-full md:w-72',
+            filter === 'Fim' ? 'right-0' : 'left-0',
+          )}
           value={localDate(value)}
           onSelectDate={(date) => {
             setPartial('');

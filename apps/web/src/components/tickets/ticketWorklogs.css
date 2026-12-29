@@ -200,3 +200,7 @@
     }
   }
 }
+
+.worklog-history tbody tr + .worklog-entry {
+  border-top: 1px solid var(--color-gray-100);
+}

@@ -41,7 +41,7 @@ export function TicketWorklogsTable({
         tableClassName="worklog-history sm:min-w-0 text-[13px]"
       >
         <WorklogColumns order={order} widths={widths} />
-        <tbody className="divide-y divide-gray-100 bg-white">
+        <tbody className="bg-white">
           {visibleWorklogs.length === 0 && (
             <tr>
               <td
@@ -53,9 +53,10 @@ export function TicketWorklogsTable({
               </td>
             </tr>
           )}
-          {visibleWorklogs.map((wl: Worklog) => (
+          {visibleWorklogs.map((wl: Worklog, index) => (
             <TicketWorklogsRow
               key={wl.id}
+              striped={index % 2 === 1}
               wl={wl}
               isAdmin={isAdmin}
               user={user}

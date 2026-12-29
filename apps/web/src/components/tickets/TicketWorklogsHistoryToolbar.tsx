@@ -10,57 +10,54 @@ import { ChevronDown, ChevronUp, Funnel } from 'lucide-react';
 import type { AttendanceType, Worklog } from '../../hooks/useWorklogs';
 import { EzButton, EzSelect } from '../ds';
 import { cn } from '../ds/utils';
+import { WorklogDayField } from './WorklogDayField';
+import type { HistoryPeriod } from './ticketWorklogsSummary';
 
 interface HistoryDaysProps {
-  dayOptions: string[];
-  selectedDay: string;
-  setSelectedDay: (day: string) => void;
+  period: HistoryPeriod;
+  setPeriod: (next: HistoryPeriod) => void;
 }
 
-function HistoryDays({
-  dayOptions,
-  selectedDay,
-  setSelectedDay,
-}: HistoryDaysProps) {
+function HistoryDays({ period, setPeriod }: HistoryDaysProps) {
+  const [reset, setReset] = useState(0);
   return (
     <div
       role="group"
       aria-label="Dias do histórico"
-      className="flex min-w-0 max-h-32 flex-wrap basis-full items-center gap-1 overflow-y-auto py-1 px-0.5"
+      className="flex min-w-0 basis-full flex-wrap items-end gap-2"
     >
-      {['', ...dayOptions].map((day) => (
-        <button
+      <div
+        key={reset}
+        className="grid w-full max-w-[20rem] min-w-0 grid-cols-2 gap-2"
+      >
+        <WorklogDayField
+          filter="Início"
+          value={period.start}
+          onChange={(start) => setPeriod({ ...period, start })}
+        />
+        <WorklogDayField
+          filter="Fim"
+          value={period.end}
+          onChange={(end) => setPeriod({ ...period, end })}
+        />
+      </div>
+      {(period.start || period.end) && (
+        <EzButton
           type="button"
-          key={day}
-          aria-label={day || 'Todos os dias'}
-          title={day || undefined}
-          aria-pressed={day === selectedDay}
-          className={cn(
-            'ez-focus ez-touch-target shrink-0 rounded-control px-2 py-1.5 text-xs font-medium tabular-nums cursor-pointer',
-            day === selectedDay
-              ? 'bg-brand-50 text-brand-800 ring-1 ring-inset ring-brand-200'
-              : 'text-gray-600 hover:bg-gray-100',
-          )}
-          onClick={() => setSelectedDay(day)}
-        >
-          {!day ? (
-            'Todos os dias'
-          ) : (
-            <>
-              {day.slice(0, 5)}
-              <span
-                className={
-                  day.endsWith('/' + new Date().getFullYear())
-                    ? 'hidden sm:inline'
-                    : ''
-                }
-              >
-                {day.slice(5)}
-              </span>
-            </>
-          )}
-        </button>
-      ))}
+          size="small"
+          variant="tertiary"
+          label="Limpar período"
+          onClick={() => {
+            setPeriod({ start: '', end: '' });
+            setReset(reset + 1);
+          }}
+        />
+      )}
+      {period.end && period.start > period.end && (
+        <p role="alert" className="basis-full text-xs text-red-700">
+          Escolha uma data de Fim igual ou posterior ao Início.
+        </p>
+      )}
     </div>
   );
 }
@@ -71,9 +68,8 @@ export function TicketWorklogsHistoryToolbar({
   setFilterAuthorId,
   filterAttendance,
   setFilterAttendance,
-  dayOptions,
-  selectedDay,
-  setSelectedDay,
+  period,
+  setPeriod,
   authorOptions,
   toggleExpandAll,
   allRowsExpanded,
@@ -142,11 +138,7 @@ export function TicketWorklogsHistoryToolbar({
               {count > 0 && ` (${count})`}
             </button>
           </div>
-          <HistoryDays
-            dayOptions={dayOptions}
-            selectedDay={selectedDay}
-            setSelectedDay={setSelectedDay}
-          />
+          <HistoryDays period={period} setPeriod={setPeriod} />
           {open && (
             <div
               role="group"

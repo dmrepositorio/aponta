@@ -1,6 +1,6 @@
 // Totais, autores, filtro e ordenação do histórico de apontamentos (issue 674). Era o trecho de contas do
 // componente, recalculado a cada render como antes.
-import { formatWorklogDate } from './ticketWorklogsFormat';
+import { brasiliaDateString } from '../../lib/brasiliaTime';
 import type { AttendanceType, Worklog } from '../../hooks/useWorklogs';
 import {
   compareWorklogs,
@@ -8,17 +8,19 @@ import {
   type WorklogOrder,
 } from './ticketWorklogOrder';
 
+export type HistoryPeriod = { start: string; end: string };
+
 export function summarizeWorklogs(
   worklogs: Worklog[],
   {
-    selectedDay,
+    period,
     filterAuthorId,
     filterAttendance,
     sortDir,
     sortField,
     expandedRows,
   }: WorklogOrder & {
-    selectedDay?: string;
+    period?: HistoryPeriod;
     filterAuthorId: string;
     filterAttendance: '' | AttendanceType;
 
@@ -48,21 +50,20 @@ export function summarizeWorklogs(
     ).entries(),
   );
 
-  // Mesmo dia exibido na linha, inclusive para registros legados e viradas de dia.
-  const dates = new Map(worklogs.map((wl) => [wl.id, formatWorklogDate(wl)]));
-  const dayOptions = [...new Set(dates.values())].sort((a, b) =>
-    b
-      .split('/')
-      .reverse()
-      .join('')
-      .localeCompare(a.split('/').reverse().join('')),
-  );
-  const activeDay =
-    selectedDay && dayOptions.includes(selectedDay) ? selectedDay : '';
-
   const visibleWorklogs = worklogs
     .filter((wl) => {
-      if (activeDay && dates.get(wl.id) !== activeDay) return false;
+      if (period?.start || period?.end) {
+        // O dia civil do início segue a convenção exibida na linha, inclusive nos dados legados.
+        const day =
+          wl.timeConvention === 'UTC'
+            ? brasiliaDateString(new Date(wl.startTime))
+            : wl.startTime.slice(0, 10);
+        if (
+          (period.start && day < period.start) ||
+          (period.end && day > period.end)
+        )
+          return false;
+      }
       const authorId = wl.authorId || wl.author?.id || '';
       if (filterAuthorId && authorId !== filterAuthorId) return false;
       if (filterAttendance && wl.attendanceType !== filterAttendance)
@@ -90,8 +91,6 @@ export function summarizeWorklogs(
     nonBillableMinutes,
     uniqueAgentsCount,
     authorOptions,
-    dayOptions,
-    activeDay,
     visibleWorklogs,
     visibleTotalMinutes,
     visibleTotalValue,

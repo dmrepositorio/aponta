@@ -37,6 +37,7 @@ export type WorklogRowActions = {
 
 export function TicketWorklogsRow({
   wl,
+  striped,
   isAdmin,
   user,
   expandedRows,
@@ -45,7 +46,7 @@ export function TicketWorklogsRow({
   canSeeValuation,
   handleDelete,
   deleteMutation,
-}: WorklogRowActions & { wl: Worklog }) {
+}: WorklogRowActions & { wl: Worklog; striped: boolean }) {
   const canDelete = isAdmin || wl.authorId === user?.sub;
   const isRowExpanded = Boolean(expandedRows[wl.id]);
   const formattedDate = formatWorklogDate(wl);
@@ -63,7 +64,8 @@ export function TicketWorklogsRow({
     <Fragment>
       <tr
         data-testid={`worklog-item-${wl.id}`}
-        className="worklog-entry hover:bg-gray-80/60 transition-colors group"
+        data-stripe={striped}
+        className="worklog-entry data-[stripe=true]:bg-gray-100/15 hover:bg-gray-100/60 transition-colors group"
       >
         <td className="py-3 px-3 text-center">
           <button
@@ -153,10 +155,14 @@ export function TicketWorklogsRow({
         </td>
       </tr>
       {isRowExpanded && (
-        <tr data-testid={`worklog-detail-${wl.id}`} className="bg-gray-80/70">
-          <td colSpan={canViewValues ? 9 : 8} className="px-4 py-3">
-            <div className="text-[12px] bg-white p-3 rounded-[6px] border border-gray-200 text-gray-800">
-              <span className="text-[11px] font-semibold text-gray-500 uppercase tracking-wider block mb-2">
+        <tr
+          data-testid={`worklog-detail-${wl.id}`}
+          data-stripe={striped}
+          className="data-[stripe=true]:bg-gray-100/15"
+        >
+          <td colSpan={canViewValues ? 9 : 8} className="px-3 pb-3 pt-0">
+            <div className="text-sm text-gray-800">
+              <span className="text-xs font-medium text-gray-600 block mb-1">
                 Detalhamento das atividades
               </span>
               <WorklogDescriptionView description={wl.description} />

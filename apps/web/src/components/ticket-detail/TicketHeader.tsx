@@ -20,7 +20,7 @@ export function TicketHeader({
 }: TicketHeaderProps) {
   return (
     <header className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 px-3 py-3 sm:px-6 sm:py-4">
-      <div className="min-w-0 flex-[1_1_17rem] space-y-1 [overflow-wrap:anywhere]">
+      <div className="min-w-0 flex-[1_1_8rem] sm:flex-[1_1_17rem] space-y-1 [overflow-wrap:anywhere]">
         <span className="font-mono text-xs text-gray-600">
           {ticket.protocol}
         </span>
@@ -29,7 +29,7 @@ export function TicketHeader({
         </h1>
       </div>
       {(timer || onDelete) && (
-        <div className="flex w-full max-w-full flex-wrap items-center gap-2 sm:w-auto sm:gap-3">
+        <div className="flex max-w-full flex-wrap items-center gap-2 sm:gap-3">
           {timer && (
             <TicketHeaderTimer
               timer={timer}
