@@ -62,29 +62,25 @@ function scenario(permissionOnly: boolean) {
     },
     user: { findMany: jest.fn() },
     appointment: {
-      findMany: jest
-        .fn()
-        .mockResolvedValue([
-          {
-            id: 'ag',
-            type: 'AGENDA',
-            userId: 'a',
-            ticketId: 't',
-            startTime: friday,
-            endTime: new Date(friday.getTime() + 7200000),
-          },
-        ]),
+      findMany: jest.fn().mockResolvedValue([
+        {
+          id: 'ag',
+          type: 'AGENDA',
+          userId: 'a',
+          ticketId: 't',
+          startTime: friday,
+          endTime: new Date(friday.getTime() + 7200000),
+        },
+      ]),
     },
     holiday: { findMany: jest.fn().mockResolvedValue([]) },
     businessHour: { findMany: jest.fn().mockResolvedValue([]) },
     technicalEstimate: {
-      findUnique: jest
-        .fn()
-        .mockResolvedValue({
-          startedAt: null,
-          minutes: 240,
-          ticket: { serviceDeskId: 'desk' },
-        }),
+      findUnique: jest.fn().mockResolvedValue({
+        startedAt: null,
+        minutes: 240,
+        ticket: { serviceDeskId: 'desk' },
+      }),
       update: jest.fn(),
     },
     $queryRaw: jest.fn(),

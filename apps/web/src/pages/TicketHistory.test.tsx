@@ -9,7 +9,14 @@ import { TicketDetailPage } from './TicketDetailPage';
 
 vi.mock('../lib/api', () => ({ api: { get: vi.fn() } }));
 const url = '/tickets/t1/audits';
-const events = [
+const events: Array<{
+  id: string;
+  action: string;
+  prevVal: string | null;
+  newVal: string;
+  createdAt: string;
+  user: { name: string } | null;
+}> = [
   {
     id: '1',
     action: 'ASSIGNED',

@@ -45,11 +45,9 @@ describe('Liberação após a agenda #1066', () => {
   });
   it('não exige por atraso após início, sem agenda, feriado ou reagendamento', async () => {
     const { db, technicalEstimate, late } = scenario();
-    db.appointment.findFirst
-      .mockResolvedValueOnce(null)
-      .mockResolvedValueOnce({
-        endTime: new Date('2026-12-21T18:00:00-03:00'),
-      });
+    db.appointment.findFirst.mockResolvedValueOnce(null).mockResolvedValueOnce({
+      endTime: new Date('2026-12-21T18:00:00-03:00'),
+    });
     expect(await late()).toBe(false);
     expect(await late()).toBe(false);
     technicalEstimate.ticket.serviceDesk.holidays.push({
