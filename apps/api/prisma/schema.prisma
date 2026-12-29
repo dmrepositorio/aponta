@@ -1152,6 +1152,7 @@ enum NotificationType {
   WORKLOG_AUTOCLOSE
   WORKLOG_APPROVAL_PENDING
   WORKLOG_APPROVAL_DECIDED
+  WORKLOG_FIRST_MISSING
 }
 
 /// DMTE-462 T6: aviso guardado dentro do sistema para um usuário, mostrado no sino.
@@ -1361,4 +1362,10 @@ model TechnicalEstimateRevision {
   reason           String?
 
   @@index([ticketId, id])
+}
+
+/// Corte inicial dos avisos, independente de reinícios do executor.
+model TechnicalReminderPolicy {
+  id          Int      @id
+  enabledFrom DateTime @default(now())
 }
