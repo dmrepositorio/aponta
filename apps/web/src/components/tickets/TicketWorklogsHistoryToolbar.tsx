@@ -8,7 +8,7 @@ import {
 } from 'react';
 import { ChevronDown, ChevronUp, Funnel } from 'lucide-react';
 import type { AttendanceType, Worklog } from '../../hooks/useWorklogs';
-import { EzButton, EzComboBox } from '../ds';
+import { EzButton, EzSelect } from '../ds';
 import { cn } from '../ds/utils';
 
 export function TicketWorklogsHistoryToolbar({
@@ -17,6 +17,9 @@ export function TicketWorklogsHistoryToolbar({
   setFilterAuthorId,
   filterAttendance,
   setFilterAttendance,
+  dayOptions,
+  selectedDay,
+  setSelectedDay,
   authorOptions,
   toggleExpandAll,
   allRowsExpanded,
@@ -26,6 +29,9 @@ export function TicketWorklogsHistoryToolbar({
   setFilterAuthorId: Dispatch<SetStateAction<string>>;
   filterAttendance: '' | AttendanceType;
   setFilterAttendance: Dispatch<SetStateAction<'' | AttendanceType>>;
+  dayOptions: string[];
+  selectedDay: string;
+  setSelectedDay: (day: string) => void;
   authorOptions: (readonly [string, string])[];
   toggleExpandAll: () => void;
   allRowsExpanded: boolean;
@@ -84,15 +90,39 @@ export function TicketWorklogsHistoryToolbar({
               {count > 0 && ` (${count})`}
             </button>
           </div>
+          <div
+            role="group"
+            aria-label="Dias do histórico"
+            className="flex min-w-0 basis-full items-center gap-1 overflow-x-auto py-1 px-0.5"
+          >
+            {['', ...dayOptions].map((day) => (
+              <button
+                type="button"
+                key={day}
+                aria-pressed={day === selectedDay}
+                className={cn(
+                  'ez-focus ez-touch-target shrink-0 rounded-control px-2.5 py-1.5 text-xs font-medium tabular-nums cursor-pointer',
+                  day === selectedDay
+                    ? 'bg-brand-50 text-brand-800 ring-1 ring-inset ring-brand-200'
+                    : 'text-gray-600 hover:bg-gray-100',
+                )}
+                onClick={() => setSelectedDay(day)}
+              >
+                {day || 'Todos os dias'}
+              </button>
+            ))}
+          </div>
           {open && (
             <div
               role="group"
               aria-label="Filtros do histórico"
               id={panelId}
               data-testid="worklog-filter-popover"
-              className="grid basis-full min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] items-end gap-3 rounded-control border border-gray-200 bg-gray-80 p-3"
+              className="flex basis-full min-w-0 flex-wrap items-end gap-2 rounded-control bg-gray-80 p-2"
             >
-              <EzComboBox
+              <EzSelect
+                variant="compact"
+                className="min-w-0 sm:max-w-56"
                 id="worklog-filter-author"
                 data-testid="worklog-filter-author"
                 label="Atendente"
@@ -105,8 +135,10 @@ export function TicketWorklogsHistoryToolbar({
                     {name}
                   </option>
                 ))}
-              </EzComboBox>
-              <EzComboBox
+              </EzSelect>
+              <EzSelect
+                variant="compact"
+                className="min-w-0 sm:max-w-56"
                 id="worklog-filter-attendance"
                 data-testid="worklog-filter-attendance"
                 label="Atendimento"
@@ -118,7 +150,7 @@ export function TicketWorklogsHistoryToolbar({
                 <option value="">Todos</option>
                 <option value="REMOTE">Remoto</option>
                 <option value="ON_SITE">Presencial</option>
-              </EzComboBox>
+              </EzSelect>
               <EzButton
                 type="button"
                 variant="tertiary"

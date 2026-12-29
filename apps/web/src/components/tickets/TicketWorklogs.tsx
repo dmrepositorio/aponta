@@ -190,6 +190,7 @@ export function TicketWorklogs({
           : 'asc',
     });
   }
+  const [selectedDay, setSelectedDay] = useState('');
   const [filterAuthorId, setFilterAuthorId] = useState<string>('');
   const [filterAttendance, setFilterAttendance] = useState<'' | AttendanceType>(
     '',
@@ -217,11 +218,14 @@ export function TicketWorklogs({
     nonBillableMinutes,
     uniqueAgentsCount,
     authorOptions,
+    dayOptions,
+    activeDay,
     visibleWorklogs,
     visibleTotalMinutes,
     visibleTotalValue,
     allRowsExpanded,
   } = summarizeWorklogs(worklogs, {
+    selectedDay,
     filterAuthorId,
     filterAttendance,
     ...visibleOrder,
@@ -360,6 +364,9 @@ export function TicketWorklogs({
           filterAttendance={filterAttendance}
           setFilterAttendance={setFilterAttendance}
           authorOptions={authorOptions}
+          dayOptions={dayOptions}
+          selectedDay={activeDay}
+          setSelectedDay={setSelectedDay}
           toggleExpandAll={toggleExpandAll}
           allRowsExpanded={allRowsExpanded}
         />

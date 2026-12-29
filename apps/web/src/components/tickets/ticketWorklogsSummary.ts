@@ -1,5 +1,6 @@
 // Totais, autores, filtro e ordenação do histórico de apontamentos (issue 674). Era o trecho de contas do
 // componente, recalculado a cada render como antes.
+import { formatWorklogDate } from './ticketWorklogsFormat';
 import type { AttendanceType, Worklog } from '../../hooks/useWorklogs';
 import {
   compareWorklogs,
@@ -10,12 +11,14 @@ import {
 export function summarizeWorklogs(
   worklogs: Worklog[],
   {
+    selectedDay,
     filterAuthorId,
     filterAttendance,
     sortDir,
     sortField,
     expandedRows,
   }: WorklogOrder & {
+    selectedDay?: string;
     filterAuthorId: string;
     filterAttendance: '' | AttendanceType;
 
@@ -45,8 +48,21 @@ export function summarizeWorklogs(
     ).entries(),
   );
 
+  // Mesmo dia exibido na linha, inclusive para registros legados e viradas de dia.
+  const dates = new Map(worklogs.map((wl) => [wl.id, formatWorklogDate(wl)]));
+  const dayOptions = [...new Set(dates.values())].sort((a, b) =>
+    b
+      .split('/')
+      .reverse()
+      .join('')
+      .localeCompare(a.split('/').reverse().join('')),
+  );
+  const activeDay =
+    selectedDay && dayOptions.includes(selectedDay) ? selectedDay : '';
+
   const visibleWorklogs = worklogs
     .filter((wl) => {
+      if (activeDay && dates.get(wl.id) !== activeDay) return false;
       const authorId = wl.authorId || wl.author?.id || '';
       if (filterAuthorId && authorId !== filterAuthorId) return false;
       if (filterAttendance && wl.attendanceType !== filterAttendance)
@@ -74,6 +90,8 @@ export function summarizeWorklogs(
     nonBillableMinutes,
     uniqueAgentsCount,
     authorOptions,
+    dayOptions,
+    activeDay,
     visibleWorklogs,
     visibleTotalMinutes,
     visibleTotalValue,

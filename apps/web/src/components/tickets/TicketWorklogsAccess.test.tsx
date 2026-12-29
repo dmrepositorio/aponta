@@ -27,6 +27,9 @@ it('indica os filtros ativos e devolve foco ao fechar com Escape', async () => {
   const user = userEvent.setup();
   render(
     <TicketWorklogsHistoryToolbar
+      dayOptions={['12/10/2026']}
+      selectedDay=""
+      setSelectedDay={vi.fn()}
       worklogs={[record]}
       filterAuthorId="a"
       filterAttendance="REMOTE"
