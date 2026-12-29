@@ -1,3 +1,4 @@
+import { TechnicalRemindersService } from './technical-reminders.service';
 import { TechnicalEstimateController } from './technical-estimate.controller';
 import { TechnicalEstimateService } from './technical-estimate.service';
 import { Module } from '@nestjs/common';
@@ -34,6 +35,7 @@ import { ScopeAccess } from '../core/security/scope-access';
     TechnicalEstimateController,
   ],
   providers: [
+    TechnicalRemindersService,
     TechnicalEstimateService,
     WorklogsService,
     WorklogAutoCloseService,
