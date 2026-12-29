@@ -21,6 +21,7 @@ function scenario(hasEstimate = false) {
     id: 't',
     agentId: agent.id,
     serviceDeskId: 'desk',
+    serviceDesk: { listedGroupsOnly: false, agents: [], agentGroups: [] },
     resolveDeadline: deadline,
     technicalEstimate: hasEstimate ? existing : null,
   };
@@ -168,6 +169,41 @@ describe('Estimativa técnica #1063', () => {
     await expect(service.read('t', agent)).rejects.toBeInstanceOf(
       ForbiddenException,
     );
+  });
+  it('impede revisão de gerente não vinculado em mesa restrita', async () => {
+    const { service, row, update } = scenario(true);
+    row.serviceDesk.listedGroupsOnly = true;
+    await expect(
+      service.revise('t', manager, 120, 'ajuste'),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(update).not.toHaveBeenCalled();
+  });
+  it('impede revisão sem previsão inicial e oculta a criação de outro consultor', async () => {
+    const { service } = scenario();
+    await expect(service.read('t', manager)).resolves.toMatchObject({
+      canCreate: false,
+      canRevise: false,
+    });
+    await expect(
+      service.revise('t', manager, 120, 'ajuste'),
+    ).rejects.toBeInstanceOf(ConflictException);
+  });
+  it('nega clientes mesmo que tenham a chave de apontamentos', async () => {
+    const { service, db } = scenario(true);
+    await expect(
+      service.read('t', { id: 'client', role: Role.CLIENT_MASTER }),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(db.ticket.findFirst).not.toHaveBeenCalled();
+  });
+  it('a atribuição é verificada novamente após a trava do chamado', async () => {
+    const { service, db, row, create } = scenario();
+    db.ticket.findFirst
+      .mockResolvedValueOnce({ id: 't' })
+      .mockResolvedValueOnce({ ...row, agentId: 'outro' });
+    await expect(service.create('t', agent, 45)).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
+    expect(create).not.toHaveBeenCalled();
   });
   it('chave desligada impede consulta e escrita', async () => {
     const { service, flags, db } = scenario();

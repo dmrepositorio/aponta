@@ -1,3 +1,5 @@
+import { TechnicalEstimateController } from './technical-estimate.controller';
+import { TechnicalEstimateService } from './technical-estimate.service';
 import { Module } from '@nestjs/common';
 import { WorklogsController } from './worklogs.controller';
 import { WorklogsService } from './worklogs.service';
@@ -26,8 +28,13 @@ import { ScopeAccess } from '../core/security/scope-access';
     FeatureFlagsModule,
     NotificationsModule,
   ],
-  controllers: [WorklogsController, WorklogApprovalsController],
+  controllers: [
+    WorklogsController,
+    WorklogApprovalsController,
+    TechnicalEstimateController,
+  ],
   providers: [
+    TechnicalEstimateService,
     WorklogsService,
     WorklogAutoCloseService,
     WorklogApprovalsService,
