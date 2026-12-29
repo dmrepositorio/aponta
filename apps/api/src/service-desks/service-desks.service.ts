@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   Injectable,
   NotFoundException,
@@ -125,12 +126,17 @@ export class ServiceDesksService {
 
     const {
       agentIds,
-      organizationIds,
+      organizationIds: requestedIds,
+      expectedOrganizationIds,
       agentGroupIds,
       priorities,
       ticketSections,
       ...data
     } = updateServiceDeskDto;
+    if (requestedIds === null)
+      throw new BadRequestException('Lista de clientes inválida');
+    const organizationIds =
+      requestedIds === undefined ? undefined : [...new Set(requestedIds)];
     const persist = (db: Prisma.TransactionClient) =>
       db.serviceDesk.update({
         where: { id },
@@ -170,10 +176,16 @@ export class ServiceDesksService {
           include: { organizations: { select: { id: true } } },
         });
         if (!latest) throw new NotFoundException('Mesa não encontrada');
+        // A leitura antes dos locks não detecta uma aba já desatualizada no início do PATCH.
+        const currentIds = new Set(latest.organizations.map((org) => org.id));
+        const matches = (ids: string[]) =>
+          ids.length === currentIds.size &&
+          ids.every((orgId) => currentIds.has(orgId));
         if (
-          JSON.stringify(
-            (latest.organizations ?? []).map((org) => org.id).sort(),
-          ) !== JSON.stringify(previous)
+          !matches(previous) ||
+          (organizationIds !== undefined &&
+            (!expectedOrganizationIds ||
+              !matches([...new Set(expectedOrganizationIds)])))
         )
           throw new ConflictException(
             'Vínculos alterados simultaneamente; recarregue a mesa',

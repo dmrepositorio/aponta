@@ -22,6 +22,7 @@ const SUCCESS_MS = 5000;
 
 interface Notice {
   variant: 'success' | 'error';
+  description?: string;
 }
 
 interface MesaSaveApi {
@@ -87,7 +88,9 @@ export function MesaSaveProvider({ children }: { children: ReactNode }) {
                   : 'Alterações salvas.'
               }
               description={
-                notice.variant === 'error' ? 'Tente novamente.' : undefined
+                notice.variant === 'error'
+                  ? (notice.description ?? 'Tente novamente.')
+                  : undefined
               }
               onClose={() => setNotice(null)}
             />
@@ -114,6 +117,8 @@ export function useMesaSave(dirty: boolean) {
   return useMemo(
     () => ({
       saved: () => context?.notify({ variant: 'success' }),
+      conflict: (description: string) =>
+        context?.notify({ variant: 'error', description }),
       failed: () => context?.notify({ variant: 'error' }),
     }),
     [context],

@@ -21,7 +21,10 @@ describe('Commercial desk changes', () => {
     service = new ServiceDesksService(db, {} as any);
   });
   it('locks orgs before desk mutation and records relationship delta', async () => {
-    await service.update('desk', { organizationIds: ['new'] });
+    await service.update('desk', {
+      organizationIds: ['new'],
+      expectedOrganizationIds: ['old'],
+    });
     expect(db.$transaction).toHaveBeenCalled();
     expect(db.$queryRaw).toHaveBeenCalled();
     expect(db.$queryRaw.mock.invocationCallOrder[0]).toBeLessThan(
