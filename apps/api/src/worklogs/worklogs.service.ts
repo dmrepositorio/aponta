@@ -1,3 +1,4 @@
+import { recordCancellation } from './technical-cancellation';
 import {
   BadRequestException,
   ForbiddenException,
@@ -240,11 +241,24 @@ export class WorklogsService {
           Prisma.sql`SELECT id FROM "Contract" WHERE id = ${worklog.contractId} FOR UPDATE`,
         );
       }
+      const auditCancellation = this.flags.isEnabled('technical-estimates');
+      // Também serializa cancelamentos sem contrato, sem depender da trava financeira.
+      if (auditCancellation)
+        await database.$queryRaw(
+          Prisma.sql`SELECT id FROM "Worklog" WHERE id = ${worklogId} FOR UPDATE`,
+        );
       const current = await database.worklog.findUnique({
         where: { id: worklogId },
       });
       if (!current) throw new NotFoundException('Apontamento não encontrado');
       if (current.voidedAt) return current;
+      if (auditCancellation)
+        await recordCancellation(
+          database,
+          currentUser.id,
+          'WORKLOG_CANCELLED',
+          current,
+        );
       const snapshot = current.valuationSnapshot as { version?: number } | null;
       if (snapshot?.version === 2) {
         return database.worklog.update({

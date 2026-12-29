@@ -1,3 +1,4 @@
+import { cancelTimer } from './technical-cancellation';
 import { startTechnicalDeadline } from './technical-deadline';
 import { requireTechnicalEstimate } from './estimate-enforcement';
 import {
@@ -397,6 +398,9 @@ export async function deletePreAppointment(
       'Você não tem permissão para remover o pré-apontamento de outro usuário',
     );
   }
+
+  if (ctx.flags.isEnabled('technical-estimates'))
+    return cancelTimer(ctx, pre, currentUser.id);
 
   // DMTE-462 T4: o que o sistema encerrou fica travado: só quem edita a hora inicial o remove (os demais, com aprovação no T5).
   if (
