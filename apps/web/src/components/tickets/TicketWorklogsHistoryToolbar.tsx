@@ -8,8 +8,59 @@ import {
 } from 'react';
 import { ChevronDown, ChevronUp, Funnel } from 'lucide-react';
 import type { AttendanceType, Worklog } from '../../hooks/useWorklogs';
-import { EzButton, EzComboBox } from '../ds';
+import { EzButton, EzSelect } from '../ds';
 import { cn } from '../ds/utils';
+import { WorklogDayField } from './WorklogDayField';
+import type { HistoryPeriod } from './ticketWorklogsSummary';
+
+interface HistoryDaysProps {
+  period: HistoryPeriod;
+  setPeriod: (next: HistoryPeriod) => void;
+}
+
+function HistoryDays({ period, setPeriod }: HistoryDaysProps) {
+  const [reset, setReset] = useState(0);
+  return (
+    <div
+      role="group"
+      aria-label="Dias do histórico"
+      className="flex min-w-0 basis-full flex-wrap items-end gap-2"
+    >
+      <div
+        key={reset}
+        className="grid w-full max-w-[20rem] min-w-0 grid-cols-2 gap-2"
+      >
+        <WorklogDayField
+          filter="Início"
+          value={period.start}
+          onChange={(start) => setPeriod({ ...period, start })}
+        />
+        <WorklogDayField
+          filter="Fim"
+          value={period.end}
+          onChange={(end) => setPeriod({ ...period, end })}
+        />
+      </div>
+      {(period.start || period.end) && (
+        <EzButton
+          type="button"
+          size="small"
+          variant="tertiary"
+          label="Limpar período"
+          onClick={() => {
+            setPeriod({ start: '', end: '' });
+            setReset(reset + 1);
+          }}
+        />
+      )}
+      {period.end && period.start > period.end && (
+        <p role="alert" className="basis-full text-xs text-red-700">
+          Escolha uma data de Fim igual ou posterior ao Início.
+        </p>
+      )}
+    </div>
+  );
+}
 
 export function TicketWorklogsHistoryToolbar({
   worklogs,
@@ -17,15 +68,18 @@ export function TicketWorklogsHistoryToolbar({
   setFilterAuthorId,
   filterAttendance,
   setFilterAttendance,
+  period,
+  setPeriod,
   authorOptions,
   toggleExpandAll,
   allRowsExpanded,
-}: {
+}: HistoryDaysProps & {
   worklogs: Worklog[];
   filterAuthorId: string;
   setFilterAuthorId: Dispatch<SetStateAction<string>>;
   filterAttendance: '' | AttendanceType;
   setFilterAttendance: Dispatch<SetStateAction<'' | AttendanceType>>;
+
   authorOptions: (readonly [string, string])[];
   toggleExpandAll: () => void;
   allRowsExpanded: boolean;
@@ -46,9 +100,7 @@ export function TicketWorklogsHistoryToolbar({
         }
       }}
     >
-      <span className="text-[13px] font-medium text-gray-700">
-        Histórico de Apontamentos
-      </span>
+      <span className="text-sm font-semibold text-gray-900">Histórico</span>
       {worklogs.length > 0 && (
         <>
           <div className="flex flex-wrap items-center gap-2">
@@ -86,15 +138,18 @@ export function TicketWorklogsHistoryToolbar({
               {count > 0 && ` (${count})`}
             </button>
           </div>
+          <HistoryDays period={period} setPeriod={setPeriod} />
           {open && (
             <div
               role="group"
               aria-label="Filtros do histórico"
               id={panelId}
               data-testid="worklog-filter-popover"
-              className="grid basis-full min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] items-end gap-3 rounded-control border border-gray-200 bg-gray-80 p-3"
+              className="flex basis-full min-w-0 flex-wrap items-end gap-2 rounded-control bg-gray-80 p-2"
             >
-              <EzComboBox
+              <EzSelect
+                variant="compact"
+                className="min-w-0 sm:max-w-56"
                 id="worklog-filter-author"
                 data-testid="worklog-filter-author"
                 label="Atendente"
@@ -107,8 +162,10 @@ export function TicketWorklogsHistoryToolbar({
                     {name}
                   </option>
                 ))}
-              </EzComboBox>
-              <EzComboBox
+              </EzSelect>
+              <EzSelect
+                variant="compact"
+                className="min-w-0 sm:max-w-56"
                 id="worklog-filter-attendance"
                 data-testid="worklog-filter-attendance"
                 label="Atendimento"
@@ -120,7 +177,7 @@ export function TicketWorklogsHistoryToolbar({
                 <option value="">Todos</option>
                 <option value="REMOTE">Remoto</option>
                 <option value="ON_SITE">Presencial</option>
-              </EzComboBox>
+              </EzSelect>
               <EzButton
                 type="button"
                 variant="tertiary"

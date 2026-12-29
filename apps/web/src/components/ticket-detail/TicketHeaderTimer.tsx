@@ -1,3 +1,4 @@
+import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { useState } from 'react';
 import { Pause, Play, PlayCircle, Square, X } from 'lucide-react';
 import {
@@ -21,6 +22,7 @@ export function TicketHeaderTimer({
   onTimerError,
   onChooseContract,
 }: HeaderTimerProps) {
+  const mobile = useMediaQuery('(max-width: 639px)');
   const [action, setAction] = useState<TimerAction | null>(null);
   const [discardId, setDiscardId] = useState<string>();
   const [contracts, setContracts] = useState<Contract[]>([]);
@@ -58,7 +60,7 @@ export function TicketHeaderTimer({
   return (
     <div
       data-testid="ticket-header-timer"
-      className="flex max-w-full flex-wrap items-center gap-2"
+      className="flex w-full max-w-full flex-wrap items-center gap-2 sm:w-auto"
     >
       {timer.timerActive ? (
         <>
@@ -141,8 +143,11 @@ export function TicketHeaderTimer({
           )}
           <EzButton
             type="button"
+            size={mobile ? 'small' : 'medium'}
+            aria-label="Iniciar apontamento"
+            className="max-sm:px-3"
             leftIcon={PlayCircle}
-            label="Iniciar apontamento"
+            label={mobile ? 'Iniciar' : 'Iniciar apontamento'}
             title="Inicia um pré-apontamento: o horário de início fica salvo e o fim é preenchido ao parar"
             data-testid="ticket-header-play-btn"
             onClick={() =>

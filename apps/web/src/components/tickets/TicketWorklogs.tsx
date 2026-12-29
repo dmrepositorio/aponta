@@ -190,6 +190,7 @@ export function TicketWorklogs({
           : 'asc',
     });
   }
+  const [period, setPeriod] = useState({ start: '', end: '' });
   const [filterAuthorId, setFilterAuthorId] = useState<string>('');
   const [filterAttendance, setFilterAttendance] = useState<'' | AttendanceType>(
     '',
@@ -222,6 +223,7 @@ export function TicketWorklogs({
     visibleTotalValue,
     allRowsExpanded,
   } = summarizeWorklogs(worklogs, {
+    period,
     filterAuthorId,
     filterAttendance,
     ...visibleOrder,
@@ -287,7 +289,7 @@ export function TicketWorklogs({
       />
 
       {/* Main Apontamentos Panel */}
-      <section className="space-y-4 bg-white rounded-control border border-gray-200 p-5 shadow-xs">
+      <section className="space-y-4 bg-white sm:rounded-control sm:border sm:border-gray-200 sm:p-4">
         <TicketWorklogsHeader
           timerInHeader={!!timerFromParent}
           timerSeconds={timerSeconds}
@@ -360,6 +362,8 @@ export function TicketWorklogs({
           filterAttendance={filterAttendance}
           setFilterAttendance={setFilterAttendance}
           authorOptions={authorOptions}
+          period={period}
+          setPeriod={setPeriod}
           toggleExpandAll={toggleExpandAll}
           allRowsExpanded={allRowsExpanded}
         />

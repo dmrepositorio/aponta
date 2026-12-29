@@ -1070,7 +1070,7 @@ describe('TicketWorklogs', () => {
 
       fireEvent.click(screen.getByTestId('worklog-pre-convert-btn'));
       expect(screen.getByTestId('worklog-form')).toBeInTheDocument();
-      expect(screen.getByTestId('worklog-day-input')).toHaveValue('2026-10-14');
+      expect(screen.getByTestId('worklog-day-input')).toHaveValue('14/10/2026');
       expect(screen.getByTestId('worklog-start-time-input')).toHaveValue(
         '19:15',
       );
@@ -1502,9 +1502,104 @@ describe('TicketWorklogs', () => {
     await user.click(screen.getByTestId('worklog-expand-all-btn'));
     expect(screen.getByTestId('worklog-detail-wl-1')).toBeInTheDocument();
     expect(screen.getByText('Diagnóstico e análise')).toBeInTheDocument();
+    const detail = screen.getByTestId('worklog-detail-wl-1');
+    const label = within(detail).getByText('Detalhamento das atividades');
+    expect(label).not.toHaveClass('uppercase');
+    expect(label.parentElement).not.toHaveClass('border');
+    const first = screen.getByTestId('worklog-item-wl-1');
+    expect(first.dataset.stripe).toBeDefined();
+    expect(detail.dataset.stripe).toBe(first.dataset.stripe);
+    expect(screen.getByTestId('worklog-item-wl-2').dataset.stripe).not.toBe(
+      first.dataset.stripe,
+    );
 
     await user.click(screen.getByTestId('worklog-expand-all-btn'));
     expect(screen.queryByTestId('worklog-detail-wl-1')).not.toBeInTheDocument();
+  });
+
+  it('filtra dias de início fora do funil e combina o dia com o autor sem alterar a estimativa', async () => {
+    loginAs('AGENT', 'u-1');
+    currentWorklogs = [
+      mockWorklogs[0],
+      {
+        ...mockWorklogs[1],
+        timeConvention: 'UTC',
+        startTime: '2026-10-12T02:30:00.000Z',
+        endTime: '2026-10-12T03:00:00.000Z',
+      },
+    ];
+    const user = userEvent.setup();
+    renderComponent('t-1', false);
+    await screen.findByTestId('worklog-item-wl-2');
+    const days = within(
+      screen.getByRole('group', { name: 'Dias do histórico' }),
+    );
+    expect(
+      screen.queryByTestId('worklog-filter-popover'),
+    ).not.toBeInTheDocument();
+    const start = days.getByLabelText('Início');
+    const end = days.getByLabelText('Fim');
+    await user.type(start, '12102026');
+    expect(screen.getByTestId('worklog-footer-hours')).toHaveTextContent('1h');
+    await user.type(end, '11102026');
+    expect(days.getByRole('alert')).toHaveTextContent('Fim');
+    await user.clear(start);
+    expect(days.queryByRole('alert')).toBeNull();
+    expect(screen.getByTestId('worklog-footer-hours')).toHaveTextContent(
+      '30 min',
+    );
+    await user.type(start, '11102026');
+    expect(screen.queryByTestId('worklog-item-wl-1')).not.toBeInTheDocument();
+    expect(screen.getByTestId('worklog-footer-hours')).toHaveTextContent(
+      '30 min',
+    );
+    await user.click(screen.getByTestId('worklog-filter-funnel-btn'));
+    await user.selectOptions(
+      screen.getByTestId('worklog-filter-author'),
+      'u-1',
+    );
+    expect(screen.getByTestId('worklog-filter-empty')).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Limpar filtros' }));
+    expect(screen.getByTestId('worklog-footer-hours')).toHaveTextContent(
+      '30 min',
+    );
+    await user.click(days.getByRole('button', { name: 'Limpar período' }));
+    expect(screen.getByTestId('worklog-footer-hours')).toHaveTextContent(
+      '1h 30m',
+    );
+  });
+
+  it('orienta o intervalo invertido sem consultar contratos com horas inválidas', async () => {
+    loginAs('AGENT');
+    renderComponent('t-1', true);
+    fireEvent.change(screen.getByTestId('worklog-end-time-input'), {
+      target: { value: '08:30' },
+    });
+    vi.mocked(api.get).mockClear();
+    fireEvent.change(screen.getByTestId('worklog-start-time-input'), {
+      target: { value: '14:15' },
+    });
+    expect(
+      screen.getByText('Informe um término depois do início.'),
+    ).toBeVisible();
+    expect(
+      vi
+        .mocked(api.get)
+        .mock.calls.some(([path]) => path.includes('/worklog-contracts')),
+    ).toBe(false);
+    fireEvent.change(screen.getByTestId('worklog-end-time-input'), {
+      target: { value: '15:15' },
+    });
+    expect(
+      screen.queryByText('Informe um término depois do início.'),
+    ).toBeNull();
+    await waitFor(() =>
+      expect(
+        vi
+          .mocked(api.get)
+          .mock.calls.some(([path]) => path.includes('/worklog-contracts')),
+      ).toBe(true),
+    );
   });
 
   it('filters the history by attendant and attendance type via the funnel', async () => {
@@ -1521,7 +1616,10 @@ describe('TicketWorklogs', () => {
 
     await user.click(screen.getByTestId('worklog-filter-funnel-btn'));
     const filterAuthor = screen.getByTestId('worklog-filter-author');
-    expect(filterAuthor.parentElement).toHaveClass('rounded-[12px]');
+    expect(filterAuthor.parentElement).toHaveClass('rounded-[8px]');
+    expect(
+      screen.getByTestId('worklog-filter-attendance').parentElement,
+    ).toHaveClass('rounded-[8px]');
     await user.selectOptions(filterAuthor, 'u-1');
 
     expect(screen.getByTestId('worklog-item-wl-1')).toBeInTheDocument();

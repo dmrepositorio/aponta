@@ -36,14 +36,19 @@ export async function commercialOpening() {
     }),
   );
   const identities: string[] = [];
-  async function actor(role: Role, organizationId?: string, canBill = false) {
+  async function actor(
+    role: Role,
+    organizationId?: string,
+    canBill = false,
+    displayName?: string,
+  ) {
     const email = randomUUID() + '@e2e.invalid';
     const user = await db.user.create(
       fixtureRecord({
         role,
         organizationId,
         email,
-        name: role + ' ' + suffix,
+        name: displayName ?? role + ' ' + suffix,
         password: passwordHash,
       }),
     );
@@ -64,8 +69,8 @@ export async function commercialOpening() {
     };
   }
   const admin = await actor('ADMIN');
-  const agent = await actor('AGENT', origin.id, true);
-  const limited = await actor('AGENT', origin.id);
+  const agent = await actor('AGENT', origin.id, true, 'Ana Costa');
+  const limited = await actor('AGENT', origin.id, false, 'Bruno Lima');
   const clients = [
     await actor('CLIENT', customer.id),
     await actor('CLIENT_MASTER', customer.id),

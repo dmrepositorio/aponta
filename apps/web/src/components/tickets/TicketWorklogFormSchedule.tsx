@@ -1,8 +1,13 @@
 // Linha 1 do formulário de apontamento: dia, horário (com os atalhos de duração) e atendimento (issue 674).
+import { WorklogDayField } from './WorklogDayField';
+import { WorklogTimeField } from './WorklogTimeField';
 import type { AttendanceType } from '../../hooks/useWorklogs';
-import { EzComboBox, EzDateInput, EzTimeInput } from '../ds';
+import { EzComboBox } from '../ds';
 import { formatWorklogMinutes } from './ticketWorklogsFormat';
 import type { WorklogFormFields } from './useWorklogFormFields';
+
+const shortcutStyle =
+  'ez-focus ez-touch-target min-h-8 px-2 text-xs font-medium tabular-nums text-brand-800 bg-brand-50 hover:bg-brand-100 rounded-control cursor-pointer disabled:opacity-50 disabled:cursor-default';
 
 export function TicketWorklogFormSchedule({
   day,
@@ -35,15 +40,7 @@ export function TicketWorklogFormSchedule({
 }) {
   return (
     <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
-      <EzDateInput
-        id="worklog-day"
-        label="Dia"
-        required
-        data-testid="worklog-day-input"
-        value={day}
-        onChange={(e) => setDay(e.target.value)}
-        readOnly={lockedToTimer}
-      />
+      <WorklogDayField value={day} onChange={setDay} readOnly={lockedToTimer} />
 
       {/* Horário (início - fim) + chips */}
       <div className="flex flex-col w-full gap-1.5">
@@ -51,27 +48,23 @@ export function TicketWorklogFormSchedule({
           Horário <span className="ml-1 text-red-600">*</span>
         </span>
         <div className="flex items-center gap-1.5">
-          <EzTimeInput
-            data-testid="worklog-start-time-input"
+          <WorklogTimeField
+            edge="start"
             value={startTimeOfDay}
-            onChange={(e) => setStartTimeOfDay(e.target.value)}
+            onChange={setStartTimeOfDay}
             readOnly={lockedToTimer}
-            required
-            aria-label="Horário de início"
           />
           <span className="text-gray-400 shrink-0">–</span>
-          <EzTimeInput
-            data-testid="worklog-end-time-input"
+          <WorklogTimeField
+            edge="end"
             value={endTimeOfDay}
-            onChange={(e) => setEndTimeOfDay(e.target.value)}
+            onChange={setEndTimeOfDay}
             readOnly={lockedToTimer}
-            required
-            aria-label="Horário de término"
           />
         </div>
-        <div className="flex items-center gap-1 pt-1">
+        <div className="flex flex-wrap items-center gap-1.5">
           <span
-            className="text-[11px] text-gray-500 font-mono shrink-0"
+            className="text-xs text-gray-600 tabular-nums shrink-0 mr-auto"
             data-testid="worklog-computed-duration"
           >
             {computedMinutes > 0 ? formatWorklogMinutes(computedMinutes) : '—'}
@@ -79,24 +72,24 @@ export function TicketWorklogFormSchedule({
           <button
             type="button"
             onClick={() => handleSetDuration(30)}
-            disabled={lockedToTimer}
-            className="px-1.5 py-0.5 text-[10px] bg-white border border-gray-300 hover:bg-gray-100 rounded text-gray-700 font-medium cursor-pointer"
+            disabled={lockedToTimer || !startTimeOfDay}
+            className={shortcutStyle}
           >
             30m
           </button>
           <button
             type="button"
             onClick={() => handleSetDuration(60)}
-            disabled={lockedToTimer}
-            className="px-1.5 py-0.5 text-[10px] bg-white border border-gray-300 hover:bg-gray-100 rounded text-gray-700 font-medium cursor-pointer"
+            disabled={lockedToTimer || !startTimeOfDay}
+            className={shortcutStyle}
           >
             1h
           </button>
           <button
             type="button"
             onClick={() => handleExtendEnd(15)}
-            disabled={lockedToTimer}
-            className="px-1.5 py-0.5 text-[10px] bg-brand-50 border border-brand-200 hover:bg-brand-100 rounded text-brand-700 font-medium ml-auto cursor-pointer"
+            disabled={lockedToTimer || !endTimeOfDay}
+            className={shortcutStyle}
           >
             +15m
           </button>

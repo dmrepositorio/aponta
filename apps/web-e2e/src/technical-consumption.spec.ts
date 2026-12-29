@@ -74,6 +74,62 @@ if (process.env['FEATURE_TECHNICAL_ESTIMATES'] === 'true') {
         path: info.outputPath('simultaneo.png'),
         fullPage: true,
       });
+      const table = page.getByRole('table', {
+        name: 'Apontamentos do chamado',
+      });
+      const mine = page.getByTestId('worklog-item-' + first);
+      await expect.soft(mine).toContainText('Ana Costa', { timeout: 1200 });
+      await expect
+        .soft(page.getByTestId('worklog-item-' + second))
+        .toContainText('Bruno Lima', { timeout: 1200 });
+      await expect.soft(mine.locator('time')).toHaveCount(2, { timeout: 1200 });
+      const more = table.getByRole('button', {
+        name: 'Mais opções de ordenação',
+      });
+      await expect(more).toBeHidden();
+      await page.setViewportSize({ width: 390, height: 900 });
+      await expect(more).toBeVisible();
+      await expect(table.getByTestId('worklog-sort-author-btn')).toBeHidden();
+      const headersMobile = table.getByRole('columnheader');
+      await expect.soft(headersMobile).toHaveCount(8, { timeout: 1500 });
+      await expect
+        .soft(headersMobile.nth(2))
+        .toHaveAccessibleName('Data e horário', { timeout: 1500 });
+      await expect
+        .soft(headersMobile.nth(5))
+        .toHaveAccessibleName('Deslocamento', { timeout: 1500 });
+      await more.press('Enter');
+      await expect
+        .soft(table.getByTestId('worklog-sort-author-btn'))
+        .toBeFocused({ timeout: 1500 });
+      await page.keyboard.press('Tab');
+      await expect
+        .soft(table.getByTestId('worklog-sort-day-btn'))
+        .toBeFocused({ timeout: 1500 });
+      await page.keyboard.press('Escape');
+      await expect.soft(more).toBeFocused({ timeout: 1500 });
+      await expect
+        .soft(more)
+        .toHaveAttribute('aria-expanded', 'false', { timeout: 1500 });
+      await more.click();
+      await table.getByTestId('worklog-sort-author-btn').click();
+      await expect(table.locator('th[aria-sort]')).toHaveAttribute(
+        'aria-sort',
+        'ascending',
+      );
+      await more.click();
+      await page.screenshot({
+        path: info.outputPath('historico-celular.png'),
+        fullPage: true,
+      });
+      for (const width of [390, 320]) {
+        await page.setViewportSize({ width, height: 900 });
+        expect(
+          await table.evaluate(
+            (el) => el.scrollWidth <= el.parentElement!.clientWidth,
+          ),
+        ).toBe(true);
+      }
       const cancel = (id: string, actor = f.agent) =>
         request.delete(url + '/worklogs/' + id, { headers: actor.headers });
       expect((await cancel(first)).ok()).toBeTruthy();
@@ -90,6 +146,32 @@ if (process.env['FEATURE_TECHNICAL_ESTIMATES'] === 'true') {
       await verify(0);
       await post(f.agent, 15, new Date(startTime.getTime() + 3600000));
       await verify(15);
+
+      // O dia selecionado altera só o histórico, mesmo ao ultrapassar a estimativa.
+      const previousDay = (days: number) =>
+        new Date(startTime.getTime() - days * 86400000);
+      await post(f.agent, 465, previousDay(1));
+      await verify(480);
+      await page.reload();
+      await expect(panel).toContainText('Saldo de 0 min');
+      await post(f.agent, 60, previousDay(2));
+      await verify(540);
+      await page.reload();
+      await expect(panel).toContainText('112,5%');
+      const days = page.getByRole('group', { name: 'Dias do histórico' });
+      await expect(days.getByRole('textbox')).toHaveCount(2);
+      expect(
+        await days.evaluate((el) => el.scrollWidth <= el.clientWidth),
+      ).toBe(true);
+      const dayLabel = new Intl.DateTimeFormat('pt-BR', {
+        timeZone: 'America/Sao_Paulo',
+      }).format(previousDay(1));
+      await days.getByLabel('Início', { exact: true }).fill(dayLabel);
+      await days.getByLabel('Fim', { exact: true }).fill(dayLabel);
+      await expect(page.getByTestId('worklog-footer-hours')).toHaveText(
+        '7h 45m',
+      );
+      await expect(panel).toContainText('Excedente de 1h');
     } finally {
       await f.dispose();
     }

@@ -26,6 +26,7 @@ if (process.env['FEATURE_TECHNICAL_ESTIMATES'] === 'true') {
       const manager = await browser.newPage({
         viewport: { width: 1440, height: 950 },
       });
+      manager.setDefaultTimeout(10000);
       try {
         const outsider = await f.actor('AGENT_MASTER', f.origin.id);
         const otherClient = await f.actor('CLIENT_MASTER', f.origin.id);
@@ -140,6 +141,26 @@ if (process.env['FEATURE_TECHNICAL_ESTIMATES'] === 'true') {
         const dialog = manager.getByRole('dialog');
         await expect(dialog).toContainText(f.ticket.protocol);
         await expect(dialog).toContainText(/agend/i);
+        await expect(
+          dialog.getByRole('heading', { name: f.ticket.title }),
+        ).toBeVisible();
+        await expect(dialog.getByRole('note')).toContainText(
+          'Motivo da pendência',
+        );
+        if (approve) {
+          await manager.setViewportSize({ width: 390, height: 900 });
+          await expect
+            .poll(async () => (await dialog.boundingBox())?.height)
+            .toBeLessThan(900);
+          await expect(dialog).toBeVisible();
+          expect(
+            await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth),
+          ).toBe(true);
+          await manager.screenshot({
+            path: info.outputPath('decisao-celular.png'),
+          });
+          await manager.setViewportSize({ width: 1440, height: 950 });
+        }
         const note = 'Horário não confirmado pelo cliente';
         if (!approve) {
           await dialog
@@ -151,6 +172,7 @@ if (process.env['FEATURE_TECHNICAL_ESTIMATES'] === 'true') {
           await expect(dialog).toContainText('Informe o motivo da negação');
           expect((await readEntry()).approvalStatus).toBe('PENDING');
           await dialog.getByLabel('Motivo da negação').fill(note);
+          await expect(dialog).not.toContainText('Informe o motivo da negação');
         }
         await manager.screenshot({
           path: info.outputPath('decisao.png'),

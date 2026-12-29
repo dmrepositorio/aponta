@@ -96,7 +96,7 @@ export function useWorklogFormFields({
     ticketId,
     day && startTimeOfDay ? toISO(day, startTimeOfDay) : '',
     day && endTimeOfDay ? toISO(day, endTimeOfDay) : '',
-    isModalOpen,
+    isModalOpen && endTimeOfDay > startTimeOfDay,
   );
   const [nextStageId, setNextStageId] = useState<string>(
     initialDraft?.nextStageId || '',

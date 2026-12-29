@@ -1,5 +1,6 @@
 // Totais, autores, filtro e ordenação do histórico de apontamentos (issue 674). Era o trecho de contas do
 // componente, recalculado a cada render como antes.
+import { brasiliaDateString } from '../../lib/brasiliaTime';
 import type { AttendanceType, Worklog } from '../../hooks/useWorklogs';
 import {
   compareWorklogs,
@@ -7,15 +8,19 @@ import {
   type WorklogOrder,
 } from './ticketWorklogOrder';
 
+export type HistoryPeriod = { start: string; end: string };
+
 export function summarizeWorklogs(
   worklogs: Worklog[],
   {
+    period,
     filterAuthorId,
     filterAttendance,
     sortDir,
     sortField,
     expandedRows,
   }: WorklogOrder & {
+    period?: HistoryPeriod;
     filterAuthorId: string;
     filterAttendance: '' | AttendanceType;
 
@@ -47,6 +52,18 @@ export function summarizeWorklogs(
 
   const visibleWorklogs = worklogs
     .filter((wl) => {
+      if (period?.start || period?.end) {
+        // O dia civil do início segue a convenção exibida na linha, inclusive nos dados legados.
+        const day =
+          wl.timeConvention === 'UTC'
+            ? brasiliaDateString(new Date(wl.startTime))
+            : wl.startTime.slice(0, 10);
+        if (
+          (period.start && day < period.start) ||
+          (period.end && day > period.end)
+        )
+          return false;
+      }
       const authorId = wl.authorId || wl.author?.id || '';
       if (filterAuthorId && authorId !== filterAuthorId) return false;
       if (filterAttendance && wl.attendanceType !== filterAttendance)
