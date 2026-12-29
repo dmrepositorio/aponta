@@ -81,7 +81,7 @@ function SignaturePad({
         role="img"
         aria-label="Área de assinatura"
         viewBox="0 0 600 220"
-        className="block w-full touch-none select-none rounded-control bg-white text-gray-900 ring-1 ring-gray-400"
+        className="block w-full touch-none select-none rounded-control bg-surface text-gray-900 ring-1 ring-gray-400"
         onPointerDown={begin}
         onPointerMove={move}
         onPointerUp={end}

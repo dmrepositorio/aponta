@@ -102,11 +102,11 @@ export function ServiceDeskEditor({
     <div className="mt-1 flex items-center justify-between text-xs text-gray-500 border-t pt-2 border-gray-100">
       <div>
         Atendentes na fila:{' '}
-        <strong className="text-black">{desk.agents?.length || 0}</strong>
+        <strong className="text-gray-900">{desk.agents?.length || 0}</strong>
       </div>
       <button
         type="button"
-        className="text-blue-600 hover:underline px-2 py-1 rounded"
+        className="text-brand-700 hover:underline px-2 py-1 rounded"
         onClick={() => {
           setSelectedAgents(savedAgents);
           setIsEditing(true);

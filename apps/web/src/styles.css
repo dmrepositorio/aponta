@@ -420,3 +420,66 @@
 :root[data-theme='dark'] [data-partial='true'] {
   fill: var(--color-surface);
 }
+
+/* O editor grava cores inline. O navegador pode serializá-las em RGB ou hex.
+   Ajustamos a exibição da paleta no escuro sem mudar o HTML salvo ou exportado. */
+
+:root[data-theme='dark']
+  :is(.article-content, .prose)
+  span:is(
+    [style*='color: #111827' i],
+    [style*='color:#111827' i],
+    [style*='color: rgb(17, 24, 39)']
+  ):not([style*='background' i]) {
+  color: #f3f3f5 !important;
+}
+
+:root[data-theme='dark']
+  :is(.article-content, .prose)
+  span:is(
+    [style*='color: #dc2626' i],
+    [style*='color:#dc2626' i],
+    [style*='color: rgb(220, 38, 38)']
+  ):not([style*='background' i]) {
+  color: #ff8fa3 !important;
+}
+
+:root[data-theme='dark']
+  :is(.article-content, .prose)
+  span:is(
+    [style*='color: #16a34a' i],
+    [style*='color:#16a34a' i],
+    [style*='color: rgb(22, 163, 74)']
+  ):not([style*='background' i]) {
+  color: #7bda94 !important;
+}
+
+:root[data-theme='dark']
+  :is(.article-content, .prose)
+  span:is(
+    [style*='color: #2563eb' i],
+    [style*='color:#2563eb' i],
+    [style*='color: rgb(37, 99, 235)']
+  ):not([style*='background' i]) {
+  color: #93baff !important;
+}
+
+:root[data-theme='dark']
+  :is(.article-content, .prose)
+  span:is(
+    [style*='color: #ea580c' i],
+    [style*='color:#ea580c' i],
+    [style*='color: rgb(234, 88, 12)']
+  ):not([style*='background' i]) {
+  color: #ffb478 !important;
+}
+
+:root[data-theme='dark']
+  :is(.article-content, .prose)
+  span:is(
+    [style*='color: #7c3aed' i],
+    [style*='color:#7c3aed' i],
+    [style*='color: rgb(124, 58, 237)']
+  ):not([style*='background' i]) {
+  color: #c4a2ff !important;
+}
