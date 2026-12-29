@@ -262,7 +262,7 @@ export function TicketListView({
       {tickets.length > 0 && (
         <button
           type="button"
-          className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:rounded-control focus:bg-white focus:px-3 focus:py-2 focus:text-brand-800 focus:ring-2 focus:ring-brand-600"
+          className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:rounded-control focus:bg-surface focus:px-3 focus:py-2 focus:text-brand-800 focus:ring-2 focus:ring-brand-600"
           onClick={(event) => {
             const list = event.currentTarget.parentElement;
             const firstResult = list?.querySelector<HTMLElement>(

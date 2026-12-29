@@ -24,19 +24,19 @@ const PIE_COLORS = [
   {
     bg: 'bg-green-500',
     fill: 'fill-green-500',
-    text: 'text-gray-900',
+    text: 'text-chart-ink',
     textFill: 'fill-gray-900',
   },
   {
     bg: 'bg-brand-300',
     fill: 'fill-brand-300',
-    text: 'text-gray-900',
+    text: 'text-chart-ink',
     textFill: 'fill-gray-900',
   },
   {
     bg: 'bg-petroleum-300',
     fill: 'fill-petroleum-300',
-    text: 'text-gray-900',
+    text: 'text-chart-ink',
     textFill: 'fill-gray-900',
   },
   {
@@ -49,7 +49,7 @@ const PIE_COLORS = [
 const OTHERS_COLOR = {
   bg: 'bg-gray-300',
   fill: 'fill-gray-300',
-  text: 'text-gray-900',
+  text: 'text-chart-ink',
   textFill: 'fill-gray-900',
 };
 const MAX_PIE_SLICES = 6;

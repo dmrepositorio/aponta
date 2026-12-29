@@ -73,7 +73,7 @@ export const EzPopup = forwardRef<HTMLDivElement, EzPopupProps>(
             ref={ref}
             role="dialog"
             className={cn(
-              'absolute z-50 rounded-[12px] bg-white shadow-[0_4px_24px_rgba(0,0,0,0.12)] border border-gray-100 p-3 animate-in fade-in zoom-in-95 duration-100',
+              'absolute z-50 rounded-[12px] bg-surface shadow-[0_4px_24px_rgba(0,0,0,0.12)] border border-gray-100 p-3 animate-in fade-in zoom-in-95 duration-100',
               position === 'bottom' && 'top-full mt-2 left-0',
               position === 'top' && 'bottom-full mb-2 left-0',
               position === 'left' && 'right-full mr-2 top-0',

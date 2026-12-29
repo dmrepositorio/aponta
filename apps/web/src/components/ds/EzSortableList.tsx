@@ -83,7 +83,7 @@ export const EzSortableList = forwardRef<HTMLDivElement, EzSortableListProps>(
             onDrop={handleDrop(index)}
             onDragEnd={handleDragEnd}
             className={cn(
-              'flex items-center gap-2 px-3 py-2 rounded-[8px] border bg-white select-none transition-colors text-[14px] text-gray-900 cursor-grab',
+              'flex items-center gap-2 px-3 py-2 rounded-[8px] border bg-surface select-none transition-colors text-[14px] text-gray-900 cursor-grab',
               'border-gray-200',
               dragIndex === index && 'opacity-50 border-brand-300',
               overIndex === index &&

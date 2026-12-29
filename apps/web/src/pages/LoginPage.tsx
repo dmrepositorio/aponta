@@ -436,7 +436,7 @@ export function LoginPage() {
                       return;
                     setRedirecting(provider);
                   }}
-                  className={`flex h-[42px] w-full items-center justify-center gap-2 rounded-[12px] border border-gray-300 bg-white text-sm font-medium text-gray-900 hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600${exchanging || (redirecting !== null && redirecting !== provider) ? ' pointer-events-none opacity-50' : ''}`}
+                  className={`flex h-[42px] w-full items-center justify-center gap-2 rounded-[12px] border border-gray-300 bg-surface text-sm font-medium text-gray-900 hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600${exchanging || (redirecting !== null && redirecting !== provider) ? ' pointer-events-none opacity-50' : ''}`}
                 >
                   <SocialProviderIcon provider={provider} />
                   {redirecting === provider

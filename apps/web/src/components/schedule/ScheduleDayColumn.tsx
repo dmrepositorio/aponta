@@ -48,7 +48,7 @@ export function ScheduleDayColumn({
     <div
       key={dateStr}
       className={`border-r border-gray-200 last:border-r-0 relative ${
-        isToday ? 'bg-brand-50/60' : 'bg-white'
+        isToday ? 'bg-brand-50/60' : 'bg-surface'
       }`}
     >
       {/* Hour slots background rows */}

@@ -289,7 +289,7 @@ export function TicketWorklogs({
       />
 
       {/* Main Apontamentos Panel */}
-      <section className="space-y-4 bg-white sm:rounded-control sm:border sm:border-gray-200 sm:p-4">
+      <section className="space-y-4 bg-surface sm:rounded-control sm:border sm:border-gray-200 sm:p-4">
         <TicketWorklogsHeader
           timerInHeader={!!timerFromParent}
           timerSeconds={timerSeconds}

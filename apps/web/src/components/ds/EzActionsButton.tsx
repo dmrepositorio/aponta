@@ -245,7 +245,7 @@ export const EzActionsButton = forwardRef<
             id={menuId}
             aria-label={props['aria-label'] ?? label}
             className={cn(
-              'absolute z-50 mt-1 w-56 overflow-y-auto [overflow-wrap:anywhere] max-w-[calc(100vw-2rem)] rounded-[12px] bg-white shadow-lg border border-gray-100 py-1 focus:outline-none',
+              'absolute z-50 mt-1 w-56 overflow-y-auto [overflow-wrap:anywhere] max-w-[calc(100vw-2rem)] rounded-[12px] bg-surface shadow-lg border border-gray-100 py-1 focus:outline-none',
               align === 'right'
                 ? 'right-0 origin-top-right'
                 : 'left-0 origin-top-left',

@@ -150,7 +150,7 @@ export const EzEntityToolbar = forwardRef<HTMLDivElement, EzEntityToolbarProps>(
         ref={ref}
         data-testid="ez-entity-toolbar"
         className={cn(
-          'flex items-center gap-3 px-3 py-1.5 bg-white border-b border-gray-200 select-none min-h-[44px] max-sm:flex-col max-sm:items-stretch max-sm:gap-0 max-sm:px-0',
+          'flex items-center gap-3 px-3 py-1.5 bg-surface border-b border-gray-200 select-none min-h-[44px] max-sm:flex-col max-sm:items-stretch max-sm:gap-0 max-sm:px-0',
           className,
         )}
         {...props}
@@ -173,7 +173,7 @@ export const EzEntityToolbar = forwardRef<HTMLDivElement, EzEntityToolbarProps>(
                   'inline-flex items-center justify-center h-[32px] px-2.5 rounded-[6px] text-[12px] font-medium transition-colors border cursor-pointer',
                   isFilterOpen
                     ? 'bg-brand-50 text-brand-700 border-brand-200 shadow-2xs'
-                    : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50 hover:text-gray-900',
+                    : 'bg-surface text-gray-700 border-gray-200 hover:bg-gray-50 hover:text-gray-900',
                 )}
               >
                 <Filter className="w-3.5 h-3.5 mr-1.5" />
@@ -187,7 +187,7 @@ export const EzEntityToolbar = forwardRef<HTMLDivElement, EzEntityToolbarProps>(
               <>
                 {/* 2. Alternador Modo Grade / Formulário com seta de configuração */}
                 <div
-                  className="relative inline-flex items-center rounded-[6px] border border-gray-200 bg-white"
+                  className="relative inline-flex items-center rounded-[6px] border border-gray-200 bg-surface"
                   ref={modeMenuRef}
                 >
                   <button
@@ -354,7 +354,7 @@ export const EzEntityToolbar = forwardRef<HTMLDivElement, EzEntityToolbarProps>(
                 title="Ações do registro"
                 aria-expanded={isActionsMenuOpen}
                 onClick={() => setIsActionsMenuOpen((prev) => !prev)}
-                className="inline-flex items-center gap-1.5 h-[32px] px-2.5 rounded-[6px] text-[12px] font-medium text-gray-700 hover:text-gray-900 bg-white hover:bg-gray-50 border border-gray-200 transition-colors cursor-pointer max-sm:min-h-11 max-sm:min-w-11"
+                className="inline-flex items-center gap-1.5 h-[32px] px-2.5 rounded-[6px] text-[12px] font-medium text-gray-700 hover:text-gray-900 bg-surface hover:bg-gray-50 border border-gray-200 transition-colors cursor-pointer max-sm:min-h-11 max-sm:min-w-11"
               >
                 <Zap className="w-3.5 h-3.5 text-amber-500" />
                 <span>Ações</span>

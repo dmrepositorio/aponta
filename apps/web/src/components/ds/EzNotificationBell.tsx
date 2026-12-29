@@ -130,7 +130,7 @@ export function EzNotificationBell<T extends EzNotificationItem>({
                       }}
                       className={cn(
                         'block w-full touch-manipulation px-4 py-3 text-left outline-none hover:bg-gray-80 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-500',
-                        item.readAt ? 'bg-white' : 'bg-brand-50',
+                        item.readAt ? 'bg-surface' : 'bg-brand-50',
                       )}
                     >
                       <span

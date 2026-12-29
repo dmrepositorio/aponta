@@ -352,7 +352,7 @@ export const EzSelect = forwardRef<HTMLSelectElement, EzSelectProps>(
           ) : (
             <div
               className={cn(
-                'relative flex items-center w-full overflow-hidden transition-colors border bg-white',
+                'relative flex items-center w-full overflow-hidden transition-colors border bg-surface',
                 classic
                   ? cn('rounded-none', fieldHeight.classic)
                   : compact

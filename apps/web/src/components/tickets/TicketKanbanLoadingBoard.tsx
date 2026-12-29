@@ -18,7 +18,7 @@ export function TicketKanbanLoadingBoard() {
           <h3 className="text-sm font-semibold text-gray-600">
             {statusLabels[col]}
           </h3>
-          <div className="flex h-32 items-center justify-center rounded-lg border border-dashed border-gray-200 bg-white">
+          <div className="flex h-32 items-center justify-center rounded-lg border border-dashed border-gray-200 bg-surface">
             <EzSpinner label={col === 'OPEN' ? 'Carregando...' : undefined} />
           </div>
         </div>

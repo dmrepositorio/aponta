@@ -107,7 +107,7 @@ export const EzModal = forwardRef<HTMLDivElement, EzModalProps>(
       <div className="fixed inset-0 z-50 flex flex-col items-center justify-center sm:py-8 sm:px-4">
         {/* Backdrop */}
         <div
-          className="fixed inset-0 bg-gray-900/60 transition-opacity animate-in fade-in duration-200"
+          className="fixed inset-0 bg-scrim/60 transition-opacity animate-in fade-in duration-200"
           onClick={() => !preventOutsideClose && requestClose()}
         />
 
@@ -120,7 +120,7 @@ export const EzModal = forwardRef<HTMLDivElement, EzModalProps>(
           tabIndex={trapFocus ? -1 : undefined}
           onKeyDown={keepFocusInside}
           className={cn(
-            'relative flex flex-col w-full h-full sm:h-auto bg-white sm:rounded-[24px] shadow-2xl animate-in zoom-in-95 duration-200',
+            'relative flex flex-col w-full h-full sm:h-auto bg-surface sm:rounded-[24px] shadow-2xl animate-in zoom-in-95 duration-200',
             maxWidthClass,
             trapFocus && 'focus:outline-none',
             className,

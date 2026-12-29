@@ -16,7 +16,7 @@ export function EzEntityToolbarRecordNavigation({
   hasNext,
 }: EzEntityToolbarRecordNavigationProps) {
   return (
-    <div className="inline-flex items-center rounded-[6px] border border-gray-200 bg-white">
+    <div className="inline-flex items-center rounded-[6px] border border-gray-200 bg-surface">
       <button
         type="button"
         data-testid="ez-toolbar-previous-button"
@@ -27,7 +27,7 @@ export function EzEntityToolbarRecordNavigation({
         className={cn(
           'max-sm:min-h-11 max-sm:min-w-11',
           'inline-flex items-center justify-center h-[30px] w-[30px] rounded-l-[5px] text-gray-600 hover:bg-gray-50 transition-colors',
-          !hasPrevious && 'opacity-40 cursor-not-allowed hover:bg-white',
+          !hasPrevious && 'opacity-40 cursor-not-allowed hover:bg-surface',
         )}
       >
         <ChevronLeft className="w-4 h-4" />
@@ -43,7 +43,7 @@ export function EzEntityToolbarRecordNavigation({
         className={cn(
           'max-sm:min-h-11 max-sm:min-w-11',
           'inline-flex items-center justify-center h-[30px] w-[30px] rounded-r-[5px] text-gray-600 hover:bg-gray-50 transition-colors',
-          !hasNext && 'opacity-40 cursor-not-allowed hover:bg-white',
+          !hasNext && 'opacity-40 cursor-not-allowed hover:bg-surface',
         )}
       >
         <ChevronRight className="w-4 h-4" />

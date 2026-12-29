@@ -36,7 +36,7 @@ export function TabBar() {
     <div
       role="tablist"
       aria-label="Abas abertas"
-      className="flex items-center gap-1 overflow-x-auto border-b border-gray-200 bg-white px-3 pt-2"
+      className="flex items-center gap-1 overflow-x-auto border-b border-gray-200 bg-surface px-3 pt-2"
     >
       {shownTabs.map((tab) => {
         const isActive = location.pathname === tab.path;

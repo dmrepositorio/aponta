@@ -79,7 +79,7 @@ export function TicketComments({ ticketId }: TicketCommentsProps) {
       {comments.map((comment) => (
         <li
           key={comment.id}
-          className="space-y-2 rounded-lg border border-gray-200 bg-white p-4"
+          className="space-y-2 rounded-lg border border-gray-200 bg-surface p-4"
         >
           <div className="flex items-center justify-between gap-2">
             <span className="flex flex-wrap items-center gap-2">

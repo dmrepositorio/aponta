@@ -82,7 +82,7 @@ export const EzNumberInput = forwardRef<HTMLInputElement, EzNumberInputProps>(
         <div
           className={cn(
             fieldHeight.standard,
-            'flex items-center w-fit border rounded-[12px] bg-white overflow-hidden',
+            'flex items-center w-fit border rounded-[12px] bg-surface overflow-hidden',
             'focus-within:border-brand-600 focus-within:ring-1 focus-within:ring-brand-600',
             disabled
               ? 'bg-gray-80 border-gray-100 cursor-not-allowed'

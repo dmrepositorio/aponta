@@ -12,7 +12,7 @@ export const EzCardItem = forwardRef<HTMLDivElement, EzCardItemProps>(
       <div
         ref={ref}
         className={cn(
-          'flex flex-col w-full bg-white rounded-[16px] border border-gray-100 transition-all',
+          'flex flex-col w-full bg-surface rounded-[16px] border border-gray-100 transition-all',
           !flat && 'shadow-sm hover:shadow-md',
           className,
         )}

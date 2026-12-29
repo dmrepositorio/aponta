@@ -57,7 +57,7 @@ export const EzDateTimeInput = forwardRef<
           )}
           className={cn(
             fieldHeight.classic,
-            'min-w-0 w-full rounded-none border bg-white px-2 text-[13px] text-gray-900 outline-none transition-colors',
+            'min-w-0 w-full rounded-none border bg-surface px-2 text-[13px] text-gray-900 outline-none transition-colors',
             'focus:border-brand-600 focus:ring-1 focus:ring-brand-600',
             hasError
               ? 'border-red-600'

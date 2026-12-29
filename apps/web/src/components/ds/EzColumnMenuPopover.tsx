@@ -68,7 +68,7 @@ export function EzColumnMenuPopover({
       role="menu"
       aria-label={`Opções da coluna ${columnTitle}`}
       data-testid="ez-grid-column-menu-popover"
-      className="fixed overflow-y-auto overscroll-contain [&>*]:shrink-0 w-52 bg-white rounded-[10px] shadow-2xl border border-gray-200 z-[9999] p-1 flex flex-col gap-0.5 text-left font-normal select-none"
+      className="fixed overflow-y-auto overscroll-contain [&>*]:shrink-0 w-52 bg-surface rounded-[10px] shadow-2xl border border-gray-200 z-[9999] p-1 flex flex-col gap-0.5 text-left font-normal select-none"
       onClick={(e) => e.stopPropagation()}
     >
       <div className="px-2.5 py-1 text-[11px] font-semibold text-gray-600 uppercase tracking-wider border-b border-gray-100">

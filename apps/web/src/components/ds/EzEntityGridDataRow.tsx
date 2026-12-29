@@ -41,7 +41,7 @@ export function EzEntityGridDataRow<T>({
           ? 'bg-brand-50'
           : zebraStriping && isEven
             ? 'bg-gray-50/60 hover:bg-grid-row-hover'
-            : 'bg-white hover:bg-grid-row-hover',
+            : 'bg-surface hover:bg-grid-row-hover',
         isFocused && 'outline-1 outline-brand-500 outline-offset-[-1px]',
       )}
     >
@@ -75,7 +75,7 @@ export function EzEntityGridDataRow<T>({
               pinned &&
                 (isSelected
                   ? 'bg-brand-50'
-                  : 'bg-white group-hover:bg-grid-row-hover'),
+                  : 'bg-surface group-hover:bg-grid-row-hover'),
               pinned === 'left' && 'shadow-[2px_0_4px_-2px_rgba(0,0,0,0.15)]',
               pinned === 'right' && 'shadow-[-2px_0_4px_-2px_rgba(0,0,0,0.15)]',
             )}

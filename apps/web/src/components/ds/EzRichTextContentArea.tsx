@@ -36,7 +36,7 @@ export function EzRichTextContentArea({
         data-testid={testId}
         className={cn(
           'w-full max-h-[400px] overflow-y-auto',
-          isPreview ? 'bg-gray-50' : 'bg-white',
+          isPreview ? 'bg-gray-50' : 'bg-surface',
         )}
       >
         {isSourceMode ? (

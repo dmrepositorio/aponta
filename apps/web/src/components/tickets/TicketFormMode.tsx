@@ -63,7 +63,7 @@ export function TicketFormMode({
     <div
       data-testid="ticket-form-mode"
       className={cn(
-        'flex flex-col bg-white rounded-[10px] border border-gray-200 overflow-hidden shadow-xs',
+        'flex flex-col bg-surface rounded-[10px] border border-gray-200 overflow-hidden shadow-xs',
         className,
       )}
     >
@@ -74,7 +74,7 @@ export function TicketFormMode({
             type="button"
             data-testid="ticket-form-back-button"
             onClick={onBackToGrid}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[12px] font-medium text-gray-700 bg-white hover:bg-gray-100 border border-gray-200 rounded-[6px] transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[12px] font-medium text-gray-700 bg-surface hover:bg-gray-100 border border-gray-200 rounded-[6px] transition-colors cursor-pointer"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             Voltar à Grade
@@ -103,7 +103,7 @@ export function TicketFormMode({
       </div>
 
       {/* Tabs Selector */}
-      <div className="px-5 pt-2 border-b border-gray-200 bg-white">
+      <div className="px-5 pt-2 border-b border-gray-200 bg-surface">
         <EzTabs
           tabs={[
             { id: 'geral', label: 'Geral' },

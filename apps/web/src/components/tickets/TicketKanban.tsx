@@ -230,17 +230,14 @@ export function TicketKanban({
   // visible regardless of loading/error/fallback state, so switching mesas
   // never requires leaving the Kanban.
 
-  // Seletor em contorno (DMTE-527 AC-04): fundo branco, borda brand-500, texto e seta
-  // brand-700, hover claro e o anel de foco do próprio EzSelect. O EzSelect não expõe
-  // className do controle interno, então as variantes descendentes pintam a caixa (o div
-  // que contém o combobox), o texto e a seta só neste seletor; a altura segue a barra.
+  // O texto e a seta herdam a cor do tema sem alterar as opções do menu (DMTE-527 AC-04).
   const mesaSelector = (
     <div
       className={cn(
         'w-full sm:w-auto sm:max-w-xs',
         '[&_div:has(>[role=combobox])]:max-sm:h-11 [&_div:has(>[role=combobox])]:sm:h-[var(--control-height-toolbar)]',
         '[&_div:has(>[role=combobox])]:border-brand-500 [&_div:has(>[role=combobox])]:hover:border-brand-700 [&_div:has(>[role=combobox])]:hover:bg-brand-50',
-        '[&_[role=combobox]]:text-brand-700 [&_[role=combobox]_svg]:text-brand-700',
+        'text-brand-700 [&_[role=combobox]]:text-inherit [&_[role=combobox]_svg]:text-inherit',
       )}
     >
       <label htmlFor="kanban-mesa-select" className="sr-only">
@@ -331,7 +328,7 @@ export function TicketKanban({
     return (
       <div className="space-y-3">
         {mesaSelector}
-        <div className="flex h-32 items-center justify-center rounded-lg border border-dashed border-gray-200 bg-white">
+        <div className="flex h-32 items-center justify-center rounded-lg border border-dashed border-gray-200 bg-surface">
           <EzSpinner label="Carregando estágios da mesa…" />
         </div>
       </div>

@@ -83,7 +83,7 @@ export const EzEntityList = forwardRef<HTMLDivElement, EzEntityListProps>(
         <div
           className={cn(
             'relative flex items-center w-full overflow-hidden transition-colors border',
-            'rounded-[12px] bg-white h-[42px]',
+            'rounded-[12px] bg-surface h-[42px]',
             'focus-within:border-brand-600 focus-within:ring-1 focus-within:ring-brand-600',
             'border-gray-200 hover:border-gray-300',
           )}
@@ -101,7 +101,7 @@ export const EzEntityList = forwardRef<HTMLDivElement, EzEntityListProps>(
         </div>
 
         <div
-          className="flex flex-col w-full bg-white rounded-[12px] border border-gray-200 divide-y divide-gray-100 overflow-y-auto"
+          className="flex flex-col w-full bg-surface rounded-[12px] border border-gray-200 divide-y divide-gray-100 overflow-y-auto"
           style={maxHeightList ? { maxHeight: maxHeightList } : undefined}
         >
           {visibleItems.length === 0 ? (

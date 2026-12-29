@@ -101,10 +101,10 @@ describe('EzModal', () => {
     // In EzModal, the backdrop is the first div before the dialog. It doesn't have a specific role or text,
     // but the dialog itself covers part of it. Wait, the backdrop is the previous sibling.
     // We can select it by clicking outside the modal content, usually wrapper.
-    // For test robustness let's just trigger a click on the element that has bg-gray-900/60
+    // For test robustness let's just trigger a click on the element that has bg-scrim/60
     // But testing library recommends better selectors. Let's just click the backdrop directly via firing MouseEvent
     // Actually, in test we can just query the div with the specific class or we can use DOM navigation.
-    const backdrop = document.querySelector('.bg-gray-900\\/60');
+    const backdrop = document.querySelector('.bg-scrim\\/60');
     expect(backdrop).not.toBeNull();
 
     if (backdrop) {
@@ -122,7 +122,7 @@ describe('EzModal', () => {
       </EzModal>,
     );
 
-    const backdrop = document.querySelector('.bg-gray-900\\/60');
+    const backdrop = document.querySelector('.bg-scrim\\/60');
     if (backdrop) {
       await user.click(backdrop);
       expect(mockClose).not.toHaveBeenCalled();
@@ -196,7 +196,7 @@ describe('EzModal', () => {
           Content
         </EzModal>,
       );
-      await user.click(document.querySelector('.bg-gray-900\\/60') as Element);
+      await user.click(document.querySelector('.bg-scrim\\/60') as Element);
       expect(screen.getByText('Descartar alterações?')).toBeInTheDocument();
       expect(onClose).not.toHaveBeenCalled();
       await user.click(screen.getByRole('button', { name: 'Confirmar' }));

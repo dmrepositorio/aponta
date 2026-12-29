@@ -41,7 +41,7 @@ export function TicketWorklogsTable({
         tableClassName="worklog-history sm:min-w-0 text-[13px]"
       >
         <WorklogColumns order={order} widths={widths} />
-        <tbody className="bg-white">
+        <tbody className="bg-surface">
           {visibleWorklogs.length === 0 && (
             <tr>
               <td

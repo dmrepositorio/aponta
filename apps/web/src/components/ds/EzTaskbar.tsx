@@ -169,7 +169,7 @@ export const EzTaskbar = forwardRef<HTMLDivElement, EzTaskbarProps>(
                 {isMoreOptionsOpen && (
                   <div
                     role="menu"
-                    className="absolute z-50 mt-2 right-0 w-56 rounded-[12px] bg-white shadow-lg border border-gray-100 py-1 focus:outline-none origin-top-right"
+                    className="absolute z-50 mt-2 right-0 w-56 rounded-[12px] bg-surface shadow-lg border border-gray-100 py-1 focus:outline-none origin-top-right"
                   >
                     {actionsList.map((action, actionIndex) => (
                       <button

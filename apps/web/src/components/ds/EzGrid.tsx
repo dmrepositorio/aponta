@@ -230,7 +230,7 @@ export const EzGridWrapper = forwardRef<HTMLDivElement, EzGridProps>(
       <div
         ref={ref}
         className={cn(
-          'w-full bg-white rounded-[12px] border border-gray-200 overflow-hidden flex flex-col',
+          'w-full bg-surface rounded-[12px] border border-gray-200 overflow-hidden flex flex-col',
           className,
         )}
         {...props}

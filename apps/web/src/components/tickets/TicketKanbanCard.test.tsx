@@ -66,7 +66,7 @@ describe('TicketKanbanCard (D7)', () => {
       renderCard({ ...baseTicket, priority });
       const link = screen.getByRole('link', { name: /AP-2026-0001/ });
       const card = link.closest('li')!;
-      expect(card).toHaveClass('bg-white');
+      expect(card).toHaveClass('bg-surface');
       expect(card.className).not.toMatch(/bg-(red|yellow|green|petroleum)-\d+/);
       const names = {
         CRITICAL: 'Crítica',

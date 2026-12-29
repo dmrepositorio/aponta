@@ -23,7 +23,7 @@ export function EzFilterInput({
   return (
     <div
       className={cn(
-        'flex h-[32px] w-full items-center gap-1.5 rounded-none border border-gray-300 bg-white px-2',
+        'flex h-[32px] w-full items-center gap-1.5 rounded-none border border-gray-300 bg-surface px-2',
         'focus-within:border-brand-600 focus-within:ring-1 focus-within:ring-brand-600',
         className,
       )}

@@ -19,7 +19,7 @@ export function EzFileItem({
   return (
     <div
       className={cn(
-        'flex items-center gap-3 rounded-none border border-gray-200 bg-white px-3 py-2',
+        'flex items-center gap-3 rounded-none border border-gray-200 bg-surface px-3 py-2',
         className,
       )}
     >

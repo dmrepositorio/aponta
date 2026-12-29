@@ -175,7 +175,7 @@ export const EzSearch = forwardRef<HTMLInputElement, EzSearchProps>(
 
     const wrapperClasses = cn(
       'relative flex items-center w-full transition-colors border',
-      'rounded-[12px] bg-white group',
+      'rounded-[12px] bg-surface group',
       fieldHeight.standard,
       isOpen || hasError
         ? 'border-brand-600 ring-1 ring-brand-600'

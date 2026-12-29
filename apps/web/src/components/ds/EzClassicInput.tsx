@@ -59,7 +59,7 @@ export const EzClassicInput = forwardRef<HTMLInputElement, EzClassicInputProps>(
     );
     const wrapperClasses = cn(
       'relative flex items-center w-full overflow-hidden transition-colors border',
-      'rounded-none bg-white group',
+      'rounded-none bg-surface group',
       fieldHeight.classic,
       'ez-focus-within',
       hasError

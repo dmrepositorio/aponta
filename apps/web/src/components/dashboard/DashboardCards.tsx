@@ -37,7 +37,7 @@ export function TiFluxCard({
 }: TiFluxCardProps) {
   return (
     <div
-      className={cn('bg-white rounded-xl border border-gray-200', className)}
+      className={cn('bg-surface rounded-xl border border-gray-200', className)}
       data-testid={`card-${slugify(title)}`}
     >
       <div
