@@ -136,3 +136,35 @@ export async function commercialOpening() {
     dispose,
   };
 }
+
+export async function addContract(
+  f: Awaited<ReturnType<typeof commercialOpening>>,
+) {
+  const startsAt = new Date(Date.now() - 7 * 86400000);
+  const state = {
+    approved: true,
+    active: true,
+    startsAt,
+    effectiveFrom: startsAt,
+  };
+  return f.db.contract.create({
+    data: {
+      name: 'Contrato ' + f.customer.name,
+      organizationId: f.customer.id,
+      type: 'HOURLY',
+      startsAt,
+      approved: true,
+      hourlyRateCents: 12000,
+      serviceDesks: { connect: { id: f.assigned.id } },
+      terms: {
+        create: {
+          ...state,
+          type: 'HOURLY',
+          hourlyRateCents: 12000,
+          serviceDeskIds: [f.assigned.id],
+        },
+      },
+      lifecycleEvents: { create: state },
+    },
+  });
+}
