@@ -1502,6 +1502,16 @@ describe('TicketWorklogs', () => {
     await user.click(screen.getByTestId('worklog-expand-all-btn'));
     expect(screen.getByTestId('worklog-detail-wl-1')).toBeInTheDocument();
     expect(screen.getByText('Diagnóstico e análise')).toBeInTheDocument();
+    const detail = screen.getByTestId('worklog-detail-wl-1');
+    const label = within(detail).getByText('Detalhamento das atividades');
+    expect(label).not.toHaveClass('uppercase');
+    expect(label.parentElement).not.toHaveClass('border');
+    const first = screen.getByTestId('worklog-item-wl-1');
+    expect(first.dataset.stripe).toBeDefined();
+    expect(detail.dataset.stripe).toBe(first.dataset.stripe);
+    expect(screen.getByTestId('worklog-item-wl-2').dataset.stripe).not.toBe(
+      first.dataset.stripe,
+    );
 
     await user.click(screen.getByTestId('worklog-expand-all-btn'));
     expect(screen.queryByTestId('worklog-detail-wl-1')).not.toBeInTheDocument();
@@ -1527,7 +1537,18 @@ describe('TicketWorklogs', () => {
     expect(
       screen.queryByTestId('worklog-filter-popover'),
     ).not.toBeInTheDocument();
-    await user.click(days.getByRole('button', { name: '11/10/2026' }));
+    const start = days.getByLabelText('Início');
+    const end = days.getByLabelText('Fim');
+    await user.type(start, '12102026');
+    expect(screen.getByTestId('worklog-footer-hours')).toHaveTextContent('1h');
+    await user.type(end, '11102026');
+    expect(days.getByRole('alert')).toHaveTextContent('Fim');
+    await user.clear(start);
+    expect(days.queryByRole('alert')).toBeNull();
+    expect(screen.getByTestId('worklog-footer-hours')).toHaveTextContent(
+      '30 min',
+    );
+    await user.type(start, '11102026');
     expect(screen.queryByTestId('worklog-item-wl-1')).not.toBeInTheDocument();
     expect(screen.getByTestId('worklog-footer-hours')).toHaveTextContent(
       '30 min',
@@ -1542,7 +1563,7 @@ describe('TicketWorklogs', () => {
     expect(screen.getByTestId('worklog-footer-hours')).toHaveTextContent(
       '30 min',
     );
-    await user.click(days.getByRole('button', { name: 'Todos os dias' }));
+    await user.click(days.getByRole('button', { name: 'Limpar período' }));
     expect(screen.getByTestId('worklog-footer-hours')).toHaveTextContent(
       '1h 30m',
     );

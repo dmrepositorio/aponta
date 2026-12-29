@@ -159,11 +159,15 @@ if (process.env['FEATURE_TECHNICAL_ESTIMATES'] === 'true') {
       await page.reload();
       await expect(panel).toContainText('112,5%');
       const days = page.getByRole('group', { name: 'Dias do histórico' });
-      await expect(days.getByRole('button')).toHaveCount(4);
+      await expect(days.getByRole('textbox')).toHaveCount(2);
       expect(
         await days.evaluate((el) => el.scrollWidth <= el.clientWidth),
       ).toBe(true);
-      await days.getByRole('button').nth(2).click();
+      const dayLabel = new Intl.DateTimeFormat('pt-BR', {
+        timeZone: 'America/Sao_Paulo',
+      }).format(previousDay(1));
+      await days.getByLabel('Início').fill(dayLabel);
+      await days.getByLabel('Fim').fill(dayLabel);
       await expect(page.getByTestId('worklog-footer-hours')).toHaveText(
         '7h 45m',
       );

@@ -532,7 +532,9 @@ describe('TicketDetailPage', () => {
       const user = userEvent.setup();
       renderPage();
       const play = await screen.findByTestId('ticket-header-play-btn');
-      expect(play).toHaveClass('w-full');
+      expect(play).not.toHaveClass('w-full');
+      expect(play).toHaveAccessibleName('Iniciar apontamento');
+      expect(play.textContent).toBe('Iniciar');
       await user.click(
         screen.getByRole('combobox', { name: 'Seção do chamado' }),
       );
