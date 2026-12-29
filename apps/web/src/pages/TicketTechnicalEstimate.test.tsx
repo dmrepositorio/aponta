@@ -14,6 +14,8 @@ vi.mock('../lib/api', () => ({
 const path = '/tickets/t-1/technical-estimate';
 const pending = {
   minutes: null,
+  consumedMinutes: 0,
+  pendingMinutes: 0,
   canCreate: true,
   canRevise: false,
   startedAt: null,
@@ -93,6 +95,51 @@ function show(
 describe('#1063 estimativa técnica', () => {
   beforeEach(() => {
     vi.resetAllMocks();
+  });
+  it.each([
+    [180, '3h', '37,5%', 'Saldo de 5h'],
+    [60, '1h', '12,5%', 'Saldo de 7h'],
+    [0, '0 min', '0%', 'Saldo de 8h'],
+    [480, '8h', '100%', 'Saldo de 0 min'],
+    [540, '9h', '112,5%', 'Excedente de 1h'],
+  ] as const)(
+    '#1065 usa os %i minutos consolidados pela API mesmo com histórico vazio',
+    async (consumedMinutes, consumed, percentage, balance) => {
+      const user = show({
+        ...saved,
+        minutes: 480,
+        consumedMinutes,
+        resolveDeadline: '2026-12-28T19:00:00Z',
+      });
+      await user.click(
+        await screen.findByRole('tab', { name: 'Apontamentos' }),
+      );
+      const panel = within(await screen.findByTestId('technical-estimate'));
+      expect(panel.getByText(percentage)).toBeVisible();
+      expect(
+        panel.getByRole('progressbar', { name: 'Consumo da estimativa' }),
+      ).toHaveAttribute('aria-valuetext', percentage);
+      expect(panel.getByText(balance)).toBeVisible();
+      expect(panel.getAllByText(consumed).length).toBeGreaterThan(0);
+      expect(panel.getByText('28/12/2026 16:00')).toBeVisible();
+      expect(panel.queryByText(/provisório/)).toBeNull();
+      expect(screen.queryByText('Horas')).toBeNull();
+    },
+  );
+
+  it('#1065 identifica a parcela provisória sem somar novamente e explica o cronômetro', async () => {
+    const user = show({ ...saved, consumedMinutes: 90, pendingMinutes: 60 });
+    await user.click(await screen.findByRole('tab', { name: 'Apontamentos' }));
+    const panel = within(await screen.findByTestId('technical-estimate'));
+    expect(panel.getByText('75%')).toBeVisible();
+    expect(panel.getByText('Saldo de 30 min')).toBeVisible();
+    expect(
+      panel.getByText(
+        'Já inclui 1h de consumo provisório, aguardando liberação.',
+      ),
+    ).toBeVisible();
+    expect(panel.getByText(/cronômetro.*salvar o apontamento/i)).toBeVisible();
+    expect(panel.getByText('Sem prazo')).toBeVisible();
   });
   it('#1064 atualiza o prazo de resolução ao iniciar o cronômetro sem mudar o de resposta', async () => {
     const currentTicket = { ...ticket };
