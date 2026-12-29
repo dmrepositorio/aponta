@@ -58,6 +58,9 @@ describe('achados do code-review do T5 (DMTE-462)', () => {
           permissions as any,
           mail as any,
           { notify: jest.fn().mockResolvedValue(undefined) } as any,
+          { isEnabled: () => false } as never,
+          null as never,
+          null as never,
         ),
       };
     };

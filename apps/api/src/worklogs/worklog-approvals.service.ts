@@ -1,3 +1,6 @@
+import { ScopeAccess } from '../core/security/scope-access';
+import { DeskAccess } from '../service-desks/desk-access';
+import { FeatureFlagsService } from '../feature-flags/feature-flags.service';
 import {
   BadRequestException,
   ForbiddenException,
@@ -36,6 +39,9 @@ export class WorklogApprovalsService {
     private readonly permissions: PermissionsService,
     private readonly mail: MailService,
     private readonly notifications: NotificationsService,
+    private readonly flags: FeatureFlagsService,
+    private readonly scope: ScopeAccess,
+    private readonly desks: DeskAccess,
   ) {}
 
   /** Pendentes dos tipos que a pessoa libera; sem valores financeiros. */

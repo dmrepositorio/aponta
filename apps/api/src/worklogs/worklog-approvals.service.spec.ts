@@ -63,6 +63,9 @@ function setup(
       permissions as any,
       mail as any,
       notifications as any,
+      { isEnabled: () => false } as never,
+      null as never,
+      null as never,
     ),
   };
 }
