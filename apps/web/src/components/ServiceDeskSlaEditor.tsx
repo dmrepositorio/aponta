@@ -1,3 +1,4 @@
+import { isAxiosError } from 'axios';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../lib/api';
@@ -75,6 +76,9 @@ export function ServiceDeskSlaEditor({
   const [isEditing, setIsEditing] = useState(false);
   const labelId = `desk-orgs-${deskId}`;
   const initialOrgIds = initial.organizations.map((org) => org.id);
+  // Atualizações em segundo plano não podem mover a base de uma edição em curso.
+  const [expectedOrganizationIds, setExpectedOrganizationIds] =
+    useState(initialOrgIds);
   const [organizationIds, setOrganizationIds] = useState(initialOrgIds);
   const [slaValues, setSlaValues] = useState<Record<string, string>>(() =>
     toSlaValues(initial),
@@ -82,7 +86,7 @@ export function ServiceDeskSlaEditor({
   const initialSla = toSlaValues(initial);
   const dirty =
     isEditing &&
-    (organizationIds.join() !== initialOrgIds.join() ||
+    (organizationIds.join() !== expectedOrganizationIds.join() ||
       Object.keys(initialSla).some(
         (key) => slaValues[key] !== initialSla[key],
       ));
@@ -109,6 +113,7 @@ export function ServiceDeskSlaEditor({
     mutationFn: async () => {
       await api.patch(`/service-desks/${deskId}`, {
         organizationIds,
+        expectedOrganizationIds,
         slaCriticalResponseHours: toApiValue(slaValues.CriticalResponse),
         slaCriticalResolveHours: toApiValue(slaValues.CriticalResolve),
         slaHighResponseHours: toApiValue(slaValues.HighResponse),
@@ -124,11 +129,21 @@ export function ServiceDeskSlaEditor({
       setIsEditing(false);
       feedback.saved();
     },
-    onError: feedback.failed,
+    onError: (error) => {
+      if (isAxiosError(error) && error.response?.status === 409) {
+        feedback.conflict(
+          'Vínculos alterados simultaneamente; recarregue a mesa',
+        );
+        void queryClient.invalidateQueries({ queryKey: ['service-desks'] });
+        return;
+      }
+      feedback.failed();
+    },
   });
 
   // Abrir a edição parte sempre do valor atual da mesa, não de um rascunho antigo.
   const startEditing = () => {
+    setExpectedOrganizationIds(initialOrgIds);
     setOrganizationIds(initialOrgIds);
     setSlaValues(initialSla);
     setIsEditing(true);
