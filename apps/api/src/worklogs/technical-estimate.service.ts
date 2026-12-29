@@ -1,3 +1,4 @@
+import { applyTechnicalDeadline } from './technical-deadline';
 import {
   BadRequestException,
   ConflictException,
@@ -174,7 +175,7 @@ export class TechnicalEstimateService {
       });
       if (!visible) throw new NotFoundException('Chamado não encontrado.');
       await db.$queryRaw(
-        Prisma.sql`SELECT id FROM "Ticket" WHERE id = ${ticketId} FOR UPDATE`,
+        Prisma.sql`SELECT id FROM "Ticket" WHERE id = ${ticketId} FOR NO KEY UPDATE`,
       );
       const ticket = await this.load(db, access, user);
       const estimate = ticket.technicalEstimate;
@@ -198,6 +199,15 @@ export class TechnicalEstimateService {
         select: { name: true },
       });
       if (!author) throw new ForbiddenException();
+      const resolveDeadline = estimate?.startedAt
+        ? await applyTechnicalDeadline(
+            db,
+            ticketId,
+            ticket.serviceDeskId,
+            estimate.startedAt,
+            minutes,
+          )
+        : ticket.resolveDeadline;
       const history = {
         create: {
           minutes,
@@ -206,7 +216,7 @@ export class TechnicalEstimateService {
           authorName: author.name,
           reason,
           previousDeadline: ticket.resolveDeadline,
-          resolveDeadline: ticket.resolveDeadline,
+          resolveDeadline,
         },
       };
       if (estimate)

@@ -1,3 +1,4 @@
+import { startTechnicalDeadline } from './technical-deadline';
 import { requireTechnicalEstimate } from './estimate-enforcement';
 import {
   BadRequestException,
@@ -188,7 +189,7 @@ export async function createPreAppointment(
         windowEndsAt: window.windowEndsAt,
       };
     }
-    return database.preAppointment.create({
+    const saved = await database.preAppointment.create({
       data: {
         ticketId,
         authorId: currentUser.id,
@@ -199,6 +200,14 @@ export async function createPreAppointment(
       },
       include: { author: AUTHOR_SELECT },
     });
+    if (ctx.flags.isEnabled('technical-estimates'))
+      await startTechnicalDeadline(database, {
+        ticketId,
+        authorId: currentUser.id,
+        startTime: beginning,
+        appointmentId: frozen?.appointmentId,
+      });
+    return saved;
   });
 }
 

@@ -1,3 +1,4 @@
+import { startTechnicalDeadline } from './technical-deadline';
 import { requireTechnicalEstimate } from './estimate-enforcement';
 import {
   BadRequestException,
@@ -340,6 +341,9 @@ export async function createWorklog(
           },
         },
       });
+
+      if (ctx.flags.isEnabled('technical-estimates'))
+        await startTechnicalDeadline(database, saved);
 
       if (dto.nextStageId) {
         await ctx.ticketsService
