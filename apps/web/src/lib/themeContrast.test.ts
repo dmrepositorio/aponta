@@ -175,3 +175,36 @@ it('AC-04: texto branco do tooltip da série continua legível', () => {
   expect(fill).toBeDefined();
   expect(contrast('#ffffff', fill!)).toBeGreaterThanOrEqual(4.5);
 });
+
+it('AC-04: os membros da mesa usam texto do tema e ação da marca', () => {
+  const source = readFileSync(
+    path.resolve(__dirname, '../components/ServiceDeskEditor.tsx'),
+    'utf8',
+  );
+  expect(source).not.toMatch(/text-black|text-blue-600/);
+});
+
+it('AC-04: as cores do editor têm alternativas legíveis sem regravar o HTML', () => {
+  const toolbar = readFileSync(
+    path.resolve(__dirname, '../components/ds/EzRichTextToolbarGroups.tsx'),
+    'utf8',
+  );
+  const colors = [...toolbar.matchAll(/value: '(#[0-9a-f]{6})'/g)];
+  expect(colors).toHaveLength(6);
+  for (const [, hex] of colors) {
+    const rgb = [1, 3, 5]
+      .map((i) => parseInt(hex.slice(i, i + 2), 16))
+      .join(', ');
+    const rule = css
+      .split('}')
+      .find(
+        (block) => block.includes(hex) && block.includes('rgb(' + rgb + ')'),
+      );
+    expect(rule, hex).toContain('.article-content');
+    expect(rule).toContain('.prose');
+    const ink = rule?.match(/color:\s*(#[0-9a-f]{6})\s*!important/)?.[1];
+    expect(ink).toBeDefined();
+    for (const surface of Object.values(surfaces))
+      expect(contrast(ink!, surface)).toBeGreaterThanOrEqual(4.5);
+  }
+});
