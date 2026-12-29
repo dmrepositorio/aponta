@@ -34,12 +34,14 @@ async function openTicket({
   tab = 'geral',
   allowed = true,
   fail = false,
+  audits = events,
 }: {
   role?: 'AGENT' | 'CLIENT' | 'CLIENT_MASTER';
   sections?: string[];
   tab?: string;
   allowed?: boolean;
   fail?: boolean;
+  audits?: typeof events;
 } = {}) {
   vi.clearAllMocks();
   useAuthStore.setState({
@@ -76,7 +78,7 @@ async function openTicket({
         fail = false;
         throw new Error('offline');
       }
-      return { data: events };
+      return { data: audits };
     }
     return { data: [] };
   });
@@ -153,4 +155,29 @@ it('distingue falha de vazio e permite nova consulta', async () => {
     await screen.findByRole('button', { name: 'Tentar novamente' }),
   );
   expect(await screen.findByText('Agent Smith')).toBeVisible();
+});
+
+it('#1065 identifica cancelamentos em português sem exibir identificadores ou JSON', async () => {
+  const audits = ['WORKLOG_CANCELLED', 'PRE_APPOINTMENT_CANCELLED'].map(
+    (action, index) => ({
+      ...events[1],
+      id: String(index),
+      action,
+      prevVal: 'registro-interno',
+      newVal: JSON.stringify({
+        authorId: 'autor-interno',
+        startTime: '2026-12-28T13:00:00Z',
+        minutes: 90,
+      }),
+    }),
+  );
+  await openTicket({ tab: 'historico', audits });
+  const timeline = await screen.findByRole('list', {
+    name: 'Alterações do chamado',
+  });
+  expect(timeline).toHaveTextContent('Apontamento cancelado');
+  expect(timeline).toHaveTextContent('Pré-apontamento cancelado');
+  expect(timeline).not.toHaveTextContent(
+    /CANCELLED|registro-interno|autor-interno|startTime/,
+  );
 });
