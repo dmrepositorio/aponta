@@ -1680,7 +1680,7 @@ describe('VaultPage modals and load error (DMTE-545)', () => {
   it('does not close a modal by a click on the backdrop, which would drop what was typed', async () => {
     const user = await loaded();
     const backdrop = () =>
-      document.body.querySelector('.bg-gray-900\\/60') as HTMLElement;
+      document.body.querySelector('.bg-scrim\\/60') as HTMLElement;
 
     const folderDialog = await openNewFolder(user);
     await user.click(backdrop());

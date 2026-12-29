@@ -74,7 +74,7 @@ export function AppLayout() {
             <div
               data-testid="menu-backdrop"
               aria-hidden="true"
-              className="fixed inset-0 z-40 bg-gray-900/40"
+              className="fixed inset-0 z-40 bg-scrim/40"
               onClick={() => setMenuOpen(false)}
             />
             <div

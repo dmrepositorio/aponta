@@ -69,7 +69,7 @@ export function EzDialog({
 
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-center justify-center px-4">
-      <div className="fixed inset-0 bg-gray-900/60" onClick={dismiss} />
+      <div className="fixed inset-0 bg-scrim/60" onClick={dismiss} />
       <div
         ref={dialogRef}
         role="dialog"

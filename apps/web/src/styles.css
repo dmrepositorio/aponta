@@ -107,6 +107,8 @@
   --color-surface: #ffffff;
   /* A legenda mantém a mesma tinta sobre as fatias claras nos dois temas. */
   --color-chart-ink: #0b0c0e;
+  --color-scrim: #0b0c0e;
+  --color-chart-tooltip: #1c1d22;
 
   /* Grid tokens (Sankhya DS parity) */
   --color-grid-row-hover: #e4eaf1;

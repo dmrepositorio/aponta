@@ -380,7 +380,7 @@ export function EzLineChart({
         {active !== null && (
           <div
             role="tooltip"
-            className="pointer-events-none absolute top-0 z-10 w-max max-w-[220px] -translate-x-1/2 rounded-md bg-gray-600 px-2.5 py-1.5 text-[12px] text-white shadow-lg"
+            className="pointer-events-none absolute top-0 z-10 w-max max-w-[220px] -translate-x-1/2 rounded-md bg-chart-tooltip px-2.5 py-1.5 text-[12px] text-white shadow-lg"
             style={{
               left: Math.min(
                 Math.max(x(active), TOOLTIP_HALF_WIDTH),

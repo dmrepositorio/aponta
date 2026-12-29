@@ -107,7 +107,7 @@ export const EzModal = forwardRef<HTMLDivElement, EzModalProps>(
       <div className="fixed inset-0 z-50 flex flex-col items-center justify-center sm:py-8 sm:px-4">
         {/* Backdrop */}
         <div
-          className="fixed inset-0 bg-gray-900/60 transition-opacity animate-in fade-in duration-200"
+          className="fixed inset-0 bg-scrim/60 transition-opacity animate-in fade-in duration-200"
           onClick={() => !preventOutsideClose && requestClose()}
         />
 
