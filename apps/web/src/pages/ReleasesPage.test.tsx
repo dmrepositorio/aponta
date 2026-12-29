@@ -66,6 +66,37 @@ describe('ReleasesPage (DMTE-462 T5)', () => {
     vi.mocked(api.post).mockResolvedValue({ data: {} });
   });
 
+  it('#1069 separa os dados da decisão e identifica a virada do dia em Brasília', async () => {
+    const overnight = {
+      ...ROWS[0],
+      startTime: '2026-12-29T02:44:00Z',
+      endTime: '2026-12-29T04:44:00Z',
+      minutes: 120,
+      approvalReason:
+        'Primeiro lançamento recebido pelo menos 8 horas úteis após o fim da agenda.',
+    };
+    vi.mocked(api.get).mockResolvedValue({ data: [overnight] });
+    renderPage();
+    fireEvent.doubleClick(await screen.findByText('Ana Consultora'));
+    const dialog = within(await screen.findByRole('dialog'));
+    expect(dialog.getByRole('heading', { name: 'Erro no ERP' })).toBeVisible();
+    expect(dialog.getByText('T-1001')).toBeVisible();
+    for (const [label, value] of [
+      ['Consultor', 'Ana Consultora'],
+      ['Duração', '2h'],
+      ['Início', '28/12/2026 23:44'],
+      ['Término', '29/12/2026 01:44'],
+    ]) {
+      expect(
+        dialog.getByText(label, { selector: 'dt' }).nextElementSibling,
+      ).toHaveTextContent(value);
+    }
+    expect(
+      dialog.getByRole('heading', { name: 'Motivo da pendência' }),
+    ).toBeVisible();
+    expect(dialog.getByText(overnight.approvalReason)).toBeVisible();
+  });
+
   it('AC-30: lista os pendentes no grid do DS, com consultor, ticket, tipo e motivo', async () => {
     renderPage();
     expect(await screen.findByText('Ana Consultora')).toBeInTheDocument();
