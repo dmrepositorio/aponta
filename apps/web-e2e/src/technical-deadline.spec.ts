@@ -50,6 +50,37 @@ if (process.env['FEATURE_TECHNICAL_ESTIMATES'] === 'true') {
           }),
         ],
       });
+      await f.db.ticket.update({
+        where: { id: f.ticket.id },
+        data: { agentId: f.limited.id },
+      });
+      const secondStart = await request.post(estimate, {
+        headers: f.limited.headers,
+        data: { minutes: 90 },
+      });
+      expect(secondStart.status()).toBe(409);
+      const finalRevision = await request.post(estimate + '/revisions', {
+        headers: f.deskManager.headers,
+        data: {
+          minutes: 660,
+          reason: 'Validar permissões após troca de responsável',
+        },
+      });
+      expect(finalRevision.status()).toBe(201);
+      expect(await read()).toMatchObject({
+        startedAt: startTime.toISOString(),
+        resolveDeadline: deadline(11),
+        history: [
+          { previousMinutes: null, minutes: 480 },
+          { previousMinutes: 480, minutes: 600 },
+          {
+            previousMinutes: 600,
+            minutes: 660,
+            previousDeadline: deadline(10),
+            resolveDeadline: deadline(11),
+          },
+        ],
+      });
     } finally {
       await f.dispose();
     }

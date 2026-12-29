@@ -27,7 +27,19 @@ if (process.env['FEATURE_TECHNICAL_ESTIMATES'] === 'true') {
         viewport: { width: 1440, height: 950 },
       });
       try {
-        await f.grant('APPROVE_WORKLOG_ENTRY', f.deskManager, f.agent);
+        const outsider = await f.actor('AGENT_MASTER', f.origin.id);
+        const otherClient = await f.actor('CLIENT_MASTER', f.origin.id);
+        await f.db.serviceDesk.update({
+          where: { id: f.assigned.id },
+          data: { listedGroupsOnly: true },
+        });
+        await f.grant(
+          'APPROVE_WORKLOG_ENTRY',
+          f.deskManager,
+          f.agent,
+          outsider,
+          otherClient,
+        );
         const now = Date.now();
         const startTime = new Date(now - 12 * hour);
         const endTime = new Date(now - 10 * hour);
@@ -78,6 +90,25 @@ if (process.env['FEATURE_TECHNICAL_ESTIMATES'] === 'true') {
         });
         expect(pending.createdAt.getTime()).toBeGreaterThan(endTime.getTime());
         const decisionUrl = '/api/worklog-approvals/' + id;
+        for (const actor of [outsider, otherClient]) {
+          const auth = { headers: actor.headers };
+          const listing = await request.get('/api/worklog-approvals', auth);
+          expect(listing.status()).toBe(200);
+          expect(await listing.json()).not.toContainEqual(
+            expect.objectContaining({ id }),
+          );
+          expect([403, 404]).toContain(
+            (await request.post(decisionUrl + '/approve', auth)).status(),
+          );
+          expect([403, 404]).toContain(
+            (
+              await request.post(estimateUrl + '/revisions', {
+                ...auth,
+                data: { minutes: 121, reason: 'Tentativa sem acesso' },
+              })
+            ).status(),
+          );
+        }
         expect(
           (await request.post(decisionUrl + '/approve', { headers })).status(),
         ).toBe(403);
