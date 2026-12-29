@@ -5,6 +5,10 @@ import { randomUUID } from 'node:crypto';
 import { hash } from 'bcryptjs';
 import { linkFixtureUserToDefaultPermissionGroup } from './permission-groups';
 
+export function fixtureRecord<T>(fields: T) {
+  return { data: fields };
+}
+
 export async function commercialOpening() {
   const connectionString = process.env['DATABASE_URL'];
   const secret = process.env['JWT_SECRET'];
@@ -19,36 +23,36 @@ export async function commercialOpening() {
   const suffix = randomUUID().slice(0, 8);
   const password = randomUUID();
   const passwordHash = await hash(password, 4);
-  const customer = await db.organization.create({
-    data: { name: 'Comercial ' + suffix, acronym: 'a' + suffix },
-  });
-  const origin = await db.organization.create({
-    data: { name: 'Origem ' + suffix, acronym: 'b' + suffix },
-  });
-  const billing = await db.permissionGroup.create({
-    data: {
+  const customer = await db.organization.create(
+    fixtureRecord({ name: 'Comercial ' + suffix, acronym: 'a' + suffix }),
+  );
+  const origin = await db.organization.create(
+    fixtureRecord({ name: 'Origem ' + suffix, acronym: 'b' + suffix }),
+  );
+  const billing = await db.permissionGroup.create(
+    fixtureRecord({
       name: 'Comercial ' + suffix,
       permissions: ['MANAGE_BILLING', 'MANAGE_JIRA_GITHUB_ISSUES'],
-    },
-  });
+    }),
+  );
   const identities: string[] = [];
   async function actor(role: Role, organizationId?: string, canBill = false) {
     const email = randomUUID() + '@e2e.invalid';
-    const user = await db.user.create({
-      data: {
+    const user = await db.user.create(
+      fixtureRecord({
         role,
         organizationId,
         email,
         name: role + ' ' + suffix,
         password: passwordHash,
-      },
-    });
+      }),
+    );
     identities.push(user.id);
     await linkFixtureUserToDefaultPermissionGroup(db, user.id, role);
     if (canBill)
-      await db.permissionGroupUser.create({
-        data: { userId: user.id, permissionGroupId: billing.id },
-      });
+      await db.permissionGroupUser.create(
+        fixtureRecord({ userId: user.id, permissionGroupId: billing.id }),
+      );
     const token = new JwtService({ secret }).sign(
       { sub: user.id, email, role, organizationId },
       { expiresIn: '10m' },
@@ -67,8 +71,8 @@ export async function commercialOpening() {
     await actor('CLIENT_MASTER', customer.id),
   ];
   async function desk(name: string, id?: string) {
-    return db.serviceDesk.create({
-      data: {
+    return db.serviceDesk.create(
+      fixtureRecord({
         name: name + ' ' + suffix,
         agents: { connect: [{ id: agent.id }, { id: limited.id }] },
         organizations: id ? { connect: { id } } : undefined,
@@ -79,27 +83,27 @@ export async function commercialOpening() {
             { key: 'GITHUB' },
           ],
         },
-      },
-    });
+      }),
+    );
   }
   const assigned = await desk('Atendimento', customer.id);
   const other = await desk('Origem', origin.id);
   const global = await desk('Global');
-  const category = await db.serviceCatalogCategory.create({
-    data: {
+  const category = await db.serviceCatalogCategory.create(
+    fixtureRecord({
       name: 'Catálogo ' + suffix,
       isActive:
         process.env['FEATURE_TICKET_COMMERCIAL_ORGANIZATION_ON_CREATE'] ===
         'true',
-    },
-  });
-  const item = await db.serviceCatalogItem.create({
-    data: {
+    }),
+  );
+  const item = await db.serviceCatalogItem.create(
+    fixtureRecord({
       title: 'Serviço ' + suffix,
       categoryId: category.id,
       defaultServiceDeskId: assigned.id,
-    },
-  });
+    }),
+  );
   async function dispose() {
     try {
       const desks = [assigned.id, other.id, global.id];
@@ -122,6 +126,7 @@ export async function commercialOpening() {
   }
   return {
     db,
+    actor,
     customer,
     origin,
     admin,
@@ -147,8 +152,8 @@ export async function addContract(
     startsAt,
     effectiveFrom: startsAt,
   };
-  return f.db.contract.create({
-    data: {
+  return f.db.contract.create(
+    fixtureRecord({
       name: 'Contrato ' + f.customer.name,
       organizationId: f.customer.id,
       type: 'HOURLY',
@@ -165,6 +170,6 @@ export async function addContract(
         },
       },
       lifecycleEvents: { create: state },
-    },
-  });
+    }),
+  );
 }
