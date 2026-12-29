@@ -58,7 +58,7 @@ export function TicketHeaderTimer({
   return (
     <div
       data-testid="ticket-header-timer"
-      className="flex max-w-full flex-wrap items-center gap-2"
+      className="flex w-full max-w-full flex-wrap items-center gap-2 sm:w-auto"
     >
       {timer.timerActive ? (
         <>
@@ -141,6 +141,7 @@ export function TicketHeaderTimer({
           )}
           <EzButton
             type="button"
+            className="w-full sm:w-auto"
             leftIcon={PlayCircle}
             label="Iniciar apontamento"
             title="Inicia um pré-apontamento: o horário de início fica salvo e o fim é preenchido ao parar"

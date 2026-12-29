@@ -18,16 +18,15 @@ export function TicketWorklogFormDescription({
 }) {
   return (
     <div className="space-y-1.5">
-      <div className="flex items-center justify-between">
-        <label className="text-[12px] font-medium text-gray-700 block">
+      <div className="flex flex-wrap gap-x-3 gap-y-1 items-center justify-between">
+        <label className="text-sm font-medium text-gray-900 block">
           Descrição <span className="text-red-500">*</span>
         </label>
-        <span className="text-[11px] text-gray-400">
+        <span className="text-xs text-gray-600">
           Cole imagens com{' '}
-          <kbd className="px-1 py-0.5 bg-gray-100 border border-gray-200 rounded text-[10px] font-mono text-gray-600">
+          <kbd className="px-1 py-0.5 bg-gray-100 border border-gray-200 rounded text-xs font-mono text-gray-600">
             Ctrl+V
           </kbd>{' '}
-          — elas entram no documento com o mesmo visual que o cliente vê
         </span>
       </div>
       <EzRichText
@@ -37,10 +36,10 @@ export function TicketWorklogFormDescription({
         onUploadImage={handleUploadImageFile}
         spellCheck={true}
         lang="pt-BR"
-        minHeightClass="min-h-[240px]"
+        minHeightClass="min-h-36 sm:min-h-[240px]"
         renderPreview={(html) => <RichContentView content={html} />}
       />
-      <div className="flex items-center justify-between text-[11px] text-gray-400">
+      <div className="flex flex-wrap gap-x-3 gap-y-1 items-center justify-between text-xs text-gray-600">
         <span className="text-gray-500 flex items-center gap-1.5">
           <span className="w-1.5 h-1.5 rounded-full bg-green-500 inline-block" />
           Corretor ortográfico ativo (pt-BR)

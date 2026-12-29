@@ -40,8 +40,12 @@ export function WorklogTimeField({
   const initial = selected < 0 ? quarterHours.length - 1 : selected;
 
   useLayoutEffect(() => {
-    if (open && active !== null)
-      list.current?.children[active]?.scrollIntoView?.({ block: 'nearest' });
+    const menu = list.current;
+    if (!open || active === null || !menu) return;
+    const option = menu.children[active] as HTMLElement;
+    // Manter opções anteriores e posteriores visíveis sem deslocar o formulário.
+    menu.scrollTop =
+      option.offsetTop - (menu.clientHeight - option.offsetHeight) / 2;
   }, [open, active, list]);
 
   function update(next: string) {

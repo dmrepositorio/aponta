@@ -11,6 +11,60 @@ import type { AttendanceType, Worklog } from '../../hooks/useWorklogs';
 import { EzButton, EzSelect } from '../ds';
 import { cn } from '../ds/utils';
 
+interface HistoryDaysProps {
+  dayOptions: string[];
+  selectedDay: string;
+  setSelectedDay: (day: string) => void;
+}
+
+function HistoryDays({
+  dayOptions,
+  selectedDay,
+  setSelectedDay,
+}: HistoryDaysProps) {
+  return (
+    <div
+      role="group"
+      aria-label="Dias do histórico"
+      className="flex min-w-0 max-h-32 flex-wrap basis-full items-center gap-1 overflow-y-auto py-1 px-0.5"
+    >
+      {['', ...dayOptions].map((day) => (
+        <button
+          type="button"
+          key={day}
+          aria-label={day || 'Todos os dias'}
+          title={day || undefined}
+          aria-pressed={day === selectedDay}
+          className={cn(
+            'ez-focus ez-touch-target shrink-0 rounded-control px-2 py-1.5 text-xs font-medium tabular-nums cursor-pointer',
+            day === selectedDay
+              ? 'bg-brand-50 text-brand-800 ring-1 ring-inset ring-brand-200'
+              : 'text-gray-600 hover:bg-gray-100',
+          )}
+          onClick={() => setSelectedDay(day)}
+        >
+          {!day ? (
+            'Todos os dias'
+          ) : (
+            <>
+              {day.slice(0, 5)}
+              <span
+                className={
+                  day.endsWith('/' + new Date().getFullYear())
+                    ? 'hidden sm:inline'
+                    : ''
+                }
+              >
+                {day.slice(5)}
+              </span>
+            </>
+          )}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export function TicketWorklogsHistoryToolbar({
   worklogs,
   filterAuthorId,
@@ -23,15 +77,13 @@ export function TicketWorklogsHistoryToolbar({
   authorOptions,
   toggleExpandAll,
   allRowsExpanded,
-}: {
+}: HistoryDaysProps & {
   worklogs: Worklog[];
   filterAuthorId: string;
   setFilterAuthorId: Dispatch<SetStateAction<string>>;
   filterAttendance: '' | AttendanceType;
   setFilterAttendance: Dispatch<SetStateAction<'' | AttendanceType>>;
-  dayOptions: string[];
-  selectedDay: string;
-  setSelectedDay: (day: string) => void;
+
   authorOptions: (readonly [string, string])[];
   toggleExpandAll: () => void;
   allRowsExpanded: boolean;
@@ -90,28 +142,11 @@ export function TicketWorklogsHistoryToolbar({
               {count > 0 && ` (${count})`}
             </button>
           </div>
-          <div
-            role="group"
-            aria-label="Dias do histórico"
-            className="flex min-w-0 basis-full items-center gap-1 overflow-x-auto py-1 px-0.5"
-          >
-            {['', ...dayOptions].map((day) => (
-              <button
-                type="button"
-                key={day}
-                aria-pressed={day === selectedDay}
-                className={cn(
-                  'ez-focus ez-touch-target shrink-0 rounded-control px-2.5 py-1.5 text-xs font-medium tabular-nums cursor-pointer',
-                  day === selectedDay
-                    ? 'bg-brand-50 text-brand-800 ring-1 ring-inset ring-brand-200'
-                    : 'text-gray-600 hover:bg-gray-100',
-                )}
-                onClick={() => setSelectedDay(day)}
-              >
-                {day || 'Todos os dias'}
-              </button>
-            ))}
-          </div>
+          <HistoryDays
+            dayOptions={dayOptions}
+            selectedDay={selectedDay}
+            setSelectedDay={setSelectedDay}
+          />
           {open && (
             <div
               role="group"

@@ -6,6 +6,9 @@ import { EzComboBox } from '../ds';
 import { formatWorklogMinutes } from './ticketWorklogsFormat';
 import type { WorklogFormFields } from './useWorklogFormFields';
 
+const shortcutStyle =
+  'ez-focus ez-touch-target min-h-8 px-2 text-xs font-medium tabular-nums text-brand-800 bg-brand-50 hover:bg-brand-100 rounded-control cursor-pointer disabled:opacity-50 disabled:cursor-default';
+
 export function TicketWorklogFormSchedule({
   day,
   setDay,
@@ -36,7 +39,7 @@ export function TicketWorklogFormSchedule({
   handleExtendEnd: (addedMinutes: number) => void;
 }) {
   return (
-    <div className="grid grid-cols-1 md:grid-cols-[1fr_minmax(15rem,1.2fr)_1fr] gap-3.5">
+    <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
       <WorklogDayField value={day} onChange={setDay} readOnly={lockedToTimer} />
 
       {/* Horário (início - fim) + chips */}
@@ -59,9 +62,9 @@ export function TicketWorklogFormSchedule({
             readOnly={lockedToTimer}
           />
         </div>
-        <div className="flex items-center gap-1 pt-1">
+        <div className="flex flex-wrap items-center gap-1.5">
           <span
-            className="text-[11px] text-gray-500 font-mono shrink-0"
+            className="text-xs text-gray-600 tabular-nums shrink-0 mr-auto"
             data-testid="worklog-computed-duration"
           >
             {computedMinutes > 0 ? formatWorklogMinutes(computedMinutes) : '—'}
@@ -70,7 +73,7 @@ export function TicketWorklogFormSchedule({
             type="button"
             onClick={() => handleSetDuration(30)}
             disabled={lockedToTimer || !startTimeOfDay}
-            className="px-1.5 py-0.5 text-[10px] bg-white border border-gray-300 hover:bg-gray-100 rounded text-gray-700 font-medium cursor-pointer"
+            className={shortcutStyle}
           >
             30m
           </button>
@@ -78,7 +81,7 @@ export function TicketWorklogFormSchedule({
             type="button"
             onClick={() => handleSetDuration(60)}
             disabled={lockedToTimer || !startTimeOfDay}
-            className="px-1.5 py-0.5 text-[10px] bg-white border border-gray-300 hover:bg-gray-100 rounded text-gray-700 font-medium cursor-pointer"
+            className={shortcutStyle}
           >
             1h
           </button>
@@ -86,7 +89,7 @@ export function TicketWorklogFormSchedule({
             type="button"
             onClick={() => handleExtendEnd(15)}
             disabled={lockedToTimer || !endTimeOfDay}
-            className="px-1.5 py-0.5 text-[10px] bg-brand-50 border border-brand-200 hover:bg-brand-100 rounded text-brand-700 font-medium ml-auto cursor-pointer"
+            className={shortcutStyle}
           >
             +15m
           </button>

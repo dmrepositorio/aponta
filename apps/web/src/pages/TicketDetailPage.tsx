@@ -37,12 +37,14 @@ import {
   useEffectivePermissions,
   useHasPermission,
 } from '../hooks/usePermissions';
+import { useMediaQuery } from '../hooks/useMediaQuery';
 import { api } from '../lib/api';
 import {
   EzAlert,
   EzButton,
   EzDialog,
   EzSpinner,
+  EzSelect,
   EzTabs,
   EzTabItem,
 } from '../components/ds';
@@ -54,6 +56,7 @@ function isTicketSectionEnabled(ticket: Ticket, key: string): boolean {
 }
 
 export function TicketDetailPage() {
+  const mobile = useMediaQuery('(max-width: 639px)');
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   // GH-444 NEW-04: a criação pode concluir o chamado e falhar no pai/anexos; a tela de criação
@@ -299,10 +302,38 @@ export function TicketDetailPage() {
         />
         {isClient && acceptance}
         {/* Tabs Bar */}
-        <div className="px-6 border-b border-gray-200 bg-white">
-          {tabs.length ? (
+        <div className="px-3 sm:px-6 border-b border-gray-200 bg-white">
+          {mobile &&
+          (tabs.length > 3 ||
+            tabs.some(
+              (tab) =>
+                !['geral', 'apontamentos', 'github', 'comunicacao'].includes(
+                  String(tab.id),
+                ),
+            )) ? (
+            <EzSelect
+              aria-label="Seção do chamado"
+              className="my-2"
+              variant="compact"
+              value={activeTab}
+              onChange={(event) => setActiveTab(event.target.value)}
+            >
+              {tabs.map((tab) => (
+                <option key={tab.id} value={tab.id}>
+                  {tab.label}
+                </option>
+              ))}
+            </EzSelect>
+          ) : tabs.length ? (
             <EzTabs
-              tabs={tabs}
+              className="max-sm:[&>button]:flex-1 max-sm:[&>button]:px-1 max-sm:[&>button]:text-xs max-sm:[&>button]:min-h-11 max-sm:[scrollbar-width:none]"
+              tabs={
+                mobile
+                  ? tabs.map((tab) =>
+                      tab.id === 'geral' ? { ...tab, label: 'Geral' } : tab,
+                    )
+                  : tabs
+              }
               activeTab={activeTab}
               onChange={(tabId) => setActiveTab(String(tabId))}
             />

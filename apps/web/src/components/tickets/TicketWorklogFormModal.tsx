@@ -71,12 +71,14 @@ export function TicketWorklogFormModal({
           <div className="w-7 h-7 rounded-full bg-brand-100 text-brand-700 flex items-center justify-center font-bold text-[12px] shrink-0">
             {(user?.email?.[0] || 'U').toUpperCase()}
           </div>
-          <div className="flex items-center gap-1.5 flex-wrap">
+          <div className="min-w-0 flex items-center gap-x-1.5 flex-wrap [overflow-wrap:anywhere]">
             <span className="text-gray-500">Você está apontando como:</span>
             <span className="font-semibold text-gray-900">
-              {user?.email?.split('@')[0] || 'Atendente'}
+              {user?.name || user?.email || 'Atendente'}
             </span>
-            <span className="text-gray-400 text-[12px]">({user?.email})</span>
+            {user?.name && user.email && (
+              <span className="text-gray-600 text-xs">({user.email})</span>
+            )}
           </div>
         </div>
       }
@@ -107,6 +109,14 @@ export function TicketWorklogFormModal({
           handleSetDuration={handleSetDuration}
           handleExtendEnd={handleExtendEnd}
         />
+
+        {fields.startTimeOfDay &&
+          fields.endTimeOfDay &&
+          computedMinutes <= 0 && (
+            <p role="alert" className="text-sm text-red-700">
+              Informe um término depois do início.
+            </p>
+          )}
 
         {/* Row 2: Deslocamento, Próximo Estágio, Técnico Responsável (se admin) */}
         <TicketWorklogFormAssignment

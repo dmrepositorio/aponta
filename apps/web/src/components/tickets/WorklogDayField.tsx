@@ -123,7 +123,7 @@ export function WorklogDayField({
           role="dialog"
           aria-label="Dia do apontamento"
           tabIndex={-1}
-          className="absolute top-full left-0 z-50 mt-1 w-full md:w-72 shadow-popover [&_button]:max-w-full [&_.grid>div]:max-w-full"
+          className="absolute top-full left-0 z-50 mt-1 w-full md:w-72 shadow-popover [&_button]:max-w-full [&_.grid>div]:max-w-full [&_.grid>div]:text-gray-600 [&_.grid>div]:text-xs"
           value={localDate(value)}
           onSelectDate={(date) => {
             setPartial('');
