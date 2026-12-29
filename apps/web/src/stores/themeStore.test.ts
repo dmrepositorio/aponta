@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { api } from '../lib/api';
+import { useAuthStore } from './authStore';
 import { useThemeStore } from './themeStore';
 
 vi.mock('../lib/api', () => ({
@@ -25,6 +26,44 @@ describe('themeStore (#721)', () => {
     void useThemeStore.getState().setPreference('dark');
     expect(htmlTheme()).toBe('dark');
     expect(useThemeStore.getState().preference).toBe('dark');
+  });
+
+  it('AC-02: uma leitura pendente não desfaz a escolha mais recente', async () => {
+    vi.mocked(api.get).mockResolvedValueOnce({ data: { theme: 'light' } });
+    vi.mocked(api.put).mockResolvedValueOnce({ data: {} });
+    const pending = useThemeStore.getState().loadFromServer();
+    await useThemeStore.getState().setPreference('dark');
+    await pending;
+    expect(htmlTheme()).toBe('dark');
+    expect(useThemeStore.getState().preference).toBe('dark');
+    expect(localStorage.getItem('aponta_theme')).toBe('dark');
+  });
+
+  it('AC-07: ignora o resultado da sessão encerrada', async () => {
+    useAuthStore.setState({ token: 'sessao-anterior' });
+    vi.mocked(api.get).mockResolvedValueOnce({ data: { theme: 'dark' } });
+    const pending = useThemeStore.getState().loadFromServer();
+    useAuthStore.setState({ token: null });
+    await pending;
+    expect(htmlTheme()).toBeNull();
+    expect(localStorage.getItem('aponta_theme')).toBeNull();
+  });
+
+  it('AC-02: a última consulta prevalece quando as respostas chegam fora de ordem', async () => {
+    let finish = () => {};
+    vi.mocked(api.get)
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            finish = () => resolve({ data: { theme: 'dark' } });
+          }),
+      )
+      .mockResolvedValueOnce({ data: { theme: 'light' } });
+    const pending = useThemeStore.getState().loadFromServer();
+    await useThemeStore.getState().loadFromServer();
+    finish();
+    await pending;
+    expect(htmlTheme()).toBe('light');
   });
 
   it('AC-02: grava a escolha na conta pela tela appearance', async () => {

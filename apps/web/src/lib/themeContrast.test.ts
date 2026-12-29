@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { selectorList } from '../components/ds/selectorStyles';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
@@ -104,4 +105,21 @@ describe('tema escuro: gráfico de pizza (#721 AC-04)', () => {
     ])
       expect(contrast(text, slice)).toBeGreaterThanOrEqual(4.5);
   });
+});
+
+it('AC-04: o menu compartilhado de seleção acompanha a superfície do tema', () => {
+  expect(selectorList.split(' ')).toContain('bg-surface');
+});
+
+it.each([
+  'tickets/TicketList',
+  'tickets/TicketListTable',
+  'ds/NativePicker',
+  'ticket-detail/TechnicalEstimatePanel',
+])('AC-04: %s não fixa o fundo branco', (component) => {
+  const source = readFileSync(
+    path.resolve(__dirname, '../components', component + '.tsx'),
+    'utf-8',
+  );
+  expect(source.match(/\bbg-white\b/g)).toBeNull();
 });
