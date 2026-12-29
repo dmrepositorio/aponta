@@ -23,6 +23,10 @@ export class NotificationsService {
     private readonly flags: FeatureFlagsService,
   ) {}
 
+  async notifyOnce(...args: unknown[]): Promise<number> {
+    return 0;
+  }
+
   async list(userId: string) {
     const [items, unread] = await Promise.all([
       this.prisma.notification.findMany({

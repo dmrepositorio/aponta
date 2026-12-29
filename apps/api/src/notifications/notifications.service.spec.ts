@@ -151,3 +151,37 @@ describe('NotificationsService (DMTE-462 T6)', () => {
     expect(prisma.notification.createMany).toHaveBeenCalled();
   });
 });
+
+describe('Avisos de primeiro apontamento #1067', () => {
+  const reminder = {
+    type: 'WORKLOG_FIRST_MISSING' as const,
+    title: 'Falta o lançamento',
+    body: 'Confira sua agenda.',
+    link: '/tickets/t',
+  };
+  it('identifica cada destinatário e marco de forma estável e ignora conflitos no banco', async () => {
+    const { service, prisma } = setup();
+    const send = (key: string) =>
+      service.notifyOnce(prisma, ['u', 'v', 'u'], reminder, key);
+    expect(await send('a-4')).toBe(1);
+    await send('a-4');
+    await send('a-8');
+    const [[first], [retry], [later]] =
+      prisma.notification.createMany.mock.calls;
+    expect(first.skipDuplicates).toBe(true);
+    expect(first.data).toHaveLength(2);
+    expect(first.data[0]).toEqual({
+      ...reminder,
+      userId: 'u',
+      id: expect.any(String),
+    });
+    expect(first.data[1].id).not.toBe(first.data[0].id);
+    expect(retry).toEqual(first);
+    expect(later.data[0].id).not.toBe(first.data[0].id);
+  });
+  it('respeita o sino desligado', async () => {
+    const { service, prisma } = setup(false);
+    expect(await service.notifyOnce(prisma, ['u'], reminder, 'a-4')).toBe(0);
+    expect(prisma.notification.createMany).not.toHaveBeenCalled();
+  });
+});
