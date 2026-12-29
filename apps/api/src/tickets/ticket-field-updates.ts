@@ -74,6 +74,16 @@ export async function updateTicket(
 
   // GH-710: update e audit numa transação; sem audit o update é desfeito.
   const ticket = await ctx.prisma.$transaction(async (tx) => {
+    if (priorityChanged && ctx.flags?.isEnabled('technical-estimates')) {
+      // A revisão e o primeiro início usam a mesma trava. Não gravar de volta
+      // um prazo antigo se outra operação acabou de definir o vencimento.
+      await tx.$queryRaw`SELECT id FROM "Ticket" WHERE id = ${id} FOR NO KEY UPDATE`;
+      const estimate = await tx.technicalEstimate.findUnique({
+        where: { ticketId: id },
+        select: { startedAt: true },
+      });
+      if (estimate?.startedAt) delete ticketChanges.resolveDeadline;
+    }
     const updated = await tx.ticket.update({
       where: { id },
       data: ticketChanges,
