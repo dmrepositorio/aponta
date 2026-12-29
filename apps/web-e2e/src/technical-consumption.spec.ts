@@ -90,12 +90,34 @@ if (process.env['FEATURE_TECHNICAL_ESTIMATES'] === 'true') {
       await page.setViewportSize({ width: 390, height: 900 });
       await expect(more).toBeVisible();
       await expect(table.getByTestId('worklog-sort-author-btn')).toBeHidden();
+      const headersMobile = table.getByRole('columnheader');
+      await expect.soft(headersMobile).toHaveCount(8, { timeout: 1500 });
+      await expect
+        .soft(headersMobile.nth(2))
+        .toHaveAccessibleName('Data e horário', { timeout: 1500 });
+      await expect
+        .soft(headersMobile.nth(5))
+        .toHaveAccessibleName('Deslocamento', { timeout: 1500 });
+      await more.press('Enter');
+      await expect
+        .soft(table.getByTestId('worklog-sort-author-btn'))
+        .toBeFocused({ timeout: 1500 });
+      await page.keyboard.press('Tab');
+      await expect
+        .soft(table.getByTestId('worklog-sort-day-btn'))
+        .toBeFocused({ timeout: 1500 });
+      await page.keyboard.press('Escape');
+      await expect.soft(more).toBeFocused({ timeout: 1500 });
+      await expect
+        .soft(more)
+        .toHaveAttribute('aria-expanded', 'false', { timeout: 1500 });
       await more.click();
       await table.getByTestId('worklog-sort-author-btn').click();
       await expect(table.locator('th[aria-sort]')).toHaveAttribute(
         'aria-sort',
         'ascending',
       );
+      await more.click();
       await page.screenshot({
         path: info.outputPath('historico-celular.png'),
         fullPage: true,
