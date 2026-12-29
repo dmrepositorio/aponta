@@ -1,7 +1,8 @@
 // Linha 1 do formulário de apontamento: dia, horário (com os atalhos de duração) e atendimento (issue 674).
+import { WorklogDayField } from './WorklogDayField';
 import { WorklogTimeField } from './WorklogTimeField';
 import type { AttendanceType } from '../../hooks/useWorklogs';
-import { EzComboBox, EzDateInput } from '../ds';
+import { EzComboBox } from '../ds';
 import { formatWorklogMinutes } from './ticketWorklogsFormat';
 import type { WorklogFormFields } from './useWorklogFormFields';
 
@@ -36,15 +37,7 @@ export function TicketWorklogFormSchedule({
 }) {
   return (
     <div className="grid grid-cols-1 md:grid-cols-[1fr_minmax(15rem,1.2fr)_1fr] gap-3.5">
-      <EzDateInput
-        id="worklog-day"
-        label="Dia"
-        required
-        data-testid="worklog-day-input"
-        value={day}
-        onChange={(e) => setDay(e.target.value)}
-        readOnly={lockedToTimer}
-      />
+      <WorklogDayField value={day} onChange={setDay} readOnly={lockedToTimer} />
 
       {/* Horário (início - fim) + chips */}
       <div className="flex flex-col w-full gap-1.5">
