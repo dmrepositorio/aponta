@@ -46,9 +46,7 @@ export function TicketWorklogsHistoryToolbar({
         }
       }}
     >
-      <span className="text-[13px] font-medium text-gray-700">
-        Histórico de Apontamentos
-      </span>
+      <span className="text-sm font-semibold text-gray-900">Histórico</span>
       {worklogs.length > 0 && (
         <>
           <div className="flex flex-wrap items-center gap-2">

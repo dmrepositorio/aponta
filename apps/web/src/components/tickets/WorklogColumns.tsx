@@ -14,8 +14,8 @@ type Column = {
 };
 const columns: Column[] = [
   { id: 'details', label: 'Detalhes', min: 68 },
-  { id: 'author', label: 'Atendente', min: 120 },
-  { id: 'day', label: 'Data do apontamento', min: 126 },
+  { id: 'author', label: 'Atendente', min: 142 },
+  { id: 'day', label: 'Data e horário', min: 136 },
   { id: 'duration', label: 'Duração', min: 96 },
   { id: 'attendance', label: 'Atendimento', min: 126 },
   { id: 'travel', label: 'Deslocamento', min: 118 },
@@ -57,12 +57,13 @@ export function WorklogColumns({
   order: WorklogOrderControls;
   widths: ReturnType<typeof useWorklogWidths>;
 }) {
+  const [more, setMore] = useState(false);
   const ids = widths.visible.map((c) => c.id);
   // Dividir a sobra só entre colunas de dados preserva os dois controles de 68 px.
   const minimum = widths.visible.reduce((sum, col) => sum + col.min, 0);
   const extra = `(100cqi - ${minimum}px) / ${ids.length - 2}`;
   return (
-    <thead>
+    <thead data-more={more || undefined}>
       <tr className="bg-gray-80/80 border-b border-gray-200 text-gray-600 text-[12px] font-medium">
         {widths.visible.map(({ id, label, min }) => {
           const field =
@@ -79,6 +80,7 @@ export function WorklogColumns({
             <th
               key={id}
               scope="col"
+              data-column={id}
               data-sortable={field ? true : undefined}
               aria-sort={
                 active
@@ -92,16 +94,24 @@ export function WorklogColumns({
                   '--worklog-width': width,
                 } as CSSProperties
               }
-              className="relative py-2 px-3"
+              className="relative py-2 px-3 font-medium"
             >
               {field ? (
                 <button
                   type="button"
                   data-testid={`worklog-sort-${id}-btn`}
                   onClick={() => order.onSort(field)}
-                  className="ez-touch-target ez-focus inline-flex items-center gap-1 text-left underline decoration-dotted underline-offset-4 hover:text-brand-700 cursor-pointer"
+                  className="ez-touch-target ez-focus inline-flex items-center gap-1 text-left font-medium hover:text-brand-700 cursor-pointer"
                 >
-                  {label}
+                  {id === 'day' ? (
+                    <>
+                      <span>
+                        Data<span className="worklog-wide"> e horário</span>
+                      </span>
+                    </>
+                  ) : (
+                    label
+                  )}
                   {active && (
                     <Arrow
                       aria-hidden="true"
@@ -112,7 +122,23 @@ export function WorklogColumns({
               ) : id === 'details' ? (
                 <span className="sr-only">{label}</span>
               ) : (
-                label
+                <span className="worklog-wide">{label}</span>
+              )}
+              {id === 'actions' && (
+                <button
+                  type="button"
+                  className="worklog-more ez-touch-target ez-focus items-center gap-1 rounded-control cursor-pointer"
+                  aria-label="Mais opções de ordenação"
+                  aria-expanded={more}
+                  onClick={() => setMore(!more)}
+                >
+                  Mais{' '}
+                  {more ? (
+                    <ChevronUp className="size-4" />
+                  ) : (
+                    <ChevronDown className="size-4" />
+                  )}
+                </button>
               )}
               {!fixed && !widths.isLoading && (
                 <div className="worklog-resizer">

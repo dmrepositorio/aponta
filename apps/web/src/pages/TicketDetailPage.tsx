@@ -312,7 +312,9 @@ export function TicketDetailPage() {
         </div>
 
         {/* Tab Panels */}
-        <div className="p-6">
+        <div
+          className={activeTab === 'apontamentos' ? 'px-3 py-4 sm:p-6' : 'p-6'}
+        >
           {/* Tab: Informações gerais */}
           {sectionOn('GENERAL_INFO') && (
             <div

@@ -332,6 +332,7 @@ export function ReleasesPage() {
           onClose={close}
           title={`Revisar ${APPROVAL_TYPE_LABELS[open.approvalType].toLowerCase()}`}
           maxWidth="lg"
+          className="max-sm:h-auto max-sm:max-h-[calc(100dvh-2rem)] max-sm:w-[calc(100%-1.5rem)] max-sm:rounded-[20px] max-sm:overflow-hidden"
           footer={
             rejecting ? (
               <>

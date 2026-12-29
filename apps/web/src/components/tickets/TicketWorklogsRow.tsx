@@ -1,7 +1,7 @@
 // Linha do histórico de apontamentos, com o detalhamento expandido (issue 674). O
 // `WorklogDescriptionView` continua exportado pelo `TicketWorklogs.tsx`.
 import { Fragment } from 'react';
-import { ChevronDown, ChevronUp, Trash2, User } from 'lucide-react';
+import { ChevronDown, ChevronUp, Trash2 } from 'lucide-react';
 import type { useDeleteWorklog, Worklog } from '../../hooks/useWorklogs';
 import { WorklogValuation } from '../contracts/WorklogValuation';
 import { EzTag } from '../ds';
@@ -49,7 +49,11 @@ export function TicketWorklogsRow({
   const canDelete = isAdmin || wl.authorId === user?.sub;
   const isRowExpanded = Boolean(expandedRows[wl.id]);
   const formattedDate = formatWorklogDate(wl);
-  const formattedRange = `${formatTimeOfDay(wl.startTime, wl.timeConvention)} - ${formatTimeOfDay(wl.endTime, wl.timeConvention)}`;
+  const endDate = formatWorklogDate({ ...wl, startTime: wl.endTime });
+  const start = formatTimeOfDay(wl.startTime, wl.timeConvention);
+  const end = formatTimeOfDay(wl.endTime, wl.timeConvention);
+  const finish = endDate === formattedDate ? end : `${endDate} ${end}`;
+  const formattedRange = `${start} - ${finish}`;
 
   const reference = `${wl.author?.name || 'Técnico'}, ${formattedDate}, ${formattedRange}`;
   const detailsLabel = isRowExpanded
@@ -71,29 +75,43 @@ export function TicketWorklogsRow({
             aria-label={`${detailsLabel} · ${reference}`}
           >
             {isRowExpanded ? (
-              <ChevronUp className="w-3.5 h-3.5" />
+              <ChevronUp className="size-4" />
             ) : (
-              <ChevronDown className="w-3.5 h-3.5" />
+              <ChevronDown className="size-4" />
             )}
           </button>
         </td>
 
         <td className="py-3 px-3">
-          <div className="flex items-center gap-2">
-            <div className="w-6 h-6 rounded-full bg-gray-100 flex items-center justify-center text-gray-500 shrink-0">
-              <User className="w-3.5 h-3.5" />
-            </div>
-            <span className="font-medium text-gray-900">
-              {wl.author?.name || 'Técnico'}
-            </span>
-          </div>
+          <span className="text-sm font-semibold text-gray-900">
+            {wl.author?.name || 'Técnico'}
+          </span>
         </td>
 
-        <td className="worklog-date py-3 px-3 text-gray-700">
-          {formattedDate} {formattedRange}
+        <td className="worklog-date py-3 px-3 tabular-nums">
+          {endDate === formattedDate ? (
+            <>
+              <span className="block font-medium text-gray-900">
+                {formattedDate}
+              </span>{' '}
+              <span className="text-gray-600 whitespace-nowrap">
+                <time dateTime={wl.startTime}>{start}</time> -{' '}
+                <time dateTime={wl.endTime}>{end}</time>
+              </span>
+            </>
+          ) : (
+            <>
+              <time className="block text-gray-900" dateTime={wl.startTime}>
+                {formattedDate} {start}
+              </time>{' '}
+              <time className="block text-gray-600" dateTime={wl.endTime}>
+                até {finish}
+              </time>
+            </>
+          )}
         </td>
         <td className="worklog-duration py-3 px-3">
-          <span className="inline-flex items-center px-2 py-0.5 rounded-[4px] text-[11px] font-mono font-bold text-white bg-brand-600">
+          <span className="text-sm tabular-nums font-semibold text-brand-800">
             {formatDurationBadge(wl.minutes)}
           </span>
         </td>
@@ -112,46 +130,11 @@ export function TicketWorklogsRow({
           Nenhum
         </td>
 
-        <td className="py-3 px-3">
-          <EzTag
-            label={wl.billable ? 'Faturável' : 'Não Faturável'}
-            variant={wl.billable ? 'green' : 'gray'}
-          />
-          {wl.approvalStatus === 'PENDING' && (
-            <EzTag
-              label="Pendente de liberação"
-              variant="yellow"
-              className="mt-1"
-              data-testid="worklog-pending-mark"
-              title={wl.approvalReason ?? undefined}
-            />
-          )}
-          {canSeeValuation && (
-            <span className="block text-xs text-gray-500">
-              {valuationTypeLabels[wl.valuationType]}
-              {wl.valuationType === 'CONTRACT'
-                ? ` · ${wl.valuationSnapshot?.contractName || wl.contractId || 'Legado / sem contrato vinculado'}`
-                : ''}
-            </span>
-          )}
-        </td>
-
-        {canViewValues && (
-          <td className="py-3 px-3 font-mono text-gray-700">
-            <div className="flex items-center gap-1.5">
-              <span>
-                {wl.valueCents == null && wl.value == null
-                  ? 'Valor desconhecido'
-                  : formatWorklogValue(
-                      wl.valueCents != null ? wl.valueCents / 100 : wl.value,
-                    )}
-              </span>
-              <span className="text-[11px] text-gray-600">
-                ({valuationTypeLabels[wl.valuationType]})
-              </span>
-            </div>
-          </td>
-        )}
+        <WorklogBillingCells
+          wl={wl}
+          canViewValues={canViewValues}
+          canSeeValuation={canSeeValuation}
+        />
 
         <td className="py-3 px-3 text-right">
           {canDelete && (
@@ -185,5 +168,59 @@ export function TicketWorklogsRow({
         </tr>
       )}
     </Fragment>
+  );
+}
+
+function WorklogBillingCells({
+  wl,
+  canViewValues,
+  canSeeValuation,
+}: Pick<WorklogRowActions, 'canViewValues' | 'canSeeValuation'> & {
+  wl: Worklog;
+}) {
+  return (
+    <>
+      <td className="py-3 px-3">
+        <div className="flex flex-wrap gap-2 items-center">
+          <EzTag
+            label={wl.billable ? 'Faturável' : 'Não Faturável'}
+            variant={wl.billable ? 'green' : 'gray'}
+          />
+          {wl.approvalStatus === 'PENDING' && (
+            <EzTag
+              label="Pendente de liberação"
+              variant="yellow"
+              data-testid="worklog-pending-mark"
+              title={wl.approvalReason ?? undefined}
+            />
+          )}
+        </div>
+        {canSeeValuation && (
+          <span className="block text-xs text-gray-500">
+            {valuationTypeLabels[wl.valuationType]}
+            {wl.valuationType === 'CONTRACT'
+              ? ` · ${wl.valuationSnapshot?.contractName || wl.contractId || 'Legado / sem contrato vinculado'}`
+              : ''}
+          </span>
+        )}
+      </td>
+
+      {canViewValues && (
+        <td className="py-3 px-3 font-mono text-gray-700">
+          <div className="flex items-center gap-1.5">
+            <span>
+              {wl.valueCents == null && wl.value == null
+                ? 'Valor desconhecido'
+                : formatWorklogValue(
+                    wl.valueCents != null ? wl.valueCents / 100 : wl.value,
+                  )}
+            </span>
+            <span className="text-[11px] text-gray-600">
+              ({valuationTypeLabels[wl.valuationType]})
+            </span>
+          </div>
+        </td>
+      )}
+    </>
   );
 }

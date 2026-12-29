@@ -43,9 +43,9 @@ export function TicketWorklogsHeader({
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 pb-3">
       <div className="flex items-center gap-2">
-        <Clock className="w-5 h-5 text-brand-600" />
+        <Clock className="hidden sm:block w-5 h-5 text-brand-600" />
         <h2 className="text-[16px] font-semibold text-gray-900">
-          Apontamento de Horas (Worklog)
+          Registro de horas
         </h2>
       </div>
 
