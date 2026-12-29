@@ -166,8 +166,8 @@ if (process.env['FEATURE_TECHNICAL_ESTIMATES'] === 'true') {
       const dayLabel = new Intl.DateTimeFormat('pt-BR', {
         timeZone: 'America/Sao_Paulo',
       }).format(previousDay(1));
-      await days.getByLabel('Início').fill(dayLabel);
-      await days.getByLabel('Fim').fill(dayLabel);
+      await days.getByLabel('Início', { exact: true }).fill(dayLabel);
+      await days.getByLabel('Fim', { exact: true }).fill(dayLabel);
       await expect(page.getByTestId('worklog-footer-hours')).toHaveText(
         '7h 45m',
       );

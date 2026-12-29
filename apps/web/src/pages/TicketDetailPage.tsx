@@ -326,14 +326,8 @@ export function TicketDetailPage() {
             </EzSelect>
           ) : tabs.length ? (
             <EzTabs
-              className="max-sm:[&>button]:flex-1 max-sm:[&>button]:px-1 max-sm:[&>button]:text-xs max-sm:[&>button]:min-h-11 max-sm:[scrollbar-width:none]"
-              tabs={
-                mobile
-                  ? tabs.map((tab) =>
-                      tab.id === 'geral' ? { ...tab, label: 'Geral' } : tab,
-                    )
-                  : tabs
-              }
+              className="max-sm:[&>button]:flex-auto max-sm:[&>button]:whitespace-normal max-sm:[&>button]:py-1 max-sm:[&>button]:px-1 max-sm:[&>button]:text-xs max-sm:[&>button]:min-h-11 max-sm:[scrollbar-width:none]"
+              tabs={tabs}
               activeTab={activeTab}
               onChange={(tabId) => setActiveTab(String(tabId))}
             />
