@@ -66,6 +66,30 @@ describe('themeStore (#721)', () => {
     expect(htmlTheme()).toBe('light');
   });
 
+  it('AC-02: duas trocas rápidas são salvas na ordem da escolha', async () => {
+    useAuthStore.setState({ token: 'sessao-ativa' });
+    let release = () => {};
+    vi.mocked(api.put)
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            release = () => resolve({ data: {} });
+          }),
+      )
+      .mockResolvedValueOnce({ data: {} });
+    const first = useThemeStore.getState().setPreference('dark');
+    const second = useThemeStore.getState().setPreference('system');
+    expect(useThemeStore.getState().preference).toBe('system');
+    expect(api.put).toHaveBeenCalledTimes(1);
+    release();
+    await Promise.all([first, second]);
+    expect(api.put).toHaveBeenLastCalledWith(
+      '/me/screen-preferences/appearance',
+      { theme: 'system' },
+    );
+    useAuthStore.setState({ token: null });
+  });
+
   it('AC-02: grava a escolha na conta pela tela appearance', async () => {
     vi.mocked(api.put).mockResolvedValue({ data: {} });
     await useThemeStore.getState().setPreference('system');

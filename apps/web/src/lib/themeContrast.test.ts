@@ -142,9 +142,7 @@ it('AC-04: a legenda da pizza mantém tinta escura nas quatro cores claras', () 
 });
 
 it('AC-04: todos os formatos de ponto parcial usam a superfície do gráfico', () => {
-  const source = readFileSync(
-    path.resolve(__dirname, '../components/ds/EzLineChart.tsx'),
-    'utf8',
+  expect(css).toMatch(
+    /:root\[data-theme='dark'\] \[data-partial='true'\]\s*\{\s*fill: var\(--color-surface\)/,
   );
-  expect(source).toContain('fill="var(--color-surface)"');
 });
