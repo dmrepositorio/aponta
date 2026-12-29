@@ -168,7 +168,9 @@ describe('WorklogsService', () => {
         {
           provide: FeatureFlagsService,
           useValue: {
-            isEnabled: jest.fn().mockReturnValue(true),
+            isEnabled: jest.fn(
+              (key: string) => key === 'liberacoes-apontamento',
+            ),
             isRbacPermissionOnly: jest.fn().mockReturnValue(false),
           },
         },

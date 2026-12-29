@@ -178,7 +178,7 @@ describe('achados do code-review do T5 (DMTE-462)', () => {
         {} as any,
         permissions as any,
         {
-          isEnabled: jest.fn().mockReturnValue(true),
+          isEnabled: jest.fn((key: string) => key === 'liberacoes-apontamento'),
           isRbacPermissionOnly: jest.fn().mockReturnValue(false),
         } as any,
         { notifyPending: jest.fn().mockResolvedValue(undefined) } as any,

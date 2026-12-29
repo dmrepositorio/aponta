@@ -1,3 +1,4 @@
+import { requireTechnicalEstimate } from './estimate-enforcement';
 import {
   BadRequestException,
   ForbiddenException,
@@ -92,6 +93,7 @@ export async function createPreAppointment(
 ) {
   await assertTicketForPreAppointments(ctx, ticketId, currentUser);
 
+  await requireTechnicalEstimate(ctx, ticketId);
   // DMTE-462: sem a permissão o início é o relógio do servidor, nunca o enviado pelo navegador.
   const canEditStart = await ctx.permissions.canEditWorklogStartTime(
     currentUser.id,

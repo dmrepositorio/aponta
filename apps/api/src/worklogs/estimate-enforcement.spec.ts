@@ -80,6 +80,7 @@ describe('estimativa obrigatória #1063', () => {
       },
       ticket: { update: jest.fn().mockResolvedValue({ id: 't' }) },
     });
+    Object.assign(ctx.prisma, { $queryRaw: jest.fn() });
     Object.assign(ctx, { flags });
     findOne.mockResolvedValue({ id: 't', serviceDeskId: 'mesa' });
     await expect(addTicketSlaHours(ctx, 't', 2, actor)).rejects.toBeInstanceOf(

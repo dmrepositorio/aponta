@@ -17,6 +17,14 @@ export interface FeatureFlag {
 
 export const FEATURE_FLAGS: readonly FeatureFlag[] = [
   {
+    key: 'technical-estimates',
+    description:
+      'Estimativa técnica, prazo e controle de apontamentos do chamado',
+    owner: 'alfredo',
+    defaultValue: false,
+    removeBy: '2027-03-31',
+  },
+  {
     key: 'ticket-commercial-organization-on-create',
     description: 'Escolher a empresa comercial na abertura de chamados',
     owner: 'alfredo',

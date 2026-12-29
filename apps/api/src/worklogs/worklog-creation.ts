@@ -1,3 +1,4 @@
+import { requireTechnicalEstimate } from './estimate-enforcement';
 import {
   BadRequestException,
   ForbiddenException,
@@ -64,6 +65,7 @@ export async function createWorklog(
     });
   }
 
+  await requireTechnicalEstimate(ctx, ticketId);
   const start = new Date(dto.startTime);
   const end = new Date(dto.endTime);
 

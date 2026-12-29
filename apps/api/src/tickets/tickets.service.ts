@@ -1,3 +1,4 @@
+import { FeatureFlagsService } from '../feature-flags/feature-flags.service';
 import { CommercialCreationAccess } from './commercial-creation-access';
 import { Injectable, Logger, Optional } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
@@ -54,6 +55,7 @@ export class TicketsService {
     @Optional() private readonly deskAccess?: DeskAccess,
     @Optional() private readonly scope?: ScopeAccess,
     @Optional() private readonly commercialAccess?: CommercialCreationAccess,
+    @Optional() private readonly flags?: FeatureFlagsService,
   ) {
     this.operations = {
       prisma,
@@ -63,6 +65,7 @@ export class TicketsService {
       deskAccess,
       scope,
       commercialAccess,
+      flags,
       logger: this.logger,
       findOne: (id, currentUser) => this.findOne(id, currentUser),
     };
@@ -88,6 +91,7 @@ export class TicketsService {
       this.deskAccess,
       this.scope,
       this.commercialAccess,
+      this.flags,
     );
   }
 
