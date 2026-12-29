@@ -1,3 +1,4 @@
+import { updateTicket } from '../tickets/ticket-field-updates';
 import { ForbiddenException } from '@nestjs/common';
 import { Role } from '@prisma/client';
 import { FEATURE_FLAGS, resolveFlags } from '../feature-flags/feature-flags';
@@ -87,4 +88,36 @@ describe('estimativa obrigatória #1063', () => {
       ForbiddenException,
     );
   });
+});
+
+describe('Alteração de prioridade após estimativa #1059', () => {
+  it.each([true, false])(
+    'protege o prazo apenas com marco técnico iniciado (%s)',
+    async (started) => {
+      const update = jest.fn().mockResolvedValue({ id: 't' });
+      const { ctx, findOne } = fakeTicketOperationContext({
+        ticket: { update },
+        serviceDesk: { findUnique: jest.fn().mockResolvedValue(null) },
+        technicalEstimate: {
+          findUnique: jest
+            .fn()
+            .mockResolvedValue({ startedAt: started ? new Date() : null }),
+        },
+      });
+      Object.assign(ctx.prisma, { $queryRaw: jest.fn() });
+      Object.assign(ctx, { flags });
+      findOne.mockResolvedValue({
+        id: 't',
+        serviceDeskId: 'mesa',
+        priority: 'MEDIUM',
+        createdAt: new Date('2026-12-18T14:00:00Z'),
+      });
+      await updateTicket(ctx, 't', { priority: 'LOW' }, actor);
+      const changes = update.mock.calls[0][0].data;
+      expect(changes.priority).toBe('LOW');
+      expect(changes.responseDeadline).toBeInstanceOf(Date);
+      if (started) expect(changes).not.toHaveProperty('resolveDeadline');
+      else expect(changes.resolveDeadline).toBeInstanceOf(Date);
+    },
+  );
 });

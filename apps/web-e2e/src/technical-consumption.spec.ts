@@ -151,4 +151,88 @@ if (process.env['FEATURE_TECHNICAL_ESTIMATES'] === 'true') {
       await f.dispose();
     }
   });
+  test('o cabeçalho controla apenas o cronômetro do consultor conectado', async ({
+    browser,
+    page,
+    request,
+  }, info) => {
+    const f = await technicalTicket();
+    const colleague = await browser.newPage();
+    try {
+      const ticketId = f.ticket.id;
+      const url = '/api/tickets/' + ticketId;
+      const headers = f.agent.headers;
+      await f.db.appointment.create(
+        fixtureRecord({
+          ticketId,
+          userId: f.limited.id,
+          title: f.ticket.title,
+          startTime: f.appointment.startTime,
+          endTime: f.appointment.endTime,
+        }),
+      );
+      expect(
+        (
+          await request.post(url + '/technical-estimate', {
+            headers,
+            data: { minutes: 480 },
+          })
+        ).status(),
+      ).toBe(201);
+      await f.open(page);
+      await page.getByTestId('ticket-header-play-btn').click();
+      const pause = (view: typeof page) =>
+        view
+          .getByTestId('ticket-header-timer')
+          .getByRole('button', { name: /Pausar/ });
+      await expect(pause(page)).toBeVisible();
+      const first = await f.db.ticket.findUniqueOrThrow({
+        where: { id: ticketId },
+      });
+      const change = await request.patch(url, {
+        headers,
+        data: { priority: 'LOW' },
+      });
+      expect(change.status(), await change.text()).toBe(200);
+      await f.open(colleague, f.limited);
+      await expect(colleague.getByTestId('technical-estimate')).toContainText(
+        'Saldo de 8h',
+      );
+      await colleague
+        .getByTestId('ticket-header-play-btn')
+        .click({ timeout: 5000 });
+      await pause(colleague).click();
+      await expect(
+        colleague
+          .getByTestId('ticket-header-timer')
+          .getByRole('button', { name: /Retomar/ }),
+      ).toBeVisible();
+      await page.reload();
+      await expect(pause(page)).toBeVisible();
+      const running = await f.db.preAppointment.findMany({
+        where: { ticketId, ending: null },
+      });
+      expect(running).toHaveLength(2);
+      expect(
+        running.find((item) => item.authorId === f.agent.id)?.pausedAt,
+      ).toBeNull();
+      expect(
+        running.find((item) => item.authorId === f.limited.id)?.pausedAt,
+      ).toBeInstanceOf(Date);
+      expect(first.resolveDeadline).toBeInstanceOf(Date);
+      expect(
+        await f.db.ticket.findUniqueOrThrow({ where: { id: ticketId } }),
+      ).toMatchObject({
+        priority: 'LOW',
+        resolveDeadline: first.resolveDeadline,
+      });
+      await page.screenshot({
+        path: info.outputPath('dupla.png'),
+        fullPage: true,
+      });
+    } finally {
+      await colleague.close();
+      await f.dispose();
+    }
+  });
 }
