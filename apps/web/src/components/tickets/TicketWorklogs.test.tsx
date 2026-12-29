@@ -1507,6 +1507,47 @@ describe('TicketWorklogs', () => {
     expect(screen.queryByTestId('worklog-detail-wl-1')).not.toBeInTheDocument();
   });
 
+  it('filtra dias de início fora do funil e combina o dia com o autor sem alterar a estimativa', async () => {
+    loginAs('AGENT', 'u-1');
+    currentWorklogs = [
+      mockWorklogs[0],
+      {
+        ...mockWorklogs[1],
+        timeConvention: 'UTC',
+        startTime: '2026-10-12T02:30:00.000Z',
+        endTime: '2026-10-12T03:00:00.000Z',
+      },
+    ];
+    const user = userEvent.setup();
+    renderComponent('t-1', false);
+    await screen.findByTestId('worklog-item-wl-2');
+    const days = within(
+      screen.getByRole('group', { name: 'Dias do histórico' }),
+    );
+    expect(
+      screen.queryByTestId('worklog-filter-popover'),
+    ).not.toBeInTheDocument();
+    await user.click(days.getByRole('button', { name: '11/10/2026' }));
+    expect(screen.queryByTestId('worklog-item-wl-1')).not.toBeInTheDocument();
+    expect(screen.getByTestId('worklog-footer-hours')).toHaveTextContent(
+      '30 min',
+    );
+    await user.click(screen.getByTestId('worklog-filter-funnel-btn'));
+    await user.selectOptions(
+      screen.getByTestId('worklog-filter-author'),
+      'u-1',
+    );
+    expect(screen.getByTestId('worklog-filter-empty')).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Limpar filtros' }));
+    expect(screen.getByTestId('worklog-footer-hours')).toHaveTextContent(
+      '30 min',
+    );
+    await user.click(days.getByRole('button', { name: 'Todos os dias' }));
+    expect(screen.getByTestId('worklog-footer-hours')).toHaveTextContent(
+      '1h 30m',
+    );
+  });
+
   it('filters the history by attendant and attendance type via the funnel', async () => {
     loginAs('AGENT', 'u-1');
     currentWorklogs = mockWorklogs;
@@ -1521,7 +1562,10 @@ describe('TicketWorklogs', () => {
 
     await user.click(screen.getByTestId('worklog-filter-funnel-btn'));
     const filterAuthor = screen.getByTestId('worklog-filter-author');
-    expect(filterAuthor.parentElement).toHaveClass('rounded-[12px]');
+    expect(filterAuthor.parentElement).toHaveClass('rounded-[8px]');
+    expect(
+      screen.getByTestId('worklog-filter-attendance').parentElement,
+    ).toHaveClass('rounded-[8px]');
     await user.selectOptions(filterAuthor, 'u-1');
 
     expect(screen.getByTestId('worklog-item-wl-1')).toBeInTheDocument();
