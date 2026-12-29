@@ -172,6 +172,7 @@ if (process.env['FEATURE_TECHNICAL_ESTIMATES'] === 'true') {
           await expect(dialog).toContainText('Informe o motivo da negação');
           expect((await readEntry()).approvalStatus).toBe('PENDING');
           await dialog.getByLabel('Motivo da negação').fill(note);
+          await expect(dialog).not.toContainText('Informe o motivo da negação');
         }
         await manager.screenshot({
           path: info.outputPath('decisao.png'),

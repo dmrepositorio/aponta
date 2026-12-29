@@ -274,6 +274,13 @@ describe('ReleasesPage (DMTE-462 T5)', () => {
     expect(field).toHaveAttribute('aria-invalid', 'true');
     expect(field).toHaveAccessibleDescription('Informe o motivo da negação.');
     expect(field).toHaveFocus();
+    await userEvent.type(field, '   ');
+    expect(field).toHaveAttribute('aria-invalid', 'true');
+    await userEvent.type(field, 'Período incorreto');
+    expect(field).not.toHaveAttribute('aria-invalid', 'true');
+    expect(
+      within(dialog).queryByText('Informe o motivo da negação.'),
+    ).toBeNull();
     expect(api.post).not.toHaveBeenCalled();
   });
 
