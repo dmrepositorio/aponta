@@ -34,6 +34,47 @@ describe('Commercial desk changes', () => {
       ]),
     });
   });
+  it.each(
+    [['old'], [], undefined].map((expectedOrganizationIds) => ({
+      expectedOrganizationIds,
+    })),
+  )(
+    'rejects a stale or missing snapshot $expectedOrganizationIds before any write',
+    async ({ expectedOrganizationIds }) => {
+      db.serviceDesk.findUnique.mockResolvedValue({
+        id: 'desk',
+        organizations: [{ id: 'old' }, { id: 'alpha' }],
+      });
+      const patch = {
+        organizationIds: ['old', 'beta'],
+        expectedOrganizationIds,
+        slaCriticalResponseHours: 2,
+      };
+      await expect(service.update('desk', patch)).rejects.toMatchObject({
+        status: 409,
+        message: 'Vínculos alterados simultaneamente; recarregue a mesa',
+      });
+      expect(db.serviceDesk.update).not.toHaveBeenCalled();
+      expect(db.organizationDeskEvent.createMany).not.toHaveBeenCalled();
+    },
+  );
+
+  it('compares sets and keeps the snapshot out of persistence', async () => {
+    db.serviceDesk.findUnique.mockResolvedValue({
+      id: 'desk',
+      organizations: [{ id: 'old' }, { id: 'alpha' }],
+    });
+    const patch = {
+      organizationIds: [],
+      expectedOrganizationIds: ['alpha', 'old'],
+    };
+    await service.update('desk', patch);
+    expect(db.serviceDesk.update).toHaveBeenCalledWith({
+      where: { id: 'desk' },
+      data: { organizations: { set: [] } },
+    });
+  });
+
   it('refuses to overwrite relationships changed while acquiring locks', async () => {
     db.serviceDesk.findUnique
       .mockResolvedValueOnce({ id: 'desk', organizations: [{ id: 'old' }] })
