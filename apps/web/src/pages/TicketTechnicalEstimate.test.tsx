@@ -71,7 +71,7 @@ function show(
     if (url === '/tickets/t-1') return { data: { ...currentTicket } };
     if (url === path) {
       if (estimate instanceof Error) throw estimate;
-      return { data: estimate };
+      return { data: await estimate };
     }
     if (url.endsWith('/worklog-contracts'))
       return { data: [{ id: 'contract' }] };
@@ -95,6 +95,20 @@ function show(
 describe('#1063 estimativa técnica', () => {
   beforeEach(() => {
     vi.resetAllMocks();
+  });
+  it('mantém o clique em iniciar enquanto carrega a previsão inicial', async () => {
+    let respond!: (value: typeof pending) => void;
+    const user = show(
+      new Promise<typeof pending>((resolve) => {
+        respond = resolve;
+      }),
+    );
+    await user.click(await screen.findByTestId('ticket-header-play-btn'));
+    respond(pending);
+    expect(
+      await screen.findByRole('dialog', { name: 'Estimativa técnica' }),
+    ).toBeVisible();
+    expect(api.post).not.toHaveBeenCalled();
   });
   it.each([
     [180, '3h', '37,5%', 'Saldo de 5h'],
@@ -218,7 +232,7 @@ describe('#1063 estimativa técnica', () => {
     };
     vi.mocked(api.post).mockImplementation(async () => {
       Object.assign(estimate, { minutes: 150, history: [previous, revision] });
-      return { data: estimate };
+      return { data: await estimate };
     });
     await user.click(await screen.findByRole('tab', { name: 'Apontamentos' }));
     await user.click(
