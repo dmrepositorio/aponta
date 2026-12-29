@@ -102,9 +102,6 @@ export function useCreateWorklog(ticketId: string) {
       return res.data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: ['tickets', ticketId, 'worklogs'],
-      });
       queryClient.invalidateQueries({ queryKey: ['tickets', ticketId] });
       queryClient.invalidateQueries({ queryKey: ['reports'] });
     },
@@ -122,9 +119,7 @@ export function useDeleteWorklog(ticketId: string) {
       return res.data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: ['tickets', ticketId, 'worklogs'],
-      });
+      queryClient.invalidateQueries({ queryKey: ['tickets', ticketId] });
       queryClient.invalidateQueries({ queryKey: ['reports'] });
     },
   });

@@ -169,7 +169,7 @@ export function ReleasesPage() {
     setPageError(null);
     setNotice(null);
     decide.mutate(
-      { id: row.id },
+      { id: row.id, ticketId: row.ticketId },
       {
         onSuccess: () => {
           close();
@@ -191,7 +191,7 @@ export function ReleasesPage() {
     setError(null);
     setNotice(null);
     decide.mutate(
-      { id: row.id, note: note.trim() },
+      { id: row.id, ticketId: row.ticketId, note: note.trim() },
       {
         onSuccess: () => {
           close();
