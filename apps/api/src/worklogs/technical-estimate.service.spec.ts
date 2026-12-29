@@ -33,6 +33,7 @@ function scenario(hasEstimate = false) {
   const create = jest.fn().mockResolvedValue(existing);
   const update = jest.fn().mockResolvedValue({ ...existing, minutes: 360 });
   const db = {
+    worklog: { groupBy: jest.fn().mockResolvedValue([]) },
     ticket,
     businessHour: { findMany: jest.fn().mockResolvedValue([]) },
     holiday: { findMany: jest.fn().mockResolvedValue([]) },
@@ -239,5 +240,37 @@ describe('Estimativa técnica #1063', () => {
       previousDeadline: deadline,
       resolveDeadline,
     });
+  });
+});
+
+describe('Consumo compartilhado #1065', () => {
+  it('soma o chamado inteiro e identifica a parcela provisória dentro do total', async () => {
+    const { service, db } = scenario(true);
+    db.worklog.groupBy.mockResolvedValue([
+      { approvalStatus: null, _sum: { minutes: 120 } },
+      { approvalStatus: 'APPROVED', _sum: { minutes: 60 } },
+      { approvalStatus: 'PENDING', _sum: { minutes: 30 } },
+    ]);
+    expect(await service.read('t', agent)).toMatchObject({
+      consumedMinutes: 210,
+      pendingMinutes: 30,
+    });
+    expect(db.worklog.groupBy).toHaveBeenCalledWith({
+      by: ['approvalStatus'],
+      where: { ticketId: 't', voidedAt: null },
+      _sum: { minutes: true },
+    });
+  });
+  it('não consome horas sem lançamentos ou em caso de recusa', async () => {
+    const { service, db } = scenario(true);
+    db.worklog.groupBy.mockResolvedValueOnce([
+      { approvalStatus: 'REJECTED', _sum: { minutes: 120 } },
+    ]);
+    for (const user of [agent, manager]) {
+      expect(await service.read('t', user)).toMatchObject({
+        consumedMinutes: 0,
+        pendingMinutes: 0,
+      });
+    }
   });
 });
