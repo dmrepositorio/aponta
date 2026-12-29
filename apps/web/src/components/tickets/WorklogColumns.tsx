@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import { EzColumnResizeHandle } from '../ds/EzColumnResizeHandle';
 import { useUserScreenConfig } from '../../hooks/useUserScreenConfig';
@@ -58,12 +58,32 @@ export function WorklogColumns({
   widths: ReturnType<typeof useWorklogWidths>;
 }) {
   const [more, setMore] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const firstOption = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (more) firstOption.current?.focus();
+  }, [more]);
+  const MoreIcon = more ? ChevronUp : ChevronDown;
   const ids = widths.visible.map((c) => c.id);
   // Dividir a sobra só entre colunas de dados preserva os dois controles de 68 px.
   const minimum = widths.visible.reduce((sum, col) => sum + col.min, 0);
   const extra = `(100cqi - ${minimum}px) / ${ids.length - 2}`;
   return (
-    <thead data-more={more || undefined}>
+    <thead
+      data-more={more || undefined}
+      onKeyDown={(event) => {
+        if (
+          more &&
+          event.key === 'Escape' &&
+          trigger.current?.getClientRects().length
+        ) {
+          event.preventDefault();
+          event.stopPropagation();
+          setMore(false);
+          trigger.current.focus();
+        }
+      }}
+    >
       <tr className="bg-gray-80/80 border-b border-gray-200 text-gray-600 text-[12px] font-medium">
         {widths.visible.map(({ id, label, min }) => {
           const field =
@@ -80,6 +100,7 @@ export function WorklogColumns({
             <th
               key={id}
               scope="col"
+              aria-label={label}
               data-column={id}
               data-sortable={field ? true : undefined}
               aria-sort={
@@ -99,16 +120,15 @@ export function WorklogColumns({
               {field ? (
                 <button
                   type="button"
+                  ref={id === 'author' ? firstOption : undefined}
                   data-testid={`worklog-sort-${id}-btn`}
                   onClick={() => order.onSort(field)}
                   className="ez-touch-target ez-focus inline-flex items-center gap-1 text-left font-medium hover:text-brand-700 cursor-pointer"
                 >
                   {id === 'day' ? (
-                    <>
-                      <span>
-                        Data<span className="worklog-wide"> e horário</span>
-                      </span>
-                    </>
+                    <span>
+                      Data<span className="worklog-wide"> e horário</span>
+                    </span>
                   ) : (
                     label
                   )}
@@ -128,16 +148,12 @@ export function WorklogColumns({
                 <button
                   type="button"
                   className="worklog-more ez-touch-target ez-focus items-center gap-1 rounded-control cursor-pointer"
+                  ref={trigger}
                   aria-label="Mais opções de ordenação"
                   aria-expanded={more}
                   onClick={() => setMore(!more)}
                 >
-                  Mais{' '}
-                  {more ? (
-                    <ChevronUp className="size-4" />
-                  ) : (
-                    <ChevronDown className="size-4" />
-                  )}
+                  Mais <MoreIcon aria-hidden="true" className="size-4" />
                 </button>
               )}
               {!fixed && !widths.isLoading && (

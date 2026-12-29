@@ -47,23 +47,26 @@
       gap: 4px;
     }
     > thead th {
-      display: none;
+      display: block;
       padding: 0;
       font-size: 13px;
     }
-    > thead
-      th:is(
+    /* Preservar um cabeçalho por célula, inclusive com a ordenação recolhida. */
+    > thead th:is([data-column='details'], [data-column='travel']),
+    > thead:not([data-more])
+      th[data-sortable]:not(
+        [aria-sort],
         [data-column='day'],
-        [data-column='duration'],
-        [data-column='actions']
-      ),
-    > thead[data-more] th[data-sortable],
-    > thead th[aria-sort] {
-      display: block;
-    }
-    > thead
-      th[data-sortable]:not([data-column='day'], [data-column='duration']) {
-      order: 1;
+        [data-column='duration']
+      ) {
+      position: absolute;
+      clip-path: inset(50%);
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      button {
+        display: none;
+      }
     }
     > thead th[aria-sort] {
       color: var(--color-brand-800);
