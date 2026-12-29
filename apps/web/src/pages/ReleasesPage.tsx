@@ -375,7 +375,10 @@ export function ReleasesPage() {
                 id="release-reject-note"
                 label="Motivo da negação"
                 value={note}
-                onChange={(e) => setNote(e.target.value)}
+                onChange={(e) => {
+                  setNote(e.target.value);
+                  if (missingNote && e.target.value.trim()) setError(null);
+                }}
                 rows={3}
                 hasError={missingNote}
                 message={missingNote ? (error ?? undefined) : undefined}
