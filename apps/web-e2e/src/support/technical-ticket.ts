@@ -50,15 +50,37 @@ export async function technicalTicket() {
     await page.goto('/tickets/' + ticket.id + '?tab=apontamentos');
     await expect(page.getByTestId('tab-panel-apontamentos')).toBeVisible();
   }
+  const groups: string[] = [];
+  async function grant(permission: string, ...users: { id: string }[]) {
+    const group = await f.db.permissionGroup.create(
+      fixtureRecord({
+        name: permission + ' ' + ticket.protocol,
+        permissions: [permission],
+        userMembers: { create: users.map((user) => ({ userId: user.id })) },
+      }),
+    );
+    groups.push(group.id);
+  }
   async function dispose() {
     const where = { ticketId: ticket.id };
+    await f.db.ticketAudit.deleteMany({ where });
     await f.db.worklog.deleteMany({ where });
     await f.db.preAppointment.deleteMany({ where });
     await f.db.appointment.deleteMany({ where });
     await f.db.technicianCostRate.deleteMany({
       where: { userId: { in: [f.agent.id, f.limited.id] } },
     });
+    await f.db.permissionGroup.deleteMany({ where: { id: { in: groups } } });
     await f.dispose();
   }
-  return { ...f, deskManager, ticket, appointment, contract, open, dispose };
+  return {
+    ...f,
+    deskManager,
+    ticket,
+    appointment,
+    contract,
+    open,
+    grant,
+    dispose,
+  };
 }

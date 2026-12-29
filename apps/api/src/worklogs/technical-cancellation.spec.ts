@@ -25,13 +25,11 @@ function scenario(enabled = true) {
     worklog: {
       findMany: jest.fn().mockResolvedValue([]),
       findUnique: jest.fn().mockResolvedValue(work),
-      update: jest
-        .fn()
-        .mockResolvedValue({
-          ...work,
-          voidedBy: actor.id,
-          voidedAt: new Date(),
-        }),
+      update: jest.fn().mockResolvedValue({
+        ...work,
+        voidedBy: actor.id,
+        voidedAt: new Date(),
+      }),
       delete: jest.fn().mockResolvedValue(work),
     },
     preAppointment: {
