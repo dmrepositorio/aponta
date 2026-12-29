@@ -91,6 +91,60 @@ function buildColumns(
   ];
 }
 
+function ReleaseSummary({ entry }: { entry: WorklogApproval }) {
+  return (
+    <div className="space-y-5 [overflow-wrap:anywhere]">
+      <div>
+        <p className="text-[13px] text-gray-600">
+          Chamado{' '}
+          <span className="font-mono font-semibold text-gray-800">
+            {entry.ticket.protocol}
+          </span>
+        </p>
+        <h3 className="mt-1 text-base font-semibold text-gray-900">
+          {entry.ticket.title}
+        </h3>
+      </div>
+
+      <dl className="grid gap-x-4 gap-y-4 border-t border-gray-100 pt-4 text-sm tabular-nums text-gray-900 min-[360px]:grid-cols-2">
+        <div>
+          <dt className="text-[13px] text-gray-600">Consultor</dt>
+          <dd className="mt-0.5">{entry.author.name}</dd>
+        </div>
+        <div>
+          <dt className="text-[13px] text-gray-600">Duração</dt>
+          <dd className="mt-0.5 font-semibold">
+            {formatWorklogMinutes(entry.minutes)}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-[13px] text-gray-600">Início</dt>
+          <dd className="mt-0.5">
+            <time dateTime={entry.startTime}>
+              {formatDateTime(entry.startTime)}
+            </time>
+          </dd>
+        </div>
+        <div>
+          <dt className="text-[13px] text-gray-600">Término</dt>
+          <dd className="mt-0.5">
+            <time dateTime={entry.endTime}>
+              {formatDateTime(entry.endTime)}
+            </time>
+          </dd>
+        </div>
+      </dl>
+
+      <EzAlert variant="info" role="note" className="flex-row">
+        <h3 className="font-semibold">Motivo da pendência</h3>
+        <p className="mt-1 whitespace-pre-line font-normal">
+          {entry.approvalReason}
+        </p>
+      </EzAlert>
+    </div>
+  );
+}
+
 /** DMTE-462 T5: liberações pendentes dos tipos que a pessoa decide; decide só o registro escolhido. */
 export function ReleasesPage() {
   const { data, isLoading, isError, refetch } = useWorklogApprovals();
@@ -276,7 +330,7 @@ export function ReleasesPage() {
         <EzModal
           isOpen
           onClose={close}
-          title={`Liberação: ${APPROVAL_TYPE_LABELS[open.approvalType]}`}
+          title={`Revisar ${APPROVAL_TYPE_LABELS[open.approvalType].toLowerCase()}`}
           maxWidth="lg"
           footer={
             rejecting ? (
@@ -312,18 +366,8 @@ export function ReleasesPage() {
             )
           }
         >
-          <div className="space-y-3 text-[13px] text-gray-800">
-            <p>
-              <span className="font-semibold">{open.author.name}</span> no
-              ticket {open.ticket.protocol} ({open.ticket.title})
-            </p>
-            <p>
-              {formatDateTime(open.startTime)} a {formatDateTime(open.endTime)}{' '}
-              · {formatWorklogMinutes(open.minutes)}
-            </p>
-            <p className="whitespace-pre-line rounded border border-gray-200 bg-gray-50 p-3">
-              {open.approvalReason}
-            </p>
+          <div className="space-y-4">
+            <ReleaseSummary entry={open} />
             {rejecting && (
               <EzTextArea
                 ref={noteRef}
