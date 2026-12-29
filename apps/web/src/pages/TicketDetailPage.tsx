@@ -346,6 +346,7 @@ export function TicketDetailPage() {
               <TechnicalEstimatePanel key={ticket.id} controls={technical} />
               <TicketWorklogs
                 ticketId={ticket.id}
+                hoursInEstimate={technical.hoursInEstimate}
                 isModalOpen={isWorklogModalOpen}
                 onModalOpenChange={(open) => {
                   if (!open || technical.allowFirstEntry())

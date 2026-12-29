@@ -11,6 +11,7 @@ import {
   EzButton,
   EzDialog,
   EzSpinner,
+  EzProgressBar,
   EzTextArea,
   EzTextInput,
 } from '../ds';
@@ -149,6 +150,63 @@ function EstimateEditor({
   );
 }
 
+const consumptionPercent = new Intl.NumberFormat('pt-BR', {
+  style: 'percent',
+  maximumFractionDigits: 1,
+});
+
+function EstimateConsumption({ estimate }: { estimate: TechnicalEstimate }) {
+  const { minutes, consumedMinutes, pendingMinutes, resolveDeadline } =
+    estimate;
+  if (!minutes) return null;
+  const ratio = consumedMinutes / minutes;
+  const percentage = consumptionPercent.format(ratio);
+  const balance = minutes - consumedMinutes;
+  const exceeded = balance < 0;
+  return (
+    <div className="space-y-2 text-sm tabular-nums">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+        <span className="flex flex-wrap items-baseline gap-x-2">
+          Consumo
+          <strong>{formatWorklogMinutes(consumedMinutes)}</strong>
+          <strong className={exceeded ? 'text-red-700' : 'text-brand-700'}>
+            {percentage}
+          </strong>
+        </span>
+        <span
+          className={exceeded ? 'font-semibold text-red-700' : 'font-medium'}
+        >
+          {exceeded ? 'Excedente de ' : 'Saldo de '}
+          {formatWorklogMinutes(Math.abs(balance))}
+        </span>
+      </div>
+      <EzProgressBar
+        aria-label="Consumo da estimativa"
+        aria-valuetext={percentage}
+        value={ratio * 100}
+        colorClass={exceeded ? 'bg-red-600' : 'bg-brand-600'}
+      />
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <span className="flex flex-wrap gap-x-2">
+          Prazo de solução
+          <strong className="font-semibold">
+            {resolveDeadline ? formatDateTime(resolveDeadline) : 'Sem prazo'}
+          </strong>
+        </span>
+        <span className="text-xs text-gray-600">
+          O tempo do cronômetro entra no consumo ao salvar o apontamento.
+        </span>
+      </div>
+      {pendingMinutes > 0 && (
+        <EzAlert variant="info">
+          Já inclui {formatWorklogMinutes(pendingMinutes)} de consumo
+          provisório, aguardando liberação.
+        </EzAlert>
+      )}
+    </div>
+  );
+}
+
 export function TechnicalEstimatePanel({
   controls,
 }: {
@@ -207,6 +265,7 @@ export function TechnicalEstimatePanel({
           />
         )}
       </div>
+      <EstimateConsumption estimate={estimate} />
       <EstimateHistory history={estimate.history} />
       {controls.editing && editable && (
         <EstimateEditor controls={controls} estimate={estimate} />

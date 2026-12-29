@@ -34,7 +34,7 @@ export function TicketWorklogsHeader({
   setFormError: (message: string | null) => void;
   setIsModalOpen: (open: boolean) => void;
   worklogs: Worklog[];
-  totalMinutes: number;
+  totalMinutes?: number;
   billableMinutes: number;
   nonBillableMinutes: number;
   running: PreAppointment | null | undefined;
@@ -69,11 +69,15 @@ export function TicketWorklogsHeader({
 
         {worklogs.length > 0 && (
           <div className="hidden sm:flex items-center gap-2 text-[13px]">
-            <span className="font-semibold text-gray-800">Total:</span>
-            <span className="font-mono font-bold text-brand-700 bg-brand-50 px-2 py-0.5 rounded-[4px] border border-brand-200">
-              {formatWorklogMinutes(totalMinutes)}
-            </span>
-            <span className="text-gray-400">|</span>
+            {totalMinutes !== undefined && (
+              <>
+                <span className="font-semibold text-gray-800">Total:</span>
+                <span className="font-mono font-bold text-brand-700 bg-brand-50 px-2 py-0.5 rounded-[4px] border border-brand-200">
+                  {formatWorklogMinutes(totalMinutes)}
+                </span>
+                <span className="text-gray-400">|</span>
+              </>
+            )}
             <span className="text-gray-600">
               Faturável:{' '}
               <strong className="text-green-700">

@@ -19,6 +19,8 @@ export interface TechnicalEstimate {
   minutes: number | null;
   canCreate: boolean;
   canRevise: boolean;
+  consumedMinutes: number;
+  pendingMinutes: number;
   startedAt: string | null;
   resolveDeadline: string | null;
   history: EstimateRevision[];
@@ -76,6 +78,7 @@ export function useTechnicalEstimate(
 
   return {
     enabled,
+    hoursInEstimate: enabled && estimate.isSuccess && !!estimate.data.minutes,
     estimate,
     change,
     editing: editingId === ticketId,

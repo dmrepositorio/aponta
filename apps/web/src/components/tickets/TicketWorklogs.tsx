@@ -49,6 +49,7 @@ export { WorklogDescriptionView } from './TicketWorklogsRow';
 
 export interface TicketWorklogsProps {
   ticketId: string;
+  hoursInEstimate?: boolean;
   defaultModalOpen?: boolean;
   isModalOpen?: boolean;
   onModalOpenChange?: (open: boolean) => void;
@@ -60,6 +61,7 @@ export interface TicketWorklogsProps {
 
 export function TicketWorklogs({
   ticketId,
+  hoursInEstimate = false,
   defaultModalOpen = false,
   isModalOpen: controlledModalOpen,
   onModalOpenChange,
@@ -277,10 +279,10 @@ export function TicketWorklogs({
 
   return (
     <div className="space-y-4" data-testid="ticket-worklogs-section">
-      {/* 4 Summary KPI Cards (TiFlux / Aponta parity) */}
+      {/* Summary KPI Cards (TiFlux / Aponta parity) */}
       <TicketWorklogsSummaryCards
         uniqueAgentsCount={uniqueAgentsCount}
-        totalMinutes={totalMinutes}
+        totalMinutes={hoursInEstimate ? undefined : totalMinutes}
         worklogs={worklogs}
       />
 
@@ -300,7 +302,7 @@ export function TicketWorklogs({
           setFormError={setFormError}
           setIsModalOpen={setIsModalOpen}
           worklogs={worklogs}
-          totalMinutes={totalMinutes}
+          totalMinutes={hoursInEstimate ? undefined : totalMinutes}
           billableMinutes={billableMinutes}
           nonBillableMinutes={nonBillableMinutes}
           running={running}
