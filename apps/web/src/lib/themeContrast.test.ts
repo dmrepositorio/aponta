@@ -116,6 +116,7 @@ it.each([
   'tickets/TicketListTable',
   'ds/NativePicker',
   'ticket-detail/TechnicalEstimatePanel',
+  'ticket-detail/OnSiteSignature',
 ])('AC-04: %s não fixa o fundo branco', (component) => {
   const source = readFileSync(
     path.resolve(__dirname, '../components', component + '.tsx'),
