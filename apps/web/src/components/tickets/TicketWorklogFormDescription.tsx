@@ -26,7 +26,7 @@ export function TicketWorklogFormDescription({
           Cole imagens com{' '}
           <kbd className="px-1 py-0.5 bg-gray-100 border border-gray-200 rounded text-xs font-mono text-gray-600">
             Ctrl+V
-          </kbd>{' '}
+          </kbd>
         </span>
       </div>
       <EzRichText
@@ -36,7 +36,7 @@ export function TicketWorklogFormDescription({
         onUploadImage={handleUploadImageFile}
         spellCheck={true}
         lang="pt-BR"
-        minHeightClass="min-h-36 sm:min-h-[240px]"
+        minHeightClass="min-h-36 sm:min-h-44"
         renderPreview={(html) => <RichContentView content={html} />}
       />
       <div className="flex flex-wrap gap-x-3 gap-y-1 items-center justify-between text-xs text-gray-600">

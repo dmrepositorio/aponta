@@ -30,7 +30,12 @@ export function TicketWorklogFormAssignment({
 }) {
   return (
     <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
-      <EzComboBox id="worklog-displacement" label="Deslocamento" disabled>
+      <EzComboBox
+        id="worklog-displacement"
+        className="[&_label]:text-gray-600"
+        label="Deslocamento"
+        disabled
+      >
         <option value="">Nenhum</option>
       </EzComboBox>
 
