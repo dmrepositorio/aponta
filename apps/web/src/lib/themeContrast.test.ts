@@ -123,3 +123,28 @@ it.each([
   );
   expect(source.match(/\bbg-white\b/g)).toBeNull();
 });
+
+it('AC-04: a legenda da pizza mantém tinta escura nas quatro cores claras', () => {
+  const source = readFileSync(
+    path.resolve(__dirname, '../components/dashboard/DashboardPieChart.tsx'),
+    'utf8',
+  );
+  expect(source.match(/text: 'text-chart-ink'/g)).toHaveLength(4);
+  const ink = css.match(/--color-chart-ink:\s*(#[0-9a-f]{6})/)?.[1];
+  expect(ink).toBe('#0b0c0e');
+  for (const slice of [
+    '#6bb8a3',
+    '#848d9c',
+    '#449533',
+    darkVars['color-gray-300'],
+  ])
+    expect(contrast(ink!, slice)).toBeGreaterThanOrEqual(4.5);
+});
+
+it('AC-04: todos os formatos de ponto parcial usam a superfície do gráfico', () => {
+  const source = readFileSync(
+    path.resolve(__dirname, '../components/ds/EzLineChart.tsx'),
+    'utf8',
+  );
+  expect(source).toContain('fill="var(--color-surface)"');
+});
