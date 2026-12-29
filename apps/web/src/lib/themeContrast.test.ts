@@ -146,3 +146,31 @@ it('AC-04: todos os formatos de ponto parcial usam a superfície do gráfico', (
     /:root\[data-theme='dark'\] \[data-partial='true'\]\s*\{\s*fill: var\(--color-surface\)/,
   );
 });
+
+it.each(['ds/EzDialog', 'ds/EzModal', 'layout/AppLayout'])(
+  'AC-04: %s escurece o conteúdo atrás do painel em ambos os temas',
+  (component) => {
+    const source = readFileSync(
+      path.resolve(__dirname, '../components', component + '.tsx'),
+      'utf8',
+    );
+    expect(source).toMatch(/bg-scrim\/(40|60)/);
+    expect(css).toContain('--color-scrim: #0b0c0e');
+  },
+);
+
+it('AC-04: texto branco do tooltip da série continua legível', () => {
+  const chart = readFileSync(
+    path.resolve(__dirname, '../components/ds/EzLineChart.tsx'),
+    'utf8',
+  );
+  const background = chart.match(
+    /role="tooltip"\s+className="[^"]*bg-([\w-]+)/,
+  )?.[1];
+  const token = 'color-' + background;
+  const fill =
+    darkVars[token] ??
+    css.match(new RegExp('--' + token + ': (#[0-9a-f]{6})'))?.[1];
+  expect(fill).toBeDefined();
+  expect(contrast('#ffffff', fill!)).toBeGreaterThanOrEqual(4.5);
+});
