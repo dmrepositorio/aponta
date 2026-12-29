@@ -43,6 +43,6 @@ describe('EzGuideNavigator', () => {
     // Step 1 (index 1) is current -> brand-600 as well
     expect(buttons[1]).toHaveClass('bg-brand-600');
     // Step 2 is upcoming -> not highlighted
-    expect(buttons[2]).toHaveClass('bg-white');
+    expect(buttons[2]).toHaveClass('bg-surface');
   });
 });

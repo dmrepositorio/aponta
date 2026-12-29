@@ -10,7 +10,7 @@ export function OrganizationCreateBillingCard({
   register,
 }: OrganizationCreateBillingCardProps) {
   return (
-    <div className="bg-white rounded-[8px] border border-gray-200 p-4 space-y-4">
+    <div className="bg-surface rounded-[8px] border border-gray-200 p-4 space-y-4">
       <div className="border-b border-gray-100 pb-2.5">
         <h3 className="text-sm font-semibold text-gray-900">
           Parâmetros & Faturamento

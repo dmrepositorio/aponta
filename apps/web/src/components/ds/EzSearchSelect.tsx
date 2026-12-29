@@ -342,7 +342,7 @@ export function EzSearchSelect({
       <div ref={anchorRef} className="relative">
         <div
           className={cn(
-            'relative flex items-center w-full overflow-hidden transition-colors border bg-white border-gray-200 hover:border-gray-300',
+            'relative flex items-center w-full overflow-hidden transition-colors border bg-surface border-gray-200 hover:border-gray-300',
             searchControlStyle[variant],
             'focus-within:border-brand-600 focus-within:ring-1 focus-within:ring-brand-600',
             hasError && 'border-red-600 ring-1 ring-red-600',

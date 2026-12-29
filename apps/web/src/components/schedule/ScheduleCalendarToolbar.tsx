@@ -90,7 +90,7 @@ export function ScheduleCalendarToolbar({
           aria-pressed={viewMode === 'mes'}
           className={`px-2.5 py-1 rounded-md transition-colors ${
             viewMode === 'mes'
-              ? 'bg-white shadow-2xs text-brand-700 font-semibold'
+              ? 'bg-surface shadow-2xs text-brand-700 font-semibold'
               : 'hover:text-gray-900'
           }`}
         >
@@ -102,7 +102,7 @@ export function ScheduleCalendarToolbar({
           aria-pressed={viewMode === 'semana'}
           className={`px-2.5 py-1 rounded-md transition-colors ${
             viewMode === 'semana'
-              ? 'bg-white border border-brand-600 text-brand-700 font-semibold shadow-2xs'
+              ? 'bg-surface border border-brand-600 text-brand-700 font-semibold shadow-2xs'
               : 'hover:text-gray-900'
           }`}
         >
@@ -114,7 +114,7 @@ export function ScheduleCalendarToolbar({
           aria-pressed={viewMode === 'dia'}
           className={`px-2.5 py-1 rounded-md transition-colors ${
             viewMode === 'dia'
-              ? 'bg-white shadow-2xs text-brand-700 font-semibold'
+              ? 'bg-surface shadow-2xs text-brand-700 font-semibold'
               : 'hover:text-gray-900'
           }`}
         >
@@ -126,7 +126,7 @@ export function ScheduleCalendarToolbar({
           aria-pressed={viewMode === 'lista'}
           className={`px-2.5 py-1 rounded-md transition-colors ${
             viewMode === 'lista'
-              ? 'bg-white shadow-2xs text-brand-700 font-semibold'
+              ? 'bg-surface shadow-2xs text-brand-700 font-semibold'
               : 'hover:text-gray-900'
           }`}
         >

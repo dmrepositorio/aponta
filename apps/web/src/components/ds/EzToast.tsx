@@ -83,7 +83,7 @@ export const EzToast = forwardRef<HTMLDivElement, EzToastProps>(
           variant === 'error' || variant === 'warning' ? 'assertive' : 'polite'
         }
         className={cn(
-          'pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-[12px] bg-white p-4 shadow-lg ring-1 ring-black/5 transition-all duration-300',
+          'pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-[12px] bg-surface p-4 shadow-lg ring-1 ring-black/5 transition-all duration-300',
           visible
             ? 'translate-y-0 opacity-100 scale-100'
             : 'translate-y-2 opacity-0 scale-95',
@@ -109,7 +109,7 @@ export const EzToast = forwardRef<HTMLDivElement, EzToastProps>(
             <button
               type="button"
               onClick={onClose}
-              className="inline-flex min-h-8 min-w-8 items-center justify-center rounded-md bg-white text-gray-400 hover:text-gray-600 ez-focus"
+              className="inline-flex min-h-8 min-w-8 items-center justify-center rounded-md bg-surface text-gray-400 hover:text-gray-600 ez-focus"
             >
               <span className="sr-only">Fechar</span>
               <X className="h-4 w-4" aria-hidden="true" />

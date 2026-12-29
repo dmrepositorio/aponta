@@ -15,7 +15,7 @@ export function TicketWorklogsSummaryCards({
   const compact = totalMinutes === undefined;
   const itemStyle = compact
     ? 'flex items-center gap-2'
-    : 'p-4 rounded-control bg-white border border-gray-200 shadow-xs flex flex-col justify-between';
+    : 'p-4 rounded-control bg-surface border border-gray-200 shadow-xs flex flex-col justify-between';
   const valueStyle = compact
     ? 'text-sm font-semibold text-gray-900 [&>svg]:hidden'
     : 'flex items-center gap-2 mt-2 text-[22px] font-bold text-gray-900';

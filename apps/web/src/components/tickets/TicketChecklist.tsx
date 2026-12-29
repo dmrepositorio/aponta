@@ -171,7 +171,7 @@ function ChecklistEditor({ ticketId }: { ticketId: string }) {
       : undefined;
 
   return (
-    <section className="space-y-4 rounded-lg border border-gray-200 bg-white p-4">
+    <section className="space-y-4 rounded-lg border border-gray-200 bg-surface p-4">
       <h2 className="text-lg font-semibold text-gray-900">
         {checklist.title}{' '}
         <span className="text-sm font-normal text-gray-500">(Interno)</span>

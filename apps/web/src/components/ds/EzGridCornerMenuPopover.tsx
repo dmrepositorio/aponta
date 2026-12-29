@@ -102,7 +102,7 @@ export function EzGridCornerMenuPopover({
             }
           : { position: 'fixed', top: '100px', left: '100px' }
       }
-      className="w-60 bg-white rounded-[10px] shadow-2xl border border-gray-200 z-[9999] p-2 flex flex-col gap-1 text-left font-normal select-none"
+      className="w-60 bg-surface rounded-[10px] shadow-2xl border border-gray-200 z-[9999] p-2 flex flex-col gap-1 text-left font-normal select-none"
       onClick={(e) => e.stopPropagation()}
     >
       <div className="px-2 py-1 text-[11px] font-semibold text-gray-500 uppercase tracking-wider border-b border-gray-100 flex items-center justify-between">
@@ -124,11 +124,11 @@ export function EzGridCornerMenuPopover({
           onChange={(e) => setSearchTerm(e.target.value)}
           placeholder="Localizar coluna..."
           data-testid="ez-grid-corner-find-column-input"
-          className="w-full text-[12px] px-2.5 py-1 pl-7 bg-gray-50 border border-gray-200 rounded-[6px] focus:bg-white focus:outline-none focus:ring-1 focus:ring-brand-500"
+          className="w-full text-[12px] px-2.5 py-1 pl-7 bg-gray-50 border border-gray-200 rounded-[6px] focus:bg-surface focus:outline-none focus:ring-1 focus:ring-brand-500"
         />
         <Search className="w-3.5 h-3.5 text-gray-400 absolute left-2 top-2 pointer-events-none" />
         {filteredColumns.length > 0 && (
-          <div className="absolute top-full left-0 right-0 mt-1 max-h-32 overflow-y-auto bg-white border border-gray-200 rounded-[6px] shadow-lg z-50">
+          <div className="absolute top-full left-0 right-0 mt-1 max-h-32 overflow-y-auto bg-surface border border-gray-200 rounded-[6px] shadow-lg z-50">
             {filteredColumns.map((c) => (
               <button
                 key={c.id}

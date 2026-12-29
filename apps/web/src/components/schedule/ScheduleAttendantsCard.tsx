@@ -56,7 +56,7 @@ export function ScheduleAttendantsCard({
   };
 
   return (
-    <div className="bg-white border border-gray-200 rounded-[10px] p-3 shadow-2xs space-y-2">
+    <div className="bg-surface border border-gray-200 rounded-[10px] p-3 shadow-2xs space-y-2">
       <div className="flex items-center justify-between pb-2 border-b border-gray-100">
         <EzCheck
           label="Atendentes"

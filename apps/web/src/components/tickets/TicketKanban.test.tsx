@@ -1475,7 +1475,7 @@ describe('DMTE-527 ticket 1: tela de Tickets proporcional e responsiva (Kanban)'
     });
 
     it('AC-04: a Mesa tem fundo branco e borda brand-500', () => {
-      expect(mesaCombobox().parentElement?.className).toContain('bg-white');
+      expect(mesaCombobox().parentElement?.className).toContain('bg-surface');
       const tokens = classTokens(mesaClasses());
       expect(
         tokens.some(
@@ -1513,7 +1513,7 @@ describe('DMTE-527 ticket 1: tela de Tickets proporcional e responsiva (Kanban)'
 
     it('AC-04: nenhum outro controle da barra é preenchido (Ordenar, Configurações)', () => {
       for (const control of [sortButton(), configButton()]) {
-        expect(control).toHaveClass('bg-white');
+        expect(control).toHaveClass('bg-surface');
         expect(control.className).not.toMatch(/(^|\s)bg-brand-(500|600|700)/);
       }
     });

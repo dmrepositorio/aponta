@@ -78,7 +78,7 @@ export function EzDialog({
         aria-describedby={messageId}
         tabIndex={-1}
         onKeyDown={keepFocusInside}
-        className="relative flex max-h-[calc(100dvh-2rem)] w-full max-w-sm flex-col overflow-y-auto rounded-[24px] bg-white shadow-2xl focus:outline-none"
+        className="relative flex max-h-[calc(100dvh-2rem)] w-full max-w-sm flex-col overflow-y-auto rounded-[24px] bg-surface shadow-2xl focus:outline-none"
       >
         <div className="flex shrink-0 items-center justify-between border-b border-gray-100 px-6 py-4">
           <div className="flex items-center gap-2">

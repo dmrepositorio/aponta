@@ -315,7 +315,7 @@ export function TicketForm({
     <EzForm
       onSubmit={handleSubmit((values) => submitValues(values))}
       noValidate
-      className="w-full gap-6 bg-white p-6 md:p-8 rounded-card border border-gray-100 shadow-card"
+      className="w-full gap-6 bg-surface p-6 md:p-8 rounded-card border border-gray-100 shadow-card"
     >
       <TicketFormClassificationFields
         control={control}

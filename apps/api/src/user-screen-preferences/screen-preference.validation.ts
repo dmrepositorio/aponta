@@ -66,6 +66,7 @@ export function validateScreenPreference(data: unknown): void {
     'savedFilters',
     'groupBy',
     'collapsed',
+    'theme',
   ]);
   if ('grid' in root) {
     const grid = obj(root.grid, 'grid', [
@@ -101,4 +102,5 @@ export function validateScreenPreference(data: unknown): void {
   }
   if ('groupBy' in root) str(root.groupBy, 'groupBy', 64);
   if ('collapsed' in root) boolMap(root.collapsed, 'collapsed', 100, 64);
+  if ('theme' in root) oneOf(root.theme, 'theme', ['light', 'dark', 'system']);
 }

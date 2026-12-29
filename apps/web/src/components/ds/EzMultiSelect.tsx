@@ -198,7 +198,7 @@ export const EzMultiSelect = forwardRef<HTMLInputElement, EzMultiSelectProps>(
     const wrapperClasses = cn(
       'relative flex items-start flex-wrap w-full transition-colors border ez-focus-within',
       fieldHeight.multiline,
-      'rounded-[12px] bg-white group py-1.5',
+      'rounded-[12px] bg-surface group py-1.5',
       isOpen || hasError
         ? 'border-brand-600 ring-1 ring-brand-600'
         : 'border-gray-200 hover:border-gray-300',
@@ -247,7 +247,7 @@ export const EzMultiSelect = forwardRef<HTMLInputElement, EzMultiSelectProps>(
                 key={opt.value}
                 label={opt.label}
                 variant="outline"
-                className="max-w-full whitespace-normal [overflow-wrap:anywhere] bg-white"
+                className="max-w-full whitespace-normal [overflow-wrap:anywhere] bg-surface"
                 rightIcon={
                   !disabled && (
                     <button
@@ -293,7 +293,7 @@ export const EzMultiSelect = forwardRef<HTMLInputElement, EzMultiSelectProps>(
             />
           </div>
 
-          <div className="absolute right-2 top-0 h-[var(--control-height-md)] flex items-center justify-center shrink-0 text-gray-500 gap-1 opacity-70 bg-white/80">
+          <div className="absolute right-2 top-0 h-[var(--control-height-md)] flex items-center justify-center shrink-0 text-gray-500 gap-1 opacity-70 bg-surface/80">
             {value.length > 0 && !disabled && (
               <button
                 type="button"

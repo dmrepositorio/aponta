@@ -119,7 +119,7 @@ export const EzSimpleFormConfig = forwardRef<
       <div
         ref={ref}
         className={cn(
-          'flex flex-col gap-4 w-full rounded-[12px] border border-gray-200 bg-white p-4',
+          'flex flex-col gap-4 w-full rounded-[12px] border border-gray-200 bg-surface p-4',
           className,
         )}
         {...props}

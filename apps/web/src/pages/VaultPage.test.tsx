@@ -755,7 +755,7 @@ describe('VaultPage — header, toolbar and table at the app scale (DMTE-546)', 
     expect(heading).toHaveClass('text-[20px]', 'font-semibold');
     expect(heading.querySelector('svg')).not.toBeInTheDocument();
 
-    const header = heading.closest('.bg-white.border-b') as HTMLElement;
+    const header = heading.closest('.bg-surface.border-b') as HTMLElement;
     expect(header).not.toBeNull();
     expect(
       within(header).getByRole('button', { name: 'Auditoria' }),

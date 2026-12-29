@@ -15,7 +15,7 @@ export const EzSidebarNavigator = forwardRef<
     <nav
       ref={ref}
       className={cn(
-        'flex flex-col h-full bg-white border-r border-gray-200 transition-all duration-300 shrink-0',
+        'flex flex-col h-full bg-surface border-r border-gray-200 transition-all duration-300 shrink-0',
         collapsed ? 'w-[64px] min-w-[64px]' : 'w-[240px] min-w-[240px]',
         className,
       )}

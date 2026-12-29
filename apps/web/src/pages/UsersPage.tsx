@@ -226,7 +226,7 @@ function UsersPageContent() {
         />
       }
     >
-      <div className="flex flex-col overflow-hidden rounded-[10px] border border-gray-200 bg-white shadow-xs">
+      <div className="flex flex-col overflow-hidden rounded-[10px] border border-gray-200 bg-surface shadow-xs">
         <EzEntityToolbar
           viewMode={mode === 'list' ? 'GRID' : 'FORM'}
           onToggleViewMode={(next) =>

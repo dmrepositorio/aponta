@@ -35,7 +35,7 @@ export const EzCollapsibleBox = forwardRef<
     <div
       ref={ref}
       className={cn(
-        'w-full rounded-[12px] border border-gray-200 bg-white overflow-hidden',
+        'w-full rounded-[12px] border border-gray-200 bg-surface overflow-hidden',
         className,
       )}
       {...props}

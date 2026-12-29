@@ -59,7 +59,7 @@ describe('AppLayout', () => {
   it('renders a white header with the DS border color, not the old bg-background token', () => {
     renderLayout();
     const header = screen.getByRole('banner');
-    expect(header).toHaveClass('bg-white');
+    expect(header).toHaveClass('bg-surface');
     expect(header).toHaveClass('border-gray-200');
     expect(header).not.toHaveClass('bg-background');
   });

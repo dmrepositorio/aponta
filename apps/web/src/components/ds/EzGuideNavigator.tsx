@@ -69,7 +69,7 @@ export const EzGuideNavigator = forwardRef<
                     'bg-brand-600 border-brand-600 text-gray-70',
                   !isCurrent &&
                     !isCompleted &&
-                    'bg-white border-gray-200 text-gray-400',
+                    'bg-surface border-gray-200 text-gray-400',
                 )}
               >
                 {isCompleted ? <Check className="w-4 h-4" /> : index + 1}

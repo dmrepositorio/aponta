@@ -69,7 +69,7 @@ export function ScheduleMonthView({
               })}, ${dayApps.length === 1 ? '1 compromisso' : `${dayApps.length} compromissos`}`}
               onClick={() => onSelectDay(day)}
               className={`min-h-[96px] border-r border-b border-gray-100 p-1.5 cursor-pointer hover:bg-gray-50 transition-colors last:border-r-0 ${
-                isCurrentMonth ? 'bg-white' : 'bg-gray-50/50'
+                isCurrentMonth ? 'bg-surface' : 'bg-gray-50/50'
               }`}
             >
               {/* O botão do número é o ponto de teclado da célula (evita button dentro de button);

@@ -288,7 +288,7 @@ export function TicketDetailPage() {
         <ArrowLeft className="h-4 w-4" /> Voltar
       </Link>
 
-      <div className="bg-white rounded-control border border-gray-200 overflow-hidden shadow-xs">
+      <div className="bg-surface rounded-control border border-gray-200 overflow-hidden shadow-xs">
         <TicketHeader
           key={ticket.id}
           ticket={ticket}
@@ -302,7 +302,7 @@ export function TicketDetailPage() {
         />
         {isClient && acceptance}
         {/* Tabs Bar */}
-        <div className="px-3 sm:px-6 border-b border-gray-200 bg-white">
+        <div className="px-3 sm:px-6 border-b border-gray-200 bg-surface">
           {mobile &&
           (tabs.length > 3 ||
             tabs.some(

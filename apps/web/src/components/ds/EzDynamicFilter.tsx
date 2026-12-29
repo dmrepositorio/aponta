@@ -108,7 +108,7 @@ export interface EzDynamicFilterProps {
 }
 
 const controlClass =
-  'w-full h-7 px-2 text-[12px] border border-gray-300 rounded-[5px] bg-white focus:outline-none focus:border-brand-500';
+  'w-full h-7 px-2 text-[12px] border border-gray-300 rounded-[5px] bg-surface focus:outline-none focus:border-brand-500';
 
 /**
  * Dynamic filter builder (Sankhya "Filtros" parity): every field of the grid can be filtered
