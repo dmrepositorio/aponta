@@ -125,6 +125,24 @@ export class TechnicalEstimateService {
     return ticket;
   }
 
+  private async consumption(ticketId: string) {
+    // O pré-apontamento é rascunho. Só sua conversão gera esforço contabilizado.
+    const totals = await this.prisma.worklog.groupBy({
+      by: ['approvalStatus'],
+      where: { ticketId, voidedAt: null },
+      _sum: { minutes: true },
+    });
+    let consumedMinutes = 0;
+    let pendingMinutes = 0;
+    for (const { approvalStatus, _sum } of totals) {
+      if (approvalStatus === 'REJECTED') continue;
+      const minutes = _sum.minutes ?? 0;
+      consumedMinutes += minutes;
+      if (approvalStatus === 'PENDING') pendingMinutes += minutes;
+    }
+    return { consumedMinutes, pendingMinutes };
+  }
+
   async read(ticketId: string, user: CurrentUserPayload) {
     const ticket = await this.load(
       this.prisma,
@@ -133,6 +151,7 @@ export class TechnicalEstimateService {
     );
     const estimate = ticket.technicalEstimate;
     return {
+      ...(await this.consumption(ticketId)),
       minutes: estimate?.minutes ?? null,
       startedAt: estimate?.startedAt ?? null,
       history: estimate?.history ?? [],
