@@ -59,6 +59,21 @@ describe('Commercial desk changes', () => {
     },
   );
 
+  it('links a shared desk once even with a repeated client ID', async () => {
+    db.serviceDesk.findUnique.mockResolvedValue({
+      id: 'desk',
+      organizations: [],
+    });
+    const patch = {
+      organizationIds: ['alpha', 'alpha'],
+      expectedOrganizationIds: [],
+    };
+    await service.update('desk', patch);
+    expect(db.organizationDeskEvent.createMany).toHaveBeenCalledWith({
+      data: [{ organizationId: 'alpha', serviceDeskId: 'desk', linked: true }],
+    });
+  });
+
   it('compares sets and keeps the snapshot out of persistence', async () => {
     db.serviceDesk.findUnique.mockResolvedValue({
       id: 'desk',
