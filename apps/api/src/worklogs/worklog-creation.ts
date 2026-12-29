@@ -36,7 +36,6 @@ export async function createWorklog(
   currentUser: CurrentUserPayload,
 ) {
   const received = new Date();
-  const technical = ctx.flags.isEnabled('technical-estimates');
   const ticket = await ctx.prisma.ticket.findUnique({
     where: { id: ticketId, AND: [await worklogTicketWhere(ctx, currentUser)] },
     include: {
@@ -70,6 +69,7 @@ export async function createWorklog(
   }
 
   await requireTechnicalEstimate(ctx, ticketId);
+  const technical = ctx.flags.isEnabled('technical-estimates');
   const start = new Date(dto.startTime);
   const end = new Date(dto.endTime);
 
