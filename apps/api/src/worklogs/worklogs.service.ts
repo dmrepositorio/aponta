@@ -194,6 +194,15 @@ export class WorklogsService {
     const logs = await this.prisma.worklog.findMany({
       where: { ticketId, voidedAt: null },
       include: {
+        attachments: {
+          select: {
+            id: true,
+            originalName: true,
+            mimeType: true,
+            fileUrl: true,
+          },
+          orderBy: { createdAt: 'asc' as const },
+        },
         author: {
           select: {
             id: true,

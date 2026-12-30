@@ -417,6 +417,110 @@ describe('TicketWorklogs', () => {
     });
   });
 
+  it('issue 732: anexa arquivos no formulário e envia os ids junto do apontamento', async () => {
+    loginAs('AGENT', 'u-1');
+    currentWorklogs = [];
+    const uploaded = {
+      id: 'att-1',
+      originalName: 'laudo.pdf',
+      mimeType: 'application/pdf',
+      fileUrl: '/uploads/laudo.pdf',
+    };
+    vi.mocked(api.post)
+      .mockResolvedValueOnce({ data: uploaded })
+      .mockResolvedValueOnce({ data: { id: 'wl-new' } });
+
+    const user = userEvent.setup();
+    renderComponent();
+
+    await user.upload(
+      screen.getByTestId('worklog-attachment-input'),
+      new File(['x'], 'laudo.pdf', { type: 'application/pdf' }),
+    );
+    expect(await screen.findByText('laudo.pdf')).toBeInTheDocument();
+    expect(api.post).toHaveBeenCalledWith(
+      '/tickets/t-1/attachments',
+      expect.any(FormData),
+    );
+
+    await user.type(
+      screen.getByTestId('worklog-description-input'),
+      'Anexei o laudo',
+    );
+    fireEvent.submit(screen.getByTestId('worklog-form'));
+
+    await waitFor(() => {
+      expect(api.post).toHaveBeenCalledWith(
+        '/tickets/t-1/worklogs',
+        expect.objectContaining({ attachmentIds: ['att-1'] }),
+      );
+    });
+  });
+
+  it('issue 732: recusa arquivo acima de 25 MB sem enviar e permite remover um anexo', async () => {
+    loginAs('AGENT', 'u-1');
+    currentWorklogs = [];
+    vi.mocked(api.post).mockResolvedValueOnce({
+      data: {
+        id: 'att-2',
+        originalName: 'foto.png',
+        mimeType: 'image/png',
+        fileUrl: '/uploads/foto.png',
+      },
+    });
+
+    const user = userEvent.setup();
+    renderComponent();
+    const input = screen.getByTestId('worklog-attachment-input');
+
+    const big = new File(['x'], 'enorme.zip', { type: 'application/zip' });
+    Object.defineProperty(big, 'size', { value: 25 * 1024 * 1024 + 1 });
+    await user.upload(input, big);
+    expect(
+      await screen.findByText(/"enorme.zip" passa do limite de 25 MB/),
+    ).toBeInTheDocument();
+    expect(api.post).not.toHaveBeenCalled();
+
+    await user.upload(
+      input,
+      new File(['x'], 'foto.png', { type: 'image/png' }),
+    );
+    await user.click(
+      await screen.findByRole('button', { name: 'Remover anexo foto.png' }),
+    );
+    await waitFor(() =>
+      expect(api.delete).toHaveBeenCalledWith('/tickets/t-1/attachments/att-2'),
+    );
+    expect(screen.queryByText('foto.png')).not.toBeInTheDocument();
+  });
+
+  it('issue 732: mostra os anexos do apontamento salvo, com link para abrir', async () => {
+    loginAs('AGENT', 'u-1');
+    currentWorklogs = [
+      {
+        ...mockWorklogs[0],
+        attachments: [
+          {
+            id: 'att-9',
+            originalName: 'relatorio.pdf',
+            mimeType: 'application/pdf',
+            fileUrl: '/uploads/relatorio.pdf',
+          },
+        ],
+      },
+    ];
+
+    const user = userEvent.setup();
+    renderComponent('t-1', false);
+    await user.click(await screen.findByTestId('worklog-expand-all-btn'));
+
+    const link = within(screen.getByTestId('worklog-detail-wl-1')).getByRole(
+      'link',
+      { name: 'relatorio.pdf' },
+    );
+    expect(link).toHaveAttribute('href', '/uploads/relatorio.pdf');
+  });
+
   it('allows choosing attendance type and a custom time range, sending them on submit', async () => {
     loginAs('AGENT', 'u-1');
     currentWorklogs = [];

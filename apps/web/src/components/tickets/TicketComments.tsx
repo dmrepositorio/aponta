@@ -3,6 +3,8 @@ import { api } from '../../lib/api';
 import { EzAlert, EzSpinner, EzTag } from '../ds';
 import { formatDateTime } from '../../lib/formatDateTime';
 import { RichContentView } from './RichContentView';
+import { AttachmentLinks } from './AttachmentLinks';
+import type { LinkedAttachment } from '../../hooks/useWorklogs';
 
 export interface TicketComment {
   id: string;
@@ -12,6 +14,8 @@ export interface TicketComment {
   authorId: string;
   /** Nulo/ausente: comentário sem autor resolvido (exibido como "Sistema"). */
   author?: TicketCommentAuthor | null;
+  /** Arquivos enviados junto do apontamento que gerou a resposta (issue 732). */
+  attachments?: LinkedAttachment[];
   createdAt: string;
 }
 
@@ -99,6 +103,7 @@ export function TicketComments({ ticketId }: TicketCommentsProps) {
           </div>
           <div className="text-sm text-gray-900">
             <RichContentView content={comment.content} />
+            <AttachmentLinks attachments={comment.attachments} />
           </div>
         </li>
       ))}

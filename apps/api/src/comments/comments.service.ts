@@ -153,7 +153,18 @@ export class CommentsService {
     const comments = await this.prisma.comment.findMany({
       where,
       orderBy: { createdAt: 'asc' },
-      include: { author: { select: { id: true, name: true, role: true } } },
+      include: {
+        author: { select: { id: true, name: true, role: true } },
+        attachments: {
+          select: {
+            id: true,
+            originalName: true,
+            mimeType: true,
+            fileUrl: true,
+          },
+          orderBy: { createdAt: 'asc' },
+        },
+      },
     });
 
     // Batch: authorKind para cada autor único — evita N queries quando possível.

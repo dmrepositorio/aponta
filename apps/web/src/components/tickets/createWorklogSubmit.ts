@@ -30,6 +30,7 @@ export function createWorklogSubmit(ctx: WorklogSubmitContext) {
   const { setHasDraftLoaded, setPreAppointmentId, setBonusReason } = ctx.fields;
   const { setStartTimeOfDay, setEndTimeOfDay, setDescription } = ctx.fields;
   const { setManualValue, setSendAsReply, setDay } = ctx.fields;
+  const { attachments, setAttachments } = ctx.fields;
   const { setAttendanceType, setBillable, setValuationType } = ctx.fields;
   const { setContractId, setNextStageId, setSelectedAuthorId } = ctx.fields;
 
@@ -105,6 +106,9 @@ export function createWorklogSubmit(ctx: WorklogSubmitContext) {
         ...(valuationType === 'MANUAL' ? { value: parsedManualValue } : {}),
         ...(effectiveNextStageId ? { nextStageId: effectiveNextStageId } : {}),
         ...(sendAsReply ? { sendAsReply: true } : {}),
+        ...(attachments.length
+          ? { attachmentIds: attachments.map((item) => item.id) }
+          : {}),
         ...(isAdmin && selectedAuthorId ? { authorId: selectedAuthorId } : {}),
       });
 
@@ -116,6 +120,7 @@ export function createWorklogSubmit(ctx: WorklogSubmitContext) {
         // ignore
       }
       setHasDraftLoaded(false);
+      setAttachments([]);
       setPreAppointmentId('');
       setBonusReason('');
 

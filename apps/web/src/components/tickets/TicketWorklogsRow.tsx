@@ -6,6 +6,7 @@ import type { useDeleteWorklog, Worklog } from '../../hooks/useWorklogs';
 import { WorklogValuation } from '../contracts/WorklogValuation';
 import { EzTag } from '../ds';
 import { RichContentView } from './RichContentView';
+import { AttachmentLinks } from './AttachmentLinks';
 import {
   formatAttendanceType,
   formatWorklogDate,
@@ -166,6 +167,7 @@ export function TicketWorklogsRow({
                 Detalhamento das atividades
               </span>
               <WorklogDescriptionView description={wl.description} />
+              <AttachmentLinks attachments={wl.attachments} />
               {canSeeValuation && (
                 <WorklogValuation worklog={wl} showFinancial={canViewValues} />
               )}

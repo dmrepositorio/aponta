@@ -1,4 +1,7 @@
 import {
+  ArrayMaxSize,
+  ArrayUnique,
+  IsArray,
   IsBoolean,
   IsDateString,
   IsEnum,
@@ -80,6 +83,18 @@ export class CreateWorklogDto {
   @IsOptional()
   @IsBoolean()
   sendAsReply?: boolean;
+
+  @ApiPropertyOptional({
+    description:
+      'Anexos do chamado (já enviados por quem apontou) a vincular ao apontamento e, com sendAsReply, à resposta',
+    type: [String],
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(20)
+  @ArrayUnique()
+  @IsUUID('all', { each: true })
+  attachmentIds?: string[];
 
   @ApiPropertyOptional({
     description: 'Tipo de valorização do apontamento',

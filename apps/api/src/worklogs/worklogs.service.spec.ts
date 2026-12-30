@@ -1164,7 +1164,10 @@ describe('WorklogsService', () => {
       expect(result).toHaveLength(1);
       expect(mockPrisma.worklog.findMany).toHaveBeenCalledWith({
         where: { ticketId: 'ticket-1', voidedAt: null },
-        include: { author: { select: { id: true, name: true, email: true } } },
+        include: {
+          author: { select: { id: true, name: true, email: true } },
+          attachments: expect.any(Object),
+        },
         orderBy: { createdAt: 'desc' },
       });
     });

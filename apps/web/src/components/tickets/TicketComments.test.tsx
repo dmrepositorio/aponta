@@ -52,6 +52,34 @@ describe('TicketComments', () => {
     expect(screen.queryByText(/<img/i)).not.toBeInTheDocument();
   });
 
+  it('issue 732: mostra os anexos da resposta com link para abrir', async () => {
+    vi.mocked(api.get).mockResolvedValueOnce({
+      data: [
+        {
+          id: 'c-3',
+          content: 'Segue o laudo',
+          isInternal: false,
+          ticketId: 't-1',
+          authorId: 'agent-1',
+          createdAt: '2026-10-14T11:00:00.000Z',
+          attachments: [
+            {
+              id: 'att-1',
+              originalName: 'laudo.pdf',
+              mimeType: 'application/pdf',
+              fileUrl: '/uploads/laudo.pdf',
+            },
+          ],
+        },
+      ],
+    });
+
+    renderComments();
+
+    const link = await screen.findByRole('link', { name: 'laudo.pdf' });
+    expect(link).toHaveAttribute('href', '/uploads/laudo.pdf');
+  });
+
   it('GH-446 DET-02: mostra a data do comentário em dd/mm/aaaa HH:mm no fuso de Brasília, sem UTC', async () => {
     vi.mocked(api.get).mockResolvedValueOnce({
       data: [
