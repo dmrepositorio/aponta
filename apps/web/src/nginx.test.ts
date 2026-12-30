@@ -39,3 +39,11 @@ it.each(['api', 'api-blue', 'api-green'])(
     }
   },
 );
+
+it('reserva o espaço do multipart apenas no envio de anexos de chamados', () => {
+  const route = template
+    .split('location ~ ^/api/tickets/[^/]+/attachments/?$ {')[1]
+    ?.split('}')[0];
+  expect(route).toContain('client_max_body_size 26m;');
+  expect(route).toContain('proxy_pass http://$api_upstream$request_uri;');
+});

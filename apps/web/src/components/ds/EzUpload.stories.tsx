@@ -36,7 +36,7 @@ export const ComErro: Story = {
   args: {
     hasError: true,
     message:
-      'Arquivo excede o limite de 10MB permitido para anexos de chamado.',
+      'Arquivo excede o limite de 25 MB permitido para anexos de chamado.',
     onChange: () => undefined,
   },
 };

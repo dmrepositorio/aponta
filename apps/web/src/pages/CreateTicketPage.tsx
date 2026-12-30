@@ -61,6 +61,19 @@ function apiErrorMessage(error: unknown): string | null {
   return typeof message === 'string' && message.trim() ? message : null;
 }
 
+function attachmentWarning(filename: string, error: unknown): string {
+  const status = (error as { response?: { status?: number } } | null)?.response
+    ?.status;
+  if (status === 413) return `O anexo "${filename}" excede o limite de 25 MB.`;
+  if (
+    status === 400 &&
+    apiErrorMessage(error)?.startsWith('Tipo de arquivo não permitido:')
+  ) {
+    return `Tipo de arquivo não permitido: "${filename}".`;
+  }
+  return `O anexo "${filename}" não foi enviado.`;
+}
+
 export function CreateTicketPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -150,10 +163,13 @@ export function CreateTicketPage() {
 
       // Só o POST acima pode falhar a mutação: depois dele o chamado já existe, e reenviar o
       // formulário o duplicaria. Pai e anexos rodam em allSettled e a falha vira aviso por etapa.
-      const steps: { warning: string; run: () => Promise<unknown> }[] = [];
+      const steps: {
+        warning: (error: unknown) => string;
+        run: () => Promise<unknown>;
+      }[] = [];
       if (values.parentProtocol) {
         steps.push({
-          warning: 'O chamado não foi vinculado ao ticket pai.',
+          warning: () => 'O chamado não foi vinculado ao ticket pai.',
           run: () =>
             api.patch(`/tickets/${data.id}/parent`, {
               parentProtocol: values.parentProtocol,
@@ -162,7 +178,7 @@ export function CreateTicketPage() {
       }
       for (const file of values.attachments ?? []) {
         steps.push({
-          warning: `O anexo "${file.name}" não foi enviado.`,
+          warning: (error) => attachmentWarning(file.name, error),
           run: () => {
             const form = new FormData();
             form.append('file', file);
@@ -173,9 +189,11 @@ export function CreateTicketPage() {
         });
       }
       const results = await Promise.allSettled(steps.map((step) => step.run()));
-      const warnings = steps
-        .filter((_, index) => results[index].status === 'rejected')
-        .map((step) => step.warning);
+      const warnings = results.flatMap((result, index) =>
+        result.status === 'rejected'
+          ? [steps[index].warning(result.reason)]
+          : [],
+      );
 
       return { ticket: data, warnings };
     },

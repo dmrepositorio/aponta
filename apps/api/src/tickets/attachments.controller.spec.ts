@@ -138,6 +138,24 @@ describe('AttachmentsController multer pipeline (real HTTP)', () => {
     );
   });
 
+  it.each([
+    [11 * 1024 * 1024, 201],
+    [25 * 1024 * 1024, 201],
+    [25 * 1024 * 1024 + 1, 413],
+  ])('anexo de %i bytes retorna HTTP %i', async (size, status) => {
+    const res = await request(app.getHttpServer())
+      .post('/tickets/ticket-1/attachments')
+      .set('Authorization', `Bearer ${signFor(agentUser)}`)
+      .attach('file', Buffer.alloc(size, 'a'), {
+        filename: 'anexo.txt',
+        contentType: 'text/plain',
+      });
+    expect(res.status).toBe(status);
+    expect(attachmentsService.create).toHaveBeenCalledTimes(
+      status === 201 ? 1 : 0,
+    );
+  });
+
   it('pins the on-disk extension to the validated MIME type, never to a spoofed originalname (regression: stored-XSS via mismatched extension)', async () => {
     const res = await request(app.getHttpServer())
       .post('/tickets/ticket-1/attachments')

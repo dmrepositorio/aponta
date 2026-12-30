@@ -25,9 +25,7 @@ interface AuthenticatedRequest {
   user: CurrentUserPayload;
 }
 
-// 25MB — TiFlux knowledge-panel parity. Deliberately higher than tickets'
-// 10MB (apps/api/src/tickets/attachments.controller.ts); that limit is
-// untouched by this change.
+// 25 MB por anexo na base de conhecimento.
 const MAX_FILE_SIZE = 25 * 1024 * 1024;
 // Same allowlist as tickets/attachments.controller.ts — "same pattern" per
 // the issue, not a new list.

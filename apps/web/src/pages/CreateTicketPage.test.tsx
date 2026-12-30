@@ -1344,6 +1344,56 @@ describe('CreateTicketPage', () => {
         ).not.toBeInTheDocument();
       });
 
+      it('UT-TIC-07: distingue tamanho e tipo sem mostrar detalhes internos ou rejeitar o PDF válido', async () => {
+        mockGet();
+        vi.mocked(api.post)
+          .mockResolvedValueOnce({ data: { id: 't-99' } })
+          .mockResolvedValueOnce({ data: {} })
+          .mockRejectedValueOnce({
+            response: { status: 413, data: 'Payload Too Large' },
+          })
+          .mockRejectedValueOnce({
+            response: {
+              status: 400,
+              data: {
+                message:
+                  'Tipo de arquivo não permitido: application/octet-stream',
+              },
+            },
+          })
+          .mockRejectedValueOnce({
+            response: {
+              status: 400,
+              data: { message: 'Detalhe interno de gravação' },
+            },
+          });
+        const user = userEvent.setup();
+        renderPage();
+        await fillTicket(user);
+        await attach(
+          user,
+          'valido.pdf',
+          'grande.pdf',
+          'teste.exe',
+          'outro.pdf',
+        );
+        await user.click(openTicketButton());
+
+        await waitFor(() =>
+          expect(navigateMock).toHaveBeenCalledWith('/tickets/t-99', {
+            state: {
+              createWarnings: [
+                'O anexo "grande.pdf" excede o limite de 25 MB.',
+                'Tipo de arquivo não permitido: "teste.exe".',
+                'O anexo "outro.pdf" não foi enviado.',
+              ],
+            },
+          }),
+        );
+        expect(postsTo('/tickets')).toHaveLength(1);
+        expect(postsTo('/tickets/t-99/attachments')).toHaveLength(4);
+      });
+
       it('só os anexos que falharam entram no aviso; os demais seguem enviados', async () => {
         mockGet();
         mockPost({ failAttachments: ['b.png'] });
