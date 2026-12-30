@@ -8,6 +8,7 @@ import subprocess
 from tempfile import TemporaryDirectory
 from threading import Event, Thread
 import time
+import urllib.error
 import urllib.request
 
 import aponta_release as release
@@ -73,6 +74,8 @@ services:
 API = """
 server {
     listen 3001;
+    client_max_body_size 32m;
+    location = /api/tickets/test/attachments { return 201; }
     default_type application/json;
     location = /api/health { return 200 '{"status":"ok"}'; }
     location = /api/version { return 200 '{"commit":"${APONTA_COMMIT}"}'; }
@@ -99,6 +102,23 @@ def require_version(base, sha):
     if not all(item['ok'] for item in checks):
         raise AssertionError((base, sha, checks))
     return checks
+
+
+def require_attachment_upload(base):
+    # Exercise both Nginx layers with a full file plus multipart framing.
+    body = (b'--aponta\r\nContent-Disposition: form-data; name="file"; filename="test.txt"\r\n'
+            b'Content-Type: text/plain\r\n\r\n' + b'a' * (25 * 1024 * 1024) + b'\r\n--aponta--\r\n')
+    for path, expected in [('/api/tickets/test/attachments', 201), ('/api/health', 413)]:
+        request = urllib.request.Request(base + path, data=body, headers={
+            'Content-Type': 'multipart/form-data; boundary=aponta',
+        })
+        try:
+            with urllib.request.urlopen(request, timeout=30) as response:
+                status = response.status
+        except urllib.error.HTTPError as error:
+            status = error.code
+        if status != expected:
+            raise AssertionError(f'{path}: expected {expected}, got {status}')
 
 
 def monitor(base, stop, failures, samples):
@@ -156,6 +176,8 @@ def exercise(compose, base, journal):
         require_version(base, sha)
         require_executor(compose, sha)
         current = sha
+
+    require_attachment_upload(base)
 
     # A candidate failure before cutover would give a false positive for rollback.
     switched = False
