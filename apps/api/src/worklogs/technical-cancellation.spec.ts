@@ -38,6 +38,10 @@ function scenario(enabled = true) {
     },
     ticketAudit: { create: jest.fn() },
     $queryRaw: jest.fn(),
+    ticketAttachment: {
+      findMany: jest.fn().mockResolvedValue([]),
+      deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
+    },
   };
   const prisma = { ...db, $transaction: jest.fn(async (fn) => fn(db)) };
   const permissions = {

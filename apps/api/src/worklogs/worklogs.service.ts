@@ -1,3 +1,5 @@
+import { unlink } from 'fs/promises';
+import { join } from 'path';
 import { recordCancellation } from './technical-cancellation';
 import {
   BadRequestException,
@@ -244,6 +246,7 @@ export class WorklogsService {
       );
     }
 
+    let orphaned: { filename: string }[] = [];
     const deleted = await this.prisma.$transaction(async (database) => {
       if (worklog.contractId) {
         await database.$queryRaw(
@@ -275,8 +278,22 @@ export class WorklogsService {
           data: { voidedAt: new Date(), voidedBy: currentUser.id },
         });
       }
+      // Issue 732: o anexo só do apontamento sai com ele; com SET NULL viraria anexo comum do chamado.
+      const own = { worklogId, commentId: null };
+      orphaned = await database.ticketAttachment.findMany({
+        where: own,
+        select: { filename: true },
+      });
+      await database.ticketAttachment.deleteMany({ where: own });
       return database.worklog.delete({ where: { id: worklogId } });
     });
+    await Promise.all(
+      orphaned.map((file) =>
+        unlink(join(process.cwd(), 'uploads', file.filename)).catch(() => {
+          // o arquivo pode já ter saído do disco
+        }),
+      ),
+    );
     return maskValue(
       deleted,
       await this.permissions.canViewTicketValues(currentUser.id),

@@ -116,6 +116,10 @@ describe('WorklogsService', () => {
     mockPrisma = {
       $transaction: jest.fn((callback) => callback(mockPrisma)),
       $queryRaw: jest.fn().mockResolvedValue([]),
+      ticketAttachment: {
+        findMany: jest.fn().mockResolvedValue([]),
+        deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
+      },
       ticket: {
         findUnique: jest.fn().mockResolvedValue(validTicket),
         update: jest.fn(),
@@ -1205,6 +1209,28 @@ describe('WorklogsService', () => {
       expect(result.id).toBe('wl-1');
       expect(mockPrisma.worklog.delete).toHaveBeenCalledWith({
         where: { id: 'wl-1' },
+      });
+    });
+
+    it('issue 732: apagar o apontamento leva junto o anexo que era só dele', async () => {
+      mockPrisma.worklog.findUnique.mockResolvedValue({
+        id: 'wl-1',
+        ticketId: 'ticket-1',
+        authorId: 'agent-1',
+      });
+      mockPrisma.worklog.delete.mockResolvedValue({ id: 'wl-1' });
+      mockPrisma.ticketAttachment.findMany.mockResolvedValue([
+        { filename: 'a.pdf' },
+      ]);
+
+      await service.delete('ticket-1', 'wl-1', agentUser);
+
+      expect(mockPrisma.ticketAttachment.deleteMany).toHaveBeenCalledWith({
+        where: { worklogId: 'wl-1', commentId: null },
+      });
+      expect(mockPrisma.ticketAttachment.findMany).toHaveBeenCalledWith({
+        where: { worklogId: 'wl-1', commentId: null },
+        select: { filename: true },
       });
     });
 
