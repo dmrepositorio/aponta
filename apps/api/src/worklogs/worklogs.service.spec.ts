@@ -20,6 +20,7 @@ describe('WorklogsService', () => {
   let mockPrisma: {
     $transaction: jest.Mock;
     $queryRaw: jest.Mock;
+    ticketAttachment: { findMany: jest.Mock; deleteMany: jest.Mock };
     ticket: {
       findUnique: jest.Mock;
       update: jest.Mock;

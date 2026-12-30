@@ -4,7 +4,7 @@ import { AttachmentAccess } from './attachment-access';
 
 /** Issue 732: anexo só de apontamento não aparece na lista do chamado para quem não vê apontamentos. */
 const build = (flagOn: boolean, permitted: string[] = []) => {
-  const findMany = jest.fn(async () => []);
+  const findMany = jest.fn(async (_args: unknown) => []);
   const access = new AttachmentAccess(
     { isRbacPermissionOnly: () => flagOn } as any,
     {
@@ -20,6 +20,8 @@ const build = (flagOn: boolean, permitted: string[] = []) => {
 };
 const user = (role: Role) =>
   ({ id: 'u', email: 'x@y.z', role, organizationId: null }) as any;
+const whereOf = (findMany: jest.Mock) =>
+  (findMany.mock.calls[0][0] as { where: unknown }).where;
 const hidden = { OR: [{ worklogId: null }, { commentId: { not: null } }] };
 
 describe('AttachmentsService.findAllByTicket e anexos de apontamento', () => {
@@ -28,7 +30,7 @@ describe('AttachmentsService.findAllByTicket e anexos de apontamento', () => {
     async (role) => {
       const { service, findMany } = build(false);
       await service.findAllByTicket('t1', user(role));
-      expect(findMany.mock.calls[0][0].where).toEqual({ ticketId: 't1' });
+      expect(whereOf(findMany)).toEqual({ ticketId: 't1' });
     },
   );
 
@@ -37,7 +39,7 @@ describe('AttachmentsService.findAllByTicket e anexos de apontamento', () => {
     async (role) => {
       const { service, findMany } = build(false);
       await service.findAllByTicket('t1', user(role));
-      expect(findMany.mock.calls[0][0].where).toEqual({
+      expect(whereOf(findMany)).toEqual({
         ticketId: 't1',
         ...hidden,
       });
@@ -47,11 +49,11 @@ describe('AttachmentsService.findAllByTicket e anexos de apontamento', () => {
   it('com a flag ligada decide a permissão CREATE_EDIT_WORKLOGS', async () => {
     const withKey = build(true, ['CREATE_EDIT_WORKLOGS']);
     await withKey.service.findAllByTicket('t1', user(Role.CLIENT));
-    expect(withKey.findMany.mock.calls[0][0].where).toEqual({ ticketId: 't1' });
+    expect(whereOf(withKey.findMany)).toEqual({ ticketId: 't1' });
 
     const without = build(true);
     await without.service.findAllByTicket('t1', user(Role.ADMIN));
-    expect(without.findMany.mock.calls[0][0].where).toEqual({
+    expect(whereOf(without.findMany)).toEqual({
       ticketId: 't1',
       ...hidden,
     });
