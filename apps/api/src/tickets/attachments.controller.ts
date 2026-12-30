@@ -99,7 +99,7 @@ export class AttachmentsController {
     @Req() req: AuthenticatedRequest,
   ) {
     await this.ticketsService.findOne(ticketId, req.user);
-    return this.attachmentsService.findAllByTicket(ticketId);
+    return this.attachmentsService.findAllByTicket(ticketId, req.user);
   }
 
   @Delete(':attachmentId')

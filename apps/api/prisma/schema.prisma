@@ -674,7 +674,16 @@ model TicketAttachment {
   uploaderId String
   uploader   User   @relation(fields: [uploaderId], references: [id])
 
+  /// Issue 732: anexo enviado pelo formulário do apontamento (e pela resposta gerada a partir dele).
+  worklogId String?
+  worklog   Worklog? @relation(fields: [worklogId], references: [id], onDelete: SetNull)
+  commentId String?
+  comment   Comment? @relation(fields: [commentId], references: [id], onDelete: SetNull)
+
   createdAt DateTime @default(now())
+
+  @@index([worklogId])
+  @@index([commentId])
 }
 
 model Comment {
@@ -687,6 +696,8 @@ model Comment {
 
   authorId String
   author   User   @relation(fields: [authorId], references: [id])
+
+  attachments TicketAttachment[]
 
   createdAt DateTime @default(now())
 
@@ -951,6 +962,7 @@ model Worklog {
   approvalDecidedAt    DateTime?
   approvalDecisionNote String?
   approvalRequestedBy  String?
+  attachments TicketAttachment[]
   createdAt      DateTime       @default(now())
 
   @@index([contractId, startTime])

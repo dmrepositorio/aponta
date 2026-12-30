@@ -26,6 +26,7 @@ import {
 } from './worklog-agenda-limit';
 import { computeValuation } from './worklog-valuation';
 import { maskValue } from './worklog-value-mask';
+import { linkWorklogAttachments } from './worklog-attachments';
 
 // Lançamento de apontamento (#625: saiu do WorklogsService sem mudar o texto; o service só delega).
 
@@ -365,15 +366,23 @@ export async function createWorklog(
           .changeStage(ticketId, dto.nextStageId, currentUser);
       }
 
-      if (dto.sendAsReply) {
-        await ctx.commentsService
-          .withTransaction(database, afterCommit)
-          .create(
-            ticketId,
-            { content: description, isInternal: false },
-            currentUser,
-          );
-      }
+      const reply = dto.sendAsReply
+        ? await ctx.commentsService
+            .withTransaction(database, afterCommit)
+            .create(
+              ticketId,
+              { content: description, isInternal: false },
+              currentUser,
+            )
+        : null;
+
+      await linkWorklogAttachments(database, {
+        ids: dto.attachmentIds,
+        ticketId,
+        uploaderId: currentUser.id,
+        worklogId: saved.id,
+        commentId: reply?.id,
+      });
 
       return saved;
     },

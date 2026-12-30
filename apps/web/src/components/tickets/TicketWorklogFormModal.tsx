@@ -7,6 +7,7 @@ import { EzAlert, EzModal } from '../ds';
 import type { createWorklogSubmit } from './createWorklogSubmit';
 import type { WorklogAuthUser, WorklogNextStage } from './ticketWorklogsFormat';
 import { TicketWorklogFormActions } from './TicketWorklogFormActions';
+import { TicketWorklogFormAttachments } from './TicketWorklogFormAttachments';
 import { TicketWorklogFormAssignment } from './TicketWorklogFormAssignment';
 import { TicketWorklogFormContract } from './TicketWorklogFormContract';
 import { TicketWorklogFormDescription } from './TicketWorklogFormDescription';
@@ -139,6 +140,12 @@ export function TicketWorklogFormModal({
         <TicketWorklogFormDescription
           {...fields}
           handleUploadImageFile={handleUploadImageFile}
+        />
+
+        <TicketWorklogFormAttachments
+          ticketId={ticketId}
+          attachments={fields.attachments}
+          setAttachments={fields.setAttachments}
         />
 
         {/* Checkbox: Enviar também como resposta */}

@@ -5,6 +5,7 @@ import type { useEffectivePermissions } from '../../hooks/usePermissions';
 import {
   useWorklogContracts,
   type AttendanceType,
+  type LinkedAttachment,
   type ValuationType,
 } from '../../hooks/useWorklogs';
 import { toISO, todayStr } from './ticketWorklogsFormat';
@@ -109,6 +110,8 @@ export function useWorklogFormFields({
   );
   const [isUploadingImage, setIsUploadingImage] = useState<boolean>(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  // Issue 732: arquivos já enviados ao chamado, à espera do salvamento do apontamento.
+  const [attachments, setAttachments] = useState<LinkedAttachment[]>([]);
   const [hasDraftLoaded, setHasDraftLoaded] = useState<boolean>(
     Boolean(
       initialDraft &&
@@ -158,6 +161,8 @@ export function useWorklogFormFields({
     setIsUploadingImage,
     uploadError,
     setUploadError,
+    attachments,
+    setAttachments,
     hasDraftLoaded,
     setHasDraftLoaded,
   };

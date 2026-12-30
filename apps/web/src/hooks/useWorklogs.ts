@@ -2,6 +2,14 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../lib/api';
 import type { Contract } from './useContracts';
 
+/** Arquivo anexado a um apontamento ou à resposta gerada por ele (issue 732). */
+export interface LinkedAttachment {
+  id: string;
+  originalName: string;
+  mimeType: string;
+  fileUrl: string;
+}
+
 export interface WorklogAuthor {
   id: string;
   name: string;
@@ -42,6 +50,8 @@ export interface Worklog {
   approvalType?: 'LANCAMENTO' | 'CRONOMETRO_ENCERRADO' | null;
   approvalStatus?: 'PENDING' | 'APPROVED' | 'REJECTED' | null;
   approvalReason?: string | null;
+  /** Issue 732: arquivos anexados ao apontamento. */
+  attachments?: LinkedAttachment[];
 }
 
 export interface CreateWorklogInput {
@@ -53,6 +63,7 @@ export interface CreateWorklogInput {
   authorId?: string;
   nextStageId?: string;
   sendAsReply?: boolean;
+  attachmentIds?: string[];
   valuationType?: ValuationType;
   value?: number;
   contractId?: string;

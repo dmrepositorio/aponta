@@ -100,6 +100,10 @@ describe('WorklogsService: matriz por perfil (caracterização)', () => {
   beforeEach(() => {
     db = {
       $queryRaw: jest.fn().mockResolvedValue([]),
+      ticketAttachment: {
+        findMany: jest.fn().mockResolvedValue([]),
+        deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
+      },
       $transaction: jest.fn((fn: any) => fn(db)),
       ticket: {
         findUnique: jest.fn().mockResolvedValue(baseTicket),

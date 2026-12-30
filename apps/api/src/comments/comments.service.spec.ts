@@ -212,7 +212,7 @@ describe('CommentsService', () => {
       expect(mockPrismaService.comment.findMany).toHaveBeenCalledWith({
         where: { ticketId: 'ticket-1' },
         orderBy: { createdAt: 'asc' },
-        include: { author: authorSelect },
+        include: { author: authorSelect, attachments: expect.any(Object) },
       });
       expect(result).toEqual(comments);
     });
@@ -226,7 +226,7 @@ describe('CommentsService', () => {
       expect(mockPrismaService.comment.findMany).toHaveBeenCalledWith({
         where: { ticketId: 'ticket-1' },
         orderBy: { createdAt: 'asc' },
-        include: { author: authorSelect },
+        include: { author: authorSelect, attachments: expect.any(Object) },
       });
     });
 
@@ -241,7 +241,7 @@ describe('CommentsService', () => {
       expect(mockPrismaService.comment.findMany).toHaveBeenCalledWith({
         where: { ticketId: 'ticket-1', isInternal: false },
         orderBy: { createdAt: 'asc' },
-        include: { author: authorSelect },
+        include: { author: authorSelect, attachments: expect.any(Object) },
       });
       expect(result).toEqual([
         { id: 'c1', isInternal: false, author: clientAuthor },
