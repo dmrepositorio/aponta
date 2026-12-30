@@ -34,7 +34,7 @@ function formatIcon(mimeType: string) {
  * for authors, lets them upload new ones or remove existing ones. Mirrors
  * TicketAttachments.tsx, but attachments come from the article payload
  * already fetched by KnowledgePage (no separate GET here) and the backend
- * limit is 25MB (vs. 10MB for ticket attachments).
+ * limit is 25 MB.
  */
 export function KnowledgeArticleAttachments({
   articleId,

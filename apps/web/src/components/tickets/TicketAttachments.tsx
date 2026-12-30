@@ -231,7 +231,7 @@ export function TicketAttachments({ ticketId }: TicketAttachmentsProps) {
       {uploadMutation.isError && (
         <EzAlert variant="error" role="alert">
           Falha ao enviar o anexo. Verifique o tipo e o tamanho do arquivo (máx.
-          10MB).
+          25 MB).
         </EzAlert>
       )}
     </section>

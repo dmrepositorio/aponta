@@ -64,7 +64,7 @@ function apiErrorMessage(error: unknown): string | null {
 function attachmentWarning(filename: string, error: unknown): string {
   const status = (error as { response?: { status?: number } } | null)?.response
     ?.status;
-  if (status === 413) return `O anexo "${filename}" excede o limite de 10 MB.`;
+  if (status === 413) return `O anexo "${filename}" excede o limite de 25 MB.`;
   if (
     status === 400 &&
     apiErrorMessage(error)?.startsWith('Tipo de arquivo não permitido:')

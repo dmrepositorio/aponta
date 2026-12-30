@@ -23,7 +23,7 @@ Os links de retorno na coluna “O que fazer” levam às pendências da rodada 
 
 ## Como usar
 
-Marque cada caso na coluna Resultado com OK, Falhou ou Bloqueado. Num caso que falhou, anote o que apareceu, consulte os retornos da rodada e, se ainda não houver um, abra uma issue com o ID do caso no título (por exemplo, `UT-TIC-07: anexo de 11 MB foi aceito`). Bloqueado é quando um caso anterior impediu o teste.
+Marque cada caso na coluna Resultado com OK, Falhou ou Bloqueado. Num caso que falhou, anote o que apareceu, consulte os retornos da rodada e, se ainda não houver um, abra uma issue com o ID do caso no título (por exemplo, `UT-TIC-07: anexo de 26 MB foi aceito`). Bloqueado é quando um caso anterior impediu o teste.
 
 Os casos de uma seção dependem dos anteriores dela. As seções podem rodar em qualquer ordem depois da preparação.
 
@@ -141,7 +141,7 @@ Rode esta seção duas vezes: com a flag `rbac-permission-only` desligada e com 
 | UT-TIC-04 | Atendente | Preencher título e descrição, pressionar Esc e escolher "Continuar editando". Repetir e escolher "Descartar". | A tela pergunta "Descartar alterações?". Continuar preserva os dados. Descartar sai do formulário. | |
 | UT-TIC-05 | Atendente | Abrir um chamado selecionando um "Ticket Pai". Reabrir o chamado criado. | O agrupamento mostra o protocolo do pai escolhido, sem aviso de vínculo pendente. | |
 | UT-TIC-06 | Atendente | Abrir um chamado preenchendo Solicitante, Seguidores e Agendar Ticket. [Retorno #927](https://github.com/dmrepositorio/aponta/issues/927) | Conferir os dados ao reabrir com usuários elegíveis. Registrar o resultado na issue vinculada. | |
-| UT-TIC-07 | Atendente | Anexar um PDF de 2 MB, depois um arquivo de 11 MB e depois um `.exe`. [Retorno #899](https://github.com/dmrepositorio/aponta/issues/899) | O PDF entra; os outros dois são recusados ("Tipo de arquivo não permitido: …" no `.exe`). | |
+| UT-TIC-07 | Atendente | Anexar PDFs de 2, 11, 25 e 26 MB e um `.exe`. [Retorno #899](https://github.com/dmrepositorio/aponta/issues/899) | Os três primeiros entram. O de 26 MB recebe aviso de limite de 25 MB e o `.exe` recebe aviso de tipo não permitido. Ambos os avisos identificam o arquivo. | |
 | UT-TIC-08 | Admin | Em Mesa, marcar anexo obrigatório numa mesa. Abrir um chamado nela sem anexo. | "Anexe ao menos um arquivo: esta mesa exige anexo." | |
 | UT-TIC-09 | Admin | Deixar uma mesa inativa e tentar abrir um chamado nela. | "Esta mesa está inativa." | |
 | UT-TIC-10 | Atendente | Na lista, ligar os atalhos Meus, Não atendidos, Vencidos e Pausados, um de cada vez. | Cada um filtra a lista e aparece como etiqueta removível; "Redefinir filtros" limpa tudo. | |
