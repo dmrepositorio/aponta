@@ -181,7 +181,7 @@ describe('TicketAttachments', () => {
 
     await waitFor(() => {
       expect(screen.getByRole('alert')).toHaveTextContent(
-        /falha ao enviar o anexo/i,
+        /falha ao enviar o anexo.*25 MB/i,
       );
     });
   });

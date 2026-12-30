@@ -26,7 +26,7 @@ async function submitWithAttachments(page: Page, title: string) {
     .locator('input[type=file]')
     .setInputFiles([
       pdf('valido.pdf', 2, sample),
-      pdf('grande.pdf', 11, sample),
+      pdf('grande.pdf', 26, sample),
       {
         name: 'teste.exe',
         mimeType: 'application/octet-stream',
@@ -67,7 +67,7 @@ test('UT-TIC-07 distingue tamanho e tipo sem perder o anexo válido ou duplicar 
     await expect
       .soft(warning.getByRole('listitem'))
       .toHaveText([
-        'O anexo "grande.pdf" excede o limite de 10 MB.',
+        'O anexo "grande.pdf" excede o limite de 25 MB.',
         'Tipo de arquivo não permitido: "teste.exe".',
       ]);
     const loaded = page.waitForResponse(

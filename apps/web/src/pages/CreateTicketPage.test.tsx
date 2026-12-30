@@ -1383,7 +1383,7 @@ describe('CreateTicketPage', () => {
           expect(navigateMock).toHaveBeenCalledWith('/tickets/t-99', {
             state: {
               createWarnings: [
-                'O anexo "grande.pdf" excede o limite de 10 MB.',
+                'O anexo "grande.pdf" excede o limite de 25 MB.',
                 'Tipo de arquivo não permitido: "teste.exe".',
                 'O anexo "outro.pdf" não foi enviado.',
               ],
