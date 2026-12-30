@@ -33,7 +33,6 @@ export function TabBar() {
     : tabs;
 
   return (
-
     <div className="flex items-center border-b border-gray-200 bg-surface pr-3">
       <div
         role="tablist"
