@@ -29,9 +29,16 @@ export class AttachmentsService {
     return this.prisma.ticketAttachment.create({ data: input });
   }
 
-  findAllByTicket(ticketId: string) {
+  async findAllByTicket(ticketId: string, user: CurrentUserPayload) {
+    const seesWorklogOnly =
+      await this.access.canSeeWorklogOnlyAttachments(user);
     return this.prisma.ticketAttachment.findMany({
-      where: { ticketId },
+      where: {
+        ticketId,
+        ...(seesWorklogOnly
+          ? {}
+          : { OR: [{ worklogId: null }, { commentId: { not: null } }] }),
+      },
       orderBy: { createdAt: 'desc' },
       include: { uploader: { select: { id: true, name: true, email: true } } },
     });
