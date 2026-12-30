@@ -50,6 +50,11 @@ export function TicketKanbanStageColumn({
       ref={provided.innerRef}
       {...provided.droppableProps}
       data-testid="kanban-column"
+      data-restricted-stage={
+        isUnreachableWhileDragging && !isClient && col.id !== NO_STAGE_COLUMN_ID
+          ? 'true'
+          : undefined
+      }
       className={cn(
         KANBAN_COLUMN_CLASS,
         'flex-col gap-3 rounded-lg border p-4 min-h-[500px] transition-colors',

@@ -93,11 +93,25 @@ test('Kanban avisa ao soltar em estágio restrito e mantém o cartão na origem'
     await expect(restricted).toHaveCSS('opacity', '0.5');
     await expect(column('Em atendimento')).toHaveCSS('opacity', '1');
     await page.mouse.up();
-    await expect(
-      page.getByText('Transição de estágio não permitida para este chamado.', {
-        exact: true,
-      }),
-    ).toBeVisible();
+    const warning = page.getByText(
+      'Transição de estágio não permitida para este chamado.',
+      { exact: true },
+    );
+    await expect(warning).toBeVisible();
+    await expect(card).toBeVisible();
+    // A mesma resposta sem destino fora do quadro não é uma recusa.
+    await page
+      .getByRole('alert')
+      .filter({ has: warning })
+      .getByRole('button', { name: 'Fechar' })
+      .click();
+    await card.hover();
+    await page.mouse.down();
+    await page.mouse.move(5, 5, { steps: 24 });
+    await expect(restricted).toHaveCSS('opacity', '0.5');
+    await page.mouse.up();
+    await expect(restricted).toHaveCSS('opacity', '1');
+    await expect(warning).not.toBeVisible();
     await expect(card).toBeVisible();
     expect(changes).toEqual([]);
     expect(
