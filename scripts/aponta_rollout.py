@@ -27,13 +27,19 @@ def gateway(slot, legacy=False):
 server {{
     listen 3000;
     resolver 127.0.0.11 valid=5s ipv6=off;
+    set $frontend web-{slot}:3000;
     location / {{
-        set $frontend web-{slot}:3000;
         proxy_pass http://$frontend;
         proxy_http_version 1.1;
         proxy_set_header Host $http_host;
         proxy_set_header Connection "";
         proxy_next_upstream off;
+
+        # Match apps/web/nginx.conf: allow multipart framing for a 25 MB file.
+        location ~ ^/api/tickets/[^/]+/attachments/?$ {{
+            client_max_body_size 26m;
+            proxy_pass http://$frontend;
+        }}
     }}
 }}
 """
