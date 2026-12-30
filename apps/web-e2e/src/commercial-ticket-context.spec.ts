@@ -63,7 +63,10 @@ for (const action of ['clique', 'Enter']) {
       const description = 'Rascunho a preservar';
       await draft.fill(description);
       const company = page.locator('#ticket-commercial-organization');
-      await company.selectOption(organizationId);
+      await company.fill(organizationId);
+      await page
+        .getByRole('option', { name: 'Empresa ' + organizationId })
+        .click();
       const save = page.getByRole('button', {
         name: 'Regularizar empresa comercial',
       });

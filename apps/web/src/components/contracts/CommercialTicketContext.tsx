@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../lib/api';
-import { EzAlert, EzButton, EzComboBox } from '../ds';
+import { EzAlert, EzButton, EzSearchSelect } from '../ds';
 
 export function CommercialTicketContext({
   ticketId,
@@ -51,19 +51,17 @@ export function CommercialTicketContext({
               if (organizationId) save.mutate();
             }}
           >
-            <EzComboBox
+            <EzSearchSelect
               id="ticket-commercial-organization"
               label="Empresa comercial do chamado"
+              placeholder="Buscar empresa"
               value={organizationId}
-              onChange={(event) => setOrganizationId(event.target.value)}
-            >
-              <option value="">Selecione a empresa</option>
-              {organizations.data?.map((organization) => (
-                <option key={organization.id} value={organization.id}>
-                  {organization.name}
-                </option>
-              ))}
-            </EzComboBox>
+              onChange={setOrganizationId}
+              options={(organizations.data ?? []).map((organization) => ({
+                value: organization.id,
+                label: organization.name,
+              }))}
+            />
             <EzButton
               type="submit"
               label="Regularizar empresa comercial"

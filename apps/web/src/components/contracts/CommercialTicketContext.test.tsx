@@ -45,6 +45,14 @@ function stubApiGet({
   });
 }
 
+async function chooseOrganization(part: string) {
+  const field = screen.getByRole('combobox', {
+    name: 'Empresa comercial do chamado',
+  });
+  fireEvent.change(field, { target: { value: part } });
+  fireEvent.click(await screen.findByRole('option', { name: /Empresa/ }));
+}
+
 describe('CommercialTicketContext', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -77,11 +85,31 @@ describe('CommercialTicketContext', () => {
       ).toBeInTheDocument(),
     );
     expect(
-      screen.queryByLabelText('Empresa comercial do chamado', {
-        selector: 'select',
-      }),
+      screen.queryByRole('combobox', { name: 'Empresa comercial do chamado' }),
     ).not.toBeInTheDocument();
     expect(api.get).not.toHaveBeenCalledWith('/organizations');
+  });
+
+  it('filters organizations by part of the name', async () => {
+    stubApiGet({
+      commercialOrganizationId: null,
+      organizations: [
+        { id: 'org-9', name: 'Empresa Nove' },
+        { id: 'org-3', name: 'Comercial Três' },
+      ],
+    });
+    renderContext({ isAdmin: true });
+    const field = await screen.findByRole('combobox', {
+      name: 'Empresa comercial do chamado',
+    });
+    await waitFor(() => expect(api.get).toHaveBeenCalledWith('/organizations'));
+    fireEvent.change(field, { target: { value: 'nov' } });
+    expect(
+      screen.getByRole('option', { name: 'Empresa Nove' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('option', { name: 'Comercial Três' }),
+    ).not.toBeInTheDocument();
   });
 
   it('lets an admin pick an organization and regularizes the ticket', async () => {
@@ -93,21 +121,15 @@ describe('CommercialTicketContext', () => {
     renderContext({ isAdmin: true });
     await waitFor(() =>
       expect(
-        screen.getByRole('option', { name: 'Empresa Nove', hidden: true }),
+        screen.getByRole('combobox', { name: 'Empresa comercial do chamado' }),
       ).toBeInTheDocument(),
     );
+    await waitFor(() => expect(api.get).toHaveBeenCalledWith('/organizations'));
     const button = screen.getByRole('button', {
       name: 'Regularizar empresa comercial',
     });
     expect(button).toBeDisabled();
-    fireEvent.change(
-      screen.getByLabelText('Empresa comercial do chamado', {
-        selector: 'select',
-      }),
-      {
-        target: { value: 'org-9' },
-      },
-    );
+    await chooseOrganization('Nove');
     expect(button).not.toBeDisabled();
     fireEvent.click(button);
     await waitFor(() =>
@@ -125,11 +147,12 @@ describe('CommercialTicketContext', () => {
     renderContext({ isAdmin: true });
     await waitFor(() =>
       expect(
-        screen.getByRole('option', { name: 'Empresa Nove', hidden: true }),
+        screen.getByRole('combobox', { name: 'Empresa comercial do chamado' }),
       ).toBeInTheDocument(),
     );
+    await waitFor(() => expect(api.get).toHaveBeenCalledWith('/organizations'));
     const form = screen
-      .getByLabelText('Empresa comercial do chamado', { selector: 'select' })
+      .getByRole('combobox', { name: 'Empresa comercial do chamado' })
       .closest('form');
     expect(form).not.toBeNull();
     fireEvent.submit(form as HTMLFormElement);
@@ -145,17 +168,11 @@ describe('CommercialTicketContext', () => {
     renderContext({ isAdmin: true });
     await waitFor(() =>
       expect(
-        screen.getByRole('option', { name: 'Empresa Nove', hidden: true }),
+        screen.getByRole('combobox', { name: 'Empresa comercial do chamado' }),
       ).toBeInTheDocument(),
     );
-    fireEvent.change(
-      screen.getByLabelText('Empresa comercial do chamado', {
-        selector: 'select',
-      }),
-      {
-        target: { value: 'org-9' },
-      },
-    );
+    await waitFor(() => expect(api.get).toHaveBeenCalledWith('/organizations'));
+    await chooseOrganization('Nove');
     fireEvent.click(
       screen.getByRole('button', { name: 'Regularizar empresa comercial' }),
     );
