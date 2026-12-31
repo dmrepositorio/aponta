@@ -1,50 +1,45 @@
+import { createHash } from 'node:crypto';
+import { confirmed, type InboundMail } from './inbound-mail';
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { EventEmitter2 } from '@nestjs/event-emitter';
-import { ImapFlow } from 'imapflow';
+import { ImapFlow, type ImapFlowOptions } from 'imapflow';
 import { simpleParser } from 'mailparser';
 import { Cron, CronExpression } from '@nestjs/schedule';
 
 @Injectable()
 export class ImapService implements OnModuleInit {
   private readonly logger = new Logger(ImapService.name);
-  private client: ImapFlow | null = null;
+  private readonly options?: ImapFlowOptions;
+  private readonly mailboxIdentity?: string;
   private isProcessing = false;
-  private readonly isEnabled: boolean;
 
   constructor(
-    private readonly configService: ConfigService,
+    configService: ConfigService,
     private readonly eventEmitter: EventEmitter2,
   ) {
-    this.isEnabled = this.configService.get<string>('IMAP_ENABLED') === 'true';
+    if (configService.get<string>('IMAP_ENABLED') !== 'true') return;
 
-    if (this.isEnabled) {
-      const host = this.configService.get<string>('IMAP_HOST');
-      const port = this.configService.get<number>('IMAP_PORT') || 993;
-      const user = this.configService.get<string>('IMAP_USER');
-      const pass = this.configService.get<string>('IMAP_PASS');
-      const secure = this.configService.get<boolean>('IMAP_SECURE') ?? true;
-
-      if (host && user && pass) {
-        this.client = new ImapFlow({
-          host,
-          port,
-          secure,
-          auth: {
-            user,
-            pass,
-          },
-          logger: false, // disable internal noise
-        });
-      } else {
-        this.logger.warn('IMAP config is incomplete. Poller disabled.');
-        this.client = null;
-      }
+    const host = configService.get<string>('IMAP_HOST');
+    const user = configService.get<string>('IMAP_USER');
+    const pass = configService.get<string>('IMAP_PASS');
+    if (!host || !user || !pass) {
+      this.logger.warn('IMAP config is incomplete. Poller disabled.');
+      return;
     }
+
+    this.mailboxIdentity = JSON.stringify([host.toLowerCase(), user, 'INBOX']);
+    this.options = {
+      host,
+      port: configService.get<number>('IMAP_PORT') || 993,
+      secure: configService.get<boolean>('IMAP_SECURE') ?? true,
+      auth: { user, pass },
+      logger: false,
+    };
   }
 
-  async onModuleInit() {
-    if (!this.isEnabled || !this.client) return;
+  onModuleInit() {
+    if (!this.options) return;
     this.logger.log(
       'IMAP Poller configured. Scheduled to check inbox periodically.',
     );
@@ -52,60 +47,85 @@ export class ImapService implements OnModuleInit {
 
   @Cron(CronExpression.EVERY_MINUTE)
   async pollInbox() {
-    if (!this.client || this.isProcessing) return;
+    if (!this.options || this.isProcessing) return;
     this.isProcessing = true;
-
     try {
-      await this.client.connect();
+      // ImapFlow não aceita um segundo connect na mesma instância.
+      await this.pollSession(new ImapFlow(this.options));
+    } catch {
+      this.logger.error('Failed IMAP polling');
+    } finally {
+      this.isProcessing = false;
+    }
+  }
 
-      const lock = await this.client.getMailboxLock('INBOX');
+  private async pollSession(client: ImapFlow) {
+    client.on('error', () => this.logger.error('IMAP connection error'));
+    try {
+      await client.connect();
+      const lock = await client.getMailboxLock('INBOX');
       try {
-        const messages = this.client.fetch({ seen: false }, { source: true });
-
-        for await (const message of messages) {
+        const uids = await client.search({ seen: false }, { uid: true });
+        if (!uids) return;
+        for (const uid of uids) {
+          if (!client.usable) break;
           try {
-            if (!message.source) continue;
-            const parsed = await simpleParser(message.source as any);
-
-            const subject = parsed.subject || '';
-            const textBody = parsed.text || '';
-            const fromAddress = parsed.from?.value[0]?.address;
-
-            if (fromAddress) {
-              this.eventEmitter.emit('mail.inbound.received', {
-                subject,
-                textBody,
-                fromAddress,
-              });
-            }
-
-            await this.client.messageFlagsAdd(`${message.uid}`, ['\\Seen'], {
-              uid: true,
-            });
-          } catch (err) {
-            this.logger.error(
-              `Error parsing message ${message.uid}`,
-              err instanceof Error ? err.stack : String(err),
-            );
+            await this.processMessage(client, uid);
+          } catch {
+            this.logger.error('IMAP message processing failed');
           }
         }
       } finally {
         lock.release();
       }
-    } catch (err) {
-      this.logger.error(
-        'Failed IMAP polling',
-        err instanceof Error ? err.stack : String(err),
-      );
     } finally {
-      this.isProcessing = false;
-      if (this.client.usable) {
+      if (client.usable) {
         try {
-          await this.client.logout();
-        } catch (e) {
-          this.logger.debug('Logout failed', e);
+          await client.logout();
+        } catch {
+          this.logger.debug('IMAP logout failed');
+          client.close();
         }
+      } else {
+        client.close();
       }
     }
+  }
+
+  private async processMessage(client: ImapFlow, uid: number) {
+    // STORE dentro do iterador fetch bloqueia a fila de comandos do ImapFlow.
+    const message = await client.fetchOne(
+      String(uid),
+      { source: true },
+      { uid: true },
+    );
+    if (!message || !message.source) return;
+    const parsed = await simpleParser(message.source);
+    const fromAddress = parsed.from?.value[0]?.address;
+    if (fromAddress) {
+      const validity = client.mailbox && client.mailbox.uidValidity;
+      if (!validity || !this.mailboxIdentity) {
+        this.logger.warn('Missing IMAP mailbox identity');
+        return;
+      }
+      // UID só é estável dentro da mesma caixa e geração.
+      const deliveryKey = createHash('sha256')
+        .update(JSON.stringify([this.mailboxIdentity, String(validity), uid]))
+        .digest('hex');
+      const outcomes = await this.eventEmitter.emitAsync(
+        'mail.inbound.received',
+        {
+          deliveryKey,
+          subject: parsed.subject || '',
+          textBody: parsed.text || '',
+          fromAddress,
+        } satisfies InboundMail,
+      );
+      if (outcomes.length !== 1 || !confirmed(outcomes[0])) {
+        this.logger.warn('IMAP delivery not confirmed');
+        return;
+      }
+    }
+    await client.messageFlagsAdd(String(uid), ['\\Seen'], { uid: true });
   }
 }
