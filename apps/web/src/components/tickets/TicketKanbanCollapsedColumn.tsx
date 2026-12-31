@@ -33,7 +33,7 @@ export function TicketKanbanCollapsedColumn({
       ref={droppableRef}
       {...droppableProps}
       style={{ '--strip-right': `${right}px` } as CSSProperties}
-      className="group relative flex min-h-[500px] w-12 shrink-0 flex-col items-center gap-2 self-stretch rounded-lg border border-gray-200 bg-gray-80 p-2 lg:sticky lg:right-[var(--strip-right)]"
+      className="group relative flex max-[721px]:min-h-11 max-[721px]:w-full max-[721px]:flex-row min-h-[500px] w-12 shrink-0 flex-col items-center gap-2 self-stretch rounded-lg border border-gray-200 bg-gray-80 p-2 lg:sticky lg:right-[var(--strip-right)]"
     >
       <button
         type="button"
@@ -52,7 +52,7 @@ export function TicketKanbanCollapsedColumn({
         variant="gray"
         className="pointer-events-none !px-1.5 !py-0.5"
       />
-      <span className="pointer-events-none [writing-mode:vertical-rl] rotate-180 text-xs font-semibold text-gray-900 py-1 whitespace-nowrap">
+      <span className="pointer-events-none min-[721px]:[writing-mode:vertical-rl] min-[721px]:rotate-180 text-xs font-semibold text-gray-900 py-1 min-[721px]:whitespace-nowrap [overflow-wrap:anywhere]">
         {label}
       </span>
       {placeholder}

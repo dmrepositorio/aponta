@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../lib/api';
 import type { Ticket, TicketStatus } from '../../hooks/useTickets';
 import type { DeskStage } from '../MesaStagesEditor';
-import { priorityLabels } from './TicketCard';
+import { priorityLabels, statusLabels } from './TicketCard';
 import type { TicketKanbanCardVisibleFields } from './TicketKanbanCard';
 import { useAuthStore } from '../../stores/authStore';
 import { EzAlert, EzSelect, EzSpinner } from '../ds';
@@ -20,6 +20,10 @@ import {
 } from './ticketKanbanCommon';
 import { applySort } from './ticketKanbanSort';
 import { getAllowedStageIds, stageColumnIdFor } from './ticketKanbanStageRules';
+import {
+  TicketKanbanControls,
+  TicketKanbanNavigation,
+} from './TicketKanbanNavigation';
 import { TicketKanbanAgentAvatars } from './TicketKanbanAgentAvatars';
 import { TicketKanbanConfigMenu } from './TicketKanbanConfigMenu';
 import { TicketKanbanDynamicBoard } from './TicketKanbanDynamicBoard';
@@ -255,49 +259,36 @@ export function TicketKanban({
     </div>
   );
 
-  // D6a: fila de avatares (clique alterna filtro por agente, multi).
-  const agentAvatarRow = presentAgents.length > 0 && (
-    <TicketKanbanAgentAvatars
-      presentAgents={presentAgents}
-      selectedAgentIds={selectedAgentIds}
-      toggleAgentFilter={toggleAgentFilter}
-    />
-  );
-
-  // D6b "Ordenar": popover with one button per sortable field + Limpar.
-  const sortMenu = (
-    <TicketKanbanSortMenu
-      openMenu={openMenu}
-      setSortMenuOpen={setSortMenuOpen}
-      sortField={sortField}
-      sortDir={sortDir}
-      handleSortFieldClick={handleSortFieldClick}
-      setSortField={setSortField}
-    />
-  );
-
-  // D6c "Configurações": Agrupar por + Exibir campos (quais campos opcionais
-  // o card mostra — Título/Número são fixos, ver KANBAN_FIELDS acima).
-  const configMenu = (
-    <TicketKanbanConfigMenu
-      openMenu={openMenu}
-      setConfigMenuOpen={setConfigMenuOpen}
-      groupBy={groupBy}
-      setGroupBy={setGroupBy}
-      kanbanConfig={kanbanConfig}
-      setColumnVisibility={setColumnVisibility}
-    />
-  );
-
+  // Os avatares mantêm o filtro múltiplo de agentes. Agrupamento, campos e ordem
+  // continuam acessíveis em Opções do quadro quando a tela é estreita.
   const toolbar = (
-    <div className="flex flex-wrap items-center gap-3">
-      {mesaSelector}
-      {agentAvatarRow}
-      <div className="flex items-center gap-3">
-        {sortMenu}
-        {configMenu}
+    <TicketKanbanControls desk={mesaSelector}>
+      {presentAgents.length > 0 && (
+        <TicketKanbanAgentAvatars
+          presentAgents={presentAgents}
+          selectedAgentIds={selectedAgentIds}
+          toggleAgentFilter={toggleAgentFilter}
+        />
+      )}
+      <div className="flex flex-wrap items-center gap-3 max-[721px]:w-full max-[721px]:justify-between max-[721px]:gap-1">
+        <TicketKanbanSortMenu
+          openMenu={openMenu}
+          setSortMenuOpen={setSortMenuOpen}
+          sortField={sortField}
+          sortDir={sortDir}
+          handleSortFieldClick={handleSortFieldClick}
+          setSortField={setSortField}
+        />
+        <TicketKanbanConfigMenu
+          openMenu={openMenu}
+          setConfigMenuOpen={setConfigMenuOpen}
+          groupBy={groupBy}
+          setGroupBy={setGroupBy}
+          kanbanConfig={kanbanConfig}
+          setColumnVisibility={setColumnVisibility}
+        />
       </div>
-    </div>
+    </TicketKanbanControls>
   );
 
   // O recolhimento e o "Agrupar por" mudariam o quadro já desenhado: espera a leitura da preferência.
@@ -371,24 +362,31 @@ export function TicketKanban({
       .map((col) => col.id);
 
     return (
-      <div className="space-y-3">
-        {toolbar}
-        <TicketKanbanStageBoard
-          dropError={dropError}
-          setDropError={setDropError}
-          stages={stages}
-          onDragStart={onDragStart}
-          onDragEnd={onDragEnd}
-          draggableBoardClass={draggableBoardClass}
-          collapsedIds={collapsedIds}
-          stageColumns={stageColumns}
-          draggingAllowedColumnIds={draggingAllowedColumnIds}
-          isClient={isClient}
-          hasInitialStage={hasInitialStage}
-          toggleColumnCollapsed={toggleColumnCollapsed}
-          visibleCardFields={visibleCardFields}
-        />
-      </div>
+      <TicketKanbanNavigation
+        key={effectiveGroupBy + selectedDeskId}
+        columns={stageColumns}
+        collapsed={collapsedIds}
+        expand={toggleColumnCollapsed}
+        toolbar={toolbar}
+      >
+        {(visible) => (
+          <TicketKanbanStageBoard
+            dropError={dropError}
+            setDropError={setDropError}
+            stages={stages}
+            onDragStart={onDragStart}
+            onDragEnd={onDragEnd}
+            draggableBoardClass={draggableBoardClass}
+            collapsedIds={collapsedIds}
+            stageColumns={visible}
+            draggingAllowedColumnIds={draggingAllowedColumnIds}
+            isClient={isClient}
+            hasInitialStage={hasInitialStage}
+            toggleColumnCollapsed={toggleColumnCollapsed}
+            visibleCardFields={visibleCardFields}
+          />
+        )}
+      </TicketKanbanNavigation>
     );
   }
 
@@ -412,19 +410,31 @@ export function TicketKanban({
     );
 
     return (
-      <div className="space-y-3">
-        {toolbar}
-        <TicketKanbanStatusBoard
-          onDragStart={onDragStart}
-          onDragEnd={onDragEnd}
-          draggableBoardClass={draggableBoardClass}
-          collapsedIds={collapsedIds}
-          grouped={grouped}
-          isClient={isClient}
-          toggleColumnCollapsed={toggleColumnCollapsed}
-          visibleCardFields={visibleCardFields}
-        />
-      </div>
+      <TicketKanbanNavigation
+        key={effectiveGroupBy + selectedDeskId}
+        columns={statusColumns.map((id) => ({
+          id,
+          label: statusLabels[id],
+          tickets: grouped[id],
+        }))}
+        collapsed={collapsedIds}
+        expand={toggleColumnCollapsed}
+        toolbar={toolbar}
+      >
+        {(visible) => (
+          <TicketKanbanStatusBoard
+            onDragStart={onDragStart}
+            onDragEnd={onDragEnd}
+            draggableBoardClass={draggableBoardClass}
+            collapsedIds={collapsedIds}
+            grouped={grouped}
+            visibleStatuses={visible.map((col) => col.id)}
+            isClient={isClient}
+            toggleColumnCollapsed={toggleColumnCollapsed}
+            visibleCardFields={visibleCardFields}
+          />
+        )}
+      </TicketKanbanNavigation>
     );
   }
 
@@ -464,12 +474,17 @@ export function TicketKanban({
         }));
 
   return (
-    <div className="space-y-3">
-      {toolbar}
-      <TicketKanbanDynamicBoard
-        dynamicColumns={dynamicColumns}
-        visibleCardFields={visibleCardFields}
-      />
-    </div>
+    <TicketKanbanNavigation
+      key={effectiveGroupBy + selectedDeskId}
+      columns={dynamicColumns}
+      toolbar={toolbar}
+    >
+      {(visible) => (
+        <TicketKanbanDynamicBoard
+          dynamicColumns={visible}
+          visibleCardFields={visibleCardFields}
+        />
+      )}
+    </TicketKanbanNavigation>
   );
 }

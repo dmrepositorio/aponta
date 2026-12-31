@@ -114,51 +114,33 @@ export function TicketKanbanCard({
   };
 
   return (
-    <li className="list-none rounded-[8px] border border-gray-200 bg-surface p-3 shadow-xs transition-shadow hover:shadow-sm">
+    <li className="relative min-w-0 list-none rounded-[10px] border border-gray-200 bg-surface p-3 transition-colors hover:border-brand-500">
       <Link
         to={path}
         onClick={handleClick}
         aria-label={`#${ticket.protocol} - ${ticket.title}`}
         className="block rounded-[8px] focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
       >
-        <div className="flex items-center justify-between gap-2">
-          <span className="flex items-center gap-2">
-            <span className="font-mono text-[12px] font-semibold text-brand-600">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="flex min-w-0 items-center gap-2 pr-6">
+            <span className="font-mono text-[12px] font-medium text-gray-600 [overflow-wrap:anywhere]">
               #{ticket.protocol}
             </span>
             {tagField !== 'priority' && (
               <TicketPriorityGlyph priority={ticket.priority} />
             )}
           </span>
-          <span onClick={(e) => e.stopPropagation()}>
-            <EzDropdown
-              align="right"
-              trigger={<MoreVertical className="h-4 w-4 text-gray-400" />}
-              aria-label="Mais ações"
-              className="-my-1.5 -mr-1.5 h-8 w-8"
-              options={[
-                {
-                  label: 'Abrir chamado',
-                  onClick: () => openInTab(path, tabTitle),
-                },
-                {
-                  label: 'Abrir em nova aba interna',
-                  onClick: () => openInTab(path, tabTitle),
-                },
-              ]}
-            />
-          </span>
         </div>
 
         <p
           title={ticket.title}
-          className="mt-1 line-clamp-2 text-[13px] font-medium text-gray-900"
+          className="mt-1 line-clamp-2 [overflow-wrap:anywhere] text-[14px] leading-snug font-semibold text-gray-900"
         >
           {ticket.title}
         </p>
 
-        <div className="mt-2 flex items-center justify-between gap-2">
-          <span className="truncate text-[12px] text-gray-500">
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+          <span className="min-w-0 text-[13px] text-gray-600 [overflow-wrap:anywhere]">
             {showClient ? (ticket.requester?.organization?.name ?? '—') : ''}
           </span>
           {tagField === 'priority' ? (
@@ -180,19 +162,45 @@ export function TicketKanbanCard({
         {((hasSlaBadges && !statusIsColumn) || (showAgent && ticket.agent)) && (
           <div
             data-testid="kanban-card-footer"
-            className="mt-2 flex items-center justify-between gap-2"
+            className="mt-2 flex flex-wrap items-center justify-between gap-2"
           >
             {!statusIsColumn && slaChips}
             {showAgent && ticket.agent && (
-              <EzAvatar
-                name={ticket.agent.name}
-                size={24}
-                className="ml-auto ring-2 ring-white"
-              />
+              <span className="ml-auto flex min-w-0 items-center gap-1.5 text-xs text-gray-700">
+                <EzAvatar
+                  name={ticket.agent.name}
+                  size={24}
+                  className="shrink-0 ring-2 ring-surface"
+                />
+                <span className="truncate">{ticket.agent.name}</span>
+              </span>
             )}
           </div>
         )}
+        {showAgent && !ticket.agent && (
+          <span className="mt-2 block text-xs text-gray-600">
+            Sem responsável
+          </span>
+        )}
       </Link>
+      <div className="absolute right-3 top-3 flex items-center gap-1">
+        <EzDropdown
+          align="right"
+          trigger={<MoreVertical className="h-4 w-4 text-gray-400" />}
+          aria-label="Mais ações"
+          className="-my-1.5 -mr-1.5 h-8 w-8"
+          options={[
+            {
+              label: 'Abrir chamado',
+              onClick: () => openInTab(path, tabTitle),
+            },
+            {
+              label: 'Abrir em nova aba interna',
+              onClick: () => openInTab(path, tabTitle),
+            },
+          ]}
+        />
+      </div>
     </li>
   );
 }

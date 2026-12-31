@@ -18,6 +18,7 @@ export function TicketKanbanStatusBoard({
   draggableBoardClass,
   collapsedIds,
   grouped,
+  visibleStatuses = statusColumns,
   isClient,
   toggleColumnCollapsed,
   visibleCardFields,
@@ -26,6 +27,7 @@ export function TicketKanbanStatusBoard({
   onDragEnd: (result: DropResult) => void;
   draggableBoardClass: string;
   collapsedIds: TicketStatus[];
+  visibleStatuses?: TicketStatus[];
   grouped: Record<TicketStatus, Ticket[]>;
   isClient: boolean;
   toggleColumnCollapsed: (columnId: string, collapsed: boolean) => void;
@@ -38,7 +40,7 @@ export function TicketKanbanStatusBoard({
         className={draggableBoardClass}
         style={boardStyle(collapsedIds)}
       >
-        {statusColumns.map((col) => {
+        {visibleStatuses.map((col) => {
           const isCollapsed = collapsedIds.includes(col);
           return (
             <Droppable
