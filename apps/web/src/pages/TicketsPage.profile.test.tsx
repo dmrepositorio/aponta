@@ -49,6 +49,9 @@ function openTickets(role: Role, url = '/', preference = {}) {
             {
               id: 't',
               protocol: 'TEST-1',
+              indicators: {
+                effectiveResolveDeadline: '2026-12-31T19:30:00.000Z',
+              },
               title: unassigned ? 'Sem atendente' : 'Teste de perfil',
               status: 'OPEN',
               priority: 'HIGH',
@@ -227,4 +230,27 @@ it('remove os cartões anteriores enquanto a nova mesa está carregando', async 
     ),
   );
   expect(screen.queryByText('Teste de perfil')).not.toBeInTheDocument();
+});
+
+it('pede o prazo vigente só na página, sem enriquecer contagens', async () => {
+  openTickets('CLIENT', '/?acompanhar=1');
+  const tracker = await screen.findByRole('region', { name: 'Acompanhamento' });
+  const deadline = within(tracker).getByText(/Prazo ·/);
+  expect(deadline.querySelector('time')).toHaveAttribute(
+    'datetime',
+    '2026-12-31T19:30:00.000Z',
+  );
+  const requests = vi
+    .mocked(api.get)
+    .mock.calls.filter(([path]) => path === '/tickets')
+    .map(([, config]) => config?.params as Record<string, unknown>);
+  expect(requests.find((query) => query.limit === 20)?.includeIndicators).toBe(
+    'true',
+  );
+  expect(requests.some((query) => query.limit === 1)).toBe(true);
+  expect(
+    requests
+      .filter((query) => query.limit === 1)
+      .every((query) => !('includeIndicators' in query)),
+  ).toBe(true);
 });
