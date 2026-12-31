@@ -619,7 +619,7 @@ test.describe(`RBAC: matriz de acesso por grupo padrao, flag ${PERMISSION_ONLY ?
     });
   });
 
-  test('comentar e ler comentarios: equipe 200/201; Cliente Master e Cliente 403 com os grupos padrao (sem nota interna nem nome da equipe)', async ({
+  test('Comunicação: equipe lê e publica, Cliente lê só respostas públicas próprias, Master padrão sem acesso', async ({
     request,
   }) => {
     for (const group of STAFF) {
@@ -674,28 +674,23 @@ test.describe(`RBAC: matriz de acesso por grupo padrao, flag ${PERMISSION_ONLY ?
         ['POST', { content: 'tentativa' }],
         ['POST', { content: 'tentativa interna', isInternal: true }],
       ] as const) {
-        const denied = await send(
+        const result = await send(
           request,
           group,
           method,
           `/api/tickets/${ids.ticketA}/comments`,
           data,
         );
-        expect(denied.status, `${group} ${method}`).toBe(403);
-        expect(denied.text).not.toContain(`Nota interna ${suffix}`);
+        const ownRead = group === 'cliente' && method === 'GET';
+        expect(result.status, `${group} ${method}`).toBe(ownRead ? 200 : 403);
+        if (ownRead)
+          expect(result.text).toContain('Resposta publica de atendente');
+        expect(result.text).not.toContain(`Nota interna ${suffix}`);
       }
     }
-    // Comentar no chamado de outra organizacao tambem nao passa (o Cliente Master da org B nao tem a chave).
-    expect(
-      (
-        await send(
-          request,
-          'outsider',
-          'GET',
-          `/api/tickets/${ids.ticketA}/comments`,
-        )
-      ).status,
-    ).toBe(403);
+    const endpoint = `/api/tickets/${ids.ticketA}/comments`;
+    const outsider = await send(request, 'outsider', 'GET', endpoint);
+    expect(outsider.status).toBe(403);
   });
 
   test.describe('Cliente Master e Cliente com a chave de comunicacao interna (unica diferenca permitida entre os modos)', () => {

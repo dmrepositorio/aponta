@@ -29,19 +29,12 @@ test('UT-ATE-09 · respostas IMAP públicas aparecem uma vez para cliente e equi
       }),
     );
     const where = { ticketId: ticket.id };
-    // A matriz RBAC reserva a consulta à Comunicação para quem tem a chave explícita.
     const endpoint = '/api/tickets/' + ticket.id + '/comments';
-    const denied = await request.get(endpoint, {
+    const initial = await request.get(endpoint, {
       headers: f.clients[0].headers,
     });
-    expect(denied.status()).toBe(403);
-    const access = await f.db.permissionGroup.create(
-      fixtureRecord({
-        name: 'Comunicação ' + protocol,
-        permissions: ['VIEW_ADD_INTERNAL_COMMUNICATION'],
-        userMembers: { create: [{ userId: f.clients[0].id }] },
-      }),
-    );
+    expect(initial.status()).toBe(200);
+    expect(await initial.json()).toEqual([]);
     try {
       for (const phase of ['start', 'retry']) {
         await promisify(execFile)(
@@ -101,7 +94,6 @@ test('UT-ATE-09 · respostas IMAP públicas aparecem uma vez para cliente e equi
         }
       }
     } finally {
-      await f.db.permissionGroup.delete({ where: { id: access.id } });
       await f.db.comment.deleteMany({ where });
     }
   } finally {
