@@ -16,7 +16,9 @@ export class MailInboundListener {
     const protocol = payload.subject.match(/AP-\d{4}-\d+/i)?.[0].toUpperCase();
     if (!protocol || !payload.fromAddress) return 'ignored';
 
-    const content = payload.textBody.split(/^(?:On |Em |De:|>)/im, 1)[0].trim();
+    const content = payload.textBody
+      .split(/(?:^\s*>|\n(?:On |Em |De:|>))/i, 1)[0]
+      .trim();
     if (!content) return 'ignored';
     const ticket = await this.prisma.ticket.findUnique({ where: { protocol } });
     if (!ticket) return 'ignored';
@@ -35,18 +37,16 @@ export class MailInboundListener {
             skipDuplicates: true,
           });
           if (!receipt.count) return 'duplicate';
-          await this.commentsService
-            .withTransaction(db, afterCommit)
-            .create(
-              ticket.id,
-              { content, isInternal: false },
-              {
-                id: user.id,
-                email: user.email,
-                role: user.role,
-                organizationId: user.organizationId,
-              },
-            );
+          await this.commentsService.withTransaction(db, afterCommit).create(
+            ticket.id,
+            { content, isInternal: false },
+            {
+              id: user.id,
+              email: user.email,
+              role: user.role,
+              organizationId: user.organizationId,
+            },
+          );
           return 'created';
         },
       );
