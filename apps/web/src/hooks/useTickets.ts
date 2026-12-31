@@ -24,6 +24,7 @@ export type TicketSource = 'WEB' | 'EMAIL' | 'WHATSAPP';
 export type SlaStatus = 'ON_TRACK' | 'AT_RISK' | 'BREACHED';
 
 export interface Ticket {
+  indicators?: { effectiveResolveDeadline: string | null };
   commercialOrganization?: { acronym: string | null; name: string } | null;
   id: string;
   protocol: string;
@@ -204,8 +205,12 @@ function ticketQueryParams(filters: TicketFiltersInput) {
  * (omitted when inactive so `undefined` and "no filter" hash the same),
  * which makes Tanstack Query cache and refetch per filter+page combination.
  */
-export function useTickets(filters: TicketFiltersInput = {}) {
+export function useTickets(
+  filters: TicketFiltersInput = {},
+  includeIndicators = false,
+) {
   const params = ticketQueryParams(filters);
+  if (includeIndicators) params.includeIndicators = 'true';
   return useQuery({
     queryKey: ['tickets', params],
     queryFn: async () => {

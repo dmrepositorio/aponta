@@ -1,3 +1,4 @@
+import { TicketDeadline } from './TicketDeadline';
 import { ChevronRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import type { Ticket, TicketStatus } from '../../hooks/useTickets';
@@ -68,6 +69,7 @@ export function CustomerTicketTracker({
                     {t.title}
                   </strong>
                   <span>{statusLabels[t.status]}</span>
+                  {t.indicators && <TicketDeadline ticket={t} />}
                 </Link>
               ))}
             </section>
