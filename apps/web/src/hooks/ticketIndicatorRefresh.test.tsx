@@ -1,3 +1,4 @@
+import { useAppointments } from './useAppointments';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderHook, act, cleanup } from '@testing-library/react';
 import { expect, it, afterEach, vi } from 'vitest';
@@ -49,3 +50,15 @@ it.each(['anulação', 'rejeição'])(
     check();
   },
 );
+it('atualiza a página após excluir uma agenda', async () => {
+  const { client, check } = cachedPage();
+  const { result } = renderHook(() => useAppointments({}, false), {
+    wrapper: ({ children }) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    ),
+  });
+  await act(async () => {
+    await result.current.removeMutation.mutateAsync('appointment');
+  });
+  check();
+});

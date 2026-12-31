@@ -151,3 +151,20 @@ it('distingue estimativa ausente, indisponível e não autorizada', () => {
   rerender(<TicketSlaCell ticket={sample()} />);
   expect(screen.queryByText(/estimativa/i)).toBeNull();
 });
+it.each([
+  ['CURRENT', 'Em atendimento agendado'],
+  ['UPCOMING', 'Agendado'],
+  ['ENDED', 'Agenda encerrada'],
+  ['NONE', 'Sem agenda'],
+  [null, 'Agenda indisponível'],
+] as const)(
+  'mostra o estado da agenda %s sem expor compromissos',
+  (schedule, label) => {
+    const { rerender } = render(
+      <TicketSlaCell ticket={sample({ schedule })} />,
+    );
+    expect(screen.getByText(label)).toBeVisible();
+    rerender(<TicketSlaCell ticket={sample()} />);
+    expect(screen.queryByText(/agenda/i)).toBeNull();
+  },
+);
