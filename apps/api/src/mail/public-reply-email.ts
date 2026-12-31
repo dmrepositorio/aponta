@@ -52,12 +52,23 @@ function escapeText(value: string) {
     .replace(/'/g, '&#39;');
 }
 
+function redactUploads(value: string) {
+  return value.replace(/\S+/g, (word) =>
+    /(?:\/|%2f|&#(?:47|x2f);|&sol;)uploads(?:\/|%2f|&#(?:47|x2f);|&sol;)/i.test(
+      word,
+    )
+      ? '[anexo no Aponta]'
+      : word,
+  );
+}
+
+function plainContent(value: string) {
+  const text = redactUploads(value);
+  return { text, html: escapeText(text).replace(/\r?\n/g, '<br>') };
+}
+
 function formatContent(content: string) {
-  if (!hasHtmlMarkup(content))
-    return {
-      text: content,
-      html: escapeText(content).replace(/\r?\n/g, '<br>'),
-    };
+  if (!hasHtmlMarkup(content)) return plainContent(content);
   const html = sanitizeHtml(content, emailOptions);
   const chunks: string[] = [];
   const parser = new Parser({
@@ -73,7 +84,10 @@ function formatContent(content: string) {
     },
   });
   parser.end(html);
-  return { html, text: chunks.join('').trim() };
+  // O editor pode dividir a URL entre tags. Nesse caso usamos o texto
+  // já reunido para evitar que parte do endereço sobreviva no HTML.
+  const text = chunks.join('').trim();
+  return redactUploads(text) === text ? { html, text } : plainContent(text);
 }
 
 export function publicReplyEmail(
@@ -90,6 +104,7 @@ export function publicReplyEmail(
     '/tickets/' +
     encodeURIComponent(ticket.id) +
     '?tab=comunicacao';
+  const title = redactUploads(ticket.title);
   const status = statusLabel[ticket.status];
   const body = formatContent(content);
   const guidance = replyTo
@@ -97,7 +112,7 @@ export function publicReplyEmail(
     : 'Acompanhe a conversa e consulte os anexos pelo Aponta.';
   const text = [
     'Aponta · Nova resposta · ' + ticket.protocol,
-    ticket.title,
+    title,
     status,
     body.text,
     'Equipe de suporte da DM',
@@ -120,7 +135,7 @@ export function publicReplyEmail(
 <tr><td>
 <img width="66" height="59" alt="" style="display:block;margin-bottom:22px" src="cid:${conversationIcon.cid}">
 <p style="margin:0 0 7px;color:#00684c;font:bold 14px/21px Arial,sans-serif">Nova resposta &nbsp;·&nbsp; ${escapeText(ticket.protocol)}</p>
-<h1 style="margin:0;color:#131c18;font:bold 30px/36px Arial,sans-serif;letter-spacing:-0.8px">${escapeText(ticket.title)}</h1>
+<h1 style="margin:0;color:#131c18;font:bold 30px/36px Arial,sans-serif;letter-spacing:-0.8px">${escapeText(title)}</h1>
 <p style="margin:7px 0 26px;color:#606a66;font:14px/21px Arial,sans-serif">${status}</p>
 <div style="margin:0 0 20px">${body.html}</div>
 <p style="margin:0 0 26px;font-weight:bold">Equipe de suporte da DM</p>
