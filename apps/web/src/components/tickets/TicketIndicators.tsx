@@ -1,3 +1,4 @@
+import { CalendarDays } from 'lucide-react';
 import { TicketEffort } from './TicketEffort';
 import { DeadlineTimeline } from './DeadlineTimeline';
 import type { Ticket } from '../../hooks/useTickets';
@@ -6,6 +7,12 @@ import { EzProgressBar, EzTag } from '../ds';
 import { TicketDeadline } from './TicketDeadline';
 import { formatWorklogMinutes } from './ticketWorklogsFormat';
 
+const scheduleLabels = {
+  CURRENT: 'Em atendimento agendado',
+  UPCOMING: 'Agendado',
+  ENDED: 'Agenda encerrada',
+  NONE: 'Sem agenda',
+};
 function slaTime(ticket: Ticket, remaining: number | null) {
   if (ticket.slaPausedAt) return 'Pausado';
   if (remaining === null) return null;
@@ -78,6 +85,14 @@ export function TicketIndicators({ ticket }: { ticket: Ticket }) {
         </span>
       )}
       {summary.effort !== undefined && <TicketEffort effort={summary.effort} />}
+      {summary.schedule !== undefined && (
+        <span className="flex items-center gap-1.5">
+          <CalendarDays size={14} aria-hidden="true" />
+          {summary.schedule === null
+            ? 'Agenda indisponível'
+            : scheduleLabels[summary.schedule]}
+        </span>
+      )}
     </div>
   );
 }

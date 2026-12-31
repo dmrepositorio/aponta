@@ -29,6 +29,7 @@ export interface Ticket {
     effectiveResolveDeadline: string | null;
     internal?: {
       asOf: string;
+      schedule?: 'CURRENT' | 'UPCOMING' | 'ENDED' | 'NONE' | null;
       effort?: EffortSummary | null;
       deadlineChange?: {
         origin: 'MANAGER' | 'TECHNICAL';

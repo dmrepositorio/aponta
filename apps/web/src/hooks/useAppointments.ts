@@ -1,3 +1,4 @@
+import { refreshTicketIndicators } from './ticketIndicatorRefresh';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '../lib/api';
 
@@ -76,6 +77,7 @@ export function useAppointments(
       return data;
     },
     onSuccess: () => {
+      void refreshTicketIndicators(queryClient);
       queryClient.invalidateQueries({ queryKey: ['appointments'] });
     },
   });
@@ -89,6 +91,7 @@ export function useAppointments(
       return data;
     },
     onSuccess: () => {
+      void refreshTicketIndicators(queryClient);
       queryClient.invalidateQueries({ queryKey: ['appointments'] });
     },
   });
@@ -98,6 +101,7 @@ export function useAppointments(
       await api.delete(`/appointments/${id}`);
     },
     onSuccess: () => {
+      void refreshTicketIndicators(queryClient);
       queryClient.invalidateQueries({ queryKey: ['appointments'] });
     },
   });
