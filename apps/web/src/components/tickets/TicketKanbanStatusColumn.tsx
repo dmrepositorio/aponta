@@ -17,6 +17,7 @@ import {
 import { TicketKanbanNewTicketButton } from './TicketKanbanNewTicketButton';
 
 export function TicketKanbanStatusColumn({
+  density,
   provided,
   snapshot,
   col,
@@ -25,6 +26,7 @@ export function TicketKanbanStatusColumn({
   isClient,
   visibleCardFields,
 }: {
+  density: 'compact' | 'regular';
   provided: DroppableProvided;
   snapshot: DroppableStateSnapshot;
   col: TicketStatus;
@@ -40,6 +42,7 @@ export function TicketKanbanStatusColumn({
       ref={provided.innerRef}
       {...provided.droppableProps}
       data-testid="kanban-column"
+      data-density={density}
       className={`${KANBAN_COLUMN_CLASS} flex-col gap-3 rounded-lg border p-4 min-h-[500px] transition-colors ${
         snapshot.isDraggingOver
           ? 'border-brand-500 bg-brand-100/30 ring-1 ring-brand-200'

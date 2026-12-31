@@ -27,6 +27,7 @@ export function TicketKanbanStageBoard({
   onDragStart,
   onDragEnd,
   draggableBoardClass,
+  columnDensity,
   collapsedIds,
   stageColumns,
   draggingAllowedColumnIds,
@@ -41,6 +42,7 @@ export function TicketKanbanStageBoard({
   onDragStart: (start: DragStart) => void;
   onDragEnd: (result: DropResult) => void;
   draggableBoardClass: string;
+  columnDensity: (id: string, count: number) => 'compact' | 'regular';
   collapsedIds: string[];
   stageColumns: {
     id: string;
@@ -148,6 +150,7 @@ export function TicketKanbanStageBoard({
                     />
                   ) : (
                     <TicketKanbanStageColumn
+                      density={columnDensity(col.id, col.tickets.length)}
                       provided={provided}
                       snapshot={snapshot}
                       col={col}

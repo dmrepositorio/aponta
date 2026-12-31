@@ -181,9 +181,17 @@ export function TicketKanban({
     mutateStage,
     onDragStart,
     onDragEnd,
+    occupiedAtDragStart,
     draggableBoardClass,
     draggingAllowedColumnIds,
-  } = useKanbanDrag(tickets, stages, effectiveGroupBy, canMove);
+  } = useKanbanDrag(visibleTickets, stages, effectiveGroupBy, canMove);
+
+  function columnDensity(id: string, count: number) {
+    const occupied = occupiedAtDragStart?.has(id) ?? count > 0;
+    return !occupied && kanbanConfig.collapsed[id] === undefined
+      ? 'compact'
+      : 'regular';
+  }
 
   // TiFlux parity: a dedicated "Mesa" dropdown above the columns, always
   // visible regardless of loading/error/fallback state, so switching mesas
@@ -348,6 +356,7 @@ export function TicketKanban({
               onDragStart={onDragStart}
               onDragEnd={onDragEnd}
               draggableBoardClass={draggableBoardClass}
+              columnDensity={columnDensity}
               collapsedIds={collapsedIds}
               stageColumns={visible}
               draggingAllowedColumnIds={draggingAllowedColumnIds}
@@ -410,6 +419,7 @@ export function TicketKanban({
               onDragStart={onDragStart}
               onDragEnd={onDragEnd}
               draggableBoardClass={draggableBoardClass}
+              columnDensity={columnDensity}
               collapsedIds={collapsedIds}
               grouped={grouped}
               visibleStatuses={visible.map((col) => col.id)}

@@ -21,6 +21,7 @@ import {
 import { TicketKanbanNewTicketButton } from './TicketKanbanNewTicketButton';
 
 export function TicketKanbanStageColumn({
+  density,
   provided,
   snapshot,
   col,
@@ -31,6 +32,7 @@ export function TicketKanbanStageColumn({
   isClient,
   visibleCardFields,
 }: {
+  density: 'compact' | 'regular';
   provided: DroppableProvided;
   snapshot: DroppableStateSnapshot;
   col: {
@@ -53,6 +55,7 @@ export function TicketKanbanStageColumn({
       ref={provided.innerRef}
       {...provided.droppableProps}
       data-testid="kanban-column"
+      data-density={density}
       data-restricted-stage={
         isUnreachableWhileDragging && !isClient && col.id !== NO_STAGE_COLUMN_ID
           ? 'true'

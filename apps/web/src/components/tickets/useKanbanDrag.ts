@@ -6,7 +6,7 @@ import { useAuthStore } from '../../stores/authStore';
 import type { DeskStage } from '../MesaStagesEditor';
 import { cn } from '../ds/utils';
 import { statusOptions } from './TicketKanbanMove';
-import { getAllowedStageIds } from './ticketKanbanStageRules';
+import { getAllowedStageIds, stageColumnIdFor } from './ticketKanbanStageRules';
 import {
   KANBAN_BOARD_CLASS,
   NO_STAGE_COLUMN_ID,
@@ -29,8 +29,14 @@ export function useKanbanDrag(
     useState<Set<string> | null>(null);
   // O encaixe `proximity` devolve cada passo da rolagem automática do arrastar ao ponto de
   // encaixe e o quadro não anda até a borda (medido em Chromium, DMTE-527 AC-09): sem encaixe enquanto arrasta.
-  const [isDragging, setIsDragging] = useState(false);
-  const draggableBoardClass = cn(KANBAN_BOARD_CLASS, isDragging && 'snap-none');
+  // Uma atualização da fila durante o arraste não pode mudar a largura dos
+  // destinos já medidos pelo DnD. Guarde só os ids, nunca os cartões antigos.
+  const [occupiedAtDragStart, setOccupiedAtDragStart] =
+    useState<Set<string> | null>(null);
+  const draggableBoardClass = cn(
+    KANBAN_BOARD_CLASS,
+    occupiedAtDragStart && 'snap-none',
+  );
 
   const { mutateStatus, mutateStage } = useTicketKanbanMoveMutations({
     queryClient,
@@ -38,7 +44,15 @@ export function useKanbanDrag(
   });
 
   const onDragStart = (start: DragStart) => {
-    setIsDragging(true);
+    setOccupiedAtDragStart(
+      new Set(
+        tickets.map((ticket) =>
+          effectiveGroupBy === 'stage'
+            ? stageColumnIdFor(ticket, stages)
+            : ticket.status,
+        ),
+      ),
+    );
     setDropError(null);
     if (!canMove || effectiveGroupBy !== 'stage') return;
     const ticket = tickets.find((t) => t.id === start.draggableId);
@@ -50,7 +64,7 @@ export function useKanbanDrag(
 
   const onDragEnd = (result: DropResult) => {
     const { destination, source, draggableId } = result;
-    setIsDragging(false);
+    setOccupiedAtDragStart(null);
     setDraggingAllowedColumnIds(null);
 
     if (!canMove || result.reason !== 'DROP' || !destination) return;
@@ -94,6 +108,7 @@ export function useKanbanDrag(
     mutateStage,
     onDragStart,
     onDragEnd,
+    occupiedAtDragStart,
     draggableBoardClass,
     draggingAllowedColumnIds,
   };
