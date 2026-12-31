@@ -1,3 +1,4 @@
+import { ApontaBrand } from '../components/ApontaBrand';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -188,8 +189,11 @@ function TwoFactorStep({
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gray-80 text-gray-900">
+    <div className="flex min-h-screen items-center justify-center bg-gray-80 px-4 py-6 text-gray-900">
       <form onSubmit={submit} noValidate className="w-full max-w-sm">
+        <div className="mb-5">
+          <ApontaBrand placement="login" />
+        </div>
         <EzCardItem className="space-y-4 p-6">
           <h1 className="text-[20px] font-semibold text-gray-900">
             Segundo fator
@@ -344,12 +348,15 @@ export function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gray-80 px-4 text-gray-900">
+    <div className="flex min-h-screen items-center justify-center bg-gray-80 px-4 py-6 text-gray-900">
       <form
         onSubmit={handleSubmit(onSubmit)}
         noValidate
         className="w-full max-w-sm"
       >
+        <div className="mb-5">
+          <ApontaBrand placement="login" />
+        </div>
         <EzCardItem className="space-y-4 p-6">
           <h1 className="text-[20px] font-semibold text-gray-900">Entrar</h1>
 

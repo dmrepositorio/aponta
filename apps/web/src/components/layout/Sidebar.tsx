@@ -1,3 +1,4 @@
+import { ApontaBrand } from '../ApontaBrand';
 import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../../stores/authStore';
@@ -170,18 +171,7 @@ export function Sidebar({ inDrawer = false, onNavigate }: SidebarProps = {}) {
     <EzSidebarNavigator collapsed={collapsed}>
       {/* Brand & Action Button Header */}
       <div className="flex flex-col gap-3 p-2 mb-2">
-        <div className="flex items-center justify-between px-2 py-1">
-          {!collapsed && (
-            <span className="text-xl font-bold text-gray-900 tracking-tight">
-              Aponta
-            </span>
-          )}
-          {collapsed && (
-            <div className="w-full flex justify-center text-brand-600 font-bold text-lg">
-              A
-            </div>
-          )}
-        </div>
+        <ApontaBrand placement={collapsed ? 'collapsed' : 'sidebar'} />
 
         <EzButton
           size={collapsed ? 'small' : 'medium'}
