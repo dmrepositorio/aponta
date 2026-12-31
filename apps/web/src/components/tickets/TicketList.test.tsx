@@ -40,8 +40,12 @@ const waitForSave = () =>
 
 /** A tela só desenha depois da leitura da preferência: espera os controles (ausentes no esqueleto e no erro). */
 async function waitForList(props: { isLoading?: boolean }) {
-  if (!props.isLoading)
-    await screen.findByRole('combobox', { name: 'Agrupar por' });
+  if (props.isLoading) return;
+  if (window.matchMedia?.('(max-width: 639px)').matches)
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Organizar lista' }),
+    );
+  await screen.findByRole('combobox', { name: 'Agrupar por' });
 }
 
 const ticketA: Ticket = {
@@ -1006,6 +1010,36 @@ describe('F3-11: menu de colunas, grupos e cartões da Lista', () => {
     ).not.toBeInTheDocument();
   });
 
+  it('abre os controles de Organizar lista pelo teclado sem perder a ordenação ao recolher', async () => {
+    mockViewport(true);
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <TicketList tickets={[ticketA]} isLoading={false} />
+      </MemoryRouter>,
+    );
+    const toggle = await screen.findByRole('button', {
+      name: 'Organizar lista',
+    });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(
+      screen.queryByRole('combobox', { name: 'Agrupar por' }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole('listitem')).toHaveTextContent(ticketA.title);
+    toggle.focus();
+    await user.keyboard('{Enter}');
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    const field = screen.getByRole('combobox', { name: 'Ordenar por' });
+    await user.selectOptions(field, 'title');
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByRole('listitem')).toHaveTextContent(ticketA.title);
+    await user.click(toggle);
+    expect(screen.getByRole('combobox', { name: 'Ordenar por' })).toHaveValue(
+      'title',
+    );
+  });
+
   it('TKT-14: em tela estreita a Lista vira cartões com número, título, status e SLA, sem tabela', async () => {
     mockViewport(true);
     await renderList({
@@ -1037,7 +1071,7 @@ describe('F3-11: menu de colunas, grupos e cartões da Lista', () => {
         <Probe />
       </MemoryRouter>,
     );
-    await screen.findByRole('combobox', { name: 'Agrupar por' });
+    await screen.findByRole('button', { name: 'Organizar lista' });
     const card = screen.getAllByRole('listitem')[1];
     card.focus();
     await user.keyboard('{Enter}');
