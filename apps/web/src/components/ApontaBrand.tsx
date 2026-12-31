@@ -9,7 +9,7 @@ export function ApontaBrand({ placement }: { placement: BrandPlacement }) {
     <div
       className={
         login
-          ? 'flex items-center justify-center gap-3 text-[30px]'
+          ? 'flex items-center justify-center gap-3 text-[30px] min-[62rem]:text-white'
           : 'flex items-center gap-2.5 text-xl py-1'
       }
     >
@@ -19,9 +19,7 @@ export function ApontaBrand({ placement }: { placement: BrandPlacement }) {
         width={size}
         height={size}
       />
-      {!compact && (
-        <span className="font-bold tracking-tight text-gray-900">Aponta</span>
-      )}
+      {!compact && <span className="font-bold tracking-tight">Aponta</span>}
     </div>
   );
 }
