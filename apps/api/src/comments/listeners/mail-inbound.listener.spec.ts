@@ -134,6 +134,11 @@ describe('MailInboundListener', () => {
       });
     });
 
+    it('preserva respostas que começam com Em', async () => {
+      await expect(
+        listener.handleInboundEmail({ ...reply, textBody: 'Em teste agora' }),
+      ).resolves.toBe('created');
+    });
     it('reconhece o recibo existente sem emitir outro comentário', async () => {
       reserve.mockResolvedValueOnce({ count: 0 });
       await expect(listener.handleInboundEmail(reply)).resolves.toBe(
