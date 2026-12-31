@@ -79,3 +79,36 @@ it('diferencia atraso e pausa, sem barra para intervalo inválido', () => {
   expect(screen.getByText('Pausado')).toBeVisible();
   expect(screen.queryByRole('progressbar')).toBeNull();
 });
+it.each(['2026-12-31T18:00:00Z', '2026-12-31T20:00:00Z'])(
+  'expõe a última data comprovada mesmo se o prazo for antecipado (%s)',
+  (previousDeadline) => {
+    const ticket = sample({
+      deadlineChange: { origin: 'MANAGER', previousDeadline },
+    });
+    render(<TicketSlaCell ticket={ticket} />);
+    expect(screen.getByText('Redefinido')).toBeVisible();
+    const timeline = screen.getByRole('list', {
+      name: 'Linha do tempo do prazo',
+    });
+    const times = within(timeline)
+      .getAllByRole('listitem')
+      .map((el) => el.querySelector('time')?.dateTime);
+    expect(times).toEqual(
+      [ticket.createdAt, internal.asOf, previousDeadline, deadline].sort(
+        (a, b) => Date.parse(a) - Date.parse(b),
+      ),
+    );
+  },
+);
+it('não atribui o início técnico ao gestor', () => {
+  render(
+    <TicketSlaCell
+      ticket={sample({
+        deadlineChange: { origin: 'TECHNICAL', previousDeadline: null },
+      })}
+    />,
+  );
+  expect(screen.getByText('Prazo técnico')).toBeVisible();
+  expect(screen.queryByText('Redefinido')).toBeNull();
+  expect(screen.queryByText(/Anterior/)).toBeNull();
+});
