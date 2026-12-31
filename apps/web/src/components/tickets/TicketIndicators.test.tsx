@@ -1,0 +1,81 @@
+import { cleanup, render, screen, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import { afterEach, expect, it } from 'vitest';
+import type { Ticket } from '../../hooks/useTickets';
+import { TicketKanbanCard } from './TicketKanbanCard';
+import { TicketSlaCell } from './TicketListCells';
+import { COLUMNS } from './ticketListColumns';
+
+afterEach(cleanup);
+const deadline = '2026-12-31T19:30:00.000Z';
+const internal = {
+  asOf: '2026-12-31T18:30:00.000Z',
+  effectiveResponseDeadline: deadline,
+  slaPercent: 80,
+  remainingMinutes: 60,
+};
+function sample(extra: Record<string, unknown> = {}, external = false): Ticket {
+  return {
+    id: '1',
+    title: 'Chamado',
+    protocol: 'TEST-1',
+    priority: 'HIGH',
+    status: 'OPEN',
+    createdAt: '2026-12-31T14:00:00Z',
+    resolveDeadline: '2026-12-31T19:00:00Z',
+    resolveSlaStatus: 'AT_RISK',
+    responseSlaStatus: 'ON_TRACK',
+    slaAccumulatedPauseTime: 30,
+    indicators: {
+      effectiveResolveDeadline: deadline,
+      internal: external ? undefined : { ...internal, ...extra },
+    },
+  } as Ticket;
+}
+it('mostra o mesmo prazo efetivo na lista, quadro e datas opcionais sem duplicar pausa', () => {
+  const ticket = sample();
+  render(
+    <MemoryRouter>
+      <TicketKanbanCard ticket={ticket} />
+      <TicketSlaCell ticket={ticket} />
+      {COLUMNS.filter((c) =>
+        ['responseDeadline', 'resolveDeadline'].includes(c.id),
+      ).map((c) => (
+        <div key={c.id} data-testid={c.id}>
+          {c.render(ticket)}
+        </div>
+      ))}
+    </MemoryRouter>,
+  );
+  expect(
+    screen.getAllByRole('progressbar', { name: 'SLA consumido' }),
+  ).toHaveLength(2);
+  expect(screen.getAllByText('Falta 1h')).toHaveLength(2);
+  expect(screen.queryByText(/Solução/)).toBeNull();
+  for (const id of ['responseDeadline', 'resolveDeadline'])
+    expect(
+      within(screen.getByTestId(id)).getByText('31/12/2026 16:30'),
+    ).toBeVisible();
+});
+it('resumo externo contém só o prazo vigente', () => {
+  render(<TicketSlaCell ticket={sample({}, true)} />);
+  expect(screen.getByText(/Prazo ·/)).toHaveTextContent(
+    'Prazo · 31/12/2026 16:30',
+  );
+  expect(screen.queryByText(/Resposta|SLA|Solução/)).toBeNull();
+});
+it('diferencia atraso e pausa, sem barra para intervalo inválido', () => {
+  const { rerender } = render(
+    <TicketSlaCell
+      ticket={sample({ remainingMinutes: -15, slaPercent: 100 })}
+    />,
+  );
+  expect(screen.getByText('15 min de atraso')).toBeVisible();
+  rerender(
+    <TicketSlaCell
+      ticket={{ ...sample({ slaPercent: null }), slaPausedAt: deadline }}
+    />,
+  );
+  expect(screen.getByText('Pausado')).toBeVisible();
+  expect(screen.queryByRole('progressbar')).toBeNull();
+});
