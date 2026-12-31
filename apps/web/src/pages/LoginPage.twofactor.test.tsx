@@ -55,6 +55,9 @@ describe('LoginPage: segundo fator', () => {
     await signIn(user);
 
     expect(await codeField()).toBeInTheDocument();
+    expect(
+      screen.getByText('Aponta').parentElement?.querySelector('img'),
+    ).toHaveAttribute('src', '/aponta-verde.png');
     expect(screen.queryByLabelText('Senha')).not.toBeInTheDocument();
     expect(useAuthStore.getState().token).toBeNull();
     expect(navigate).not.toHaveBeenCalled();

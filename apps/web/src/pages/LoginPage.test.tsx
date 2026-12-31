@@ -47,6 +47,9 @@ describe('LoginPage', () => {
 
   it('should render login form', () => {
     renderLoginPage();
+    expect(
+      screen.getByText('Aponta').parentElement?.querySelector('img'),
+    ).toHaveAttribute('src', '/aponta-verde.png');
     expect(screen.getByLabelText(/e-mail/i)).toBeInTheDocument();
     expect(screen.getByLabelText('Senha')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /entrar/i })).toBeInTheDocument();
