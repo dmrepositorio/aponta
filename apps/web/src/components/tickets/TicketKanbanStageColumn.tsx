@@ -82,7 +82,10 @@ export function TicketKanbanStageColumn({
         >
           <ChevronLeft className="w-3.5 h-3.5" />
         </button>
-        <h3 className="flex-1 text-sm font-semibold text-gray-900">
+        <h3
+          tabIndex={-1}
+          className="ez-focus flex-1 text-sm font-semibold text-gray-900"
+        >
           {col.label}
         </h3>
         <EzTag

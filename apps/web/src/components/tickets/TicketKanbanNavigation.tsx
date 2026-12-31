@@ -108,10 +108,13 @@ export function TicketKanbanNavigation<T extends Column>({
         const target = Array.from(
           board?.querySelectorAll<HTMLElement>('[data-column-id]') ?? [],
         ).find((el) => el.dataset.columnId === column.id);
-        if (board && target)
-          board.scrollLeft +=
-            target.getBoundingClientRect().left -
-            board.getBoundingClientRect().left;
+        if (!board || !target) return;
+        board.scrollLeft +=
+          target.getBoundingClientRect().left -
+          board.getBoundingClientRect().left;
+        // O fechamento do diálogo devolve o foco ao seletor. Só ao confirmar
+        // no desktop a próxima tabulação deve começar na coluna escolhida.
+        if (desktop) target.querySelector('h3')?.focus();
       });
     }
   }

@@ -61,7 +61,10 @@ export function TicketKanbanStatusColumn({
         >
           <ChevronLeft className="w-3.5 h-3.5" />
         </button>
-        <h3 className="flex-1 text-sm font-semibold text-gray-900">
+        <h3
+          tabIndex={-1}
+          className="ez-focus flex-1 text-sm font-semibold text-gray-900"
+        >
           {statusLabels[col]}
         </h3>
         <EzTag
