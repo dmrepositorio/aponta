@@ -872,7 +872,8 @@ describe('TicketsPage', () => {
       const counters = vi
         .mocked(api.get)
         .mock.calls.flatMap(([url, config]) => {
-          const params = config?.params;
+          const params = config?.params as
+            { limit?: number; status?: string } | undefined;
           return url === '/tickets' && params?.limit === 1 ? [params] : [];
         });
       expect(counters).toHaveLength(4);
