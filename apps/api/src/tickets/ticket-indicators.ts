@@ -1,3 +1,4 @@
+import { hasAttendanceManagerProfile } from '../permission-groups/attendance-manager-profile';
 import {
   ScheduleState,
   scheduleIndicators,
@@ -15,6 +16,7 @@ import { TicketQueryDto } from './dto/ticket-query.dto';
 export interface TicketIndicators {
   effectiveResolveDeadline: string | null;
   internal?: Partial<TechnicalIndicators> & {
+    nextStep?: string;
     schedule?: ScheduleState | null;
     asOf: string;
     effectiveResponseDeadline: string | null;
@@ -72,9 +74,14 @@ export async function pageIndicators(
   if (query.includeIndicators !== 'true') return tickets;
   const team = isTeamScope(currentUser, scope);
   const active = team ? tickets.filter(isActive) : [];
-  const [technical, schedules] = await Promise.all([
+  const [technical, schedules, suggest] = await Promise.all([
     technicalIndicators(ctx, active, currentUser, scope),
     scheduleIndicators(ctx, active, currentUser, scope, now),
+    active.length && ctx.flags
+      ? hasAttendanceManagerProfile(ctx.flags, ctx.prisma, currentUser).catch(
+          () => false,
+        )
+      : false,
   ]);
   return tickets.map((ticket) => {
     const pauseMs = slaPauseMs(
@@ -94,6 +101,8 @@ export async function pageIndicators(
         ...technical.get(ticket.id),
         ...schedules.get(ticket.id),
       };
+      if (suggest)
+        indicators.internal.nextStep = nextStep(ticket, indicators.internal);
     }
     return { ...ticket, indicators };
   });
@@ -104,4 +113,24 @@ function isActive(ticket: Ticket) {
     ticket.status !== TicketStatus.RESOLVED &&
     ticket.status !== TicketStatus.CLOSED
   );
+}
+
+// A primeira condição comprovada prevalece. Omissão e falha não significam ausência.
+function nextStep(
+  ticket: Ticket,
+  summary: NonNullable<TicketIndicators['internal']>,
+) {
+  if (!ticket.agentId) return 'Atribuir responsável';
+  if (ticket.status === TicketStatus.PENDING_APPROVAL)
+    return 'Analisar aprovação';
+  if (ticket.status === TicketStatus.PENDING_CUSTOMER)
+    return 'Acompanhar resposta';
+  const { effort, schedule, remainingMinutes } = summary;
+  if (effort?.minutes && effort.consumedMinutes >= effort.minutes)
+    return 'Revisar estimativa';
+  if (remainingMinutes !== null && remainingMinutes <= 0)
+    return 'Alinhar novo prazo';
+  if (effort?.minutes === null) return 'Solicitar estimativa';
+  if (schedule === 'NONE' || schedule === 'ENDED') return 'Agendar atendimento';
+  return 'Acompanhar execução';
 }
