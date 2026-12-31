@@ -221,6 +221,79 @@ describe('TicketKanban', () => {
     mockApiGet();
   });
 
+  it('navega oito estágios no celular sem cortar a próxima coluna e permite abrir a final e Sem estágio', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query.includes('max-width'),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+    try {
+      const user = userEvent.setup();
+      mockApiGet(
+        Array.from({ length: 8 }, (_, i) => ({
+          ...stageN1,
+          id: 'stage-' + i,
+          name: 'Etapa ' + (i + 1),
+          position: i,
+          isFinal: i === 7,
+          isInitial: i === 0,
+        })),
+      );
+      await renderKanban({
+        tickets: [{ ...baseTicket, stageId: 'stage-0' }],
+        initialServiceDeskId: 'desk-1',
+        isLoading: false,
+        isError: false,
+      });
+      await screen.findByRole('heading', { name: 'Etapa 1' });
+      expect(screen.getAllByTestId('kanban-column')).toHaveLength(1);
+      const previous = screen.getByRole('button', { name: 'Coluna anterior' });
+      const next = screen.getByRole('button', { name: 'Próxima coluna' });
+      const picker = screen.getByRole('button', { name: 'Escolher coluna' });
+      expect(previous).toBeDisabled();
+      expect(picker).toHaveTextContent('Etapa 1 · 1');
+      await user.click(next);
+      expect(screen.getByRole('heading', { name: 'Etapa 2' })).toBeVisible();
+      await user.click(previous);
+      await user.click(picker);
+      const menu = within(
+        screen.getByRole('dialog', { name: 'Escolher coluna' }),
+      );
+      await user.click(menu.getByRole('button', { name: /Etapa 8.*0/ }));
+      expect(screen.getByRole('heading', { name: 'Etapa 8' })).toBeVisible();
+      expect(screen.getAllByTestId('kanban-column')).toHaveLength(1);
+      await user.click(next);
+      expect(
+        screen.getByRole('heading', { name: 'Sem estágio' }),
+      ).toBeVisible();
+      expect(next).toBeDisabled();
+      await user.click(
+        screen.getByRole('button', { name: 'Opções do quadro' }),
+      );
+      expect(configButton()).toBeVisible();
+      expect(sortButton()).toBeVisible();
+    } finally {
+      cleanup();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('oferece seleção direta no desktop e acesso aos cartões de colunas recolhidas', async () => {
+    await renderKanban({
+      tickets: [{ ...baseTicket, status: 'CLOSED' }],
+      isLoading: false,
+      isError: false,
+    });
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Escolher coluna' }));
+    const dialog = screen.getByRole('dialog');
+    await user.click(
+      within(dialog).getByRole('button', { name: /Fechado.*1/ }),
+    );
+    expect(screen.getByRole('heading', { name: 'Fechado' })).toBeVisible();
+    expect(screen.getAllByTestId('kanban-column').length).toBeGreaterThan(1);
+  });
+
   describe('fallback por status (nenhuma mesa selecionada)', () => {
     it('DMTE-458: board is a snap-scroll container and columns are fluid (no fixed 290px)', async () => {
       await renderKanban({
@@ -1196,7 +1269,9 @@ describe('TicketKanban', () => {
       // Only the filter-row avatar remains once the card's is turned off.
       expect(screen.getAllByTitle('Ana Costa')).toHaveLength(1);
 
-      // Cliente is OFF by default (TiFlux benchmark) — turning it on shows it.
+      // O cliente inicia visível e pode ser ocultado ou reexibido pela preferência.
+      expect(screen.getAllByText('Acme Corp').length).toBeGreaterThan(0);
+      fireEvent.click(screen.getByLabelText('Cliente'));
       expect(screen.queryByText('Acme Corp')).not.toBeInTheDocument();
       fireEvent.click(screen.getByLabelText('Cliente'));
       expect(screen.getAllByText('Acme Corp').length).toBeGreaterThan(0);
