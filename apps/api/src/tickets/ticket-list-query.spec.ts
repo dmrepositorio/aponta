@@ -175,7 +175,7 @@ describe('resumo autorizado da página (#1088)', () => {
         },
         { indicators: { effectiveResolveDeadline: null } },
       ]);
-      expect(Object.keys(Reflect.get(result.data[0], 'indicators'))).toEqual([
+      expect(Object.keys(result.data[0].indicators ?? {})).toEqual([
         'effectiveResolveDeadline',
       ]);
     },

@@ -13,6 +13,7 @@ import {
   ticketWhereFor,
 } from './ticket-operation-context';
 import { columnConditions, columnRule } from './ticket-column-filters';
+import { pageIndicators, TicketIndicators } from './ticket-indicators';
 import { decorateWithSlaStatus } from './ticket-sla';
 
 /** Mirrors ReportsService's CLOSED_STATUSES — a closed/resolved ticket is
@@ -225,7 +226,7 @@ export async function findTickets(
   query: TicketQueryDto,
   currentUser: CurrentUserPayload,
 ): Promise<{
-  data: Ticket[];
+  data: (Ticket & { indicators?: TicketIndicators })[];
   meta: { total: number; page: number; limit: number; totalPages: number };
 }> {
   const where = await listWhere(ctx, query, currentUser);
@@ -266,7 +267,7 @@ export async function findTickets(
     const overduePage = breached.slice(start, start + limit);
 
     return {
-      data: overduePage,
+      data: pageIndicators(overduePage, query),
       meta: {
         total,
         page,
@@ -288,7 +289,10 @@ export async function findTickets(
   ]);
 
   return {
-    data: pageTickets.map((t) => decorateWithSlaStatus(t)),
+    data: pageIndicators(
+      pageTickets.map((t) => decorateWithSlaStatus(t)),
+      query,
+    ),
     meta: {
       total,
       page,

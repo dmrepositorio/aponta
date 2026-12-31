@@ -39,6 +39,14 @@ export type TicketSortField = (typeof TICKET_SORT_FIELDS)[number];
 
 export class TicketQueryDto {
   @ApiPropertyOptional({
+    description: 'Resumo de prazo autorizado para os chamados desta página',
+    example: 'true',
+  })
+  @IsOptional()
+  @IsIn(['true', 'false'])
+  includeIndicators?: string;
+
+  @ApiPropertyOptional({
     description: 'JSON de valores exatos por coluna',
     example: '{"status":["OPEN"]}',
     maxLength: 4000,
