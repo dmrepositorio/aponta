@@ -271,6 +271,7 @@ it('até 720 px restaura o cartão do aplicativo e ao ampliar recupera o Kanban 
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     expect(bar().firstElementChild).toHaveClass('h-1.5');
+    expect(card.getByText('SLA · 100%')).toBeVisible();
     expect(bar().parentElement).toHaveClass('gap-1.5');
     act(() => changes.forEach((change) => change({ matches: false })));
     expect(card.queryByText('—')).toBeNull();
@@ -281,4 +282,23 @@ it('até 720 px restaura o cartão do aplicativo e ao ampliar recupera o Kanban 
   } finally {
     vi.unstubAllGlobals();
   }
+});
+
+it('distingue o consumo de resolução da resposta vencida no Kanban web sem mudar a lista', () => {
+  const ticket: Ticket = { ...sample(), responseSlaStatus: 'BREACHED' };
+  render(
+    <MemoryRouter>
+      <TicketKanbanCard ticket={ticket} />
+      <TicketSlaCell ticket={ticket} />
+    </MemoryRouter>,
+  );
+  const card = within(screen.getByRole('link'));
+  expect(card.getByText(/Resposta vencida/)).toBeVisible();
+  expect(
+    card.getByText('SLA de resolução · 80%').parentElement,
+  ).toHaveTextContent('Falta 1h');
+  expect(
+    card.getByRole('progressbar', { name: 'SLA consumido' }),
+  ).toHaveAccessibleDescription(/resolução/);
+  expect(screen.getByText('SLA · 80%')).toBeVisible();
 });

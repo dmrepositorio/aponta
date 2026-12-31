@@ -254,3 +254,24 @@ it('pede o prazo vigente só na página, sem enriquecer contagens', async () => 
       .every((query) => !('includeIndicators' in query)),
   ).toBe(true);
 });
+
+it('explica os dois prazos de Vencidos por teclado e mouse só no Kanban web', async () => {
+  const user = userEvent.setup();
+  openTickets('AGENT_MASTER', '/?view=kanban');
+  await screen.findByTestId('kanban-board');
+  const late = screen.getByRole('button', { name: /Vencidos/ });
+  const explanation =
+    'Chamados abertos com prazo de resposta ou de resolução vencido.';
+  expect(late).toHaveAccessibleDescription(explanation);
+  await user.hover(late);
+  expect(screen.getByRole('tooltip')).toHaveTextContent(explanation);
+  await user.unhover(late);
+  expect(screen.queryByRole('tooltip')).toBeNull();
+  await user.click(screen.getByRole('button', { name: /Sem responsável/ }));
+  await user.tab();
+  expect(late).toHaveFocus();
+  expect(screen.getByRole('tooltip')).toHaveTextContent(explanation);
+  await user.keyboard('{Escape}');
+  expect(screen.queryByRole('tooltip')).toBeNull();
+  expect(late).toHaveFocus();
+});
