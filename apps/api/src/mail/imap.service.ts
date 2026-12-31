@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+import { confirmed, type InboundMail } from './inbound-mail';
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { EventEmitter2 } from '@nestjs/event-emitter';
@@ -9,6 +11,7 @@ import { Cron, CronExpression } from '@nestjs/schedule';
 export class ImapService implements OnModuleInit {
   private readonly logger = new Logger(ImapService.name);
   private readonly options?: ImapFlowOptions;
+  private readonly mailboxIdentity?: string;
   private isProcessing = false;
 
   constructor(
@@ -25,6 +28,7 @@ export class ImapService implements OnModuleInit {
       return;
     }
 
+    this.mailboxIdentity = JSON.stringify([host.toLowerCase(), user, 'INBOX']);
     this.options = {
       host,
       port: configService.get<number>('IMAP_PORT') || 993,
@@ -99,11 +103,28 @@ export class ImapService implements OnModuleInit {
     const parsed = await simpleParser(message.source);
     const fromAddress = parsed.from?.value[0]?.address;
     if (fromAddress) {
-      this.eventEmitter.emit('mail.inbound.received', {
-        subject: parsed.subject || '',
-        textBody: parsed.text || '',
-        fromAddress,
-      });
+      const validity = client.mailbox && client.mailbox.uidValidity;
+      if (!validity || !this.mailboxIdentity) {
+        this.logger.warn('Missing IMAP mailbox identity');
+        return;
+      }
+      // UID só é estável dentro da mesma caixa e geração.
+      const deliveryKey = createHash('sha256')
+        .update(JSON.stringify([this.mailboxIdentity, String(validity), uid]))
+        .digest('hex');
+      const outcomes = await this.eventEmitter.emitAsync(
+        'mail.inbound.received',
+        {
+          deliveryKey,
+          subject: parsed.subject || '',
+          textBody: parsed.text || '',
+          fromAddress,
+        } satisfies InboundMail,
+      );
+      if (outcomes.length !== 1 || !confirmed(outcomes[0])) {
+        this.logger.warn('IMAP delivery not confirmed');
+        return;
+      }
     }
     await client.messageFlagsAdd(String(uid), ['\\Seen'], { uid: true });
   }

@@ -1,96 +1,61 @@
-import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
+import type { InboundMail, MailOutcome } from '../../mail/inbound-mail';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CommentsService } from '../comments.service';
-import { CurrentUserPayload } from '../../tickets/decorators/current-user.decorator';
 
 @Injectable()
 export class MailInboundListener {
-  private readonly logger = new Logger(MailInboundListener.name);
-
   constructor(
     private readonly prisma: PrismaService,
     private readonly commentsService: CommentsService,
   ) {}
 
-  @OnEvent('mail.inbound.received')
-  async handleInboundEmail(payload: {
-    subject: string;
-    fromAddress: string;
-    textBody: string;
-  }): Promise<void> {
-    const match = payload.subject.match(/AP-\d{4}-\d+/i);
-    if (!match) {
-      this.logger.debug(
-        `Ignored inbound email (no protocol in subject): ${payload.subject}`,
-      );
-      return;
-    }
+  @OnEvent('mail.inbound.received', { suppressErrors: false })
+  async handleInboundEmail(payload: InboundMail): Promise<MailOutcome> {
+    const protocol = payload.subject.match(/AP-\d{4}-\d+/i)?.[0].toUpperCase();
+    if (!protocol || !payload.fromAddress) return 'ignored';
 
-    const protocol = match[0].toUpperCase();
+    const content = payload.textBody.split(/^(?:On |Em |De:|>)/im, 1)[0].trim();
+    if (!content) return 'ignored';
     const ticket = await this.prisma.ticket.findUnique({ where: { protocol } });
-
-    if (!ticket) {
-      this.logger.warn(
-        `Ignored inbound email (protocol not found): ${protocol}`,
-      );
-      return;
-    }
-
+    if (!ticket) return 'ignored';
     const user = await this.prisma.user.findUnique({
       where: { email: payload.fromAddress },
     });
+    if (!user) return 'ignored';
 
-    if (!user) {
-      this.logger.warn(
-        `Ignored inbound email (user not found): ${payload.fromAddress}`,
-      );
-      return;
-    }
-
-    const currentUser: CurrentUserPayload = {
-      id: user.id,
-      email: user.email,
-      role: user.role,
-      organizationId: user.organizationId,
-    };
-
-    let content = payload.textBody;
-    // Very basic reply trimming
-    const splitTokens = ['\nOn ', '\nEm ', '\nDe:', '\n>'];
-    for (const token of splitTokens) {
-      const splitIndex = content.toLowerCase().search(token.toLowerCase());
-      if (splitIndex !== -1) {
-        content = content.substring(0, splitIndex);
-      }
-    }
-    content = content.trim();
-
-    if (!content) {
-      this.logger.warn(
-        `Ignored inbound email (empty content after trim): ${protocol}`,
-      );
-      return;
-    }
-
+    const afterCommit: Array<() => void> = [];
     try {
-      await this.commentsService.create(
-        ticket.id,
-        { content, isInternal: false },
-        currentUser,
+      const outcome = await this.prisma.$transaction<MailOutcome>(
+        async (db) => {
+          // O conflito espera a outra transação. Rollback libera a entrega para nova tentativa.
+          const receipt = await db.inboundMailReceipt.createMany({
+            data: [{ deliveryKey: payload.deliveryKey }],
+            skipDuplicates: true,
+          });
+          if (!receipt.count) return 'duplicate';
+          await this.commentsService
+            .withTransaction(db, afterCommit)
+            .create(
+              ticket.id,
+              { content, isInternal: false },
+              {
+                id: user.id,
+                email: user.email,
+                role: user.role,
+                organizationId: user.organizationId,
+              },
+            );
+          return 'created';
+        },
       );
-      this.logger.log(`Created inbound email comment for ticket ${protocol}`);
-    } catch (e) {
-      if (e instanceof NotFoundException) {
-        this.logger.warn(
-          `Inbound email rejected: user ${user.email} not authorized for ticket ${protocol}`,
-        );
-      } else {
-        this.logger.error(
-          `Error creating inbound comment for ticket ${protocol}`,
-          e instanceof Error ? e.stack : String(e),
-        );
-      }
+      for (const dispatch of afterCommit) dispatch();
+      return outcome;
+    } catch (error) {
+      // A autorização do comentário usa o mesmo resultado para chamado invisível e ausente.
+      if (error instanceof NotFoundException) return 'ignored';
+      throw error;
     }
   }
 }

@@ -686,6 +686,12 @@ model TicketAttachment {
   @@index([commentId])
 }
 
+/// Recibo privado mantido mesmo se o comentário for removido.
+model InboundMailReceipt {
+  deliveryKey String   @id @db.Char(64)
+  createdAt   DateTime @default(now())
+}
+
 model Comment {
   id         String  @id @default(uuid())
   content    String
