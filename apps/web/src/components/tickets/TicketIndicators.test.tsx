@@ -1,8 +1,9 @@
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { act, cleanup, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { afterEach, expect, it } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
 import type { Ticket } from '../../hooks/useTickets';
 import { TicketKanbanCard } from './TicketKanbanCard';
+import { TicketKanbanNavigation } from './TicketKanbanNavigation';
 import { TicketSlaCell } from './TicketListCells';
 import { COLUMNS } from './ticketListColumns';
 
@@ -227,4 +228,57 @@ it('identifica a resposta vencida quando a resolução ainda está no prazo', ()
   );
   expect(screen.getByText(/Resposta vencida ·/)).toHaveClass('text-red-700');
   expect(screen.getByText('Aberto')).toBeVisible();
+});
+
+it('até 720 px restaura o cartão do aplicativo e ao ampliar recupera o Kanban web', () => {
+  const changes = new Set<(event: { matches: boolean }) => void>();
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: query === '(max-width: 720px)',
+    addEventListener: (
+      _: string,
+      change: (event: { matches: boolean }) => void,
+    ) => {
+      if (query === '(max-width: 720px)') changes.add(change);
+    },
+    removeEventListener: (
+      _: string,
+      change: (event: { matches: boolean }) => void,
+    ) => changes.delete(change),
+  }));
+  try {
+    const ticket: Ticket = {
+      ...sample({ slaPercent: 100, remainingMinutes: -60 }),
+      resolveSlaStatus: 'BREACHED',
+      responseSlaStatus: 'BREACHED',
+    };
+    render(
+      <MemoryRouter>
+        <TicketKanbanNavigation
+          toolbar={null}
+          columns={[{ id: 'OPEN', label: 'Aberto', tickets: [ticket] }]}
+        >
+          {() => <TicketKanbanCard groupBy="status" ticket={ticket} />}
+        </TicketKanbanNavigation>
+      </MemoryRouter>,
+    );
+    const card = within(screen.getByRole('link'));
+    const bar = () => card.getByRole('progressbar', { name: 'SLA consumido' });
+    expect(card.getByText('—').parentElement).toHaveClass('mt-2');
+    const response = card.getByText(/Resposta ·/);
+    expect(response).toHaveClass('text-red-700');
+    expect(
+      bar().compareDocumentPosition(response) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(bar().firstElementChild).toHaveClass('h-1.5');
+    expect(bar().parentElement).toHaveClass('gap-1.5');
+    act(() => changes.forEach((change) => change({ matches: false })));
+    expect(card.queryByText('—')).toBeNull();
+    expect(card.getByText(/Resposta vencida ·/)).not.toHaveClass(
+      'text-red-700',
+    );
+    expect(bar().firstElementChild).toHaveClass('h-1');
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });
