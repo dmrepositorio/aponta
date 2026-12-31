@@ -421,6 +421,7 @@ describe('CommentsService: matriz por perfil (caracterização)', () => {
       expect(emit).toHaveBeenCalledWith(
         'ticket.commented',
         expect.objectContaining({
+          authorRole: Role.AGENT,
           authorEmail: 'a@x',
           requesterEmail: 'r@x',
           agentEmail: 'g@x',
