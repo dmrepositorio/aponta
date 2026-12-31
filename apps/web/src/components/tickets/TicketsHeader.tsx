@@ -104,7 +104,7 @@ export function TicketsHeader({
         )}
       </div>
 
-      <div className="flex w-full flex-row gap-2 sm:items-center lg:w-auto">
+      <div className="flex w-full flex-col gap-2 sm:flex-row sm:items-center lg:w-auto">
         <div className="relative min-w-0 flex-1 lg:flex-none">
           <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
           <label htmlFor="tickets-header-search" className="sr-only">
@@ -128,7 +128,7 @@ export function TicketsHeader({
         <button
           type="button"
           onClick={() => onOpenAdvancedSearch(searchText)}
-          className="shrink-0 rounded-control max-sm:h-11 sm:h-[var(--control-height-toolbar)] sm:w-auto border border-gray-200 bg-surface px-3 text-[13px] font-medium text-gray-700 transition-colors hover:bg-gray-90"
+          className="shrink-0 w-full rounded-control max-sm:h-11 sm:h-[var(--control-height-toolbar)] sm:w-auto border border-gray-200 bg-surface px-3 text-[13px] font-medium text-gray-700 transition-colors hover:bg-gray-90"
         >
           Busca avançada
         </button>

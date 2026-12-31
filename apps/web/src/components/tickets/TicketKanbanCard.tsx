@@ -86,22 +86,7 @@ export function TicketKanbanCard({
     showSla && Boolean(ticket.responseSlaStatus || ticket.resolveSlaStatus);
   // Agrupado por Status a coluna já diz o status: a tag some e o SLA sobe para a linha dela.
   const statusIsColumn = groupBy === 'status' && tagField !== 'priority';
-  const slaChips = hasSlaBadges && (
-    <div className="flex flex-wrap gap-1">
-      <EzSlaChip
-        kind="response"
-        status={ticket.responseSlaStatus}
-        deadline={effectiveDeadline(ticket.responseDeadline, ticket, now)}
-        now={now}
-      />
-      <EzSlaChip
-        kind="resolve"
-        status={ticket.resolveSlaStatus}
-        deadline={effectiveDeadline(ticket.resolveDeadline, ticket, now)}
-        now={now}
-      />
-    </div>
-  );
+  const slaChips = hasSlaBadges && <CardSla ticket={ticket} now={now} />;
   const createdAtLabel = showCreatedAt
     ? formatCardDate(ticket.createdAt)
     : null;
@@ -224,6 +209,31 @@ export function TicketKanbanCard({
         />
       </div>
     </li>
+  );
+}
+
+function CardSla({
+  ticket,
+  now,
+}: {
+  ticket: TicketKanbanCardProps['ticket'];
+  now: Date;
+}) {
+  return (
+    <div className="flex flex-wrap gap-1">
+      <EzSlaChip
+        kind="response"
+        status={ticket.responseSlaStatus}
+        deadline={effectiveDeadline(ticket.responseDeadline, ticket, now)}
+        now={now}
+      />
+      <EzSlaChip
+        kind="resolve"
+        status={ticket.resolveSlaStatus}
+        deadline={effectiveDeadline(ticket.resolveDeadline, ticket, now)}
+        now={now}
+      />
+    </div>
   );
 }
 
