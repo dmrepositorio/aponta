@@ -169,6 +169,7 @@ describe('TicketKanbanCard (D7)', () => {
   it('AC-05: leaves no empty avatar strip when there is no agent and no SLA', () => {
     renderCard({ ...baseTicket, agent: null, agentId: null });
     expect(screen.queryByTestId('kanban-card-footer')).not.toBeInTheDocument();
+    expect(screen.getByText('Sem responsável')).toBeVisible();
   });
 
   it('AC-05: keeps the footer when only the agent exists, with the avatar pushed to the right', () => {
@@ -176,6 +177,7 @@ describe('TicketKanbanCard (D7)', () => {
     const footer = screen.getByTestId('kanban-card-footer');
     expect(footer).toContainElement(screen.getByText('JP'));
     expect(footer.className).toMatch(/justify-between/);
+    expect(footer).toHaveTextContent('João Pereira');
   });
 
   it('has a menu with only "Abrir chamado" and "Abrir em nova aba interna" (no apontamento/play)', async () => {
@@ -364,6 +366,7 @@ describe('DMTE-528: alvo do menu e legenda do chip de SLA no cartão', () => {
     renderCard();
     const button = screen.getByRole('button', { name: 'Mais ações' });
     expect(button).toHaveClass('h-8', 'w-8');
+    expect(button.closest('a')).toBeNull();
     await userEvent.click(button);
     expect(
       screen.getByRole('menuitem', { name: 'Abrir chamado' }),

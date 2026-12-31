@@ -1,3 +1,6 @@
+import { useKanbanMove } from './TicketKanbanMove';
+import { getAllowedStageIds } from './ticketKanbanStageRules';
+import { ArrowRightLeft } from 'lucide-react';
 import type { MouseEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { MoreVertical } from 'lucide-react';
@@ -65,6 +68,12 @@ export function TicketKanbanCard({
   groupBy,
 }: TicketKanbanCardProps) {
   const openInTab = useOpenInTab();
+  const movement = useKanbanMove();
+  const canMove =
+    movement &&
+    (movement.byStage
+      ? getAllowedStageIds(ticket, movement.stages).size > 0
+      : ticket.status !== 'CLOSED');
   const now = new Date();
   const path = `/tickets/${ticket.id}`;
   const tabTitle = `#${ticket.protocol} - ${ticket.title}`;
@@ -77,22 +86,7 @@ export function TicketKanbanCard({
     showSla && Boolean(ticket.responseSlaStatus || ticket.resolveSlaStatus);
   // Agrupado por Status a coluna já diz o status: a tag some e o SLA sobe para a linha dela.
   const statusIsColumn = groupBy === 'status' && tagField !== 'priority';
-  const slaChips = hasSlaBadges && (
-    <div className="flex flex-wrap gap-1">
-      <EzSlaChip
-        kind="response"
-        status={ticket.responseSlaStatus}
-        deadline={effectiveDeadline(ticket.responseDeadline, ticket, now)}
-        now={now}
-      />
-      <EzSlaChip
-        kind="resolve"
-        status={ticket.resolveSlaStatus}
-        deadline={effectiveDeadline(ticket.resolveDeadline, ticket, now)}
-        now={now}
-      />
-    </div>
-  );
+  const slaChips = hasSlaBadges && <CardSla ticket={ticket} now={now} />;
   const createdAtLabel = showCreatedAt
     ? formatCardDate(ticket.createdAt)
     : null;
@@ -114,51 +108,35 @@ export function TicketKanbanCard({
   };
 
   return (
-    <li className="list-none rounded-[8px] border border-gray-200 bg-surface p-3 shadow-xs transition-shadow hover:shadow-sm">
+    <li className="relative min-w-0 list-none rounded-[10px] border border-gray-200 bg-surface p-3 transition-colors hover:border-brand-500">
       <Link
         to={path}
         onClick={handleClick}
         aria-label={`#${ticket.protocol} - ${ticket.title}`}
         className="block rounded-[8px] focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
       >
-        <div className="flex items-center justify-between gap-2">
-          <span className="flex items-center gap-2">
-            <span className="font-mono text-[12px] font-semibold text-brand-600">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span
+            className={`flex min-w-0 items-center gap-2 ${canMove ? 'pr-16' : 'pr-6'}`}
+          >
+            <span className="font-mono text-[12px] font-medium text-gray-600 [overflow-wrap:anywhere]">
               #{ticket.protocol}
             </span>
             {tagField !== 'priority' && (
               <TicketPriorityGlyph priority={ticket.priority} />
             )}
           </span>
-          <span onClick={(e) => e.stopPropagation()}>
-            <EzDropdown
-              align="right"
-              trigger={<MoreVertical className="h-4 w-4 text-gray-400" />}
-              aria-label="Mais ações"
-              className="-my-1.5 -mr-1.5 h-8 w-8"
-              options={[
-                {
-                  label: 'Abrir chamado',
-                  onClick: () => openInTab(path, tabTitle),
-                },
-                {
-                  label: 'Abrir em nova aba interna',
-                  onClick: () => openInTab(path, tabTitle),
-                },
-              ]}
-            />
-          </span>
         </div>
 
         <p
           title={ticket.title}
-          className="mt-1 line-clamp-2 text-[13px] font-medium text-gray-900"
+          className="mt-1 line-clamp-2 [overflow-wrap:anywhere] text-[14px] leading-snug font-semibold text-gray-900"
         >
           {ticket.title}
         </p>
 
-        <div className="mt-2 flex items-center justify-between gap-2">
-          <span className="truncate text-[12px] text-gray-500">
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+          <span className="min-w-0 text-[13px] text-gray-600 [overflow-wrap:anywhere]">
             {showClient ? (ticket.requester?.organization?.name ?? '—') : ''}
           </span>
           {tagField === 'priority' ? (
@@ -180,20 +158,82 @@ export function TicketKanbanCard({
         {((hasSlaBadges && !statusIsColumn) || (showAgent && ticket.agent)) && (
           <div
             data-testid="kanban-card-footer"
-            className="mt-2 flex items-center justify-between gap-2"
+            className="mt-2 flex flex-wrap items-center justify-between gap-2"
           >
             {!statusIsColumn && slaChips}
             {showAgent && ticket.agent && (
-              <EzAvatar
-                name={ticket.agent.name}
-                size={24}
-                className="ml-auto ring-2 ring-white"
-              />
+              <span className="ml-auto flex min-w-0 items-center gap-1.5 text-xs text-gray-700">
+                <EzAvatar
+                  name={ticket.agent.name}
+                  size={24}
+                  className="shrink-0 ring-2 ring-surface"
+                />
+                <span className="truncate">{ticket.agent.name}</span>
+              </span>
             )}
           </div>
         )}
+        {showAgent && !ticket.agent && (
+          <span className="mt-2 block text-xs text-gray-600">
+            Sem responsável
+          </span>
+        )}
       </Link>
+      <div className="absolute right-3 top-3 flex items-center gap-1">
+        {movement && canMove && (
+          <button
+            type="button"
+            aria-label={'Mover ' + ticket.protocol}
+            title="Mover chamado"
+            onClick={() => movement.open(ticket)}
+            className="ez-focus -my-1.5 inline-flex size-8 items-center justify-center rounded-control text-gray-600 hover:bg-gray-100 hover:text-brand-700"
+          >
+            <ArrowRightLeft size={16} />
+          </button>
+        )}
+        <EzDropdown
+          align="right"
+          trigger={<MoreVertical className="h-4 w-4 text-gray-400" />}
+          aria-label="Mais ações"
+          className="-my-1.5 -mr-1.5 h-8 w-8"
+          options={[
+            {
+              label: 'Abrir chamado',
+              onClick: () => openInTab(path, tabTitle),
+            },
+            {
+              label: 'Abrir em nova aba interna',
+              onClick: () => openInTab(path, tabTitle),
+            },
+          ]}
+        />
+      </div>
     </li>
+  );
+}
+
+function CardSla({
+  ticket,
+  now,
+}: {
+  ticket: TicketKanbanCardProps['ticket'];
+  now: Date;
+}) {
+  return (
+    <div className="flex flex-wrap gap-1">
+      <EzSlaChip
+        kind="response"
+        status={ticket.responseSlaStatus}
+        deadline={effectiveDeadline(ticket.responseDeadline, ticket, now)}
+        now={now}
+      />
+      <EzSlaChip
+        kind="resolve"
+        status={ticket.resolveSlaStatus}
+        deadline={effectiveDeadline(ticket.resolveDeadline, ticket, now)}
+        now={now}
+      />
+    </div>
   );
 }
 

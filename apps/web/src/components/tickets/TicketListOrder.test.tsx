@@ -458,6 +458,7 @@ it('mostra no cartão o valor da coluna de ordenação que não faz parte do res
     );
     const card = await screen.findByRole('listitem');
     expect(card).toHaveTextContent('Suporte Geral');
+    fireEvent.click(screen.getByRole('button', { name: 'Organizar lista' }));
     await userEvent
       .setup()
       .selectOptions(

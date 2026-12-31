@@ -1,3 +1,4 @@
+import { useKanbanMove } from './TicketKanbanMove';
 // Quadro agrupado por status: todas as mesas, ou Status escolhido em Configurações (issue 668).
 import {
   DragDropContext,
@@ -18,6 +19,7 @@ export function TicketKanbanStatusBoard({
   draggableBoardClass,
   collapsedIds,
   grouped,
+  visibleStatuses = statusColumns,
   isClient,
   toggleColumnCollapsed,
   visibleCardFields,
@@ -26,11 +28,14 @@ export function TicketKanbanStatusBoard({
   onDragEnd: (result: DropResult) => void;
   draggableBoardClass: string;
   collapsedIds: TicketStatus[];
+  visibleStatuses?: TicketStatus[];
   grouped: Record<TicketStatus, Ticket[]>;
   isClient: boolean;
   toggleColumnCollapsed: (columnId: string, collapsed: boolean) => void;
   visibleCardFields: TicketKanbanCardVisibleFields;
 }) {
+  const canMove = Boolean(useKanbanMove()) && !isClient;
+
   return (
     <DragDropContext onDragStart={onDragStart} onDragEnd={onDragEnd}>
       <div
@@ -38,13 +43,13 @@ export function TicketKanbanStatusBoard({
         className={draggableBoardClass}
         style={boardStyle(collapsedIds)}
       >
-        {statusColumns.map((col) => {
+        {visibleStatuses.map((col) => {
           const isCollapsed = collapsedIds.includes(col);
           return (
             <Droppable
               key={col}
               droppableId={col}
-              isDropDisabled={isClient || isCollapsed} // Clientes não podem mudar status arrastando (geralmente nem vêem o Kanban, mas só pra garantir)
+              isDropDisabled={!canMove || isCollapsed} // Clientes não podem mudar status arrastando (geralmente nem vêem o Kanban, mas só pra garantir)
             >
               {(provided, snapshot) =>
                 isCollapsed ? (

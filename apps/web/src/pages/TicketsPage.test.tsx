@@ -199,7 +199,7 @@ describe('TicketsPage', () => {
     ).toBeInTheDocument();
   });
 
-  it('defaults non-CLIENT users to the Kanban view and lets them switch to List', async () => {
+  it('defaults sessions without a role to the Kanban view and lets them switch to List', async () => {
     mockApiGet();
     const user = userEvent.setup();
     renderDashboard();
@@ -237,7 +237,7 @@ describe('TicketsPage', () => {
     expect(await screen.findByText('Printer not working')).toBeInTheDocument();
   });
 
-  it('shows the "Chamados" title and hides the view toggle entirely for CLIENT users (AC2)', async () => {
+  it('shows the "Minhas solicitações" title and hides the view toggle entirely for CLIENT users (AC2)', async () => {
     useAuthStore.setState({
       token: 'tok',
       user: {
@@ -251,7 +251,7 @@ describe('TicketsPage', () => {
     renderDashboard();
 
     expect(
-      await screen.findByRole('heading', { name: 'Chamados' }),
+      await screen.findByRole('heading', { name: 'Minhas solicitações' }),
     ).toBeInTheDocument();
     expect(
       screen.queryByRole('button', { name: 'Kanban' }),
@@ -712,6 +712,10 @@ describe('TicketsPage', () => {
         renderDashboard(['/?view=list']);
 
         await screen.findByText('Printer not working');
+        if (role !== 'ADMIN')
+          await userEvent.click(
+            screen.getByRole('button', { name: 'Mais atalhos' }),
+          );
         expect(fechados()).toBeInTheDocument();
         if (seesAuthorizations) {
           expect(autorizacoes()).toBeInTheDocument();
@@ -862,14 +866,27 @@ describe('TicketsPage', () => {
       renderDashboard(['/?view=list']);
 
       await screen.findByText('Printer not working');
-      expect(
-        vi
-          .mocked(api.get)
-          .mock.calls.some(
-            ([, config]) =>
-              (config as { params?: { limit?: number } })?.params?.limit === 1,
-          ),
-      ).toBe(false);
+      await userEvent.click(
+        screen.getByRole('button', { name: 'Mais atalhos' }),
+      );
+      const counters = vi
+        .mocked(api.get)
+        .mock.calls.flatMap(([url, config]) => {
+          const params = config?.params as
+            { limit?: number; status?: string } | undefined;
+          return url === '/tickets' && params?.limit === 1 ? [params] : [];
+        });
+      expect(counters).toHaveLength(4);
+      expect(counters.some((p) => p.status === 'PENDING_APPROVAL')).toBe(false);
+      expect(counters).toEqual(
+        expect.arrayContaining(
+          ['mine', 'overdue', 'unassigned', 'paused'].map((filter) => ({
+            [filter]: 'true',
+            page: 1,
+            limit: 1,
+          })),
+        ),
+      );
     });
 
     it('DMTE-503 AC-06: sem atalhos no Kanban; URL com closedOnly ou status abre o atalho ligado', async () => {

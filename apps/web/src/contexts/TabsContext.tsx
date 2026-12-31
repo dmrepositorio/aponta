@@ -1,3 +1,4 @@
+import { useAuthStore } from '../stores/authStore';
 import {
   createContext,
   useCallback,
@@ -13,6 +14,7 @@ export interface AppTab {
   id: string;
   path: string;
   title: string;
+  search?: string;
 }
 
 interface TabsContextValue {
@@ -32,9 +34,9 @@ const HOME_TAB: AppTab = {
   title: 'Chamados',
 };
 
-function loadTabs(): AppTab[] {
+function loadTabs(key: string): AppTab[] {
   try {
-    const raw = sessionStorage.getItem(STORAGE_KEY);
+    const raw = sessionStorage.getItem(key);
     if (!raw) return [HOME_TAB];
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed) || parsed.length === 0) return [HOME_TAB];
@@ -44,9 +46,9 @@ function loadTabs(): AppTab[] {
   }
 }
 
-function persistTabs(tabs: AppTab[]): void {
+function persistTabs(key: string, tabs: AppTab[]): void {
   try {
-    sessionStorage.setItem(STORAGE_KEY, JSON.stringify(tabs));
+    sessionStorage.setItem(key, JSON.stringify(tabs));
   } catch {
     // ignore storage errors (e.g. private mode quota)
   }
@@ -57,11 +59,26 @@ const TabsContext = createContext<TabsContextValue | null>(null);
 export function TabsProvider({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
   const location = useLocation();
-  const [tabs, setTabs] = useState<AppTab[]>(loadTabs);
+  const user = useAuthStore((state) => state.user);
+  // SessionApp remonta a árvore na troca de conta. Não restaurar títulos de outro usuário.
+  const key = user
+    ? STORAGE_KEY + JSON.stringify([user.sub, user.organizationId, user.role])
+    : STORAGE_KEY;
+  const [tabs, setTabs] = useState<AppTab[]>(() => loadTabs(key));
 
   useEffect(() => {
-    persistTabs(tabs);
-  }, [tabs]);
+    persistTabs(key, tabs);
+  }, [key, tabs]);
+
+  // A lista em /tickets e a página inicial compartilham a aba Chamados.
+  useEffect(() => {
+    if (location.pathname !== '/' && location.pathname !== '/tickets') return;
+    setTabs((prev) =>
+      prev.map((tab) =>
+        tab.path === '/' ? { ...tab, search: location.search } : tab,
+      ),
+    );
+  }, [location.pathname, location.search]);
 
   const openTab = useCallback(
     (path: string, title: string) => {
@@ -79,19 +96,16 @@ export function TabsProvider({ children }: { children: ReactNode }) {
 
   const closeTab = useCallback(
     (path: string) => {
-      setTabs((prev) => {
-        const index = prev.findIndex((tab) => tab.path === path);
-        // The last remaining tab never closes, so the bar is never empty.
-        if (index === -1 || prev.length === 1) return prev;
-        const next = prev.filter((tab) => tab.path !== path);
-        if (location.pathname === path) {
-          const neighbor = prev[index - 1] ?? prev[index + 1] ?? HOME_TAB;
-          navigate(neighbor.path);
-        }
-        return next;
-      });
+      const index = tabs.findIndex((tab) => tab.path === path);
+      // The last remaining tab never closes, so the bar is never empty.
+      if (index === -1 || tabs.length === 1) return;
+      setTabs(tabs.filter((tab) => tab.path !== path));
+      if (location.pathname === path) {
+        const neighbor = tabs[index - 1] ?? tabs[index + 1] ?? HOME_TAB;
+        navigate({ pathname: neighbor.path, search: neighbor.search });
+      }
     },
-    [location.pathname, navigate],
+    [tabs, location.pathname, navigate],
   );
 
   const closeAllTabs = useCallback(() => {

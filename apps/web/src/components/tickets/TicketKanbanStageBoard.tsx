@@ -1,3 +1,4 @@
+import { useKanbanMove } from './TicketKanbanMove';
 // Quadro agrupado por estágio da mesa, com arrastar entre estágios permitidos (issue 668).
 import { useEffect, useRef } from 'react';
 import {
@@ -53,6 +54,8 @@ export function TicketKanbanStageBoard({
   toggleColumnCollapsed: (columnId: string, collapsed: boolean) => void;
   visibleCardFields: TicketKanbanCardVisibleFields;
 }) {
+  const canMove = Boolean(useKanbanMove()) && !isClient;
+
   const board = useRef<HTMLDivElement>(null);
   const releasedOnRestrictedStage = useRef(false);
 
@@ -121,7 +124,7 @@ export function TicketKanbanStageBoard({
               draggingAllowedColumnIds !== null &&
               !draggingAllowedColumnIds.has(col.id);
             const dropDisabled =
-              isClient ||
+              !canMove ||
               col.id === NO_STAGE_COLUMN_ID ||
               isUnreachableWhileDragging ||
               isCollapsed;

@@ -1,3 +1,4 @@
+import { useAuthStore } from '../stores/authStore';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom';
@@ -210,4 +211,38 @@ describe('TabsContext', () => {
       '#AP-0001 - Impressora',
     );
   });
+});
+
+it('restaura o acompanhamento e o filtro da aba Chamados ao fechar o detalhe', async () => {
+  sessionStorage.clear();
+  const user = userEvent.setup();
+  renderApp(['/tickets?acompanhar=1&status=PENDING_CUSTOMER']);
+  await user.click(screen.getByText('Open #AP-0001 - Impressora'));
+  await user.click(screen.getByLabelText('Fechar #AP-0001 - Impressora'));
+  expect(screen.getByTestId('search-probe')).toHaveTextContent(
+    '?acompanhar=1&status=PENDING_CUSTOMER',
+  );
+});
+it('preserva a aba na recarga da mesma conta e não restaura o título para outro cliente', async () => {
+  sessionStorage.clear();
+  const user = userEvent.setup();
+  const signIn = (sub: string) =>
+    useAuthStore.setState({
+      user: { sub, email: sub + '@example.test', role: 'CLIENT' },
+    });
+  try {
+    signIn('cliente-1');
+    const first = renderApp();
+    await user.click(screen.getByText('Open #AP-0001 - Impressora'));
+    first.unmount();
+    const reload = renderApp();
+    expect(screen.getByTestId('tab-/tickets/t1')).toBeInTheDocument();
+    reload.unmount();
+    signIn('cliente-2');
+    renderApp();
+    expect(screen.queryByTestId('tab-/tickets/t1')).not.toBeInTheDocument();
+  } finally {
+    useAuthStore.setState({ user: null });
+    sessionStorage.clear();
+  }
 });

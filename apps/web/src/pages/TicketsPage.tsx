@@ -1,3 +1,5 @@
+import { CustomerTicketTracker } from '../components/tickets/CustomerTicketTracker';
+import { TicketProfileFilters } from '../components/tickets/TicketProfileFilters';
 import { useState, useEffect, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { TicketListPagination } from '../components/tickets/TicketListPagination';
@@ -21,7 +23,7 @@ import {
   TicketColumnFilterSummary,
 } from '../components/tickets/TicketColumnFilters';
 import { useTickets, fetchTicketColumnValues } from '../hooks/useTickets';
-import { useAuthStore } from '../stores/authStore';
+import { useAuthStore, type Role } from '../stores/authStore';
 import { useOpenInTab } from '../contexts/TabsContext';
 import {
   filtersToSearchParams,
@@ -39,6 +41,14 @@ function loadErrorMessage(error: unknown): string {
 
 const countLabel = (total: number) =>
   `${total} ${total === 1 ? 'chamado' : 'chamados'}`;
+
+const profileTitles: Record<Role, string> = {
+  AGENT: 'Fila de atendimento',
+  AGENT_MASTER: 'Atendimento da equipe',
+  CLIENT: 'Minhas solicitações',
+  CLIENT_MASTER: 'Chamados da empresa',
+  ADMIN: 'Chamados',
+};
 
 export function TicketsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -58,6 +68,10 @@ export function TicketsPage() {
   const user = useAuthStore((state) => state.user);
   const isClient = user?.role === 'CLIENT';
   const openInTab = useOpenInTab();
+  const [tracking, setTracking] = useState(
+    () => isClient && searchParams.get('acompanhar') === '1',
+  );
+  const showTracker = isClient && tracking;
 
   // One-way sync: filters state -> URL, so every change the user makes via
   // Busca avançada/pagination stays reflected in a shareable, bookmarkable
@@ -66,18 +80,19 @@ export function TicketsPage() {
   useEffect(() => {
     // Sem a visualização explícita, recarregar a lista volta ao Kanban do atendente.
     const params = filtersToSearchParams(filters);
+    if (showTracker) params.set('acompanhar', '1');
     const view = searchParams.get('view');
     if (view === 'list' || view === 'kanban') params.set('view', view);
     setSearchParams(params, { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [filters]);
+  }, [filters, showTracker]);
 
   // Agentes default to Kanban, Clientes default to Lista; modo fica na URL
   // (?view=list|kanban, D3) para ser bookmarkable como os filtros.
   const [viewMode, setViewMode] = useState<TicketsViewMode>(() => {
     const fromUrl = searchParams.get('view');
     if (fromUrl === 'list' || fromUrl === 'kanban') return fromUrl;
-    return isClient ? 'list' : 'kanban';
+    return isClient || user?.role === 'CLIENT_MASTER' ? 'list' : 'kanban';
   });
 
   // Only writes `?view=` once `viewMode` actually CHANGES from what this
@@ -112,8 +127,11 @@ export function TicketsPage() {
     }
   }, [isClient, viewMode]);
 
-  const tickets = data?.data ?? [];
-  const meta = data?.meta;
+  // A mesa já mudou. Cartões provisórios poderiam ser movidos para os estágios da mesa nova.
+  const pendingBoard = viewMode === 'kanban' && isPlaceholderData;
+  const result = pendingBoard ? undefined : data;
+  const tickets = result?.data ?? [];
+  const meta = result?.meta;
   const currentPage = filters.page ?? 1;
   // Um link salvo pode apontar além da última página após uma exclusão.
   // O cache provisório ainda descreve a consulta anterior.
@@ -154,6 +172,7 @@ export function TicketsPage() {
   return (
     <div className="space-y-4">
       <TicketsHeader
+        title={user?.role ? profileTitles[user.role] : undefined}
         isClient={isClient}
         viewMode={viewMode}
         onViewModeChange={setViewMode}
@@ -176,6 +195,7 @@ export function TicketsPage() {
           openInTab(`/tickets/search?${params}`, 'Busca avançada');
         }}
         isSearching={isFetching}
+        total={isFetching || isError ? undefined : meta?.total}
       />
 
       {/* Anuncia o resultado a leitores de tela quando a busca ou os filtros mudam a contagem. */}
@@ -186,21 +206,37 @@ export function TicketsPage() {
         </p>
       )}
 
-      {viewMode === 'list' && (
-        <TicketShortcuts
-          role={user?.role}
-          status={filters.status}
-          closedOnly={filters.closedOnly}
-          mine={filters.mine}
-          unassigned={filters.unassigned}
-          overdue={filters.overdue}
-          paused={filters.paused}
-          onSelect={(patch) =>
-            setFilters((prev) => ({ ...prev, ...patch, page: 1 }))
-          }
-        />
+      <TicketProfileFilters
+        role={user?.role}
+        filters={filters}
+        select={setFilters}
+        list={viewMode === 'list'}
+      >
+        {viewMode === 'list' && (
+          <TicketShortcuts
+            role={user?.role}
+            status={filters.status}
+            closedOnly={filters.closedOnly}
+            mine={filters.mine}
+            unassigned={filters.unassigned}
+            overdue={filters.overdue}
+            paused={filters.paused}
+            onSelect={(patch) =>
+              setFilters((prev) => ({ ...prev, ...patch, page: 1 }))
+            }
+          />
+        )}
+      </TicketProfileFilters>
+      {isClient && (
+        <button
+          type="button"
+          aria-pressed={showTracker}
+          onClick={() => setTracking(!tracking)}
+          className="ez-focus min-h-11 rounded-control bg-brand-50 px-4 text-[13px] font-medium text-brand-800 hover:bg-brand-100 max-sm:w-full"
+        >
+          {showTracker ? 'Ver lista' : 'Acompanhar'}
+        </button>
       )}
-
       {viewMode === 'list' && (
         <TicketActiveFilters
           filters={filters}
@@ -234,10 +270,7 @@ export function TicketsPage() {
           {loadErrorMessage(error)}
         </EzAlert>
       ) : viewMode === 'kanban' ? (
-        <div
-          aria-busy={isFetching}
-          className={isPlaceholderData ? 'space-y-3 opacity-60' : 'space-y-3'}
-        >
+        <div aria-busy={isFetching} className="space-y-3">
           {/* O Kanban recebe só a primeira página; avisa quando há mais chamados do que os exibidos. */}
           {meta && meta.total > tickets.length ? (
             <EzAlert variant="info">
@@ -245,15 +278,21 @@ export function TicketsPage() {
               filtros.
             </EzAlert>
           ) : (
-            meta && (
-              <p className="text-sm text-gray-500">{countLabel(meta.total)}</p>
-            )
+            meta && <p className="sr-only">{countLabel(meta.total)}</p>
           )}
           <TicketKanban
             tickets={tickets}
-            isLoading={isLoading}
+            isLoading={isLoading || pendingBoard}
             isError={isError}
             initialServiceDeskId={filters.serviceDeskId}
+            onDeskChange={(desk) =>
+              setFilters((prev) => ({
+                ...prev,
+                serviceDeskId: desk || undefined,
+                stageId: undefined,
+                page: 1,
+              }))
+            }
           />
         </div>
       ) : (
@@ -267,20 +306,27 @@ export function TicketsPage() {
             load={(column) => fetchTicketColumnValues(filters, column)}
             onChange={changeColumns}
           >
-            <TicketList
-              tickets={tickets}
-              isLoading={isLoading}
-              hasFilters={
-                hasActiveFilters(filters) || Boolean(filters.columnFilters)
-              }
-              onResetFilters={resetFilters}
-              totalPages={meta?.totalPages}
-              sortBy={filters.sortBy}
-              sortDir={filters.sortDir}
-              onSortChange={(sortBy, sortDir) =>
-                setFilters((prev) => ({ ...prev, sortBy, sortDir, page: 1 }))
-              }
-            />
+            {showTracker && tickets.length > 0 ? (
+              <CustomerTicketTracker
+                tickets={tickets}
+                partial={(meta?.total ?? 0) > tickets.length}
+              />
+            ) : (
+              <TicketList
+                tickets={tickets}
+                isLoading={isLoading}
+                hasFilters={
+                  hasActiveFilters(filters) || Boolean(filters.columnFilters)
+                }
+                onResetFilters={resetFilters}
+                totalPages={meta?.totalPages}
+                sortBy={filters.sortBy}
+                sortDir={filters.sortDir}
+                onSortChange={(sortBy, sortDir) =>
+                  setFilters((prev) => ({ ...prev, sortBy, sortDir, page: 1 }))
+                }
+              />
+            )}
           </TicketColumnFilterProvider>
           {meta && (
             <TicketListPagination

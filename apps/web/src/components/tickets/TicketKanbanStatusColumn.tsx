@@ -1,3 +1,4 @@
+import { useKanbanMove } from './TicketKanbanMove';
 // Coluna aberta do quadro por status (issue 668).
 import {
   Draggable,
@@ -32,6 +33,8 @@ export function TicketKanbanStatusColumn({
   isClient: boolean;
   visibleCardFields: TicketKanbanCardVisibleFields;
 }) {
+  const canMove = Boolean(useKanbanMove()) && !isClient;
+
   return (
     <div
       ref={provided.innerRef}
@@ -71,7 +74,7 @@ export function TicketKanbanStatusColumn({
             draggableId={ticket.id}
             index={index}
             // Disable drag for clients or closed tickets if needed
-            isDragDisabled={isClient || ticket.status === 'CLOSED'}
+            isDragDisabled={!canMove || ticket.status === 'CLOSED'}
           >
             {(provided, dragSnapshot) => (
               <div

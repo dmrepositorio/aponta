@@ -1,4 +1,10 @@
-import { configure, render, screen, waitFor } from '@testing-library/react';
+import {
+  act,
+  configure,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from './App';
 import { api } from './lib/api';
@@ -47,7 +53,7 @@ describe('App', () => {
     render(<App />);
 
     expect(
-      await screen.findByRole('heading', { name: 'Chamados' }),
+      await screen.findByRole('heading', { name: 'Minhas solicitações' }),
     ).toBeInTheDocument();
   });
 
@@ -63,7 +69,9 @@ describe('App', () => {
 
     render(<App />);
 
-    const heading = await screen.findByRole('heading', { name: 'Chamados' });
+    const heading = await screen.findByRole('heading', {
+      name: 'Minhas solicitações',
+    });
     expect(heading).toBeInTheDocument();
   });
 });
@@ -334,4 +342,28 @@ describe('App: guardas de rota Lote 4b (#555)', () => {
       { timeout: 5000 },
     );
   });
+});
+
+it('não reapresenta a contagem da conta anterior durante a troca de sessão', async () => {
+  const account = (sub: string) => ({
+    token: sub,
+    user: { sub, email: sub + '@example.test', role: 'CLIENT' as const },
+  });
+  window.history.pushState({}, '', '/tickets');
+  useAuthStore.setState(account('primeira'));
+  vi.mocked(api.get).mockImplementation(async (url) => {
+    if (url === '/tickets')
+      return {
+        data: {
+          data: [],
+          meta: { total: 75, page: 1, totalPages: 4, limit: 20 },
+        },
+      };
+    throw new Error('Sem dados adicionais');
+  });
+  render(<App />);
+  await screen.findByText('75 chamados encontrados');
+  vi.mocked(api.get).mockImplementation(() => new Promise(() => {}));
+  act(() => useAuthStore.setState(account('segunda')));
+  expect(screen.queryByText('75 chamados encontrados')).not.toBeInTheDocument();
 });
