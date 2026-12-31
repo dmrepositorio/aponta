@@ -18,6 +18,29 @@ export class MaskAccess {
     private readonly permissions: PermissionsService,
   ) {}
 
+  /** A entrada pela permissão atual mantém as máscaras históricas. A alternativa
+   * do portal nunca concede leitura interna nem dispensa o escopo próprio. */
+  async communicationReadMode(
+    user: CurrentUserPayload,
+  ): Promise<'existing' | 'requester' | null> {
+    if (!this.flags.isRbacPermissionOnly() && user.role === Role.ADMIN)
+      return 'existing';
+    const grants = await this.permissions.getEffectivePermissions(user.id);
+    if (grants.has('VIEW_ADD_INTERNAL_COMMUNICATION')) return 'existing';
+    return grants.has('ACCESS_CLIENT_PORTAL') && grants.has('VIEW_OWN_TICKETS')
+      ? 'requester'
+      : null;
+  }
+
+  async canReadInternalAttachments(user: CurrentUserPayload): Promise<boolean> {
+    if (!(await this.canViewInternalNotes(user))) return false;
+    // No modo por perfil, a máscara por si só deixaria o Master sem chave ver anexos internos.
+    return (
+      this.flags.isRbacPermissionOnly() ||
+      (await this.communicationReadMode(user)) === 'existing'
+    );
+  }
+
   canPostInternalNotes(user: CurrentUserPayload): Promise<boolean> {
     return this.decide(
       user,
@@ -26,7 +49,7 @@ export class MaskAccess {
     );
   }
 
-  /** Ler nota interna usa a chave que ja abre o controller de comentarios (ver e adicionar comunicacao interna). */
+  /** A leitura pública do portal não concede a permissão de notas internas. */
   canViewInternalNotes(user: CurrentUserPayload): Promise<boolean> {
     return this.decide(
       user,
