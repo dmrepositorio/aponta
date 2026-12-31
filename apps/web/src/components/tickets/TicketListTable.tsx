@@ -80,7 +80,13 @@ export function TicketListTable({
       {visibleColumns.map((col, index) => (
         <td
           key={col.id}
-          style={frozenStyle(index)}
+          style={{
+            ...frozenStyle(index),
+            minWidth:
+              !manual && col.id === 'sla' && ticket.indicators?.internal
+                ? '18rem'
+                : undefined,
+          }}
           className="px-2 py-2 align-middle text-[13px] leading-5 text-gray-700 [&_[data-ticket-tag]]:border-transparent [&_[data-ticket-tag]]:bg-transparent [&_[data-ticket-tag]]:px-0"
         >
           {col.render(ticket)}

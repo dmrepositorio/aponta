@@ -41,7 +41,8 @@ export function TicketSlaCell({
   ticket: Ticket;
   detailed?: boolean;
 }) {
-  if (ticket.indicators) return <TicketIndicators ticket={ticket} />;
+  if (ticket.indicators)
+    return <TicketIndicators compact={!detailed} ticket={ticket} />;
   const now = new Date();
   const hasChips = Boolean(ticket.responseSlaStatus || ticket.resolveSlaStatus);
   if (!hasChips && !ticket.slaPausedAt)

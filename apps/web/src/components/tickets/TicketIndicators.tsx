@@ -27,7 +27,13 @@ function slaTime(ticket: Ticket, remaining: number | null) {
   );
 }
 
-export function TicketIndicators({ ticket }: { ticket: Ticket }) {
+export function TicketIndicators({
+  ticket,
+  compact = false,
+}: {
+  ticket: Ticket;
+  compact?: boolean;
+}) {
   const summary = ticket.indicators?.internal;
   if (!summary || ticket.status === 'RESOLVED' || ticket.status === 'CLOSED')
     return <TicketDeadline ticket={ticket} />;
@@ -35,7 +41,12 @@ export function TicketIndicators({ ticket }: { ticket: Ticket }) {
   const breached = ticket.resolveSlaStatus === 'BREACHED';
   const risk = ticket.resolveSlaStatus === 'AT_RISK';
   return (
-    <div className="grid min-w-0 gap-1.5 whitespace-normal text-xs tabular-nums text-gray-600 [overflow-wrap:anywhere]">
+    <div
+      className={
+        'grid min-w-0 whitespace-normal text-xs tabular-nums text-gray-600 [overflow-wrap:anywhere] ' +
+        (compact ? 'gap-0.5' : 'gap-1.5')
+      }
+    >
       <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
         <TicketDeadline ticket={ticket} />
         {summary.deadlineChange && (
