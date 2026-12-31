@@ -43,8 +43,6 @@
     align-items: center;
     gap: 0.5rem;
     margin-top: 1rem;
-    font-size: 0.875rem;
-    font-variant-numeric: tabular-nums;
   }
   .login-controls button {
     display: grid;
@@ -66,10 +64,6 @@
   .login-controls svg {
     width: 1.125rem;
     height: 1.125rem;
-  }
-  .login-controls span {
-    min-width: 3.5rem;
-    text-align: center;
   }
   .login-message {
     display: grid;

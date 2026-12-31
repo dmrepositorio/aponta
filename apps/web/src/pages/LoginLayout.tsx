@@ -5,8 +5,6 @@ import {
   CalendarDays,
   ChevronLeft,
   ChevronRight,
-  Play,
-  Pause,
   CircleCheck,
   Clock3,
   MessagesSquare,
@@ -30,7 +28,8 @@ export function LoginLayout({ children }: { children: ReactNode }) {
   const reduced = useMediaQuery('(prefers-reduced-motion: reduce)');
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
-  const playing = !paused && !narrow && !reduced;
+  const [hovered, setHovered] = useState(false);
+  const playing = !hovered && !paused && !narrow && !reduced;
   const campaign = loginCampaigns[index];
 
   useEffect(() => {
@@ -42,7 +41,6 @@ export function LoginLayout({ children }: { children: ReactNode }) {
   }, [playing]);
 
   function move(offset: number) {
-    setPaused(true);
     setIndex((current) => (current + offset + count) % count);
   }
 
@@ -57,6 +55,11 @@ export function LoginLayout({ children }: { children: ReactNode }) {
       </main>
       <aside
         className="login-story"
+        onMouseEnter={() => setHovered(true)}
+        onMouseLeave={() => setHovered(false)}
+        onFocusCapture={(event) => {
+          if (event.target.matches(':focus-visible')) setPaused(true);
+        }}
         aria-label="Atendimento no Aponta"
         style={
           { '--campaign-photo': 'url(' + campaign.photo + ')' } as CSSProperties
@@ -64,11 +67,7 @@ export function LoginLayout({ children }: { children: ReactNode }) {
       >
         <ApontaBrand placement="login" />
         <div className="login-feature">
-          <div
-            className="login-message"
-            key={index}
-            aria-live={playing ? 'off' : 'polite'}
-          >
+          <div className="login-message" aria-live={playing ? 'off' : 'polite'}>
             <p>
               {campaign.title}
               <br />
@@ -77,15 +76,6 @@ export function LoginLayout({ children }: { children: ReactNode }) {
             <p>{campaign.detail}</p>
           </div>
           <div className="login-controls">
-            {!reduced && (
-              <button
-                type="button"
-                onClick={() => setPaused(!paused)}
-                aria-label={paused ? 'Retomar banners' : 'Pausar banners'}
-              >
-                {paused ? <Play /> : <Pause />}
-              </button>
-            )}
             <button
               type="button"
               aria-label="Banner anterior"
@@ -93,9 +83,6 @@ export function LoginLayout({ children }: { children: ReactNode }) {
             >
               <ChevronLeft />
             </button>
-            <span>
-              {index + 1} / {count}
-            </span>
             <button
               type="button"
               aria-label="Próximo banner"
