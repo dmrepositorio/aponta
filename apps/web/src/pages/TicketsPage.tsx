@@ -1,3 +1,4 @@
+import { CustomerTicketTracker } from '../components/tickets/CustomerTicketTracker';
 import { TicketProfileFilters } from '../components/tickets/TicketProfileFilters';
 import { useState, useEffect, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
@@ -67,6 +68,10 @@ export function TicketsPage() {
   const user = useAuthStore((state) => state.user);
   const isClient = user?.role === 'CLIENT';
   const openInTab = useOpenInTab();
+  const [tracking, setTracking] = useState(
+    () => isClient && searchParams.get('acompanhar') === '1',
+  );
+  const showTracker = isClient && tracking;
 
   // One-way sync: filters state -> URL, so every change the user makes via
   // Busca avançada/pagination stays reflected in a shareable, bookmarkable
@@ -75,11 +80,12 @@ export function TicketsPage() {
   useEffect(() => {
     // Sem a visualização explícita, recarregar a lista volta ao Kanban do atendente.
     const params = filtersToSearchParams(filters);
+    if (showTracker) params.set('acompanhar', '1');
     const view = searchParams.get('view');
     if (view === 'list' || view === 'kanban') params.set('view', view);
     setSearchParams(params, { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [filters]);
+  }, [filters, showTracker]);
 
   // Agentes default to Kanban, Clientes default to Lista; modo fica na URL
   // (?view=list|kanban, D3) para ser bookmarkable como os filtros.
@@ -218,6 +224,16 @@ export function TicketsPage() {
           />
         )}
       </TicketProfileFilters>
+      {isClient && (
+        <button
+          type="button"
+          aria-pressed={showTracker}
+          onClick={() => setTracking(!tracking)}
+          className="ez-focus min-h-11 rounded-control bg-brand-50 px-4 text-[13px] font-medium text-brand-800 hover:bg-brand-100 max-sm:w-full"
+        >
+          {showTracker ? 'Ver lista' : 'Acompanhar'}
+        </button>
+      )}
       {viewMode === 'list' && (
         <TicketActiveFilters
           filters={filters}
@@ -290,20 +306,27 @@ export function TicketsPage() {
             load={(column) => fetchTicketColumnValues(filters, column)}
             onChange={changeColumns}
           >
-            <TicketList
-              tickets={tickets}
-              isLoading={isLoading}
-              hasFilters={
-                hasActiveFilters(filters) || Boolean(filters.columnFilters)
-              }
-              onResetFilters={resetFilters}
-              totalPages={meta?.totalPages}
-              sortBy={filters.sortBy}
-              sortDir={filters.sortDir}
-              onSortChange={(sortBy, sortDir) =>
-                setFilters((prev) => ({ ...prev, sortBy, sortDir, page: 1 }))
-              }
-            />
+            {showTracker && tickets.length > 0 ? (
+              <CustomerTicketTracker
+                tickets={tickets}
+                partial={(meta?.total ?? 0) > tickets.length}
+              />
+            ) : (
+              <TicketList
+                tickets={tickets}
+                isLoading={isLoading}
+                hasFilters={
+                  hasActiveFilters(filters) || Boolean(filters.columnFilters)
+                }
+                onResetFilters={resetFilters}
+                totalPages={meta?.totalPages}
+                sortBy={filters.sortBy}
+                sortDir={filters.sortDir}
+                onSortChange={(sortBy, sortDir) =>
+                  setFilters((prev) => ({ ...prev, sortBy, sortDir, page: 1 }))
+                }
+              />
+            )}
           </TicketColumnFilterProvider>
           {meta && (
             <TicketListPagination
