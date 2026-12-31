@@ -1,6 +1,7 @@
+import { DeadlineTimeline } from './DeadlineTimeline';
 import type { Ticket } from '../../hooks/useTickets';
 import { formatDateTime } from '../../lib/formatDateTime';
-import { EzProgressBar } from '../ds';
+import { EzProgressBar, EzTag } from '../ds';
 import { TicketDeadline } from './TicketDeadline';
 import { formatWorklogMinutes } from './ticketWorklogsFormat';
 
@@ -29,6 +30,16 @@ export function TicketIndicators({ ticket }: { ticket: Ticket }) {
     <div className="grid min-w-0 gap-1.5 whitespace-normal text-xs tabular-nums text-gray-600 [overflow-wrap:anywhere]">
       <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
         <TicketDeadline ticket={ticket} />
+        {summary.deadlineChange && (
+          <EzTag
+            label={
+              summary.deadlineChange.origin === 'MANAGER'
+                ? 'Redefinido'
+                : 'Prazo técnico'
+            }
+            variant="ocean"
+          />
+        )}
       </div>
       <div className="flex flex-wrap items-baseline justify-between gap-x-2">
         {slaPercent !== null && (
@@ -55,6 +66,7 @@ export function TicketIndicators({ ticket }: { ticket: Ticket }) {
           }
         />
       )}
+      <DeadlineTimeline ticket={ticket} />
       {ticket.responseSlaStatus && effectiveResponseDeadline && (
         <span
           className={

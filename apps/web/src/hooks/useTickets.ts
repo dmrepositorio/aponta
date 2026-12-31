@@ -28,6 +28,10 @@ export interface Ticket {
     effectiveResolveDeadline: string | null;
     internal?: {
       asOf: string;
+      deadlineChange?: {
+        origin: 'MANAGER' | 'TECHNICAL';
+        previousDeadline: string | null;
+      };
       effectiveResponseDeadline: string | null;
       slaPercent: number | null;
       remainingMinutes: number | null;
