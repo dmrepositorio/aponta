@@ -1,4 +1,6 @@
 import { useState, type ReactNode } from 'react';
+import { EzTooltip } from '../ds';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { ListFilter } from 'lucide-react';
 import { useTickets, type TicketFiltersInput } from '../../hooks/useTickets';
 import type { Role } from '../../stores/authStore';
@@ -41,7 +43,12 @@ function ProfileFilter({
   option: [label, criteria],
   filters,
   select,
-}: Props & { option: Option }) {
+  explainLate,
+}: Props & { option: Option; explainLate: boolean }) {
+  const [showHint, setShowHint] = useState(false);
+  const explanation = explainLate
+    ? 'Chamados abertos com prazo de resposta ou de resolução vencido.'
+    : undefined;
   const active = Object.entries(criteria).every(
     ([key, value]) => filters[key as keyof TicketFiltersInput] === value,
   );
@@ -52,10 +59,11 @@ function ProfileFilter({
     result.isError || result.isPlaceholderData
       ? undefined
       : result.data?.meta?.total;
-  return (
+  const button = (
     <button
       type="button"
       aria-pressed={active}
+      aria-description={explanation}
       onClick={() => select(active ? scope : target)}
       className="inline-flex min-h-11 items-center justify-between gap-1.5 border-b-2 border-transparent text-left text-xs font-medium text-gray-700 hover:text-brand-700 focus-visible:outline-brand-600 aria-pressed:border-brand-600 aria-pressed:text-brand-700 sm:text-[13px]"
     >
@@ -67,6 +75,30 @@ function ProfileFilter({
       </span>
     </button>
   );
+  return explanation ? (
+    <EzTooltip
+      onFocus={() => setShowHint(true)}
+      onBlur={() => setShowHint(false)}
+      onMouseEnter={() => setShowHint(true)}
+      onMouseLeave={() => setShowHint(false)}
+      onKeyDown={(event) => {
+        if (showHint && event.key === 'Escape') {
+          event.preventDefault();
+          setShowHint(false);
+        }
+      }}
+      open={showHint}
+      content={
+        <span className="max-w-56 whitespace-normal text-center">
+          {explanation}
+        </span>
+      }
+    >
+      {button}
+    </EzTooltip>
+  ) : (
+    button
+  );
 }
 
 export function TicketProfileFilters({
@@ -77,6 +109,7 @@ export function TicketProfileFilters({
   children,
 }: Props & { role?: Role; list: boolean; children: ReactNode }) {
   const [expanded, setExpanded] = useState(false);
+  const mobile = useMediaQuery('(max-width: 720px)');
   const options = role && shortcuts[role];
   if (!options) return children;
   return (
@@ -90,6 +123,7 @@ export function TicketProfileFilters({
           <ProfileFilter
             key={option[0]}
             option={option}
+            explainLate={!list && !mobile && !!option[1].overdue}
             filters={filters}
             select={select}
           />

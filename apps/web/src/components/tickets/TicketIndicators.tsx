@@ -75,7 +75,7 @@ export function TicketIndicators({
       <div className="flex flex-wrap items-baseline justify-between gap-x-2">
         {slaPercent !== null && (
           <span>
-            SLA ·{' '}
+            {kanban ? 'SLA de resolução' : 'SLA'} ·{' '}
             {slaPercent.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%
           </span>
         )}
@@ -90,6 +90,9 @@ export function TicketIndicators({
       {slaPercent !== null && (
         <EzProgressBar
           aria-label="SLA consumido"
+          aria-description={
+            kanban ? 'Percentual do prazo de resolução consumido' : undefined
+          }
           value={slaPercent}
           sizeClass={kanban ? 'h-1' : 'h-1.5'}
           colorClass={
