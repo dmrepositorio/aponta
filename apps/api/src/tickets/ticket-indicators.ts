@@ -1,3 +1,8 @@
+import { TicketOperationContext } from './ticket-operation-context';
+import {
+  DeadlineChange,
+  technicalIndicators,
+} from './ticket-technical-indicators';
 import { Prisma, Role, Ticket, TicketStatus } from '@prisma/client';
 import { slaClock, slaPauseMs } from '../scheduling/sla-status';
 import { CurrentUserPayload } from './decorators/current-user.decorator';
@@ -6,6 +11,7 @@ import { TicketQueryDto } from './dto/ticket-query.dto';
 export interface TicketIndicators {
   effectiveResolveDeadline: string | null;
   internal?: {
+    deadlineChange?: DeadlineChange;
     asOf: string;
     effectiveResponseDeadline: string | null;
     slaPercent: number | null;
@@ -51,7 +57,8 @@ function isTeamScope(user: CurrentUserPayload, scope: Prisma.TicketWhereInput) {
 }
 
 // O cálculo recebe apenas a página já filtrada pelo escopo e pela paginação.
-export function pageIndicators(
+export async function pageIndicators(
+  ctx: TicketOperationContext,
   tickets: Ticket[],
   query: TicketQueryDto,
   currentUser: CurrentUserPayload,
@@ -60,6 +67,8 @@ export function pageIndicators(
 ) {
   if (query.includeIndicators !== 'true') return tickets;
   const team = isTeamScope(currentUser, scope);
+  const active = team ? tickets.filter(isActive) : [];
+  const technical = await technicalIndicators(ctx, active, currentUser, scope);
   return tickets.map((ticket) => {
     const pauseMs = slaPauseMs(
       now,
@@ -72,13 +81,19 @@ export function pageIndicators(
         pauseMs,
       ),
     };
-    if (
-      team &&
-      ticket.status !== TicketStatus.RESOLVED &&
-      ticket.status !== TicketStatus.CLOSED
-    ) {
-      indicators.internal = internalSla(ticket, now, pauseMs);
+    if (team && isActive(ticket)) {
+      indicators.internal = {
+        ...internalSla(ticket, now, pauseMs),
+        ...technical.get(ticket.id),
+      };
     }
     return { ...ticket, indicators };
   });
+}
+
+function isActive(ticket: Ticket) {
+  return (
+    ticket.status !== TicketStatus.RESOLVED &&
+    ticket.status !== TicketStatus.CLOSED
+  );
 }

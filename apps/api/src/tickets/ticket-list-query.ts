@@ -232,7 +232,7 @@ export async function findTickets(
   const where = listWhere(scope, query, currentUser);
   const now = new Date();
   const summarize = (rows: Ticket[]) =>
-    pageIndicators(rows, query, currentUser, scope, now);
+    pageIndicators(ctx, rows, query, currentUser, scope, now);
   const wantsOverdue = query.overdue === 'true';
   const page = Math.max(parseInt(query.page ?? '1', 10) || 1, 1);
   const limit = Math.min(
@@ -270,7 +270,7 @@ export async function findTickets(
     const overduePage = breached.slice(start, start + limit);
 
     return {
-      data: summarize(overduePage),
+      data: await summarize(overduePage),
       meta: {
         total,
         page,
@@ -292,7 +292,9 @@ export async function findTickets(
   ]);
 
   return {
-    data: summarize(pageTickets.map((t) => decorateWithSlaStatus(t, now))),
+    data: await summarize(
+      pageTickets.map((t) => decorateWithSlaStatus(t, now)),
+    ),
     meta: {
       total,
       page,

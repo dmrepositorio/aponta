@@ -1,3 +1,4 @@
+import { PermissionsService } from '../permissions/permissions.service';
 import { FeatureFlagsService } from '../feature-flags/feature-flags.service';
 import { CommercialCreationAccess } from './commercial-creation-access';
 import { Logger } from '@nestjs/common';
@@ -29,6 +30,7 @@ export interface TicketOperationContext {
   deskAccess?: DeskAccess;
   scope?: ScopeAccess;
   flags?: FeatureFlagsService;
+  permissions?: PermissionsService;
   commercialAccess?: CommercialCreationAccess;
   logger: Logger;
   /** O `findOne` do próprio service: `remove` e `updateParent` conferem a visibilidade por ele. */

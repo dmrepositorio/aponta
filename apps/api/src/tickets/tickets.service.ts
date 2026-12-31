@@ -1,3 +1,4 @@
+import { PermissionsService } from '../permissions/permissions.service';
 import { FeatureFlagsService } from '../feature-flags/feature-flags.service';
 import { CommercialCreationAccess } from './commercial-creation-access';
 import { Injectable, Logger, Optional } from '@nestjs/common';
@@ -56,6 +57,7 @@ export class TicketsService {
     @Optional() private readonly scope?: ScopeAccess,
     @Optional() private readonly commercialAccess?: CommercialCreationAccess,
     @Optional() private readonly flags?: FeatureFlagsService,
+    @Optional() private readonly permissions?: PermissionsService,
   ) {
     this.operations = {
       prisma,
@@ -66,6 +68,7 @@ export class TicketsService {
       scope,
       commercialAccess,
       flags,
+      permissions,
       logger: this.logger,
       findOne: (id, currentUser) => this.findOne(id, currentUser),
     };
@@ -92,6 +95,7 @@ export class TicketsService {
       this.scope,
       this.commercialAccess,
       this.flags,
+      this.permissions,
     );
   }
 
