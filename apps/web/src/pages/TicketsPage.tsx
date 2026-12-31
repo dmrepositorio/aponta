@@ -127,8 +127,11 @@ export function TicketsPage() {
     }
   }, [isClient, viewMode]);
 
-  const tickets = data?.data ?? [];
-  const meta = data?.meta;
+  // A mesa já mudou. Cartões provisórios poderiam ser movidos para os estágios da mesa nova.
+  const pendingBoard = viewMode === 'kanban' && isPlaceholderData;
+  const result = pendingBoard ? undefined : data;
+  const tickets = result?.data ?? [];
+  const meta = result?.meta;
   const currentPage = filters.page ?? 1;
   // Um link salvo pode apontar além da última página após uma exclusão.
   // O cache provisório ainda descreve a consulta anterior.
@@ -267,10 +270,7 @@ export function TicketsPage() {
           {loadErrorMessage(error)}
         </EzAlert>
       ) : viewMode === 'kanban' ? (
-        <div
-          aria-busy={isFetching}
-          className={isPlaceholderData ? 'space-y-3 opacity-60' : 'space-y-3'}
-        >
+        <div aria-busy={isFetching} className="space-y-3">
           {/* O Kanban recebe só a primeira página; avisa quando há mais chamados do que os exibidos. */}
           {meta && meta.total > tickets.length ? (
             <EzAlert variant="info">
@@ -282,7 +282,7 @@ export function TicketsPage() {
           )}
           <TicketKanban
             tickets={tickets}
-            isLoading={isLoading}
+            isLoading={isLoading || pendingBoard}
             isError={isError}
             initialServiceDeskId={filters.serviceDeskId}
             onDeskChange={(desk) =>

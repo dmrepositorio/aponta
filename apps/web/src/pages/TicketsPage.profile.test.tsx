@@ -21,7 +21,9 @@ function openTickets(role: Role, url = '/', preference = {}) {
     user: { sub: role, email: 'test@example.test', role },
   });
   vi.mocked(api.get).mockImplementation(async (path, config) => {
-    const unassigned = config?.params?.unassigned === 'true';
+    const unassigned =
+      (config?.params as Record<string, unknown> | undefined)?.unassigned ===
+      'true';
     if (path === '/me/screen-preferences/tickets-kanban')
       return { data: preference };
     if (path.startsWith('/me/screen-preferences/')) return { data: {} };
@@ -208,7 +210,9 @@ it('remove os cartões anteriores enquanto a nova mesa está carregando', async 
   await screen.findByText('Teste de perfil');
   const previous = vi.mocked(api.get).getMockImplementation()!;
   vi.mocked(api.get).mockImplementation((path, config) =>
-    path === '/tickets' && config?.params?.serviceDeskId === 'desk'
+    path === '/tickets' &&
+    (config?.params as Record<string, unknown> | undefined)?.serviceDeskId ===
+      'desk'
       ? new Promise(() => {})
       : previous(path, config),
   );

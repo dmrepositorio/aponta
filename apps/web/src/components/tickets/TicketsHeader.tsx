@@ -79,12 +79,12 @@ export function TicketsHeader({
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 sm:gap-4">
       <div className="flex min-w-0 items-center justify-between gap-2 max-sm:w-full sm:gap-4">
-        <h1 className="flex items-center text-[18px] leading-tight sm:text-[20px] font-semibold text-gray-900 sm:h-[var(--control-height-toolbar)]">
+        <h1 className="flex min-w-0 items-center text-base [overflow-wrap:anywhere] leading-tight sm:text-[20px] font-semibold text-gray-900 sm:h-[var(--control-height-toolbar)]">
           {title}
           {total !== undefined && (
             <span
               aria-hidden="true"
-              className="ml-2 hidden rounded-control bg-gray-100 px-2 text-sm tabular-nums text-gray-700 sm:inline"
+              className="ml-1 shrink-0 rounded-control bg-gray-100 px-1.5 text-sm tabular-nums text-gray-700 sm:ml-2 sm:px-2"
             >
               {total}
             </span>

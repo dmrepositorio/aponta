@@ -275,6 +275,7 @@ test('Chamados guarda a ordem das colunas por usuário depois de recarregar', as
   const sorted = page.waitForResponse(
     (response) =>
       new URL(response.url()).pathname.endsWith('/tickets') &&
+      new URL(response.url()).searchParams.get('limit') === '20' &&
       new URL(response.url()).searchParams.get('sortBy') === 'organizationName',
   );
   await client.getByRole('button', { name: 'Cliente', exact: true }).click();
@@ -289,7 +290,10 @@ test('Chamados guarda a ordem das colunas por usuário depois de recarregar', as
   const filtered = page.waitForResponse((response) => {
     const url = new URL(response.url());
     return (
-      url.pathname.endsWith('/tickets') && url.searchParams.has('columnFilters')
+      // Os atalhos também pedem os filtros, com limit=1. Verificar a página da grade.
+      url.pathname.endsWith('/tickets') &&
+      url.searchParams.get('limit') === '20' &&
+      url.searchParams.has('columnFilters')
     );
   });
   await dialog.getByRole('button', { name: 'Aplicar' }).click();

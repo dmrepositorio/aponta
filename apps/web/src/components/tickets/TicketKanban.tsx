@@ -98,6 +98,15 @@ export function TicketKanban({
     });
     return Array.from(byId.values());
   }, [tickets]);
+  // Não manter filtros invisíveis após um atalho remover o avatar correspondente.
+  if (!isLoading && !isError && selectedAgentIds.size) {
+    const available = presentAgents.filter((agent) =>
+      selectedAgentIds.has(agent.id),
+    );
+    if (available.length !== selectedAgentIds.size) {
+      setSelectedAgentIds(new Set(available.map((agent) => agent.id)));
+    }
+  }
   const toggleAgentFilter = (agentId: string) => {
     setSelectedAgentIds((prev) => {
       const next = new Set(prev);
