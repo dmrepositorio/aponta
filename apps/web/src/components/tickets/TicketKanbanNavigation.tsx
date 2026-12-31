@@ -1,4 +1,11 @@
-import { useId, useRef, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  useContext,
+  useId,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import {
   ChevronDown,
   ChevronLeft,
@@ -10,6 +17,10 @@ import {
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { EzModal, EzTextInput } from '../ds';
 import { searchKey } from '../ds/utils';
+
+// Compartilha o mesmo ponto de corte do seletor sem um listener por cartão.
+const MobileKanban = createContext(false);
+export const useMobileKanban = () => useContext(MobileKanban);
 
 interface Column {
   id: string;
@@ -177,7 +188,11 @@ export function TicketKanbanNavigation<T extends Column>({
           </nav>
         )}
       </div>
-      <div ref={area}>{children(visible)}</div>
+      <div ref={area}>
+        <MobileKanban.Provider value={narrow}>
+          {children(visible)}
+        </MobileKanban.Provider>
+      </div>
       <EzModal
         isOpen={open}
         title="Escolher coluna"

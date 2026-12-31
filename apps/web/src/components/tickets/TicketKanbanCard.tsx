@@ -1,3 +1,4 @@
+import { useMobileKanban } from './TicketKanbanNavigation';
 import { useKanbanMove } from './TicketKanbanMove';
 import { getAllowedStageIds } from './ticketKanbanStageRules';
 import { ArrowRightLeft } from 'lucide-react';
@@ -69,6 +70,7 @@ export function TicketKanbanCard({
   groupBy,
 }: TicketKanbanCardProps) {
   const openInTab = useOpenInTab();
+  const mobile = useMobileKanban();
   const movement = useKanbanMove();
   const canMove =
     movement &&
@@ -90,9 +92,7 @@ export function TicketKanbanCard({
   // Agrupado por Status a coluna já diz o status: a tag some e o SLA sobe para a linha dela.
   const statusIsColumn = groupBy === 'status' && tagField !== 'priority';
   const slaChips = hasSlaBadges && <CardSla ticket={ticket} now={now} />;
-  const clientName = showClient
-    ? ticket.requester?.organization?.name?.trim()
-    : null;
+  const clientName = showClient ? ticket.requester?.organization?.name : '';
   const createdAtLabel = showCreatedAt
     ? formatCardDate(ticket.createdAt)
     : null;
@@ -141,7 +141,7 @@ export function TicketKanbanCard({
           {ticket.title}
         </p>
 
-        <CardClient clientName={clientName}>
+        <CardClient clientName={clientName} mobile={mobile}>
           {tagField === 'priority' ? (
             <TicketPriorityTag priority={ticket.priority} />
           ) : statusIsColumn ? (
@@ -153,7 +153,7 @@ export function TicketKanbanCard({
 
         {showSla && ticket.indicators && (
           <div className="mt-2">
-            <TicketIndicators ticket={ticket} kanban />
+            <TicketIndicators ticket={ticket} kanban={!mobile} />
           </div>
         )}
         {(createdAtLabel || updatedAtLabel) && (
@@ -248,18 +248,23 @@ function CardSla({
 export default TicketKanbanCard;
 
 function CardClient({
+  mobile,
   clientName,
   children,
 }: {
+  mobile: boolean;
   clientName?: string | null;
   children: ReactNode;
 }) {
-  if (!clientName && !children) return null;
+  const label = mobile ? (clientName ?? '—') : clientName?.trim();
+  if (!mobile && !label && !children) return null;
   return (
-    <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
-      {clientName && (
+    <div
+      className={`${mobile ? 'mt-2' : 'mt-1'} flex flex-wrap items-center justify-between gap-2`}
+    >
+      {(mobile || label) && (
         <span className="min-w-0 text-[13px] text-gray-600 [overflow-wrap:anywhere]">
-          {clientName}
+          {label}
         </span>
       )}
       {children}
