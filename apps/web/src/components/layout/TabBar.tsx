@@ -47,10 +47,12 @@ export function TabBar() {
               role="tab"
               aria-selected={isActive}
               tabIndex={0}
-              onClick={() => navigate(tab.path)}
+              onClick={() =>
+                navigate({ pathname: tab.path, search: tab.search })
+              }
               onKeyDown={(event) => {
                 if (event.key === 'Enter' || event.key === ' ') {
-                  navigate(tab.path);
+                  navigate({ pathname: tab.path, search: tab.search });
                 }
               }}
               className={cn(
