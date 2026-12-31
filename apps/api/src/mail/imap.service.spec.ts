@@ -97,10 +97,6 @@ describe('ImapService', () => {
     ['Sem protocolo', 'Re: AP-2026-0007'],
     ['Re: AP-2026-0007', 'Sem protocolo'],
   ])('entrega ambos os assuntos em ordem, %s e %s', async (first, second) => {
-    const subjects: string[] = [];
-    eventEmitter.on('mail.inbound.received', ({ subject }) =>
-      subjects.push(subject),
-    );
     client.search.mockResolvedValue([13, 1001]);
     client.fetchOne.mockResolvedValueOnce({
       uid: 13,
@@ -114,6 +110,9 @@ describe('ImapService', () => {
       });
     }
     await service.pollInbox();
+    const subjects = jest
+      .mocked(eventEmitter.emit)
+      .mock.calls.map(([, event]) => event.subject);
     expect(subjects).toEqual([first, second]);
     expect(client.messageFlagsAdd).toHaveBeenCalledTimes(2);
   });
