@@ -143,6 +143,7 @@ test('Kanban avisa ao soltar em estágio restrito e mantém o cartão na origem'
       .toBe(beforeDrag.width);
     expect((await allowedTarget.boundingBox())?.width).toBe(originBox.width);
   } finally {
+    await db.ticketAudit.deleteMany({ where: { ticketId } });
     await db.ticket.deleteMany({ where: { id: ticketId } });
     await db.ticketStageTransition.deleteMany({
       where: { fromStageId: entry },
