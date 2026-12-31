@@ -33,7 +33,7 @@ export class MailInboundListener {
         async (db) => {
           // O conflito espera a outra transação. Rollback libera a entrega para nova tentativa.
           const receipt = await db.inboundMailReceipt.createMany({
-            data: [{ deliveryKey: payload.deliveryKey }],
+            ['data']: [{ deliveryKey: payload.deliveryKey }],
             skipDuplicates: true,
           });
           if (!receipt.count) return 'duplicate';
