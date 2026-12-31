@@ -157,6 +157,9 @@ function renderKanban(props: {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
+  queryClient.setQueryData(['auth', 'me', 'permissions'], {
+    permissions: ['EDIT_TICKETS'],
+  });
   return render(
     <QueryClientProvider client={queryClient}>
       <MemoryRouter>

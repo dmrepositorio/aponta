@@ -1,6 +1,8 @@
+import { useHasPermission } from '../../hooks/usePermissions';
+import { TicketKanbanMove } from './TicketKanbanMove';
 import { useMemo, useState } from 'react';
-import type { DragStart, DropResult } from '@hello-pangea/dnd';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useKanbanDrag } from './useKanbanDrag';
+import { useQuery } from '@tanstack/react-query';
 import { api } from '../../lib/api';
 import type { Ticket, TicketStatus } from '../../hooks/useTickets';
 import type { DeskStage } from '../MesaStagesEditor';
@@ -13,14 +15,12 @@ import { useUserScreenConfig } from '../../hooks/useUserScreenConfig';
 import {
   DEFAULT_KANBAN_FIELD_VISIBILITY,
   FINAL_STATUSES,
-  KANBAN_BOARD_CLASS,
   NO_STAGE_COLUMN_ID,
-  RESTRICTED_STAGE_MESSAGE,
   statusColumns,
   type ServiceDesk,
 } from './ticketKanbanCommon';
 import { applySort } from './ticketKanbanSort';
-import { getAllowedStageIds, stageColumnIdFor } from './ticketKanbanStageRules';
+import { stageColumnIdFor } from './ticketKanbanStageRules';
 import {
   TicketKanbanControls,
   TicketKanbanNavigation,
@@ -32,7 +32,6 @@ import { TicketKanbanLoadingBoard } from './TicketKanbanLoadingBoard';
 import { TicketKanbanSortMenu } from './TicketKanbanSortMenu';
 import { TicketKanbanStageBoard } from './TicketKanbanStageBoard';
 import { TicketKanbanStatusBoard } from './TicketKanbanStatusBoard';
-import { useTicketKanbanMoveMutations } from './useTicketKanbanMoveMutations';
 
 // Issue 668: o quadro guarda o estado (mesa, filtros, ordenação, menus, arrasto, recolhimento),
 // as consultas e os tratadores de arrastar; constantes, regras, menus e quadros estão em arquivos
@@ -52,9 +51,9 @@ export function TicketKanban({
   initialServiceDeskId,
   onDeskChange,
 }: TicketKanbanProps) {
-  const queryClient = useQueryClient();
   const user = useAuthStore((state) => state.user);
   const isClient = user?.role === 'CLIENT';
+  const canMove = useHasPermission('EDIT_TICKETS') && !isClient;
 
   const [localDesk, setLocalDesk] = useState(initialServiceDeskId ?? '');
   const selectedDeskId = onDeskChange
@@ -140,17 +139,6 @@ export function TicketKanban({
     },
   });
 
-  const [dropError, setDropError] = useState<string | null>(null);
-  // Set of column ids the currently-dragged card may be dropped on
-  // (including its own origin column, so same-column reordering/no-op stays
-  // enabled). `null` while nothing is being dragged.
-  const [draggingAllowedColumnIds, setDraggingAllowedColumnIds] =
-    useState<Set<string> | null>(null);
-  // O encaixe `proximity` devolve cada passo da rolagem automática do arrastar ao ponto de
-  // encaixe e o quadro não anda até a borda (medido em Chromium, DMTE-527 AC-09): sem encaixe enquanto arrasta.
-  const [isDragging, setIsDragging] = useState(false);
-  const draggableBoardClass = cn(KANBAN_BOARD_CLASS, isDragging && 'snap-none');
-
   // TiFlux parity: columns (status or stage) can be individually collapsed
   // to a thin strip, independent of which mesa/mode is active. Keyed by
   // column id, so the map is naturally shared across both render modes.
@@ -177,50 +165,16 @@ export function TicketKanban({
     enabled: stageMode,
   });
 
-  const { mutateStatus, mutateStage } = useTicketKanbanMoveMutations({
-    queryClient,
+  const {
+    dropError,
     setDropError,
-  });
-
-  const onDragStart = (start: DragStart) => {
-    setIsDragging(true);
-    if (!stageMode) return;
-    const ticket = tickets.find((t) => t.id === start.draggableId);
-    if (!ticket) return;
-    const allowed = getAllowedStageIds(ticket, stages);
-    allowed.add(start.source.droppableId);
-    setDraggingAllowedColumnIds(allowed);
-  };
-
-  const onDragEnd = (result: DropResult) => {
-    const { destination, source, draggableId } = result;
-    setIsDragging(false);
-    setDraggingAllowedColumnIds(null);
-
-    if (!destination) return;
-    if (destination.droppableId === source.droppableId) return; // Same column: no-op
-
-    if (!stageMode) {
-      mutateStatus({
-        id: draggableId,
-        status: destination.droppableId as TicketStatus,
-      });
-      return;
-    }
-
-    if (destination.droppableId === NO_STAGE_COLUMN_ID) return; // No backend operation to unset a stage
-
-    const ticket = tickets.find((t) => t.id === draggableId);
-    if (!ticket) return;
-
-    const allowed = getAllowedStageIds(ticket, stages);
-    if (!allowed.has(destination.droppableId)) {
-      setDropError(RESTRICTED_STAGE_MESSAGE);
-      return;
-    }
-    setDropError(null);
-    mutateStage({ id: draggableId, stageId: destination.droppableId });
-  };
+    mutateStatus,
+    mutateStage,
+    onDragStart,
+    onDragEnd,
+    draggableBoardClass,
+    draggingAllowedColumnIds,
+  } = useKanbanDrag(tickets, stages, effectiveGroupBy, canMove);
 
   // TiFlux parity: a dedicated "Mesa" dropdown above the columns, always
   // visible regardless of loading/error/fallback state, so switching mesas
@@ -371,21 +325,29 @@ export function TicketKanban({
         toolbar={toolbar}
       >
         {(visible) => (
-          <TicketKanbanStageBoard
-            dropError={dropError}
-            setDropError={setDropError}
+          <TicketKanbanMove
+            enabled={canMove}
+            byStage={true}
             stages={stages}
-            onDragStart={onDragStart}
-            onDragEnd={onDragEnd}
-            draggableBoardClass={draggableBoardClass}
-            collapsedIds={collapsedIds}
-            stageColumns={visible}
-            draggingAllowedColumnIds={draggingAllowedColumnIds}
-            isClient={isClient}
-            hasInitialStage={hasInitialStage}
-            toggleColumnCollapsed={toggleColumnCollapsed}
-            visibleCardFields={visibleCardFields}
-          />
+            moveStage={mutateStage}
+            moveStatus={mutateStatus}
+          >
+            <TicketKanbanStageBoard
+              dropError={dropError}
+              setDropError={setDropError}
+              stages={stages}
+              onDragStart={onDragStart}
+              onDragEnd={onDragEnd}
+              draggableBoardClass={draggableBoardClass}
+              collapsedIds={collapsedIds}
+              stageColumns={visible}
+              draggingAllowedColumnIds={draggingAllowedColumnIds}
+              isClient={isClient}
+              hasInitialStage={hasInitialStage}
+              toggleColumnCollapsed={toggleColumnCollapsed}
+              visibleCardFields={visibleCardFields}
+            />
+          </TicketKanbanMove>
         )}
       </TicketKanbanNavigation>
     );
@@ -423,17 +385,30 @@ export function TicketKanban({
         toolbar={toolbar}
       >
         {(visible) => (
-          <TicketKanbanStatusBoard
-            onDragStart={onDragStart}
-            onDragEnd={onDragEnd}
-            draggableBoardClass={draggableBoardClass}
-            collapsedIds={collapsedIds}
-            grouped={grouped}
-            visibleStatuses={visible.map((col) => col.id)}
-            isClient={isClient}
-            toggleColumnCollapsed={toggleColumnCollapsed}
-            visibleCardFields={visibleCardFields}
-          />
+          <TicketKanbanMove
+            enabled={canMove}
+            byStage={false}
+            stages={stages}
+            moveStage={mutateStage}
+            moveStatus={mutateStatus}
+          >
+            {dropError && (
+              <EzAlert variant="error" onClose={() => setDropError(null)}>
+                {dropError}
+              </EzAlert>
+            )}{' '}
+            <TicketKanbanStatusBoard
+              onDragStart={onDragStart}
+              onDragEnd={onDragEnd}
+              draggableBoardClass={draggableBoardClass}
+              collapsedIds={collapsedIds}
+              grouped={grouped}
+              visibleStatuses={visible.map((col) => col.id)}
+              isClient={isClient}
+              toggleColumnCollapsed={toggleColumnCollapsed}
+              visibleCardFields={visibleCardFields}
+            />
+          </TicketKanbanMove>
         )}
       </TicketKanbanNavigation>
     );

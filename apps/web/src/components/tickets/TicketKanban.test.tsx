@@ -102,6 +102,7 @@ vi.mock('@hello-pangea/dnd', () => ({
 const baseTicket: Ticket = {
   id: 't1',
   protocol: 'AP-2026-0001',
+  allowedStatuses: ['IN_PROGRESS'],
   title: 'Printer broken',
   description: 'desc',
   status: 'OPEN',
@@ -171,6 +172,9 @@ async function renderKanban(props: {
 }) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
+  });
+  queryClient.setQueryData(['auth', 'me', 'permissions'], {
+    permissions: ['EDIT_TICKETS'],
   });
   const view = render(
     <QueryClientProvider client={queryClient}>

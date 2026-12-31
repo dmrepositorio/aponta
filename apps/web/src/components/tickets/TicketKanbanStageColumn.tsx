@@ -1,3 +1,4 @@
+import { useKanbanMove } from './TicketKanbanMove';
 // Coluna aberta do quadro por estágio (issue 668).
 import {
   Draggable,
@@ -45,6 +46,8 @@ export function TicketKanbanStageColumn({
   isClient: boolean;
   visibleCardFields: TicketKanbanCardVisibleFields;
 }) {
+  const canMove = Boolean(useKanbanMove()) && !isClient;
+
   return (
     <div
       ref={provided.innerRef}
@@ -96,7 +99,7 @@ export function TicketKanbanStageColumn({
               key={ticket.id}
               draggableId={ticket.id}
               index={index}
-              isDragDisabled={isClient || !isDraggable}
+              isDragDisabled={!canMove || !isDraggable}
             >
               {(dragProvided, dragSnapshot) => (
                 <div

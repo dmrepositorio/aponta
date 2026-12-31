@@ -1,3 +1,6 @@
+import { useKanbanMove } from './TicketKanbanMove';
+import { getAllowedStageIds } from './ticketKanbanStageRules';
+import { ArrowRightLeft } from 'lucide-react';
 import type { MouseEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { MoreVertical } from 'lucide-react';
@@ -65,6 +68,12 @@ export function TicketKanbanCard({
   groupBy,
 }: TicketKanbanCardProps) {
   const openInTab = useOpenInTab();
+  const movement = useKanbanMove();
+  const canMove =
+    movement &&
+    (movement.byStage
+      ? getAllowedStageIds(ticket, movement.stages).size > 0
+      : ticket.status !== 'CLOSED');
   const now = new Date();
   const path = `/tickets/${ticket.id}`;
   const tabTitle = `#${ticket.protocol} - ${ticket.title}`;
@@ -122,7 +131,9 @@ export function TicketKanbanCard({
         className="block rounded-[8px] focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="flex min-w-0 items-center gap-2 pr-6">
+          <span
+            className={`flex min-w-0 items-center gap-2 ${canMove ? 'pr-16' : 'pr-6'}`}
+          >
             <span className="font-mono text-[12px] font-medium text-gray-600 [overflow-wrap:anywhere]">
               #{ticket.protocol}
             </span>
@@ -184,6 +195,17 @@ export function TicketKanbanCard({
         )}
       </Link>
       <div className="absolute right-3 top-3 flex items-center gap-1">
+        {movement && canMove && (
+          <button
+            type="button"
+            aria-label={'Mover ' + ticket.protocol}
+            title="Mover chamado"
+            onClick={() => movement.open(ticket)}
+            className="ez-focus -my-1.5 inline-flex size-8 items-center justify-center rounded-control text-gray-600 hover:bg-gray-100 hover:text-brand-700"
+          >
+            <ArrowRightLeft size={16} />
+          </button>
+        )}
         <EzDropdown
           align="right"
           trigger={<MoreVertical className="h-4 w-4 text-gray-400" />}

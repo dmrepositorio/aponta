@@ -33,7 +33,7 @@ export function useTicketKanbanMoveMutations({
       queryClient.setQueriesData<TicketsPage>(
         { queryKey: ['tickets'] },
         (old) => {
-          if (!old) return old;
+          if (!Array.isArray(old?.data)) return old;
           return {
             ...old,
             data: old.data.map((t) => (t.id === id ? { ...t, status } : t)),
@@ -42,10 +42,11 @@ export function useTicketKanbanMoveMutations({
       );
       return { previousQueries };
     },
-    onError: (_err, _vars, context) => {
+    onError: (err, _vars, context) => {
       context?.previousQueries?.forEach(([key, value]) => {
         queryClient.setQueryData(key, value);
       });
+      setDropError(extractErrorMessage(err));
     },
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ['tickets'] });
@@ -67,7 +68,7 @@ export function useTicketKanbanMoveMutations({
       queryClient.setQueriesData<TicketsPage>(
         { queryKey: ['tickets'] },
         (old) => {
-          if (!old) return old;
+          if (!Array.isArray(old?.data)) return old;
           return {
             ...old,
             data: old.data.map((t) => (t.id === id ? { ...t, stageId } : t)),
