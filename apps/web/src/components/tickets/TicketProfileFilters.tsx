@@ -89,7 +89,7 @@ function ProfileFilter({
       }}
       open={showHint}
       content={
-        <span className="max-w-56 whitespace-normal text-center">
+        <span className="min-w-56 whitespace-normal text-center">
           {explanation}
         </span>
       }
