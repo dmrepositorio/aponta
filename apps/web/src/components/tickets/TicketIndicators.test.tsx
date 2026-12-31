@@ -168,3 +168,22 @@ it.each([
     expect(screen.queryByText(/agenda/i)).toBeNull();
   },
 );
+it('apresenta a orientação gerencial sem transformar a sugestão em ação', () => {
+  const { rerender } = render(
+    <TicketSlaCell ticket={sample({ nextStep: 'Atribuir responsável' })} />,
+  );
+  expect(screen.getByText('Próximo passo')).toBeVisible();
+  expect(screen.getByText('Atribuir responsável')).toBeVisible();
+  expect(screen.queryByRole('button')).toBeNull();
+  rerender(<TicketSlaCell ticket={sample()} />);
+  expect(screen.queryByText('Próximo passo')).toBeNull();
+  rerender(
+    <TicketSlaCell
+      ticket={{
+        ...sample({ nextStep: 'Atribuir responsável' }),
+        status: 'CLOSED',
+      }}
+    />,
+  );
+  expect(screen.queryByText('Atribuir responsável')).toBeNull();
+});
