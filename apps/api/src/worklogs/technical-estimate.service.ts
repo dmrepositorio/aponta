@@ -1,3 +1,4 @@
+import { estimateConsumption } from './estimate-consumption';
 import { applyTechnicalDeadline } from './technical-deadline';
 import {
   BadRequestException,
@@ -132,15 +133,7 @@ export class TechnicalEstimateService {
       where: { ticketId, voidedAt: null },
       _sum: { minutes: true },
     });
-    let consumedMinutes = 0;
-    let pendingMinutes = 0;
-    for (const { approvalStatus, _sum } of totals) {
-      if (approvalStatus === 'REJECTED') continue;
-      const minutes = _sum.minutes ?? 0;
-      consumedMinutes += minutes;
-      if (approvalStatus === 'PENDING') pendingMinutes += minutes;
-    }
-    return { consumedMinutes, pendingMinutes };
+    return estimateConsumption(totals);
   }
 
   async read(ticketId: string, user: CurrentUserPayload) {

@@ -1,3 +1,4 @@
+import { estimateConsumption } from '../worklogs/estimate-consumption';
 import { BadRequestException } from '@nestjs/common';
 import { Prisma, Role, Ticket } from '@prisma/client';
 import { technicalDueAt } from '../scheduling/technical-calendar';
@@ -9,7 +10,10 @@ export type DeadlineChange = {
   previousDeadline: string | null;
 };
 
-interface TechnicalIndicators {
+export interface TechnicalIndicators {
+  effort:
+    | ({ minutes: number | null } & ReturnType<typeof estimateConsumption>)
+    | null;
   deadlineChange?: DeadlineChange;
 }
 
@@ -113,6 +117,34 @@ function deadlineChange({
   return undefined;
 }
 
+async function workByTicket(
+  ctx: TicketOperationContext,
+  ticketIds: string[],
+  access: Prisma.TicketWhereInput[],
+) {
+  try {
+    const groups = await ctx.prisma.worklog.groupBy({
+      by: ['ticketId', 'approvalStatus'],
+      where: {
+        ticketId: { in: ticketIds },
+        voidedAt: null,
+        ticket: { AND: access },
+      },
+      _sum: { minutes: true },
+    });
+    const grouped = new Map<string, typeof groups>();
+    for (const entry of groups) {
+      const rows = grouped.get(entry.ticketId) ?? [];
+      rows.push(entry);
+      grouped.set(entry.ticketId, rows);
+    }
+    return grouped;
+  } catch {
+    ctx.logger.log('Consumo de horas indisponível para a página de chamados.');
+    return null;
+  }
+}
+
 export async function technicalIndicators(
   ctx: TicketOperationContext,
   active: Ticket[],
@@ -127,21 +159,34 @@ export async function technicalIndicators(
     const deadlines = new Map(
       active.map((ticket) => [ticket.id, ticket.resolveDeadline?.getTime()]),
     );
+    const access = [scope, { serviceDesk }];
     const rows = await ctx.prisma.ticket.findMany({
       where: {
         id: { in: [...deadlines.keys()] },
-        AND: [scope, { serviceDesk }],
+        AND: access,
       },
       select: projection,
     });
-    for (const row of rows) {
-      if (
-        !deadlines.has(row.id) ||
-        deadlines.get(row.id) !== row.resolveDeadline?.getTime()
-      )
-        continue;
+    const visible = rows.filter(
+      (row) =>
+        deadlines.has(row.id) &&
+        deadlines.get(row.id) === row.resolveDeadline?.getTime(),
+    );
+    if (!visible.length) return result;
+    const work = await workByTicket(
+      ctx,
+      visible.map((row) => row.id),
+      access,
+    );
+    for (const row of visible) {
       const change = deadlineChange(row);
-      if (change) result.set(row.id, { deadlineChange: change });
+      const effort = work
+        ? {
+            minutes: row.technicalEstimate?.minutes ?? null,
+            ...estimateConsumption(work.get(row.id) ?? []),
+          }
+        : null;
+      result.set(row.id, { effort, ...(change && { deadlineChange: change }) });
     }
   } catch {
     ctx.logger.log(

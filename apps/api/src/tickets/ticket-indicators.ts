@@ -1,6 +1,6 @@
 import { TicketOperationContext } from './ticket-operation-context';
 import {
-  DeadlineChange,
+  TechnicalIndicators,
   technicalIndicators,
 } from './ticket-technical-indicators';
 import { Prisma, Role, Ticket, TicketStatus } from '@prisma/client';
@@ -10,8 +10,7 @@ import { TicketQueryDto } from './dto/ticket-query.dto';
 
 export interface TicketIndicators {
   effectiveResolveDeadline: string | null;
-  internal?: {
-    deadlineChange?: DeadlineChange;
+  internal?: Partial<TechnicalIndicators> & {
     asOf: string;
     effectiveResponseDeadline: string | null;
     slaPercent: number | null;
