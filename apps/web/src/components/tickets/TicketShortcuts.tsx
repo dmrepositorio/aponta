@@ -26,7 +26,7 @@ type ShortcutPatch = Pick<
 >;
 
 /** Ligar um atalho assume o recorte de status: a API sobrepõe `status`/`closedOnly` a estes filtros, e o botão aceso mentiria. */
-const CLEAR_STATUS_FILTERS: ShortcutPatch = {
+export const CLEAR_STATUS_FILTERS: ShortcutPatch = {
   status: undefined,
   closedOnly: undefined,
   notClosed: undefined,

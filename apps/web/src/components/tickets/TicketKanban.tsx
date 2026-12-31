@@ -36,15 +36,7 @@ interface TicketKanbanProps {
   tickets: Ticket[];
   isLoading: boolean;
   isError: boolean;
-  /**
-   * Mesa (service desk) inicial, usada apenas para semear a seleção do
-   * seletor de Mesa dedicado do Kanban (ex. ao chegar de um link do
-   * Dashboard com `?serviceDeskId=...`). Depois da primeira renderização, a
-   * escolha de mesa vive inteiramente dentro do Kanban — como no TiFlux,
-   * onde o seletor "Mesa: <nome>" do quadro é independente de qualquer
-   * filtro da tela de Lista — e não é mais sincronizada com o filtro
-   * "Departamento" de `TicketFilters`.
-   */
+  onDeskChange?: (desk: string) => void;
   initialServiceDeskId?: string;
 }
 
@@ -53,18 +45,16 @@ export function TicketKanban({
   isLoading,
   isError,
   initialServiceDeskId,
+  onDeskChange,
 }: TicketKanbanProps) {
   const queryClient = useQueryClient();
   const user = useAuthStore((state) => state.user);
   const isClient = user?.role === 'CLIENT';
 
-  // Dedicated Mesa selector (TiFlux parity): lives entirely inside the
-  // Kanban, independent of the "Departamento" filter used by Lista/Grade.
-  // Seeded once from `initialServiceDeskId`; further changes come only from
-  // the dropdown below, not from the parent re-rendering with a new prop.
-  const [selectedDeskId, setSelectedDeskId] = useState<string>(
-    initialServiceDeskId ?? '',
-  );
+  const [localDesk, setLocalDesk] = useState(initialServiceDeskId ?? '');
+  const selectedDeskId = onDeskChange
+    ? (initialServiceDeskId ?? '')
+    : localDesk;
   const stageMode = Boolean(selectedDeskId);
 
   // D6c "Configurações": Agrupar por (Estágio padrão, Status, Responsável,
@@ -249,7 +239,11 @@ export function TicketKanban({
         aria-label="Mesa"
         data-testid="kanban-mesa-select"
         value={selectedDeskId}
-        onChange={(e) => setSelectedDeskId(e.target.value)}
+        onChange={(e) => {
+          setSelectedAgentIds(new Set());
+          setDropError(null);
+          (onDeskChange ?? setLocalDesk)(e.target.value);
+        }}
       >
         <option value="">Mesa: Todas</option>
         {serviceDesks.map((desk) => (

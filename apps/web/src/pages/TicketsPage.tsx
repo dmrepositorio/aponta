@@ -1,3 +1,4 @@
+import { TicketProfileFilters } from '../components/tickets/TicketProfileFilters';
 import { useState, useEffect, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { TicketListPagination } from '../components/tickets/TicketListPagination';
@@ -185,6 +186,7 @@ export function TicketsPage() {
           openInTab(`/tickets/search?${params}`, 'Busca avançada');
         }}
         isSearching={isFetching}
+        total={isFetching || isError ? undefined : meta?.total}
       />
 
       {/* Anuncia o resultado a leitores de tela quando a busca ou os filtros mudam a contagem. */}
@@ -195,21 +197,27 @@ export function TicketsPage() {
         </p>
       )}
 
-      {viewMode === 'list' && (
-        <TicketShortcuts
-          role={user?.role}
-          status={filters.status}
-          closedOnly={filters.closedOnly}
-          mine={filters.mine}
-          unassigned={filters.unassigned}
-          overdue={filters.overdue}
-          paused={filters.paused}
-          onSelect={(patch) =>
-            setFilters((prev) => ({ ...prev, ...patch, page: 1 }))
-          }
-        />
-      )}
-
+      <TicketProfileFilters
+        role={user?.role}
+        filters={filters}
+        select={setFilters}
+        list={viewMode === 'list'}
+      >
+        {viewMode === 'list' && (
+          <TicketShortcuts
+            role={user?.role}
+            status={filters.status}
+            closedOnly={filters.closedOnly}
+            mine={filters.mine}
+            unassigned={filters.unassigned}
+            overdue={filters.overdue}
+            paused={filters.paused}
+            onSelect={(patch) =>
+              setFilters((prev) => ({ ...prev, ...patch, page: 1 }))
+            }
+          />
+        )}
+      </TicketProfileFilters>
       {viewMode === 'list' && (
         <TicketActiveFilters
           filters={filters}
@@ -254,15 +262,21 @@ export function TicketsPage() {
               filtros.
             </EzAlert>
           ) : (
-            meta && (
-              <p className="text-sm text-gray-500">{countLabel(meta.total)}</p>
-            )
+            meta && <p className="sr-only">{countLabel(meta.total)}</p>
           )}
           <TicketKanban
             tickets={tickets}
             isLoading={isLoading}
             isError={isError}
             initialServiceDeskId={filters.serviceDeskId}
+            onDeskChange={(desk) =>
+              setFilters((prev) => ({
+                ...prev,
+                serviceDeskId: desk || undefined,
+                stageId: undefined,
+                page: 1,
+              }))
+            }
           />
         </div>
       ) : (

@@ -114,7 +114,7 @@ it('consulta e aplica o mesmo recorte da mesa nos atalhos do quadro', async () =
   const user = userEvent.setup();
   openTickets('AGENT', '/?serviceDeskId=desk&search=perfil&page=2');
   const mine = await screen.findByRole('button', { name: /Meus chamados/ });
-  expect(mine).toHaveTextContent('1');
+  await waitFor(() => expect(mine).toHaveTextContent('1'));
   const request = (limit: number) =>
     expect.objectContaining({
       params: expect.objectContaining({

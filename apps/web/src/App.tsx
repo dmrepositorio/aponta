@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { useAuthStore } from './stores/authStore';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { AppLayout } from './components/layout/AppLayout';
@@ -30,16 +32,18 @@ import { ScheduledJobsPage } from './pages/ScheduledJobsPage';
 import { SchedulePage } from './pages/SchedulePage';
 import { ReleasesRoute } from './pages/ReleasesPage';
 
-/**
- * App-wide Tanstack Query client. The provider lives here (rather than in
- * main.tsx) alongside the router so `<App />` stays self-contained: any test
- * that renders the app gets a working query context without extra wrappers.
- * Tests that exercise query-backed components directly create their own
- * client (typically with `retry: false`).
- */
-const queryClient = new QueryClient();
-
+// A troca de sessão precisa descartar também observadores com keepPreviousData.
 export function App() {
+  const user = useAuthStore((state) => state.user);
+  return (
+    <SessionApp
+      key={JSON.stringify([user?.sub, user?.organizationId, user?.role])}
+    />
+  );
+}
+
+function SessionApp() {
+  const [queryClient] = useState(() => new QueryClient());
   return (
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
