@@ -5,7 +5,11 @@
   padding-block: 1.5rem;
 }
 
-.login-message,
+.login-story {
+  grid-area: 1 / 1;
+}
+
+.login-feature,
 .login-steps {
   display: none;
 }
@@ -22,22 +26,58 @@
     flex-direction: column;
     justify-content: space-between;
     align-items: start;
-    gap: 3rem;
-    padding: clamp(3rem, 10vh, 8rem) 5vw;
+    gap: 2rem;
+    padding: clamp(3rem, 8vh, 8rem) 5vw;
     color: white;
     background:
       linear-gradient(0deg, #04151eef, transparent 46%),
       linear-gradient(90deg, #081925ed, #07182696 49%, transparent 80%),
-      url('../assets/atendimento.webp') 81% center / cover no-repeat #071826;
+      var(--campaign-photo) 81% center / cover no-repeat #071826;
   }
 
+  .login-feature {
+    display: block;
+  }
+  .login-controls {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 1rem;
+    font-size: 0.875rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .login-controls button {
+    display: grid;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 50%;
+    background: #07182666;
+    border: 1px solid #ffffff66;
+    cursor: pointer;
+  }
+  .login-controls button:hover {
+    background: #ffffff33;
+  }
+  .login-controls button:focus-visible {
+    outline: 2px solid white;
+    outline-offset: 2px;
+  }
+  .login-controls svg {
+    width: 1.125rem;
+    height: 1.125rem;
+  }
+  .login-controls span {
+    min-width: 3.5rem;
+    text-align: center;
+  }
   .login-message {
     display: grid;
     gap: 1.5rem;
   }
 
   .login-message p:first-child {
-    font-size: clamp(2.25rem, 4vw, 5rem);
+    font-size: clamp(2rem, 3.65vw, 5rem);
     font-weight: 800;
     letter-spacing: -0.045em;
     line-height: 1.07;
@@ -49,7 +89,8 @@
   }
 
   .login-message p:last-child {
-    max-width: min(33ch, 25vw);
+    min-height: 4.5em;
+    max-width: min(33ch, 26vw);
     font-size: clamp(1rem, 1.3vw, 1.45rem);
     line-height: 1.5;
   }
