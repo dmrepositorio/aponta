@@ -28,7 +28,7 @@ const event = {
     author: { name: 'Nome protegido' },
     attachments: [{ fileUrl: '/uploads/privado.pdf' }],
   },
-  authorRole: Role.AGENT,
+  authorRole: Role.AGENT as Role,
   requesterEmail,
   agentEmail,
   authorEmail: agentEmail,
@@ -42,7 +42,10 @@ const defaults = {
   IMAP_PASS: 'synthetic-only',
 };
 
-async function setup(overrides: Record<string, string> = {}, portal = false) {
+async function setup(
+  overrides: Record<string, string | undefined> = {},
+  portal = false,
+) {
   const env = { ...defaults, ...overrides };
   const sendEmail = jest.fn().mockResolvedValue(true);
   const moduleRef = await Test.createTestingModule({

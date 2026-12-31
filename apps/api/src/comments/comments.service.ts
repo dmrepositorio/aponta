@@ -125,6 +125,7 @@ export class CommentsService {
       this.eventEmitter.emit('ticket.commented', {
         ticket,
         comment,
+        authorRole: currentUser.role,
         authorEmail: comment.author?.email,
         requesterEmail: ticket.requester?.email,
         agentEmail: ticket.agent?.email,

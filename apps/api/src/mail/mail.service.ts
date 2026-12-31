@@ -1,5 +1,6 @@
 import { Injectable, Logger, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { conversationIcon } from './conversation-icon';
 import * as nodemailer from 'nodemailer';
 import { PrismaService } from '../prisma/prisma.service';
 import { normalizeEmail } from '../users/dto/transforms';
@@ -10,6 +11,7 @@ export interface SendEmailOptions {
   text: string;
   html?: string;
   replyTo?: string;
+  includeConversationIcon?: boolean;
 }
 
 @Injectable()
@@ -75,6 +77,9 @@ export class MailService {
         subject: options.subject,
         text: options.text,
         html: options.html,
+        ...(options.includeConversationIcon
+          ? { attachments: [conversationIcon] }
+          : {}),
         ...(options.replyTo ? { replyTo: options.replyTo } : {}),
       });
       return true;

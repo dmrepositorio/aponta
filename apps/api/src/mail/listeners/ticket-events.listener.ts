@@ -1,5 +1,10 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
+import { Role } from '@prisma/client';
+import { isEmail } from 'class-validator';
+import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
+import { MaskAccess } from '../../comments/mask-access';
+import { publicReplyEmail } from '../public-reply-email';
 import { MailService } from '../mail.service';
 import { ConfigService } from '@nestjs/config';
 
@@ -10,7 +15,8 @@ interface TicketPayload {
 }
 
 interface CommentPayload extends TicketPayload {
-  comment: any;
+  comment: { isInternal: boolean; content?: string; authorId?: string };
+  authorRole?: Role;
   authorEmail?: string;
 }
 
@@ -22,6 +28,8 @@ export class TicketEventsListener {
   constructor(
     private readonly mailService: MailService,
     private readonly configService: ConfigService,
+    @Optional() private readonly flags?: FeatureFlagsService,
+    @Optional() private readonly masks?: MaskAccess,
   ) {
     this.appUrl =
       this.configService.get<string>('WEB_ORIGIN') || 'http://localhost:3000';
@@ -79,6 +87,42 @@ export class TicketEventsListener {
     });
   }
 
+  private monitoredMailbox() {
+    const configured =
+      this.configService.get('IMAP_ENABLED') === 'true' &&
+      ['IMAP_HOST', 'IMAP_USER', 'IMAP_PASS'].every((key) =>
+        this.configService.get<string>(key)?.trim(),
+      );
+    return configured && this.replyTo && isEmail(this.replyTo)
+      ? this.replyTo
+      : undefined;
+  }
+
+  private async teamReply(payload: CommentPayload) {
+    const { authorRole, comment } = payload;
+    if (
+      !this.flags?.isEnabled('public-reply-email') ||
+      !this.masks ||
+      !authorRole ||
+      !comment.authorId ||
+      !comment.content ||
+      comment.isInternal !== false
+    )
+      return;
+    // A diferença entre e-mails não prova autoria de equipe (ex.: Cliente Master).
+    const kind = await this.masks.authorKindFor({
+      id: comment.authorId,
+      role: authorRole,
+    });
+    if (kind !== 'TEAM') return;
+    return publicReplyEmail(
+      this.appUrl,
+      payload.ticket,
+      comment.content,
+      this.monitoredMailbox(),
+    );
+  }
+
   @OnEvent('ticket.commented')
   async handleTicketCommentedEvent(payload: CommentPayload) {
     if (payload.comment.isInternal) return;
@@ -87,11 +131,14 @@ export class TicketEventsListener {
       payload.authorEmail !== payload.requesterEmail &&
       payload.requesterEmail
     ) {
+      const reply = await this.teamReply(payload);
       await this.mailService.sendEmail({
         to: payload.requesterEmail,
-        replyTo: this.replyTo,
         subject: `[Aponta] Nova resposta no chamado ${payload.ticket.protocol}`,
-        text: `Olá!\n\nHá um novo comentário no seu chamado "${payload.ticket.title}".\n\nConfira:\n${this.appUrl}/tickets/${payload.ticket.id}`,
+        ...(reply ?? {
+          replyTo: this.replyTo,
+          text: `Olá!\n\nHá um novo comentário no seu chamado "${payload.ticket.title}".\n\nConfira:\n${this.appUrl}/tickets/${payload.ticket.id}`,
+        }),
       });
     }
 
