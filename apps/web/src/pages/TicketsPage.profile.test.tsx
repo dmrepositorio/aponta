@@ -20,7 +20,8 @@ function openTickets(role: Role, url = '/', preference = {}) {
     token: 'test',
     user: { sub: role, email: 'test@example.test', role },
   });
-  vi.mocked(api.get).mockImplementation(async (path) => {
+  vi.mocked(api.get).mockImplementation(async (path, config) => {
+    const unassigned = config?.params?.unassigned === 'true';
     if (path === '/me/screen-preferences/tickets-kanban')
       return { data: preference };
     if (path.startsWith('/me/screen-preferences/')) return { data: {} };
@@ -46,12 +47,13 @@ function openTickets(role: Role, url = '/', preference = {}) {
             {
               id: 't',
               protocol: 'TEST-1',
-              title: 'Teste de perfil',
+              title: unassigned ? 'Sem atendente' : 'Teste de perfil',
               status: 'OPEN',
               priority: 'HIGH',
               stageId: 'stage',
               serviceDeskId: 'desk',
-              agent: { id: 'a', name: 'Ana' },
+              agentId: unassigned ? null : 'a',
+              agent: unassigned ? null : { id: 'a', name: 'Ana' },
             },
           ],
           meta: { total: 1, page: 1, totalPages: 1, limit: 20 },
@@ -178,4 +180,47 @@ it('o Master mantém a alternância de Lista e Kanban em vez do acompanhamento p
     screen.queryByRole('region', { name: 'Acompanhamento' }),
   ).not.toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Kanban' })).toBeVisible();
+});
+
+it('mantém o total do quadro visível também no celular', async () => {
+  openTickets('AGENT');
+  const heading = screen.getByRole('heading', { level: 1 });
+  const total = await within(heading).findByText('1');
+  expect(total).not.toHaveClass('hidden');
+  expect(total).not.toHaveClass('sr-only');
+});
+
+it('descarta o filtro de avatar que perdeu seu controle em Sem responsável', async () => {
+  const user = userEvent.setup();
+  openTickets('AGENT');
+  const avatar = () => screen.findByRole('button', { name: 'Filtrar por Ana' });
+  await user.click(await avatar());
+  const shortcut = screen.getByRole('button', { name: /Sem responsável/ });
+  await user.click(shortcut);
+  expect(await screen.findByText('Sem atendente')).toBeVisible();
+  await user.click(shortcut);
+  expect(await avatar()).toHaveAttribute('aria-pressed', 'false');
+});
+
+it('remove os cartões anteriores enquanto a nova mesa está carregando', async () => {
+  const user = userEvent.setup();
+  openTickets('AGENT');
+  await screen.findByText('Teste de perfil');
+  const previous = vi.mocked(api.get).getMockImplementation()!;
+  vi.mocked(api.get).mockImplementation((path, config) =>
+    path === '/tickets' && config?.params?.serviceDeskId === 'desk'
+      ? new Promise(() => {})
+      : previous(path, config),
+  );
+  await user.click(screen.getByRole('combobox', { name: 'Mesa' }));
+  await user.click(await screen.findByRole('option', { name: /Suporte/ }));
+  await waitFor(() =>
+    expect(api.get).toHaveBeenCalledWith(
+      '/tickets',
+      expect.objectContaining({
+        params: expect.objectContaining({ serviceDeskId: 'desk', limit: 20 }),
+      }),
+    ),
+  );
+  expect(screen.queryByText('Teste de perfil')).not.toBeInTheDocument();
 });
