@@ -93,6 +93,31 @@ describe('ImapService', () => {
     expect(client.logout).toHaveBeenCalled();
   });
 
+  it.each([
+    ['Sem protocolo', 'Re: AP-2026-0007'],
+    ['Re: AP-2026-0007', 'Sem protocolo'],
+  ])('entrega ambos os assuntos em ordem, %s e %s', async (first, second) => {
+    const subjects: string[] = [];
+    eventEmitter.on('mail.inbound.received', ({ subject }) =>
+      subjects.push(subject),
+    );
+    client.search.mockResolvedValue([13, 1001]);
+    client.fetchOne.mockResolvedValueOnce({
+      uid: 13,
+      source: Buffer.from('first'),
+    });
+    for (const subject of [first, second]) {
+      (simpleParser as jest.Mock).mockResolvedValueOnce({
+        subject,
+        text: 'Resposta',
+        from: { value: [{ address: 'test@example.invalid' }] },
+      });
+    }
+    await service.pollInbox();
+    expect(subjects).toEqual([first, second]);
+    expect(client.messageFlagsAdd).toHaveBeenCalledTimes(2);
+  });
+
   it('termina cada leitura antes de marcar e buscar o próximo UID', async () => {
     const commands: string[] = [];
     client.search.mockResolvedValue([13, 1001]);
