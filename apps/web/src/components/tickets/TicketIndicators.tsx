@@ -70,7 +70,7 @@ export function TicketIndicators({ ticket }: { ticket: Ticket }) {
           value={slaPercent}
           sizeClass="h-1.5"
           colorClass={
-            breached ? 'bg-red-600' : risk ? 'bg-amber-500' : 'bg-brand-600'
+            breached ? 'bg-red-600' : risk ? 'bg-yellow-500' : 'bg-brand-600'
           }
         />
       )}
