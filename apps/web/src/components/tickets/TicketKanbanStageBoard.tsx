@@ -1,4 +1,5 @@
 // Quadro agrupado por estágio da mesa, com arrastar entre estágios permitidos (issue 668).
+import { useEffect, useRef } from 'react';
 import {
   DragDropContext,
   Droppable,
@@ -10,6 +11,7 @@ import type { DeskStage } from '../MesaStagesEditor';
 import { EzAlert } from '../ds';
 import {
   NO_STAGE_COLUMN_ID,
+  RESTRICTED_STAGE_MESSAGE,
   boardStyle,
   stripRight,
 } from './ticketKanbanCommon';
@@ -51,6 +53,49 @@ export function TicketKanbanStageBoard({
   toggleColumnCollapsed: (columnId: string, collapsed: boolean) => void;
   visibleCardFields: TicketKanbanCardVisibleFields;
 }) {
+  const board = useRef<HTMLDivElement>(null);
+  const releasedOnRestrictedStage = useRef(false);
+
+  // O DnD devolve destination nulo tanto fora do quadro quanto em coluna
+  // desabilitada. Registre a soltura antes que o cartão volte à origem.
+  useEffect(() => {
+    if (!draggingAllowedColumnIds) return;
+    function captureRelease(event: MouseEvent | TouchEvent) {
+      const point = 'changedTouches' in event ? event.changedTouches[0] : event;
+      if (!point) return;
+      const restricted = document
+        .elementFromPoint(point.clientX, point.clientY)
+        ?.closest('[data-restricted-stage]');
+      releasedOnRestrictedStage.current = Boolean(
+        restricted && board.current?.contains(restricted),
+      );
+    }
+    window.addEventListener('mouseup', captureRelease, true);
+    window.addEventListener('touchend', captureRelease, true);
+    return () => {
+      window.removeEventListener('mouseup', captureRelease, true);
+      window.removeEventListener('touchend', captureRelease, true);
+    };
+  }, [draggingAllowedColumnIds]);
+
+  function startStageDrag(start: DragStart) {
+    releasedOnRestrictedStage.current = false;
+    setDropError(null);
+    onDragStart(start);
+  }
+
+  function finishStageDrag(result: DropResult) {
+    if (
+      result.reason === 'DROP' &&
+      result.mode === 'FLUID' &&
+      !result.destination &&
+      releasedOnRestrictedStage.current
+    ) {
+      setDropError(RESTRICTED_STAGE_MESSAGE);
+    }
+    onDragEnd(result);
+  }
+
   return (
     <>
       {dropError && (
@@ -63,8 +108,9 @@ export function TicketKanbanStageBoard({
           Esta mesa ainda não possui estágios configurados.
         </EzAlert>
       )}
-      <DragDropContext onDragStart={onDragStart} onDragEnd={onDragEnd}>
+      <DragDropContext onDragStart={startStageDrag} onDragEnd={finishStageDrag}>
         <div
+          ref={board}
           data-testid="kanban-board"
           className={draggableBoardClass}
           style={boardStyle(collapsedIds)}

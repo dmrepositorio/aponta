@@ -98,6 +98,8 @@ export const DEFAULT_KANBAN_FIELD_VISIBILITY = KANBAN_FIELDS.reduce<
  * that exact move for a stageless ticket (see `getAllowedStageIds`).
  */
 export const NO_STAGE_COLUMN_ID = '__NO_STAGE__';
+export const RESTRICTED_STAGE_MESSAGE =
+  'Transição de estágio não permitida para este chamado.';
 
 export interface ServiceDesk {
   id: string;
