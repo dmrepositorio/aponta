@@ -1,5 +1,6 @@
+import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { api } from '../lib/api';
@@ -107,4 +108,39 @@ describe('Visão inicial por perfil', () => {
     expect(screen.getByRole('heading', { name: 'Triagem' })).toBeVisible();
     expect(api.put).not.toHaveBeenCalled();
   });
+});
+
+it('consulta e aplica o mesmo recorte da mesa nos atalhos do quadro', async () => {
+  const user = userEvent.setup();
+  openTickets('AGENT', '/?serviceDeskId=desk&search=perfil&page=2');
+  const mine = await screen.findByRole('button', { name: /Meus chamados/ });
+  expect(mine).toHaveTextContent('1');
+  const request = (limit: number) =>
+    expect.objectContaining({
+      params: expect.objectContaining({
+        mine: 'true',
+        search: 'perfil',
+        serviceDeskId: 'desk',
+        page: 1,
+        limit,
+      }),
+    });
+  expect(api.get).toHaveBeenCalledWith('/tickets', request(1));
+  await user.click(mine);
+  await waitFor(() =>
+    expect(api.get).toHaveBeenCalledWith('/tickets', request(20)),
+  );
+  expect(mine).toHaveAttribute('aria-pressed', 'true');
+  await user.click(mine);
+  expect(mine).toHaveAttribute('aria-pressed', 'false');
+});
+it.each([
+  ['CLIENT', 'Aguardam você'],
+  ['CLIENT_MASTER', 'Em aberto'],
+  ['AGENT_MASTER', 'Sem responsável'],
+] as const)('%s exibe contagem do servidor para %s', async (role, label) => {
+  openTickets(role);
+  expect(
+    await screen.findByRole('button', { name: new RegExp(label + ' 1') }),
+  ).toBeVisible();
 });
