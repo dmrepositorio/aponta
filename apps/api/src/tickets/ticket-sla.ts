@@ -131,6 +131,7 @@ export function decorateWithSlaStatus<
   },
 >(
   ticket: T,
+  now = new Date(),
 ): T & { responseSlaStatus: string | null; resolveSlaStatus: string | null } {
   // Once a ticket reaches a terminal state, elapsed wall-clock time no
   // longer reflects whether the SLA was honored (we don't track a
@@ -148,7 +149,6 @@ export function decorateWithSlaStatus<
     };
   }
 
-  const now = new Date();
   return {
     ...ticket,
     responseSlaStatus: getSlaStatus(

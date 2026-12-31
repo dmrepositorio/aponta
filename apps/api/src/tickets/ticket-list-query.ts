@@ -84,14 +84,13 @@ function ticketListOrder(query: TicketQueryDto): TicketOrder | TicketOrder[] {
   return [column, { id: 'asc' }];
 }
 
-async function listWhere(
-  ctx: TicketOperationContext,
+function listWhere(
+  baseWhere: Prisma.TicketWhereInput,
   query: TicketQueryDto,
   currentUser: CurrentUserPayload,
   omitColumn?: string,
 ) {
   const conditions = columnConditions(query.columnFilters, omitColumn);
-  const baseWhere = await ticketWhereFor(ctx, currentUser);
   const where: Prisma.TicketWhereInput = { ...baseWhere };
   // `requester` is the one key both TenantHelper (CLIENT_MASTER's org
   // scope) and the Busca avançada filters (organizationId, requesterQuery)
@@ -229,7 +228,11 @@ export async function findTickets(
   data: (Ticket & { indicators?: TicketIndicators })[];
   meta: { total: number; page: number; limit: number; totalPages: number };
 }> {
-  const where = await listWhere(ctx, query, currentUser);
+  const scope = await ticketWhereFor(ctx, currentUser);
+  const where = listWhere(scope, query, currentUser);
+  const now = new Date();
+  const summarize = (rows: Ticket[]) =>
+    pageIndicators(rows, query, currentUser, scope, now);
   const wantsOverdue = query.overdue === 'true';
   const page = Math.max(parseInt(query.page ?? '1', 10) || 1, 1);
   const limit = Math.min(
@@ -255,7 +258,7 @@ export async function findTickets(
       include: listInclude,
     });
     const breached = candidates
-      .map((t) => decorateWithSlaStatus(t))
+      .map((t) => decorateWithSlaStatus(t, now))
       .filter(
         (t) =>
           t.responseSlaStatus === 'BREACHED' ||
@@ -267,7 +270,7 @@ export async function findTickets(
     const overduePage = breached.slice(start, start + limit);
 
     return {
-      data: pageIndicators(overduePage, query),
+      data: summarize(overduePage),
       meta: {
         total,
         page,
@@ -289,10 +292,7 @@ export async function findTickets(
   ]);
 
   return {
-    data: pageIndicators(
-      pageTickets.map((t) => decorateWithSlaStatus(t)),
-      query,
-    ),
+    data: summarize(pageTickets.map((t) => decorateWithSlaStatus(t, now))),
     meta: {
       total,
       page,
@@ -308,7 +308,12 @@ export async function findTicketColumnValues(
   currentUser: CurrentUserPayload,
 ) {
   const rule = columnRule(query.column);
-  const where = await listWhere(ctx, query, currentUser, query.column);
+  const where = listWhere(
+    await ticketWhereFor(ctx, currentUser),
+    query,
+    currentUser,
+    query.column,
+  );
   const overdue = query.overdue === 'true';
   // A consulta não carrega corpo, anexos ou contatos privados. Só vencidos precisam dos campos do SLA.
   const select: Prisma.TicketSelect = { ...rule.select };

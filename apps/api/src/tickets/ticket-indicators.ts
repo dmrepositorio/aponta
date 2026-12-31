@@ -1,18 +1,65 @@
-import { Ticket } from '@prisma/client';
-import { slaPauseMs } from '../scheduling/sla-status';
+import { Prisma, Role, Ticket, TicketStatus } from '@prisma/client';
+import { slaClock, slaPauseMs } from '../scheduling/sla-status';
+import { CurrentUserPayload } from './decorators/current-user.decorator';
 import { TicketQueryDto } from './dto/ticket-query.dto';
 
 export interface TicketIndicators {
   effectiveResolveDeadline: string | null;
+  internal?: {
+    asOf: string;
+    effectiveResponseDeadline: string | null;
+    slaPercent: number | null;
+    remainingMinutes: number | null;
+  };
+}
+
+function effectiveDeadline(deadline: Date | null, pauseMs: number) {
+  return deadline ? new Date(deadline.getTime() + pauseMs).toISOString() : null;
+}
+
+function internalSla(ticket: Ticket, now: Date, pauseMs: number) {
+  const clock = ticket.resolveDeadline
+    ? slaClock(ticket.createdAt, ticket.resolveDeadline, now, pauseMs)
+    : null;
+  const minutes = clock ? clock.remainingMs / 60_000 : null;
+  return {
+    asOf: now.toISOString(),
+    effectiveResponseDeadline: effectiveDeadline(
+      ticket.responseDeadline,
+      pauseMs,
+    ),
+    slaPercent:
+      clock && clock.intervalMs > 0
+        ? Math.max(0, Math.min(100, Math.floor(100 * clock.fraction)))
+        : null,
+    remainingMinutes:
+      minutes === null
+        ? null
+        : Math.sign(minutes) * Math.ceil(Math.abs(minutes)),
+  };
+}
+
+// A opção da consulta não amplia o escopo de solicitante ou de organização.
+function isTeamScope(user: CurrentUserPayload, scope: Prisma.TicketWhereInput) {
+  const team =
+    user.role === Role.ADMIN ||
+    user.role === Role.AGENT ||
+    user.role === Role.AGENT_MASTER;
+  return (
+    team && (Object.keys(scope).length === 0 || Boolean(scope.serviceDesk))
+  );
 }
 
 // O cálculo recebe apenas a página já filtrada pelo escopo e pela paginação.
-export function pageIndicators<T extends Ticket>(
-  tickets: T[],
+export function pageIndicators(
+  tickets: Ticket[],
   query: TicketQueryDto,
+  currentUser: CurrentUserPayload,
+  scope: Prisma.TicketWhereInput,
+  now: Date,
 ) {
   if (query.includeIndicators !== 'true') return tickets;
-  const now = new Date();
+  const team = isTeamScope(currentUser, scope);
   return tickets.map((ticket) => {
     const pauseMs = slaPauseMs(
       now,
@@ -20,10 +67,18 @@ export function pageIndicators<T extends Ticket>(
       ticket.slaPausedAt,
     );
     const indicators: TicketIndicators = {
-      effectiveResolveDeadline: ticket.resolveDeadline
-        ? new Date(ticket.resolveDeadline.getTime() + pauseMs).toISOString()
-        : null,
+      effectiveResolveDeadline: effectiveDeadline(
+        ticket.resolveDeadline,
+        pauseMs,
+      ),
     };
+    if (
+      team &&
+      ticket.status !== TicketStatus.RESOLVED &&
+      ticket.status !== TicketStatus.CLOSED
+    ) {
+      indicators.internal = internalSla(ticket, now, pauseMs);
+    }
     return { ...ticket, indicators };
   });
 }

@@ -28,25 +28,27 @@ export function getSlaStatus(
     return null;
   }
 
-  const totalPauseMs = slaPauseMs(now, slaAccumulatedPauseTime, slaPausedAt);
-  const effectiveDeadlineMs = deadline.getTime() + totalPauseMs;
+  const pauseMs = slaPauseMs(now, slaAccumulatedPauseTime, slaPausedAt);
+  if (deadline.getTime() + pauseMs <= now.getTime()) return 'BREACHED';
+  const { intervalMs, fraction } = slaClock(createdAt, deadline, now, pauseMs);
+  if (intervalMs + pauseMs <= 0) return 'AT_RISK';
+  return fraction >= AT_RISK_THRESHOLD ? 'AT_RISK' : 'ON_TRACK';
+}
 
-  if (now.getTime() >= effectiveDeadlineMs) {
-    return 'BREACHED';
-  }
-
-  const totalMs = effectiveDeadlineMs - createdAt.getTime();
-  if (totalMs <= 0) {
-    return 'AT_RISK';
-  }
-
-  const rawElapsedMs = now.getTime() - createdAt.getTime();
-  const activeElapsedMs = rawElapsedMs - totalPauseMs;
-
-  const elapsedFraction =
-    activeElapsedMs / (deadline.getTime() - createdAt.getTime());
-
-  return elapsedFraction >= AT_RISK_THRESHOLD ? 'AT_RISK' : 'ON_TRACK';
+// A barra e a classificação precisam usar o mesmo denominador, mesmo com pausas.
+export function slaClock(
+  createdAt: Date,
+  deadline: Date,
+  now: Date,
+  pauseMs: number,
+) {
+  const intervalMs = deadline.getTime() - createdAt.getTime();
+  const activeMs = now.getTime() - createdAt.getTime() - pauseMs;
+  return {
+    intervalMs,
+    remainingMs: deadline.getTime() + pauseMs - now.getTime(),
+    fraction: activeMs / intervalMs,
+  };
 }
 
 export function slaPauseMs(
