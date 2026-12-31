@@ -195,3 +195,36 @@ it('compacta a célula da grade sem diminuir o espaço dos cartões móveis', ()
   rerender(<TicketSlaCell ticket={sample()} detailed />);
   expect(summary()).toHaveClass('gap-1.5');
 });
+
+it('no Kanban sem cliente, retira a linha vazia e dá prioridade ao atraso de resolução', () => {
+  const ticket: Ticket = {
+    ...sample({ slaPercent: 100, remainingMinutes: -60 }),
+    resolveSlaStatus: 'BREACHED',
+    responseSlaStatus: 'BREACHED',
+  };
+  render(
+    <MemoryRouter>
+      <TicketKanbanCard groupBy="status" ticket={ticket} />
+      <TicketSlaCell ticket={ticket} />
+    </MemoryRouter>,
+  );
+  const card = within(screen.getByRole('link'));
+  expect(card.queryByText('—')).toBeNull();
+  expect(card.getByText('1h de atraso')).toHaveClass('text-red-700');
+  expect(card.getByText(/Resposta vencida ·/)).not.toHaveClass('text-red-700');
+  expect(screen.getByText(/Resposta ·/)).toHaveClass('text-red-700');
+  expect(card.getByText('Chamado').nextElementSibling).toContainElement(
+    card.getByText(/Prazo ·/),
+  );
+});
+it('identifica a resposta vencida quando a resolução ainda está no prazo', () => {
+  render(
+    <MemoryRouter>
+      <TicketKanbanCard
+        ticket={{ ...sample(), responseSlaStatus: 'BREACHED' }}
+      />
+    </MemoryRouter>,
+  );
+  expect(screen.getByText(/Resposta vencida ·/)).toHaveClass('text-red-700');
+  expect(screen.getByText('Aberto')).toBeVisible();
+});
