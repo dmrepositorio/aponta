@@ -19,6 +19,7 @@ const config = {
 function session() {
   const release = jest.fn();
   return {
+    mailbox: { uidValidity: BigInt(5) },
     on: jest.fn(),
     connect: jest.fn(),
     getMailboxLock: jest.fn().mockResolvedValue({ release }),
@@ -58,7 +59,7 @@ describe('ImapService', () => {
       from: { value: [{ address: 'test@client.com' }] },
     });
     eventEmitter = new EventEmitter2();
-    jest.spyOn(eventEmitter, 'emit');
+    jest.spyOn(eventEmitter, 'emitAsync').mockResolvedValue(['created']);
     service = new ImapService(new ConfigService(config), eventEmitter);
   });
 
@@ -81,11 +82,15 @@ describe('ImapService', () => {
       { source: true },
       { uid: true },
     );
-    expect(eventEmitter.emit).toHaveBeenCalledWith('mail.inbound.received', {
-      subject: 'Re: [Aponta] Chamado TKT-12345',
-      textBody: 'My reply text',
-      fromAddress: 'test@client.com',
-    });
+    expect(eventEmitter.emitAsync).toHaveBeenCalledWith(
+      'mail.inbound.received',
+      {
+        deliveryKey: expect.stringMatching(/^[a-f0-9]{64}$/),
+        subject: 'Re: [Aponta] Chamado TKT-12345',
+        textBody: 'My reply text',
+        fromAddress: 'test@client.com',
+      },
+    );
     expect(client.messageFlagsAdd).toHaveBeenCalledWith('1001', ['\\Seen'], {
       uid: true,
     });
@@ -111,7 +116,7 @@ describe('ImapService', () => {
     }
     await service.pollInbox();
     const subjects = jest
-      .mocked(eventEmitter.emit)
+      .mocked(eventEmitter.emitAsync)
       .mock.calls.map(([, event]) => event.subject);
     expect(subjects).toEqual([first, second]);
     expect(client.messageFlagsAdd).toHaveBeenCalledTimes(2);
@@ -235,4 +240,57 @@ describe('ImapService', () => {
       expect(client.connect).not.toHaveBeenCalled();
     },
   );
+  it('aguarda o resultado antes de confirmar a leitura', async () => {
+    let finish!: (answers: string[]) => void;
+    const pending = new Promise<string[]>((resolve) => {
+      finish = resolve;
+    });
+    jest.mocked(eventEmitter.emitAsync).mockReturnValueOnce(pending);
+    const poll = service.pollInbox();
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(eventEmitter.emitAsync).toHaveBeenCalledTimes(1);
+    expect(client.messageFlagsAdd).not.toHaveBeenCalled();
+    finish(['created']);
+    await poll;
+    expect(client.messageFlagsAdd).toHaveBeenCalledTimes(1);
+  });
+
+  it('deixa sem marca falhas e ausência de confirmação, mas continua o lote', async () => {
+    client.search.mockResolvedValue([1, 2, 3, 4, 5, 6]);
+    client.fetchOne.mockImplementation(async (uid: string) => ({
+      uid: Number(uid),
+      source: Buffer.from('reply'),
+    }));
+    jest
+      .mocked(eventEmitter.emitAsync)
+      .mockRejectedValueOnce(new Error('synthetic-private'))
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([undefined])
+      .mockResolvedValueOnce(['ignored'])
+      .mockResolvedValueOnce(['duplicate'])
+      .mockResolvedValueOnce(['created']);
+    await service.pollInbox();
+    expect(client.messageFlagsAdd.mock.calls.map(([uid]) => uid)).toEqual([
+      '4',
+      '5',
+      '6',
+    ]);
+    expect(errors.mock.calls.flat().join(' ')).not.toContain(
+      'synthetic-private',
+    );
+  });
+
+  it('descarta mensagem sem remetente sem emitir evento', async () => {
+    (simpleParser as jest.Mock).mockResolvedValueOnce({});
+    await service.pollInbox();
+    expect(eventEmitter.emitAsync).not.toHaveBeenCalled();
+    expect(client.messageFlagsAdd).toHaveBeenCalledTimes(1);
+  });
+
+  it('sem UIDVALIDITY não tenta importar nem marca a mensagem', async () => {
+    client.mailbox.uidValidity = BigInt(0);
+    await service.pollInbox();
+    expect(eventEmitter.emitAsync).not.toHaveBeenCalled();
+    expect(client.messageFlagsAdd).not.toHaveBeenCalled();
+  });
 });
