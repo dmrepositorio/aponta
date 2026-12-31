@@ -5,8 +5,7 @@ import { PassportModule } from '@nestjs/passport';
 import { JwtModule, JwtService } from '@nestjs/jwt';
 import { ConfigModule } from '@nestjs/config';
 import request from 'supertest';
-import { readdir, rm, unlink } from 'fs/promises';
-import { join } from 'path';
+import '../testing/isolated-uploads';
 import { Role } from '@prisma/client';
 import { KnowledgeAttachmentsController } from './knowledge-attachments.controller';
 import { KnowledgeAttachmentsService } from './knowledge-attachments.service';
@@ -33,8 +32,6 @@ import { FeatureFlagsService } from '../feature-flags/feature-flags.service';
 describe('KnowledgeAttachmentsController multer pipeline (real HTTP)', () => {
   let app: INestApplication;
   let jwt: JwtService;
-  const uploadsDir = join(process.cwd(), 'uploads');
-  let uploadsDirPreexisted = true;
 
   const agentUser = {
     id: 'agent-1',
@@ -68,16 +65,6 @@ describe('KnowledgeAttachmentsController multer pipeline (real HTTP)', () => {
 
   beforeAll(async () => {
     process.env.JWT_SECRET = 'test-secret';
-
-    // Real multer diskStorage writes accepted uploads to ./uploads for
-    // real during this suite. Record whether the directory already
-    // existed so afterAll only removes what this suite actually created
-    // (it doesn't pre-exist anywhere in this repo today).
-    try {
-      await readdir(uploadsDir);
-    } catch {
-      uploadsDirPreexisted = false;
-    }
 
     const moduleRef = await Test.createTestingModule({
       imports: [
@@ -125,25 +112,6 @@ describe('KnowledgeAttachmentsController multer pipeline (real HTTP)', () => {
 
   afterAll(async () => {
     await app.close();
-
-    // Clean up whatever this suite actually wrote via the real multer
-    // pipeline (including a file accepted by multer but orphaned by a
-    // 404 thrown afterward in the handler body) so the working tree
-    // doesn't pick up stray binaries.
-    if (!uploadsDirPreexisted) {
-      await rm(uploadsDir, { recursive: true, force: true });
-    } else {
-      try {
-        const leftover = await readdir(uploadsDir);
-        await Promise.all(
-          leftover.map((f) =>
-            unlink(join(uploadsDir, f)).catch(() => undefined),
-          ),
-        );
-      } catch {
-        // nothing to clean up
-      }
-    }
   });
 
   afterEach(() => {

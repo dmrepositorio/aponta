@@ -5,8 +5,7 @@ import { PassportModule } from '@nestjs/passport';
 import { JwtModule, JwtService } from '@nestjs/jwt';
 import { ConfigModule } from '@nestjs/config';
 import request from 'supertest';
-import { readdir, rm, unlink } from 'fs/promises';
-import { join } from 'path';
+import '../testing/isolated-uploads';
 import { Role } from '@prisma/client';
 import { AttachmentsController } from './attachments.controller';
 import { AttachmentsService } from './attachments.service';
@@ -27,8 +26,6 @@ import { UsersService } from '../users/users.service';
 describe('AttachmentsController multer pipeline (real HTTP)', () => {
   let app: INestApplication;
   let jwt: JwtService;
-  const uploadsDir = join(process.cwd(), 'uploads');
-  let uploadsDirPreexisted = true;
 
   const agentUser = {
     id: 'agent-1',
@@ -62,12 +59,6 @@ describe('AttachmentsController multer pipeline (real HTTP)', () => {
   beforeAll(async () => {
     process.env.JWT_SECRET = 'test-secret';
 
-    try {
-      await readdir(uploadsDir);
-    } catch {
-      uploadsDirPreexisted = false;
-    }
-
     const moduleRef = await Test.createTestingModule({
       imports: [
         ConfigModule.forRoot(),
@@ -93,21 +84,6 @@ describe('AttachmentsController multer pipeline (real HTTP)', () => {
 
   afterAll(async () => {
     await app.close();
-
-    if (!uploadsDirPreexisted) {
-      await rm(uploadsDir, { recursive: true, force: true });
-    } else {
-      try {
-        const leftover = await readdir(uploadsDir);
-        await Promise.all(
-          leftover.map((f) =>
-            unlink(join(uploadsDir, f)).catch(() => undefined),
-          ),
-        );
-      } catch {
-        // nothing to clean up
-      }
-    }
   });
 
   afterEach(() => {
