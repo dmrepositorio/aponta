@@ -112,3 +112,42 @@ it('não atribui o início técnico ao gestor', () => {
   expect(screen.queryByText('Redefinido')).toBeNull();
   expect(screen.queryByText(/Anterior/)).toBeNull();
 });
+it.each([
+  [300, '3h · 37,5% restantes'],
+  [480, 'Estimativa esgotada'],
+  [600, '2h além da estimativa'],
+] as const)(
+  'detalha o saldo com %i minutos apontados',
+  (consumedMinutes, label) => {
+    render(
+      <TicketSlaCell
+        ticket={sample({
+          effort: { minutes: 480, consumedMinutes, pendingMinutes: 60 },
+        })}
+      />,
+    );
+    expect(screen.getByText(label)).toBeVisible();
+    expect(screen.getByText('Inclui 1h pendente')).toBeVisible();
+    expect(
+      screen.getByRole('progressbar', {
+        name: 'Horas consumidas da estimativa',
+      }),
+    ).toHaveAttribute('aria-valuenow', consumedMinutes === 300 ? '63' : '100');
+    if (consumedMinutes >= 480)
+      expect(screen.getByText('Saldo 0h · 0%')).toBeVisible();
+  },
+);
+it('distingue estimativa ausente, indisponível e não autorizada', () => {
+  const { rerender } = render(
+    <TicketSlaCell
+      ticket={sample({
+        effort: { minutes: null, consumedMinutes: 0, pendingMinutes: 0 },
+      })}
+    />,
+  );
+  expect(screen.getByText('Sem estimativa')).toBeVisible();
+  rerender(<TicketSlaCell ticket={sample({ effort: null })} />);
+  expect(screen.getByText('Estimativa indisponível')).toBeVisible();
+  rerender(<TicketSlaCell ticket={sample()} />);
+  expect(screen.queryByText(/estimativa/i)).toBeNull();
+});
