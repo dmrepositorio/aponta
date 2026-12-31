@@ -90,6 +90,9 @@ export function TicketKanbanCard({
   // Agrupado por Status a coluna já diz o status: a tag some e o SLA sobe para a linha dela.
   const statusIsColumn = groupBy === 'status' && tagField !== 'priority';
   const slaChips = hasSlaBadges && <CardSla ticket={ticket} now={now} />;
+  const clientName = showClient
+    ? ticket.requester?.organization?.name?.trim()
+    : null;
   const createdAtLabel = showCreatedAt
     ? formatCardDate(ticket.createdAt)
     : null;
@@ -138,22 +141,26 @@ export function TicketKanbanCard({
           {ticket.title}
         </p>
 
-        <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-          <span className="min-w-0 text-[13px] text-gray-600 [overflow-wrap:anywhere]">
-            {showClient ? (ticket.requester?.organization?.name ?? '—') : ''}
-          </span>
-          {tagField === 'priority' ? (
-            <TicketPriorityTag priority={ticket.priority} />
-          ) : statusIsColumn ? (
-            slaChips
-          ) : (
-            <TicketStatusTag status={ticket.status} />
-          )}
-        </div>
+        {(clientName || !statusIsColumn || hasSlaBadges) && (
+          <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
+            {clientName && (
+              <span className="min-w-0 text-[13px] text-gray-600 [overflow-wrap:anywhere]">
+                {clientName}
+              </span>
+            )}
+            {tagField === 'priority' ? (
+              <TicketPriorityTag priority={ticket.priority} />
+            ) : statusIsColumn ? (
+              slaChips
+            ) : (
+              <TicketStatusTag status={ticket.status} />
+            )}
+          </div>
+        )}
 
         {showSla && ticket.indicators && (
           <div className="mt-2">
-            <TicketIndicators ticket={ticket} />
+            <TicketIndicators ticket={ticket} kanban />
           </div>
         )}
         {(createdAtLabel || updatedAtLabel) && (

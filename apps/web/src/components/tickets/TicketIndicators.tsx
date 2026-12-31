@@ -30,25 +30,37 @@ function slaTime(ticket: Ticket, remaining: number | null) {
 export function TicketIndicators({
   ticket,
   compact = false,
+  kanban = false,
 }: {
   ticket: Ticket;
   compact?: boolean;
+  kanban?: boolean;
 }) {
   const summary = ticket.indicators?.internal;
   if (!summary || ticket.status === 'RESOLVED' || ticket.status === 'CLOSED')
     return <TicketDeadline ticket={ticket} />;
   const { slaPercent, remainingMinutes, effectiveResponseDeadline } = summary;
   const breached = ticket.resolveSlaStatus === 'BREACHED';
+  const responseLate = ticket.responseSlaStatus === 'BREACHED';
+  const response = ticket.responseSlaStatus && effectiveResponseDeadline && (
+    <span
+      className={responseLate && !(kanban && breached) ? 'text-red-700' : ''}
+    >
+      {kanban && responseLate ? 'Resposta vencida' : 'Resposta'} ·{' '}
+      {formatDateTime(effectiveResponseDeadline)}
+    </span>
+  );
   const risk = ticket.resolveSlaStatus === 'AT_RISK';
   return (
     <div
       className={
         'grid min-w-0 whitespace-normal text-xs tabular-nums text-gray-600 [overflow-wrap:anywhere] ' +
-        (compact ? 'gap-0.5' : 'gap-1.5')
+        (compact ? 'gap-0.5' : kanban ? 'gap-1' : 'gap-1.5')
       }
     >
       <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
         <TicketDeadline ticket={ticket} />
+        {kanban && response}
         {summary.deadlineChange && (
           <EzTag
             label={
@@ -79,22 +91,14 @@ export function TicketIndicators({
         <EzProgressBar
           aria-label="SLA consumido"
           value={slaPercent}
-          sizeClass="h-1.5"
+          sizeClass={kanban ? 'h-1' : 'h-1.5'}
           colorClass={
             breached ? 'bg-red-600' : risk ? 'bg-yellow-500' : 'bg-brand-600'
           }
         />
       )}
       <DeadlineTimeline ticket={ticket} />
-      {ticket.responseSlaStatus && effectiveResponseDeadline && (
-        <span
-          className={
-            ticket.responseSlaStatus === 'BREACHED' ? 'text-red-700' : ''
-          }
-        >
-          Resposta · {formatDateTime(effectiveResponseDeadline)}
-        </span>
-      )}
+      {!kanban && response}
       {summary.effort !== undefined && <TicketEffort effort={summary.effort} />}
       {summary.schedule !== undefined && (
         <span className="flex items-center gap-1.5">
