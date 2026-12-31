@@ -5,6 +5,7 @@ import { EzSegmented } from '../ds';
 export type TicketsViewMode = 'list' | 'kanban';
 
 interface TicketsHeaderProps {
+  title?: string;
   isClient: boolean;
   viewMode: TicketsViewMode;
   onViewModeChange: (mode: TicketsViewMode) => void;
@@ -16,11 +17,12 @@ interface TicketsHeaderProps {
 }
 
 /**
- * Cabeçalho do painel de Tickets (SPEC DMTE-137 D3): esquerda "Chamados" +
+ * Cabeçalho do painel de Tickets (SPEC DMTE-137 D3): esquerda título por perfil +
  * alternância Lista/Kanban (oculta para CLIENT, que não tem Kanban);
  * direita campo Buscar (texto livre, debounced) + botão Busca avançada.
  */
 export function TicketsHeader({
+  title = 'Chamados',
   isClient,
   viewMode,
   onViewModeChange,
@@ -76,7 +78,7 @@ export function TicketsHeader({
     <div className="flex flex-wrap items-center justify-between gap-3 sm:gap-4">
       <div className="flex shrink-0 items-center gap-4">
         <h1 className="flex items-center text-[20px] font-semibold text-gray-900 sm:h-[var(--control-height-toolbar)]">
-          Chamados
+          {title}
         </h1>
         {!isClient && (
           <EzSegmented

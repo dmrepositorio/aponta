@@ -72,6 +72,7 @@ export function TicketKanban({
   // selected — falls back to "Status" otherwise (same as the pre-D6c
   // behavior), so switching Mesa off never leaves the board stuck on an
   // ungroupable dimension.
+  const initialGroup = user?.role === 'AGENT_MASTER' ? 'agent' : 'stage';
   const {
     config: kanbanConfig,
     isLoading: isConfigLoading,
@@ -79,13 +80,13 @@ export function TicketKanban({
     setColumnVisibility,
     setColumnCollapsed,
   } = useUserScreenConfig('tickets-kanban', {
-    groupBy: 'stage',
+    groupBy: initialGroup,
     grid: {
       columnVisibility: DEFAULT_KANBAN_FIELD_VISIBILITY,
       density: 'compact',
     },
   });
-  const groupBy = kanbanConfig.groupBy || 'stage';
+  const groupBy = kanbanConfig.groupBy || initialGroup;
   const effectiveGroupBy =
     groupBy === 'stage' && !stageMode ? 'status' : groupBy;
   const visibleCardFields: TicketKanbanCardVisibleFields =

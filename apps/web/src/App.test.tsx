@@ -63,7 +63,9 @@ describe('App', () => {
 
     render(<App />);
 
-    const heading = await screen.findByRole('heading', { name: 'Minhas solicitações' });
+    const heading = await screen.findByRole('heading', {
+      name: 'Minhas solicitações',
+    });
     expect(heading).toBeInTheDocument();
   });
 });

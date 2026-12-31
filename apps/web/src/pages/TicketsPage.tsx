@@ -21,7 +21,7 @@ import {
   TicketColumnFilterSummary,
 } from '../components/tickets/TicketColumnFilters';
 import { useTickets, fetchTicketColumnValues } from '../hooks/useTickets';
-import { useAuthStore } from '../stores/authStore';
+import { useAuthStore, type Role } from '../stores/authStore';
 import { useOpenInTab } from '../contexts/TabsContext';
 import {
   filtersToSearchParams,
@@ -39,6 +39,14 @@ function loadErrorMessage(error: unknown): string {
 
 const countLabel = (total: number) =>
   `${total} ${total === 1 ? 'chamado' : 'chamados'}`;
+
+const profileTitles: Record<Role, string> = {
+  AGENT: 'Fila de atendimento',
+  AGENT_MASTER: 'Atendimento da equipe',
+  CLIENT: 'Minhas solicitações',
+  CLIENT_MASTER: 'Chamados da empresa',
+  ADMIN: 'Chamados',
+};
 
 export function TicketsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -77,7 +85,7 @@ export function TicketsPage() {
   const [viewMode, setViewMode] = useState<TicketsViewMode>(() => {
     const fromUrl = searchParams.get('view');
     if (fromUrl === 'list' || fromUrl === 'kanban') return fromUrl;
-    return isClient ? 'list' : 'kanban';
+    return isClient || user?.role === 'CLIENT_MASTER' ? 'list' : 'kanban';
   });
 
   // Only writes `?view=` once `viewMode` actually CHANGES from what this
@@ -154,6 +162,7 @@ export function TicketsPage() {
   return (
     <div className="space-y-4">
       <TicketsHeader
+        title={user?.role ? profileTitles[user.role] : undefined}
         isClient={isClient}
         viewMode={viewMode}
         onViewModeChange={setViewMode}
