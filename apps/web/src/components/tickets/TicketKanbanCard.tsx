@@ -1,7 +1,7 @@
 import { useKanbanMove } from './TicketKanbanMove';
 import { getAllowedStageIds } from './ticketKanbanStageRules';
 import { ArrowRightLeft } from 'lucide-react';
-import type { MouseEvent } from 'react';
+import type { MouseEvent, ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { MoreVertical } from 'lucide-react';
 import { TicketIndicators } from './TicketIndicators';
@@ -141,22 +141,15 @@ export function TicketKanbanCard({
           {ticket.title}
         </p>
 
-        {(clientName || !statusIsColumn || hasSlaBadges) && (
-          <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
-            {clientName && (
-              <span className="min-w-0 text-[13px] text-gray-600 [overflow-wrap:anywhere]">
-                {clientName}
-              </span>
-            )}
-            {tagField === 'priority' ? (
-              <TicketPriorityTag priority={ticket.priority} />
-            ) : statusIsColumn ? (
-              slaChips
-            ) : (
-              <TicketStatusTag status={ticket.status} />
-            )}
-          </div>
-        )}
+        <CardClient clientName={clientName}>
+          {tagField === 'priority' ? (
+            <TicketPriorityTag priority={ticket.priority} />
+          ) : statusIsColumn ? (
+            slaChips
+          ) : (
+            <TicketStatusTag status={ticket.status} />
+          )}
+        </CardClient>
 
         {showSla && ticket.indicators && (
           <div className="mt-2">
@@ -253,3 +246,23 @@ function CardSla({
 }
 
 export default TicketKanbanCard;
+
+function CardClient({
+  clientName,
+  children,
+}: {
+  clientName?: string | null;
+  children: ReactNode;
+}) {
+  if (!clientName && !children) return null;
+  return (
+    <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
+      {clientName && (
+        <span className="min-w-0 text-[13px] text-gray-600 [overflow-wrap:anywhere]">
+          {clientName}
+        </span>
+      )}
+      {children}
+    </div>
+  );
+}

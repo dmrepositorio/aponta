@@ -67,21 +67,8 @@ export function TicketKanbanNavigation<T extends Column>({
   const narrow = useMediaQuery('(max-width: 720px)');
   const desktop = useMediaQuery('(min-width: 1024px)');
   const summaryId = useId();
-  const [query, setQuery] = useState('');
   const folded = columns.filter((c) => collapsed.includes(c.id));
-  const ticketCount = folded.reduce((count, c) => count + c.tickets.length, 0);
-  const summary =
-    folded.length +
-    (folded.length === 1 ? ' recolhida' : ' recolhidas') +
-    ' · ' +
-    ticketCount +
-    (ticketCount === 1 ? ' chamado' : ' chamados');
-  const matches =
-    desktop && query.trim()
-      ? columns.filter((c) =>
-          searchKey(c.label).includes(searchKey(query.trim())),
-        )
-      : columns;
+  const summary = collapsedSummary(folded);
   const area = useRef<HTMLDivElement>(null);
   const [selected, setSelected] = useState<string>();
   const [open, setOpen] = useState(false);
@@ -147,10 +134,7 @@ export function TicketKanbanNavigation<T extends Column>({
               }
               aria-haspopup="dialog"
               aria-expanded={open}
-              onClick={() => {
-                setQuery('');
-                setOpen(true);
-              }}
+              onClick={() => setOpen(true)}
               className={control + ' min-w-0 flex-1'}
             >
               {narrow ? (
@@ -200,57 +184,105 @@ export function TicketKanbanNavigation<T extends Column>({
         maxWidth="sm"
         onClose={() => setOpen(false)}
       >
-        {desktop && (
-          <div className="mb-3">
-            <EzTextInput
-              type="search"
-              autoFocus
-              aria-label="Buscar coluna"
-              placeholder="Buscar coluna"
-              leftIcon={<Search size={16} aria-hidden="true" />}
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Escape' && !e.nativeEvent.isComposing) {
-                  e.preventDefault();
-                  setOpen(false);
-                }
-              }}
-            />
-          </div>
-        )}
-        <div className="space-y-1">
-          {!matches.length && (
-            <p role="status" className="py-3 text-sm text-gray-600">
-              Nenhuma coluna encontrada
-            </p>
-          )}
-          {matches.map((column) => (
-            <button
-              key={column.id}
-              type="button"
-              onClick={() => jump(column)}
-              aria-current={narrow && column === current ? 'true' : undefined}
-              className="ez-focus flex min-h-11 w-full items-center justify-between gap-2 rounded-control px-2 text-left hover:bg-gray-90 aria-current:bg-brand-50 aria-current:text-brand-800"
-            >
-              <span className="[overflow-wrap:anywhere]">{column.label}</span>
-              {collapsed.includes(column.id) && (
-                <span className="ml-auto text-xs text-gray-600">Recolhida</span>
-              )}
-              <span
-                className={
-                  'rounded-control px-2 text-xs tabular-nums ' +
-                  (desktop && column.tickets.length
-                    ? 'bg-brand-100 text-brand-800 font-semibold'
-                    : 'bg-gray-90')
-                }
-              >
-                {column.tickets.length}
-              </span>
-            </button>
-          ))}
-        </div>
+        <ColumnChoices
+          columns={columns}
+          active={narrow ? current : undefined}
+          desktop={desktop}
+          collapsed={collapsed}
+          jump={jump}
+          onClose={() => setOpen(false)}
+        />
       </EzModal>
     </div>
+  );
+}
+
+function ColumnChoices<T extends Column>({
+  columns,
+  active,
+  desktop,
+  collapsed,
+  jump,
+  onClose,
+}: {
+  columns: T[];
+  active?: T;
+  desktop: boolean;
+  collapsed: string[];
+  jump: (column: T) => void;
+  onClose: () => void;
+}) {
+  const [query, setQuery] = useState('');
+  const matches =
+    desktop && query.trim()
+      ? columns.filter((c) =>
+          searchKey(c.label).includes(searchKey(query.trim())),
+        )
+      : columns;
+  return (
+    <>
+      {' '}
+      {desktop && (
+        <div className="mb-3">
+          <EzTextInput
+            type="search"
+            autoFocus
+            aria-label="Buscar coluna"
+            placeholder="Buscar coluna"
+            leftIcon={<Search size={16} aria-hidden="true" />}
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape' && !e.nativeEvent.isComposing) {
+                e.preventDefault();
+                onClose();
+              }
+            }}
+          />
+        </div>
+      )}
+      <div className="space-y-1">
+        {!matches.length && (
+          <p role="status" className="py-3 text-sm text-gray-600">
+            Nenhuma coluna encontrada
+          </p>
+        )}
+        {matches.map((column) => (
+          <button
+            key={column.id}
+            type="button"
+            onClick={() => jump(column)}
+            aria-current={column === active ? 'true' : undefined}
+            className="ez-focus flex min-h-11 w-full items-center justify-between gap-2 rounded-control px-2 text-left hover:bg-gray-90 aria-current:bg-brand-50 aria-current:text-brand-800"
+          >
+            <span className="[overflow-wrap:anywhere]">{column.label}</span>
+            {collapsed.includes(column.id) && (
+              <span className="ml-auto text-xs text-gray-600">Recolhida</span>
+            )}
+            <span
+              className={
+                'rounded-control px-2 text-xs tabular-nums ' +
+                (desktop && column.tickets.length
+                  ? 'bg-brand-100 text-brand-800 font-semibold'
+                  : 'bg-gray-90')
+              }
+            >
+              {column.tickets.length}
+            </span>
+          </button>
+        ))}
+      </div>
+    </>
+  );
+}
+
+function collapsedSummary(folded: Column[]) {
+  const ticketCount = folded.reduce((count, c) => count + c.tickets.length, 0);
+  return (
+    folded.length +
+    (folded.length === 1 ? ' recolhida' : ' recolhidas') +
+    ' · ' +
+    ticketCount +
+    (ticketCount === 1 ? ' chamado' : ' chamados')
   );
 }
