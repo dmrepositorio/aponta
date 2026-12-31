@@ -4,10 +4,10 @@ const { createInterface } = require('node:readline');
 
 // Somente o subconjunto IMAP usado pelo leitor da INBOX nos testes locais.
 // PREAUTH evita a transmissão de credenciais. O histórico guarda só os comandos.
-async function startMailbox(messages, uidValidity = 5) {
+async function startMailbox(messages, uidValidity = 5, tlsOptions) {
   const sockets = new Set();
   const commands = [];
-  const server = net.createServer((socket) => {
+  const serve = (socket) => {
     sockets.add(socket);
     socket.on('error', () => socket.destroy());
     socket.on('close', () => sockets.delete(socket));
@@ -108,7 +108,10 @@ async function startMailbox(messages, uidValidity = 5) {
           return send(tag + ' BAD unsupported');
       }
     });
-  });
+  };
+  const server = tlsOptions
+    ? require('node:tls').createServer(tlsOptions, serve)
+    : net.createServer(serve);
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
   return {
