@@ -1,4 +1,5 @@
-import { TicketStatus } from '@prisma/client';
+import { validateSync } from 'class-validator';
+import { Role, TicketStatus } from '@prisma/client';
 import {
   fakeTicketOperationContext,
   ticketOperationAdmin,
@@ -132,5 +133,85 @@ describe('findTickets: vencidos (#605)', () => {
     expect(prisma.ticket.count).not.toHaveBeenCalled();
     expect(result.data.map((t) => t.id)).toEqual(['v3']);
     expect(result.meta).toEqual({ total: 3, page: 2, limit: 2, totalPages: 2 });
+  });
+});
+
+describe('resumo autorizado da página (#1088)', () => {
+  beforeEach(() => {
+    jest.useFakeTimers().setSystemTime(new Date('2026-01-02T17:00:00Z'));
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  const ticket = {
+    id: 't1',
+    createdAt: new Date('2026-01-02T12:00:00Z'),
+    resolveDeadline: new Date('2026-01-02T16:00:00Z'),
+    responseDeadline: null,
+    slaAccumulatedPauseTime: 30,
+    slaPausedAt: null,
+    status: TicketStatus.OPEN,
+  };
+  const requested = Object.assign(new TicketQueryDto(), {
+    includeIndicators: 'true',
+  });
+
+  it.each([Role.CLIENT, Role.CLIENT_MASTER])(
+    'envia somente prazo efetivo para %s',
+    async (role) => {
+      const { ctx } = setup([
+        ticket,
+        { ...ticket, id: 't2', resolveDeadline: null },
+      ]);
+      const result = await findTickets(ctx, requested, {
+        ...ticketOperationAdmin,
+        role,
+        organizationId: 'org1',
+      });
+      expect(result.data).toMatchObject([
+        {
+          indicators: { effectiveResolveDeadline: '2026-01-02T16:30:00.000Z' },
+        },
+        { indicators: { effectiveResolveDeadline: null } },
+      ]);
+      expect(Object.keys(Reflect.get(result.data[0], 'indicators'))).toEqual([
+        'effectiveResolveDeadline',
+      ]);
+    },
+  );
+
+  it('inclui pausa em curso apenas uma vez e preserva a página de vencidos', async () => {
+    const { run } = setup([
+      ticket,
+      { ...ticket, id: 't2', slaPausedAt: new Date('2026-01-02T16:50:00Z') },
+    ]);
+    const result = await run({
+      ...requested,
+      overdue: 'true',
+      page: '2',
+      limit: '1',
+    });
+    expect(result.meta.total).toBe(2);
+    expect(result.data).toMatchObject([
+      {
+        id: 't2',
+        indicators: { effectiveResolveDeadline: '2026-01-02T16:40:00.000Z' },
+      },
+    ]);
+  });
+
+  it('preserva o contrato sem a opção e rejeita valores inválidos', async () => {
+    const { run } = setup([ticket]);
+    expect((await run({})).data[0]).not.toHaveProperty('indicators');
+    expect(
+      (await run({ ...requested, includeIndicators: 'false' })).data[0],
+    ).not.toHaveProperty('indicators');
+    const invalid = Object.assign(new TicketQueryDto(), {
+      includeIndicators: 'yes',
+    });
+    expect(validateSync(invalid).map((e) => e.property)).toContain(
+      'includeIndicators',
+    );
   });
 });
