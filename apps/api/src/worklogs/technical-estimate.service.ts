@@ -1,3 +1,4 @@
+import { estimateConsumption } from './estimate-consumption';
 import { applyTechnicalDeadline } from './technical-deadline';
 import {
   BadRequestException,
@@ -9,7 +10,7 @@ import {
 import { Prisma, Role } from '@prisma/client';
 import { ScopeAccess } from '../core/security/scope-access';
 import { FeatureFlagsService } from '../feature-flags/feature-flags.service';
-import { DEFAULT_GROUP_KEY } from '../permission-groups/default-permission-groups';
+import { hasAttendanceManagerProfile } from '../permission-groups/attendance-manager-profile';
 import { PrismaService } from '../prisma/prisma.service';
 import { DeskAccess } from '../service-desks/desk-access';
 import { assertListedAgentMayMutate } from '../service-desks/desk-policy';
@@ -68,29 +69,6 @@ export class TechnicalEstimateService {
     };
   }
 
-  private async hasManagerProfile(
-    db: Prisma.TransactionClient,
-    user: CurrentUserPayload,
-  ) {
-    if (!this.flags.isRbacPermissionOnly())
-      return user.role === Role.AGENT_MASTER;
-    // A chave do grupo permanece estável caso o nome seja alterado.
-    const link = {
-      permissionGroup: { defaultKey: DEFAULT_GROUP_KEY[Role.AGENT_MASTER] },
-    };
-    return !!(await db.user.findFirst({
-      where: {
-        id: user.id,
-        active: true,
-        OR: [
-          { permissionGroupLinks: { some: link } },
-          { technicalGroup: { permissionGroupLinks: { some: link } } },
-        ],
-      },
-      select: { id: true },
-    }));
-  }
-
   private async load(
     db: Prisma.TransactionClient,
     access: Awaited<ReturnType<TechnicalEstimateService['scopedTicket']>>,
@@ -132,15 +110,7 @@ export class TechnicalEstimateService {
       where: { ticketId, voidedAt: null },
       _sum: { minutes: true },
     });
-    let consumedMinutes = 0;
-    let pendingMinutes = 0;
-    for (const { approvalStatus, _sum } of totals) {
-      if (approvalStatus === 'REJECTED') continue;
-      const minutes = _sum.minutes ?? 0;
-      consumedMinutes += minutes;
-      if (approvalStatus === 'PENDING') pendingMinutes += minutes;
-    }
-    return { consumedMinutes, pendingMinutes };
+    return estimateConsumption(totals);
   }
 
   async read(ticketId: string, user: CurrentUserPayload) {
@@ -158,7 +128,8 @@ export class TechnicalEstimateService {
       resolveDeadline: ticket.resolveDeadline,
       canCreate: !estimate && ticket.agentId === user.id,
       canRevise:
-        !!estimate && (await this.hasManagerProfile(this.prisma, user)),
+        !!estimate &&
+        (await hasAttendanceManagerProfile(this.flags, this.prisma, user)),
     };
   }
 
@@ -206,7 +177,7 @@ export class TechnicalEstimateService {
         if (estimate)
           throw new ConflictException('Estimativa inicial já registrada.');
       } else {
-        if (!(await this.hasManagerProfile(db, user)))
+        if (!(await hasAttendanceManagerProfile(this.flags, db, user)))
           throw new ForbiddenException(
             'A revisão exige Gerente de Atendimento.',
           );

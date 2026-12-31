@@ -1,3 +1,4 @@
+import { refreshTicketIndicators } from '../../hooks/ticketIndicatorRefresh';
 import { useEffect, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../lib/api';
@@ -97,6 +98,7 @@ export function TicketDetail({ ticket }: TicketDetailProps) {
       api.patch(`/tickets/${ticket.id}/assign`, { agentId }),
     onSuccess: (_data, agentId) => {
       queryClient.invalidateQueries({ queryKey: ['tickets', ticket.id] });
+      void refreshTicketIndicators(queryClient);
       const agentName = agents.find((agent) => agent.id === agentId)?.name;
       if (agentName) setNotice(`Chamado atribuído a ${agentName}`);
     },
@@ -107,6 +109,7 @@ export function TicketDetail({ ticket }: TicketDetailProps) {
     mutationFn: () => api.patch(`/tickets/${ticket.id}/unassign`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['tickets', ticket.id] });
+      void refreshTicketIndicators(queryClient);
       setNotice('Chamado desatribuído');
     },
   });

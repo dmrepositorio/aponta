@@ -1,3 +1,4 @@
+import type { EffortSummary } from '../components/tickets/TicketEffort';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import {
   serializeTicketColumnFilters,
@@ -24,6 +25,22 @@ export type TicketSource = 'WEB' | 'EMAIL' | 'WHATSAPP';
 export type SlaStatus = 'ON_TRACK' | 'AT_RISK' | 'BREACHED';
 
 export interface Ticket {
+  indicators?: {
+    effectiveResolveDeadline: string | null;
+    internal?: {
+      asOf: string;
+      nextStep?: string;
+      schedule?: 'CURRENT' | 'UPCOMING' | 'ENDED' | 'NONE' | null;
+      effort?: EffortSummary | null;
+      deadlineChange?: {
+        origin: 'MANAGER' | 'TECHNICAL';
+        previousDeadline: string | null;
+      };
+      effectiveResponseDeadline: string | null;
+      slaPercent: number | null;
+      remainingMinutes: number | null;
+    };
+  };
   commercialOrganization?: { acronym: string | null; name: string } | null;
   id: string;
   protocol: string;
@@ -204,10 +221,16 @@ function ticketQueryParams(filters: TicketFiltersInput) {
  * (omitted when inactive so `undefined` and "no filter" hash the same),
  * which makes Tanstack Query cache and refetch per filter+page combination.
  */
-export function useTickets(filters: TicketFiltersInput = {}) {
+export function useTickets(
+  filters: TicketFiltersInput = {},
+  includeIndicators = false,
+) {
   const params = ticketQueryParams(filters);
+  if (includeIndicators) params.includeIndicators = 'true';
   return useQuery({
     queryKey: ['tickets', params],
+    // Um relógio para a página, sem temporizador ou requisição por cartão.
+    refetchInterval: includeIndicators ? 60000 : false,
     queryFn: async () => {
       const response = await api.get<TicketsPage>('/tickets', { params });
       return response.data;

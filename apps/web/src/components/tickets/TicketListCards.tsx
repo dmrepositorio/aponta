@@ -11,6 +11,7 @@ import type {
 } from './ticketListTypes';
 
 export function TicketListCards({
+  showSla = true,
   sortColumn,
   isGrouped,
   groups,
@@ -19,6 +20,7 @@ export function TicketListCards({
   tickets,
   openProps,
 }: {
+  showSla?: boolean;
   sortColumn?: ColumnDef;
   isGrouped: boolean;
   groups: Map<string, Ticket[]> | null;
@@ -61,7 +63,7 @@ export function TicketListCards({
         </div>
       )}
       <div className="text-[12px] text-gray-600">
-        <TicketSlaCell ticket={ticket} detailed />
+        {showSla && <TicketSlaCell ticket={ticket} detailed />}
       </div>
     </li>
   );

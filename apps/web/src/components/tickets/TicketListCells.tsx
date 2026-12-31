@@ -2,6 +2,7 @@
 // que a linha e o cartão também usam (issue 649, divisão da TicketList sem mudar comportamento).
 import type { MouseEvent, ReactNode } from 'react';
 import { Link } from 'react-router-dom';
+import { TicketIndicators } from './TicketIndicators';
 import type { Ticket } from '../../hooks/useTickets';
 import { EzSlaChip, EzTag } from '../ds';
 import { effectiveDeadline } from './TicketKanbanCard';
@@ -40,6 +41,8 @@ export function TicketSlaCell({
   ticket: Ticket;
   detailed?: boolean;
 }) {
+  if (ticket.indicators)
+    return <TicketIndicators compact={!detailed} ticket={ticket} />;
   const now = new Date();
   const hasChips = Boolean(ticket.responseSlaStatus || ticket.resolveSlaStatus);
   if (!hasChips && !ticket.slaPausedAt)

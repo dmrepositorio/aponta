@@ -1,3 +1,4 @@
+import { refreshTicketIndicators } from './ticketIndicatorRefresh';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../lib/api';
 import type { Contract } from './useContracts';
@@ -113,6 +114,7 @@ export function useCreateWorklog(ticketId: string) {
       return res.data;
     },
     onSuccess: () => {
+      void refreshTicketIndicators(queryClient);
       queryClient.invalidateQueries({ queryKey: ['tickets', ticketId] });
       queryClient.invalidateQueries({ queryKey: ['reports'] });
     },
@@ -130,6 +132,7 @@ export function useDeleteWorklog(ticketId: string) {
       return res.data;
     },
     onSuccess: () => {
+      void refreshTicketIndicators(queryClient);
       queryClient.invalidateQueries({ queryKey: ['tickets', ticketId] });
       queryClient.invalidateQueries({ queryKey: ['reports'] });
     },

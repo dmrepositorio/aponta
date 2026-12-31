@@ -1,3 +1,4 @@
+import { AgendaAccess } from '../agenda/agenda-access';
 import { CommercialCreationAccess } from './commercial-creation-access';
 import { RepositoryConfirmationController } from './repository-confirmation.controller';
 import { RepositoryConfirmationService } from './repository-confirmation.service';
@@ -62,6 +63,7 @@ import { ScopeAccess } from '../core/security/scope-access';
     AttachmentsController,
   ],
   providers: [
+    AgendaAccess,
     CommercialCreationAccess,
     TicketsService,
     TechnicalDeliveriesService,

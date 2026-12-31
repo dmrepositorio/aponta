@@ -1,3 +1,4 @@
+import { refreshTicketIndicators } from './ticketIndicatorRefresh';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../lib/api';
 
@@ -49,6 +50,7 @@ export function useDecideWorklogApproval() {
         : (await api.post(`/worklog-approvals/${id}/reject`, { note })).data,
     onSuccess: (_, { ticketId }) =>
       Promise.all([
+        refreshTicketIndicators(queryClient),
         queryClient.invalidateQueries({ queryKey: KEY }),
         queryClient.invalidateQueries({ queryKey: ['tickets', ticketId] }),
       ]),

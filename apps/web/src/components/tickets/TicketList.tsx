@@ -310,6 +310,7 @@ export function TicketListView({
         />
       ) : isNarrow ? (
         <TicketListCards
+          showSla={visibility.sla !== false}
           sortColumn={sortableColumns.find(
             (col) =>
               col.sortField ===

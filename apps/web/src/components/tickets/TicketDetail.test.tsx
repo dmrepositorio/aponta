@@ -60,11 +60,13 @@ function mockGets() {
   });
 }
 
+const pageKey = ['tickets', { includeIndicators: 'true', limit: 20 }];
 function renderDetail(current: Ticket = ticket, history = false) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
-  return render(
+  queryClient.setQueryData(pageKey, { data: [current] });
+  const view = render(
     <QueryClientProvider client={queryClient}>
       <MemoryRouter>
         {history ? (
@@ -75,6 +77,7 @@ function renderDetail(current: Ticket = ticket, history = false) {
       </MemoryRouter>
     </QueryClientProvider>,
   );
+  return { ...view, queryClient };
 }
 
 const withStatus = (status: string, allowedStatuses?: string[]) =>
@@ -152,7 +155,7 @@ describe('TicketDetail', () => {
   it('GH-446 DET-08: atribuição bem-sucedida avisa "Chamado atribuído a <nome>" e não mostra erro', async () => {
     vi.mocked(api.patch).mockResolvedValue({ data: ticket });
     const user = userEvent.setup();
-    renderDetail();
+    const { queryClient } = renderDetail();
 
     const combo = await screen.findByLabelText('Atribuído a:');
     await user.click(combo);
@@ -167,6 +170,7 @@ describe('TicketDetail', () => {
     expect(
       screen.queryByText(/não foi possível atribuir/i),
     ).not.toBeInTheDocument();
+    expect(queryClient.getQueryState(pageKey)?.isInvalidated).toBe(true);
   });
 
   it('DET-17: busca no combo filtra a lista pelo texto digitado', async () => {
@@ -199,7 +203,7 @@ describe('TicketDetail', () => {
       data: { ...ticket, agentId: null },
     });
     const user = userEvent.setup();
-    renderDetail();
+    const { queryClient } = renderDetail();
 
     await screen.findByLabelText('Atribuído a:');
     await user.click(
@@ -208,6 +212,7 @@ describe('TicketDetail', () => {
 
     expect(api.patch).toHaveBeenCalledWith('/tickets/t-1/unassign');
     expect(await screen.findByText('Chamado desatribuído')).toBeInTheDocument();
+    expect(queryClient.getQueryState(pageKey)?.isInvalidated).toBe(true);
   });
 
   it('DET-17: botão Desatribuir não aparece quando o chamado não tem agente', async () => {

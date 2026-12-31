@@ -1,3 +1,4 @@
+import { refreshTicketIndicators } from './ticketIndicatorRefresh';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../lib/api';
 
@@ -85,6 +86,7 @@ export function useStopPreAppointment(ticketId: string) {
       return res.data;
     },
     onSuccess: () => {
+      void refreshTicketIndicators(queryClient);
       queryClient.invalidateQueries({ queryKey: ['tickets', ticketId] });
     },
   });

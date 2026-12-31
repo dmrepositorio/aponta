@@ -63,7 +63,7 @@ export function TicketsPage() {
     isFetching,
     isPlaceholderData,
     refetch,
-  } = useTickets(filters);
+  } = useTickets(filters, true);
   const filterNames = useTicketFilterNames(filters);
   const user = useAuthStore((state) => state.user);
   const isClient = user?.role === 'CLIENT';
