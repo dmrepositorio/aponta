@@ -1,9 +1,10 @@
+import { AgendaAccess } from '../agenda/agenda-access';
 import { PermissionsService } from '../permissions/permissions.service';
 import { FeatureFlagsService } from '../feature-flags/feature-flags.service';
 import { CommercialCreationAccess } from './commercial-creation-access';
 import { Logger } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
-import { Ticket } from '@prisma/client';
+import { Role, Ticket } from '@prisma/client';
 import { MaskAccess } from '../comments/mask-access';
 import { ScopeAccess } from '../core/security/scope-access';
 import { TenantHelper } from '../core/security/tenant.helper';
@@ -31,6 +32,7 @@ export interface TicketOperationContext {
   scope?: ScopeAccess;
   flags?: FeatureFlagsService;
   permissions?: PermissionsService;
+  agendaAccess?: AgendaAccess;
   commercialAccess?: CommercialCreationAccess;
   logger: Logger;
   /** O `findOne` do próprio service: `remove` e `updateParent` conferem a visibilidade por ele. */
@@ -80,4 +82,19 @@ export function deskActorFor(
   user: CurrentUserPayload,
 ) {
   return ctx.deskAccess?.resolve(user);
+}
+
+// Repete a política de PermissionsGuard nas leituras opcionais dentro da listagem.
+export async function canReadIndicator(
+  ctx: TicketOperationContext,
+  user: CurrentUserPayload,
+  permission: 'CREATE_EDIT_WORKLOGS' | 'VIEW_ALL_SCHEDULES',
+) {
+  if (
+    user.role === Role.ADMIN &&
+    ctx.flags &&
+    !ctx.flags.isRbacPermissionOnly()
+  )
+    return true;
+  return (await ctx.permissions?.hasPermission(user.id, permission)) ?? false;
 }

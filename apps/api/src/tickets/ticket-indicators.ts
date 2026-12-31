@@ -1,3 +1,7 @@
+import {
+  ScheduleState,
+  scheduleIndicators,
+} from './ticket-schedule-indicators';
 import { TicketOperationContext } from './ticket-operation-context';
 import {
   TechnicalIndicators,
@@ -11,6 +15,7 @@ import { TicketQueryDto } from './dto/ticket-query.dto';
 export interface TicketIndicators {
   effectiveResolveDeadline: string | null;
   internal?: Partial<TechnicalIndicators> & {
+    schedule?: ScheduleState | null;
     asOf: string;
     effectiveResponseDeadline: string | null;
     slaPercent: number | null;
@@ -67,7 +72,10 @@ export async function pageIndicators(
   if (query.includeIndicators !== 'true') return tickets;
   const team = isTeamScope(currentUser, scope);
   const active = team ? tickets.filter(isActive) : [];
-  const technical = await technicalIndicators(ctx, active, currentUser, scope);
+  const [technical, schedules] = await Promise.all([
+    technicalIndicators(ctx, active, currentUser, scope),
+    scheduleIndicators(ctx, active, currentUser, scope, now),
+  ]);
   return tickets.map((ticket) => {
     const pauseMs = slaPauseMs(
       now,
@@ -84,6 +92,7 @@ export async function pageIndicators(
       indicators.internal = {
         ...internalSla(ticket, now, pauseMs),
         ...technical.get(ticket.id),
+        ...schedules.get(ticket.id),
       };
     }
     return { ...ticket, indicators };

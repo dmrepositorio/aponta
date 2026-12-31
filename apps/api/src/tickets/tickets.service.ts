@@ -1,3 +1,4 @@
+import { AgendaAccess } from '../agenda/agenda-access';
 import { PermissionsService } from '../permissions/permissions.service';
 import { FeatureFlagsService } from '../feature-flags/feature-flags.service';
 import { CommercialCreationAccess } from './commercial-creation-access';
@@ -58,6 +59,7 @@ export class TicketsService {
     @Optional() private readonly commercialAccess?: CommercialCreationAccess,
     @Optional() private readonly flags?: FeatureFlagsService,
     @Optional() private readonly permissions?: PermissionsService,
+    @Optional() private readonly agendaAccess?: AgendaAccess,
   ) {
     this.operations = {
       prisma,
@@ -69,6 +71,7 @@ export class TicketsService {
       commercialAccess,
       flags,
       permissions,
+      agendaAccess,
       logger: this.logger,
       findOne: (id, currentUser) => this.findOne(id, currentUser),
     };
@@ -96,6 +99,7 @@ export class TicketsService {
       this.commercialAccess,
       this.flags,
       this.permissions,
+      this.agendaAccess,
     );
   }
 

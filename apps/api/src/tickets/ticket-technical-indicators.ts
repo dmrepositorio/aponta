@@ -1,9 +1,12 @@
 import { estimateConsumption } from '../worklogs/estimate-consumption';
 import { BadRequestException } from '@nestjs/common';
-import { Prisma, Role, Ticket } from '@prisma/client';
+import { Prisma, Ticket } from '@prisma/client';
 import { technicalDueAt } from '../scheduling/technical-calendar';
 import { CurrentUserPayload } from './decorators/current-user.decorator';
-import { TicketOperationContext } from './ticket-operation-context';
+import {
+  canReadIndicator,
+  TicketOperationContext,
+} from './ticket-operation-context';
 
 export type DeadlineChange = {
   origin: 'MANAGER' | 'TECHNICAL';
@@ -17,7 +20,7 @@ export interface TechnicalIndicators {
   deadlineChange?: DeadlineChange;
 }
 
-// O guard do detalhe exige CREATE_EDIT_WORKLOGS. ADMIN só tem bypass no modo legado.
+// O resumo técnico exige os mesmos direitos do detalhe.
 async function technicalAccess(
   ctx: TicketOperationContext,
   user: CurrentUserPayload,
@@ -28,13 +31,7 @@ async function technicalAccess(
     !ctx.deskAccess
   )
     return;
-  const legacyAdmin =
-    user.role === Role.ADMIN && !ctx.flags.isRbacPermissionOnly();
-  if (
-    !legacyAdmin &&
-    !(await ctx.permissions?.hasPermission(user.id, 'CREATE_EDIT_WORKLOGS'))
-  )
-    return;
+  if (!(await canReadIndicator(ctx, user, 'CREATE_EDIT_WORKLOGS'))) return;
   const actor = await ctx.deskAccess.resolve(user);
   if (actor.scope !== 'ALL' && actor.scope !== 'ASSIGNED') return;
   const desk = await ctx.scope.serviceDeskWhere(user);
