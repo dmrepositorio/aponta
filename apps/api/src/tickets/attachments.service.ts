@@ -7,6 +7,7 @@ import { unlink } from 'fs/promises';
 import { join } from 'path';
 import { PrismaService } from '../prisma/prisma.service';
 import { CurrentUserPayload } from './decorators/current-user.decorator';
+import { MaskAccess } from '../comments/mask-access';
 import { AttachmentAccess } from './attachment-access';
 
 interface CreateAttachmentInput {
@@ -23,6 +24,7 @@ export class AttachmentsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly access: AttachmentAccess,
+    private readonly masks: MaskAccess,
   ) {}
 
   create(input: CreateAttachmentInput) {
@@ -30,11 +32,24 @@ export class AttachmentsService {
   }
 
   async findAllByTicket(ticketId: string, user: CurrentUserPayload) {
-    const seesWorklogOnly =
-      await this.access.canSeeWorklogOnlyAttachments(user);
-    return this.prisma.ticketAttachment.findMany({
+    const [seesWorklogOnly, seesInternal, seesNames] = await Promise.all([
+      this.access.canSeeWorklogOnlyAttachments(user),
+      this.masks.canReadInternalAttachments(user),
+      this.masks.canViewTeamMemberNames(user),
+    ]);
+    const attachments = await this.prisma.ticketAttachment.findMany({
       where: {
         ticketId,
+        // A aba Geral não pode contornar o filtro das notas na Comunicação.
+        ...(seesInternal
+          ? {}
+          : {
+              AND: [
+                {
+                  OR: [{ commentId: null }, { comment: { isInternal: false } }],
+                },
+              ],
+            }),
         ...(seesWorklogOnly
           ? {}
           : { OR: [{ worklogId: null }, { commentId: { not: null } }] }),
@@ -42,6 +57,12 @@ export class AttachmentsService {
       orderBy: { createdAt: 'desc' },
       include: { uploader: { select: { id: true, name: true, email: true } } },
     });
+    if (seesNames) return attachments;
+    return attachments.map((file) =>
+      file.commentId && file.uploaderId !== user.id
+        ? { ...file, uploader: { id: file.uploader.id } }
+        : file,
+    );
   }
 
   async remove(attachmentId: string, user: CurrentUserPayload) {

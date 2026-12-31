@@ -1,3 +1,4 @@
+import { MaskAccess } from '../comments/mask-access';
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { Role } from '@prisma/client';
 import { AttachmentsService } from './attachments.service';
@@ -48,7 +49,14 @@ const build = (
     { hasPermission } as any,
   );
   return {
-    service: new AttachmentsService(prisma as any, access),
+    service: new AttachmentsService(
+      prisma as any,
+      access,
+      new MaskAccess(
+        { isRbacPermissionOnly: () => flagOn } as any,
+        { hasPermission } as any,
+      ),
+    ),
     prisma,
     hasPermission,
   };

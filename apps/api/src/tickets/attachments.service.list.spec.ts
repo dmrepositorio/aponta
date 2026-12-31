@@ -1,3 +1,5 @@
+import { MaskAccess } from '../comments/mask-access';
+import { DEFAULT_PERMISSION_GROUPS } from '../permission-groups/default-permission-groups';
 import { Role } from '@prisma/client';
 import { AttachmentsService } from './attachments.service';
 import { AttachmentAccess } from './attachment-access';
@@ -5,16 +7,16 @@ import { AttachmentAccess } from './attachment-access';
 /** Issue 732: anexo só de apontamento não aparece na lista do chamado para quem não vê apontamentos. */
 const build = (flagOn: boolean, permitted: string[] = []) => {
   const findMany = jest.fn(async (_args: unknown) => []);
-  const access = new AttachmentAccess(
-    { isRbacPermissionOnly: () => flagOn } as any,
-    {
-      hasPermission: async (_id: string, key: string) =>
-        permitted.includes(key),
-    } as any,
-  );
+  const flags = { isRbacPermissionOnly: () => flagOn } as any;
+  const permissions = {
+    getEffectivePermissions: async () => new Set(permitted),
+    hasPermission: async (_id: string, key: string) => permitted.includes(key),
+  } as any;
+  const access = new AttachmentAccess(flags, permissions);
   const service = new AttachmentsService(
     { ticketAttachment: { findMany } } as any,
     access,
+    new MaskAccess(flags, permissions),
   );
   return { service, findMany };
 };
@@ -31,7 +33,10 @@ describe('AttachmentsService.findAllByTicket e anexos de apontamento', () => {
   it.each([Role.ADMIN, Role.AGENT_MASTER, Role.AGENT])(
     '%s vê todos os anexos do chamado (flag desligada)',
     async (role) => {
-      const { service, findMany } = build(false);
+      const { service, findMany } = build(
+        false,
+        DEFAULT_PERMISSION_GROUPS[role].permissions,
+      );
       await service.findAllByTicket('t1', user(role));
       expect(whereOf(findMany)).toEqual({ ticketId: 't1' });
     },
@@ -40,7 +45,10 @@ describe('AttachmentsService.findAllByTicket e anexos de apontamento', () => {
   it.each([Role.CLIENT_MASTER, Role.CLIENT])(
     '%s não recebe anexo só de apontamento (flag desligada)',
     async (role) => {
-      const { service, findMany } = build(false);
+      const { service, findMany } = build(
+        false,
+        DEFAULT_PERMISSION_GROUPS[role].permissions,
+      );
       await service.findAllByTicket('t1', user(role));
       expect(whereOf(findMany)).toEqual({
         ticketId: 't1',

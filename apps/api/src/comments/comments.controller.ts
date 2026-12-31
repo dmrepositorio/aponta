@@ -1,12 +1,14 @@
 import {
   Body,
   Controller,
+  ForbiddenException,
   Get,
   Param,
   Post,
   Req,
   UseGuards,
 } from '@nestjs/common';
+import { MaskAccess } from './mask-access';
 import { CommentsService } from './comments.service';
 import { CreateCommentDto } from './dto/create-comment.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
@@ -20,13 +22,16 @@ interface AuthenticatedRequest {
 
 /**
  * Comment timeline endpoints, nested under the ticket resource.
- * Requires VIEW_ADD_INTERNAL_COMMUNICATION (DMTE-84, Tarefa 2).
+ * Escrita e acesso interno mantêm a permissão de comunicação (DMTE-84).
  */
 @Controller('tickets')
 @UseGuards(JwtAuthGuard, PermissionsGuard)
 @RequirePermission('VIEW_ADD_INTERNAL_COMMUNICATION')
 export class CommentsController {
-  constructor(private readonly commentsService: CommentsService) {}
+  constructor(
+    private readonly commentsService: CommentsService,
+    private readonly maskAccess: MaskAccess,
+  ) {}
 
   @Post(':ticketId/comments')
   create(
@@ -38,10 +43,17 @@ export class CommentsController {
   }
 
   @Get(':ticketId/comments')
-  findByTicket(
+  @RequirePermission('VIEW_ADD_INTERNAL_COMMUNICATION', 'VIEW_OWN_TICKETS')
+  async findByTicket(
     @Param('ticketId') ticketId: string,
     @Req() req: AuthenticatedRequest,
   ) {
+    // O guard aceita qualquer chave da lista. Para a alternativa pública exigimos
+    // também o portal, e o serviço valida o escopo e o solicitante.
+    const mode = await this.maskAccess.communicationReadMode(req.user);
+    if (!mode) throw new ForbiddenException();
+    if (mode === 'requester')
+      return this.commentsService.findByTicket(ticketId, req.user, mode);
     return this.commentsService.findByTicket(ticketId, req.user);
   }
 }

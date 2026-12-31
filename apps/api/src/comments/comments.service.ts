@@ -1,4 +1,9 @@
-import { Injectable, NotFoundException, Optional } from '@nestjs/common';
+import {
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+  Optional,
+} from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { Comment, Prisma, Role } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -138,15 +143,21 @@ export class CommentsService {
   async findByTicket(
     ticketId: string,
     currentUser: CurrentUserPayload,
+    mode: 'requester' | 'existing' = 'existing',
   ): Promise<Array<Comment & { author: CommentAuthorView | null }>> {
-    await this.assertTicketVisibleTo(ticketId, currentUser);
+    await this.assertTicketVisibleTo(ticketId, currentUser, mode);
 
     const [canViewInternal, canViewNames] = await Promise.all([
       this.maskAccess.canViewInternalNotes(currentUser),
       this.maskAccess.canViewTeamMemberNames(currentUser),
     ]);
     const where: Prisma.CommentWhereInput = { ticketId };
-    if (!canViewInternal) {
+    if (mode === 'requester') {
+      // Revalidar a propriedade na própria consulta evita expor conteúdo se
+      // o solicitante mudar entre a verificação e a leitura.
+      where.ticket = { requesterId: currentUser.id };
+    }
+    if (mode === 'requester' || !canViewInternal) {
       where.isInternal = false;
     }
 
@@ -204,7 +215,15 @@ export class CommentsService {
   private async assertTicketVisibleTo(
     ticketId: string,
     currentUser: CurrentUserPayload,
+    mode: 'requester' | 'existing' = 'existing',
   ) {
+    const readScope = this.scope
+      ? await this.scope.ticketReadScope(currentUser)
+      : currentUser.role === Role.CLIENT
+        ? 'own'
+        : 'unrestricted';
+    if (mode === 'requester' && readScope !== 'own')
+      throw new ForbiddenException();
     const ticket = await this.prisma.ticket.findUnique({
       where: { id: ticketId },
       include: {
@@ -220,11 +239,6 @@ export class CommentsService {
     if (!ticket) {
       throw new NotFoundException(`Ticket with ID ${ticketId} not found`);
     }
-    const readScope = this.scope
-      ? await this.scope.ticketReadScope(currentUser)
-      : currentUser.role === Role.CLIENT
-        ? 'own'
-        : 'unrestricted';
     if (
       readScope === 'none' ||
       (readScope === 'own' && ticket.requesterId !== currentUser.id)
