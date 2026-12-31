@@ -33,7 +33,9 @@ function batch(rows: ReturnType<typeof row>[], details: unknown[]) {
     .fn()
     .mockResolvedValueOnce(rows)
     .mockResolvedValueOnce(details);
+  const groupBy = jest.fn().mockResolvedValue([]);
   const { ctx } = fakeTicketOperationContext({
+    worklog: { groupBy },
     ticket: { findMany, count: jest.fn().mockResolvedValue(rows.length) },
   });
   const isEnabled = jest.fn(() => true);
@@ -59,7 +61,7 @@ function batch(rows: ReturnType<typeof row>[], details: unknown[]) {
       )
     ).data.map((t) => t.indicators?.internal);
   }
-  return { run, findMany, isEnabled, hasPermission, resolve };
+  return { run, findMany, isEnabled, hasPermission, resolve, groupBy };
 }
 
 describe('origem do prazo técnico (#1091)', () => {
@@ -157,5 +159,71 @@ describe('origem do prazo técnico (#1091)', () => {
     expect(item).toHaveProperty('slaPercent');
     expect(item).not.toHaveProperty('deadlineChange');
     expect(findMany).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('esforço técnico do resumo (#1092)', () => {
+  it('inclui pendentes uma só vez e preserva saldo excedido a partir das somas do banco', async () => {
+    const { run, groupBy } = batch(
+      [row('a'), row('b'), row('c')],
+      [
+        technical('a'),
+        technical('b'),
+        { ...technical('c'), technicalEstimate: null },
+      ],
+    );
+    groupBy.mockResolvedValue([
+      { ticketId: 'a', approvalStatus: 'APPROVED', _sum: { minutes: 240 } },
+      { ticketId: 'a', approvalStatus: 'PENDING', _sum: { minutes: 60 } },
+      { ticketId: 'a', approvalStatus: 'REJECTED', _sum: { minutes: 60 } },
+      { ticketId: 'b', approvalStatus: null, _sum: { minutes: 240 } },
+      { ticketId: 'c', approvalStatus: null, _sum: { minutes: 30 } },
+    ]);
+    expect(await run()).toMatchObject([
+      { effort: { minutes: 240, consumedMinutes: 300, pendingMinutes: 60 } },
+      { effort: { minutes: 240, consumedMinutes: 240, pendingMinutes: 0 } },
+      { effort: { minutes: null, consumedMinutes: 30, pendingMinutes: 0 } },
+    ]);
+    expect(groupBy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        by: ['ticketId', 'approvalStatus'],
+        where: expect.objectContaining({
+          voidedAt: null,
+          ticketId: { in: ['a', 'b', 'c'] },
+        }),
+        _sum: { minutes: true },
+      }),
+    );
+  });
+  it.each([1, 20])(
+    'uma agregação só para os IDs autorizados (%i chamados)',
+    async (n) => {
+      const rows = Array.from({ length: n }, (_, i) => row('t' + i));
+      const { run, groupBy } = batch(
+        [...rows, row('oculto')],
+        rows.map((t) => technical(t.id)),
+      );
+      const result = await run();
+      expect(result[0]).toMatchObject({
+        effort: { minutes: 240, consumedMinutes: 0, pendingMinutes: 0 },
+      });
+      expect(result[n]).not.toHaveProperty('effort');
+      expect(groupBy).toHaveBeenCalledTimes(1);
+      expect(groupBy.mock.calls[0][0].where.ticketId.in).toEqual(
+        rows.map((t) => t.id),
+      );
+    },
+  );
+  it('distingue erro de ausência de permissão e conserva o marco da revisão', async () => {
+    const failure = batch([row('a')], [technical('a', [revision(14, 18)])]);
+    failure.groupBy.mockRejectedValue(new Error('indisponível'));
+    expect((await failure.run())[0]).toMatchObject({
+      effort: null,
+      deadlineChange: { origin: 'MANAGER' },
+    });
+    const denied = batch([row('a')], [technical('a')]);
+    denied.hasPermission.mockResolvedValue(false);
+    expect((await denied.run())[0]).not.toHaveProperty('effort');
+    expect(denied.groupBy).not.toHaveBeenCalled();
   });
 });
