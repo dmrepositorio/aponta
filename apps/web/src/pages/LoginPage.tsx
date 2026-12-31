@@ -1,3 +1,4 @@
+import { LoginLayout } from './LoginLayout';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -188,9 +189,12 @@ function TwoFactorStep({
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gray-80 text-gray-900">
+    <LoginLayout>
       <form onSubmit={submit} noValidate className="w-full max-w-sm">
-        <EzCardItem className="space-y-4 p-6">
+        <EzCardItem
+          flat
+          className="space-y-4 p-6 sm:p-8 shadow-lg shadow-black/5"
+        >
           <h1 className="text-[20px] font-semibold text-gray-900">
             Segundo fator
           </h1>
@@ -235,7 +239,7 @@ function TwoFactorStep({
           </button>
         </EzCardItem>
       </form>
-    </div>
+    </LoginLayout>
   );
 }
 
@@ -344,13 +348,16 @@ export function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gray-80 px-4 text-gray-900">
+    <LoginLayout>
       <form
         onSubmit={handleSubmit(onSubmit)}
         noValidate
         className="w-full max-w-sm"
       >
-        <EzCardItem className="space-y-4 p-6">
+        <EzCardItem
+          flat
+          className="space-y-4 p-6 sm:p-8 shadow-lg shadow-black/5"
+        >
           <h1 className="text-[20px] font-semibold text-gray-900">Entrar</h1>
 
           <EzTextInput
@@ -451,7 +458,7 @@ export function LoginPage() {
       {forgotOpen && (
         <ForgotPasswordModal onClose={() => setForgotOpen(false)} />
       )}
-    </div>
+    </LoginLayout>
   );
 }
 
