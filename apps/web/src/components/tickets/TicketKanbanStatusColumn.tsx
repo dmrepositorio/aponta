@@ -42,6 +42,7 @@ export function TicketKanbanStatusColumn({
       ref={provided.innerRef}
       {...provided.droppableProps}
       data-testid="kanban-column"
+      data-column-id={col}
       data-density={density}
       className={`${KANBAN_COLUMN_CLASS} flex-col gap-3 rounded-lg border p-4 min-h-[500px] transition-colors ${
         snapshot.isDraggingOver

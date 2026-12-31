@@ -43,7 +43,9 @@ export function TicketKanbanStatusBoard({
       <div
         data-testid="kanban-board"
         className={draggableBoardClass}
-        style={boardStyle(collapsedIds)}
+        style={boardStyle(
+          visibleStatuses.filter((id) => collapsedIds.includes(id)),
+        )}
       >
         {visibleStatuses.map((col) => {
           const isCollapsed = collapsedIds.includes(col);

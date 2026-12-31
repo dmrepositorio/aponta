@@ -55,6 +55,7 @@ export function TicketKanbanStageColumn({
       ref={provided.innerRef}
       {...provided.droppableProps}
       data-testid="kanban-column"
+      data-column-id={col.id}
       data-density={density}
       data-restricted-stage={
         isUnreachableWhileDragging && !isClient && col.id !== NO_STAGE_COLUMN_ID

@@ -118,7 +118,11 @@ export function TicketKanbanStageBoard({
           ref={board}
           data-testid="kanban-board"
           className={draggableBoardClass}
-          style={boardStyle(collapsedIds)}
+          style={boardStyle(
+            stageColumns
+              .filter((col) => collapsedIds.includes(col.id))
+              .map((col) => col.id),
+          )}
         >
           {stageColumns.map((col) => {
             const isCollapsed = collapsedIds.includes(col.id);
