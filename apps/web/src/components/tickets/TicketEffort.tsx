@@ -34,7 +34,11 @@ export function TicketEffort({ effort }: { effort: EffortSummary | null }) {
         aria-valuetext={duration(consumedMinutes) + ' de ' + duration(minutes)}
         sizeClass="h-1.5"
         colorClass={
-          left < 0 ? 'bg-red-600' : left === 0 ? 'bg-yellow-500' : 'bg-petroleum-600'
+          left < 0
+            ? 'bg-red-600'
+            : left === 0
+              ? 'bg-yellow-500'
+              : 'bg-petroleum-600'
         }
       />
       {left <= 0 && (
