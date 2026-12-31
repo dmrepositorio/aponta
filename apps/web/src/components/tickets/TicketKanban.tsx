@@ -15,6 +15,7 @@ import {
   FINAL_STATUSES,
   KANBAN_BOARD_CLASS,
   NO_STAGE_COLUMN_ID,
+  RESTRICTED_STAGE_MESSAGE,
   statusColumns,
   type ServiceDesk,
 } from './ticketKanbanCommon';
@@ -214,7 +215,7 @@ export function TicketKanban({
 
     const allowed = getAllowedStageIds(ticket, stages);
     if (!allowed.has(destination.droppableId)) {
-      setDropError('Transição de estágio não permitida para este chamado.');
+      setDropError(RESTRICTED_STAGE_MESSAGE);
       return;
     }
     setDropError(null);
