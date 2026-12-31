@@ -1,6 +1,12 @@
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import {
+  cleanup,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { api } from '../lib/api';
@@ -143,4 +149,33 @@ it.each([
   expect(
     await screen.findByRole('button', { name: new RegExp(label + ' 1') }),
   ).toBeVisible();
+});
+
+it('acompanha apenas as próprias solicitações sem mover e retorna à lista', async () => {
+  const user = userEvent.setup();
+  openTickets('CLIENT', '/?search=perfil');
+  await screen.findByRole('table');
+  await user.click(screen.getByRole('button', { name: 'Acompanhar' }));
+  const tracker = screen.getByRole('region', { name: 'Acompanhamento' });
+  expect(
+    within(tracker).getByRole('heading', { name: /Em acompanhamento/ }),
+  ).toBeVisible();
+  expect(
+    within(tracker).getByRole('link', { name: /Teste de perfil/ }),
+  ).toHaveAttribute('href', '/tickets/t');
+  expect(
+    within(tracker).queryByRole('button', { name: /Mover/ }),
+  ).not.toBeInTheDocument();
+  expect(screen.queryByRole('table')).not.toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'Ver lista' }));
+  expect(screen.getByRole('searchbox')).toHaveValue('perfil');
+  expect(screen.getByRole('table')).toBeVisible();
+});
+it('o Master mantém a alternância de Lista e Kanban em vez do acompanhamento pessoal', async () => {
+  openTickets('CLIENT_MASTER', '/?view=list&acompanhar=1');
+  await screen.findByRole('table');
+  expect(
+    screen.queryByRole('region', { name: 'Acompanhamento' }),
+  ).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Kanban' })).toBeVisible();
 });
