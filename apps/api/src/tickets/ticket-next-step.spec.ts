@@ -73,15 +73,13 @@ function setup(permissionOnly = false) {
     user: { findFirst },
     appointment: { findMany: visits },
     worklog: {
-      groupBy: jest
-        .fn()
-        .mockResolvedValue([
-          {
-            ticketId: 'exhausted',
-            approvalStatus: null,
-            _sum: { minutes: 120 },
-          },
-        ]),
+      groupBy: jest.fn().mockResolvedValue([
+        {
+          ticketId: 'exhausted',
+          approvalStatus: null,
+          _sum: { minutes: 120 },
+        },
+      ]),
     },
   });
   const hasPermission = jest.fn(
