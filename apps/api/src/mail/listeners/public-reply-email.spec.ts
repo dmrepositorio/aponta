@@ -106,6 +106,25 @@ describe('E-mail de resposta pública #901', () => {
       );
     }
   });
+  it.each([
+    'Veja /uploads/privado.pdf agora',
+    'Veja https://aponta.example.invalid/uploads/privado.pdf?token=abc agora',
+    '<p>Veja <a href="/uploads/privado.pdf">https://aponta.example.invalid&#47;uploads/privado.pdf</a> agora</p>',
+    '<p>Veja /up<strong>loads/privado.pdf</strong> agora</p>',
+  ])('mantém anexos no portal ao citar %s', async (content) => {
+    const { notify } = await setup();
+    const mail = await notify({
+      ...event,
+      ticket: { ...event.ticket, title: 'Pedido /uploads/oculto.pdf' },
+      comment: { ...event.comment, content },
+    });
+    for (const part of [mail.html, mail.text]) {
+      expect(part).toContain('Veja [anexo no Aponta] agora');
+      expect(part).toContain('Pedido [anexo no Aponta]');
+      expect(part).not.toMatch(/uploads|privado|oculto|token=abc/);
+      expect(part).toContain(origin + '/tickets/t1?tab=comunicacao');
+    }
+  });
   it('retira código ativo, imagens remotas, estilos e links diretos do comentário', async () => {
     const { notify } = await setup();
     const content =
