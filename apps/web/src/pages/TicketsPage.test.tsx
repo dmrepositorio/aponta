@@ -199,7 +199,7 @@ describe('TicketsPage', () => {
     ).toBeInTheDocument();
   });
 
-  it('defaults non-CLIENT users to the Kanban view and lets them switch to List', async () => {
+  it('defaults sessions without a role to the Kanban view and lets them switch to List', async () => {
     mockApiGet();
     const user = userEvent.setup();
     renderDashboard();
@@ -237,7 +237,7 @@ describe('TicketsPage', () => {
     expect(await screen.findByText('Printer not working')).toBeInTheDocument();
   });
 
-  it('shows the "Chamados" title and hides the view toggle entirely for CLIENT users (AC2)', async () => {
+  it('shows the "Minhas solicitações" title and hides the view toggle entirely for CLIENT users (AC2)', async () => {
     useAuthStore.setState({
       token: 'tok',
       user: {
@@ -251,7 +251,7 @@ describe('TicketsPage', () => {
     renderDashboard();
 
     expect(
-      await screen.findByRole('heading', { name: 'Chamados' }),
+      await screen.findByRole('heading', { name: 'Minhas solicitações' }),
     ).toBeInTheDocument();
     expect(
       screen.queryByRole('button', { name: 'Kanban' }),
