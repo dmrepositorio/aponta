@@ -1,3 +1,4 @@
+import { refreshTicketIndicators } from './ticketIndicatorRefresh';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../lib/api';
@@ -55,7 +56,10 @@ export function useTechnicalEstimate(
       ),
     onSuccess: async () => {
       setEditingId(undefined);
-      await client.invalidateQueries({ queryKey: ['tickets', ticketId] });
+      await Promise.all([
+        client.invalidateQueries({ queryKey: ['tickets', ticketId] }),
+        refreshTicketIndicators(client),
+      ]);
     },
     // Uma gravação concorrente pode retirar a permissão para a primeira estimativa.
     onError: () => {

@@ -1,3 +1,4 @@
+import { TicketEffort } from './TicketEffort';
 import { DeadlineTimeline } from './DeadlineTimeline';
 import type { Ticket } from '../../hooks/useTickets';
 import { formatDateTime } from '../../lib/formatDateTime';
@@ -76,6 +77,7 @@ export function TicketIndicators({ ticket }: { ticket: Ticket }) {
           Resposta · {formatDateTime(effectiveResponseDeadline)}
         </span>
       )}
+      {summary.effort !== undefined && <TicketEffort effort={summary.effort} />}
     </div>
   );
 }

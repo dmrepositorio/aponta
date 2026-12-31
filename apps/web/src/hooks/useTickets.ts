@@ -1,3 +1,4 @@
+import type { EffortSummary } from '../components/tickets/TicketEffort';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import {
   serializeTicketColumnFilters,
@@ -28,6 +29,7 @@ export interface Ticket {
     effectiveResolveDeadline: string | null;
     internal?: {
       asOf: string;
+      effort?: EffortSummary | null;
       deadlineChange?: {
         origin: 'MANAGER' | 'TECHNICAL';
         previousDeadline: string | null;
