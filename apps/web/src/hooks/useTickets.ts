@@ -24,7 +24,15 @@ export type TicketSource = 'WEB' | 'EMAIL' | 'WHATSAPP';
 export type SlaStatus = 'ON_TRACK' | 'AT_RISK' | 'BREACHED';
 
 export interface Ticket {
-  indicators?: { effectiveResolveDeadline: string | null };
+  indicators?: {
+    effectiveResolveDeadline: string | null;
+    internal?: {
+      asOf: string;
+      effectiveResponseDeadline: string | null;
+      slaPercent: number | null;
+      remainingMinutes: number | null;
+    };
+  };
   commercialOrganization?: { acronym: string | null; name: string } | null;
   id: string;
   protocol: string;
@@ -213,6 +221,8 @@ export function useTickets(
   if (includeIndicators) params.includeIndicators = 'true';
   return useQuery({
     queryKey: ['tickets', params],
+    // Um relógio para a página, sem temporizador ou requisição por cartão.
+    refetchInterval: includeIndicators ? 60000 : false,
     queryFn: async () => {
       const response = await api.get<TicketsPage>('/tickets', { params });
       return response.data;

@@ -4,6 +4,7 @@ import { ArrowRightLeft } from 'lucide-react';
 import type { MouseEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { MoreVertical } from 'lucide-react';
+import { TicketIndicators } from './TicketIndicators';
 import type { Ticket } from '../../hooks/useTickets';
 import { EzAvatar, EzDropdown, EzSlaChip } from '../ds';
 import { useOpenInTab } from '../../contexts/TabsContext';
@@ -83,7 +84,9 @@ export function TicketKanbanCard({
   const showCreatedAt = visibleFields?.createdAt === true;
   const showUpdatedAt = visibleFields?.updatedAt === true;
   const hasSlaBadges =
-    showSla && Boolean(ticket.responseSlaStatus || ticket.resolveSlaStatus);
+    showSla &&
+    !ticket.indicators &&
+    Boolean(ticket.responseSlaStatus || ticket.resolveSlaStatus);
   // Agrupado por Status a coluna já diz o status: a tag some e o SLA sobe para a linha dela.
   const statusIsColumn = groupBy === 'status' && tagField !== 'priority';
   const slaChips = hasSlaBadges && <CardSla ticket={ticket} now={now} />;
@@ -148,6 +151,11 @@ export function TicketKanbanCard({
           )}
         </div>
 
+        {showSla && ticket.indicators && (
+          <div className="mt-2">
+            <TicketIndicators ticket={ticket} />
+          </div>
+        )}
         {(createdAtLabel || updatedAtLabel) && (
           <div className="mt-2 flex flex-wrap gap-3 text-[11px] text-gray-400">
             {createdAtLabel && <span>Criado em {createdAtLabel}</span>}

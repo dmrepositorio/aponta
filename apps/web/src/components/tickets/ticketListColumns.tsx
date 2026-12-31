@@ -157,14 +157,24 @@ export const COLUMNS: ColumnDef[] = [
     label: 'Prazo de resposta',
     sortField: 'responseDeadline',
     defaultVisible: false,
-    render: (t) => renderDateTime(t.responseDeadline),
+    render: (t) =>
+      renderDateTime(
+        t.indicators?.internal
+          ? t.indicators.internal.effectiveResponseDeadline
+          : t.responseDeadline,
+      ),
   },
   {
     id: 'resolveDeadline',
     label: 'Prazo de solução',
     sortField: 'resolveDeadline',
     defaultVisible: false,
-    render: (t) => renderDateTime(t.resolveDeadline),
+    render: (t) =>
+      renderDateTime(
+        t.indicators
+          ? t.indicators.effectiveResolveDeadline
+          : t.resolveDeadline,
+      ),
   },
 ];
 
