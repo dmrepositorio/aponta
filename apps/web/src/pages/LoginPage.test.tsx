@@ -47,6 +47,13 @@ describe('LoginPage', () => {
 
   it('should render login form', () => {
     renderLoginPage();
+    const presentation = screen.getByRole('complementary', {
+      name: 'Atendimento no Aponta',
+    });
+    expect(presentation).toContainElement(screen.getByText('Aponta'));
+    expect(presentation).not.toContainElement(
+      screen.getByRole('heading', { level: 1 }),
+    );
     expect(
       screen.getByText('Aponta').parentElement?.querySelector('img'),
     ).toHaveAttribute('src', '/aponta-verde.png');
