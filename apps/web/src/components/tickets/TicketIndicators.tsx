@@ -93,6 +93,14 @@ export function TicketIndicators({ ticket }: { ticket: Ticket }) {
             : scheduleLabels[summary.schedule]}
         </span>
       )}
+      {summary.nextStep && (
+        <div className="flex flex-wrap items-baseline gap-x-1.5 border-t border-gray-100 pt-1.5">
+          <span>Próximo passo</span>
+          <strong className="font-medium text-brand-700">
+            {summary.nextStep}
+          </strong>
+        </div>
+      )}
     </div>
   );
 }
