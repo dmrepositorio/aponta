@@ -21,6 +21,7 @@ import {
 import { TicketKanbanNewTicketButton } from './TicketKanbanNewTicketButton';
 
 export function TicketKanbanStageColumn({
+  density,
   provided,
   snapshot,
   col,
@@ -31,6 +32,7 @@ export function TicketKanbanStageColumn({
   isClient,
   visibleCardFields,
 }: {
+  density: 'compact' | 'regular';
   provided: DroppableProvided;
   snapshot: DroppableStateSnapshot;
   col: {
@@ -53,6 +55,8 @@ export function TicketKanbanStageColumn({
       ref={provided.innerRef}
       {...provided.droppableProps}
       data-testid="kanban-column"
+      data-column-id={col.id}
+      data-density={density}
       data-restricted-stage={
         isUnreachableWhileDragging && !isClient && col.id !== NO_STAGE_COLUMN_ID
           ? 'true'
@@ -78,7 +82,10 @@ export function TicketKanbanStageColumn({
         >
           <ChevronLeft className="w-3.5 h-3.5" />
         </button>
-        <h3 className="flex-1 text-sm font-semibold text-gray-900">
+        <h3
+          tabIndex={-1}
+          className="ez-focus flex-1 text-sm font-semibold text-gray-900"
+        >
           {col.label}
         </h3>
         <EzTag

@@ -213,6 +213,50 @@ describe('TicketKanban com preferências no servidor (DMTE-527 T2)', () => {
     setUser('user-1');
   });
 
+  it('compacta só as vazias automáticas depois de filtrar, sem gravar a escolha', async () => {
+    fakeServer({ 'user-1': { collapsed: { ESCALATED: false } } });
+    renderKanban({
+      tickets: [
+        baseTicket,
+        {
+          ...resolvedTicket,
+          status: 'IN_PROGRESS',
+          agentId: 'a',
+          agent: { id: 'a', name: 'Ana' },
+        },
+      ],
+    });
+    await boardReady();
+    const column = (id: string) =>
+      collapseButton(id).closest('[data-testid="kanban-column"]');
+    const filter = screen.getByRole('button', { name: 'Filtrar por Ana' });
+    fireEvent.click(filter);
+    expect(column('OPEN')).toHaveAttribute('data-density', 'compact');
+    expect(column('ESCALATED')).toHaveAttribute('data-density', 'regular');
+    expect(column('IN_PROGRESS')).toHaveAttribute('data-density', 'regular');
+    expect(capturedDroppables['OPEN'].isDropDisabled).toBe(false);
+    fireEvent.click(filter);
+    expect(column('OPEN')).toHaveAttribute('data-density', 'regular');
+    expect(api.put).not.toHaveBeenCalled();
+  });
+
+  it('preserva abertura e destinos num quadro vazio de estágios', async () => {
+    fakeServer({ 'user-1': { collapsed: { 's-n2': false } } });
+    renderKanban({ tickets: [], initialServiceDeskId: 'desk-1' });
+    await boardReady();
+    const column = collapseButton('s-n1').closest(
+      '[data-testid="kanban-column"]',
+    );
+    expect(column).toHaveAttribute('data-density', 'compact');
+    expect(column?.querySelector('a[href="/tickets/new"]')).toBeInTheDocument();
+    expect(capturedDroppables['s-n1'].isDropDisabled).toBe(false);
+    expect(
+      collapseButton('s-n2').closest('[data-testid="kanban-column"]'),
+    ).toHaveAttribute('data-density', 'regular');
+    expect(capturedDroppables['__NO_STAGE__'].isDropDisabled).toBe(true);
+    expect(api.put).not.toHaveBeenCalled();
+  });
+
   describe('AC-14: a tela espera a leitura antes de desenhar', () => {
     it('AC-14: com a leitura pendente mostra o esqueleto (sem colunas); depois da resposta desenha o quadro', async () => {
       let answer!: (value: { data: unknown }) => void;

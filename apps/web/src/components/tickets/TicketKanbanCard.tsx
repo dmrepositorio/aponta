@@ -1,7 +1,8 @@
+import { useMobileKanban } from './TicketKanbanNavigation';
 import { useKanbanMove } from './TicketKanbanMove';
 import { getAllowedStageIds } from './ticketKanbanStageRules';
 import { ArrowRightLeft } from 'lucide-react';
-import type { MouseEvent } from 'react';
+import type { MouseEvent, ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { MoreVertical } from 'lucide-react';
 import { TicketIndicators } from './TicketIndicators';
@@ -69,6 +70,7 @@ export function TicketKanbanCard({
   groupBy,
 }: TicketKanbanCardProps) {
   const openInTab = useOpenInTab();
+  const mobile = useMobileKanban();
   const movement = useKanbanMove();
   const canMove =
     movement &&
@@ -90,6 +92,7 @@ export function TicketKanbanCard({
   // Agrupado por Status a coluna já diz o status: a tag some e o SLA sobe para a linha dela.
   const statusIsColumn = groupBy === 'status' && tagField !== 'priority';
   const slaChips = hasSlaBadges && <CardSla ticket={ticket} now={now} />;
+  const clientName = showClient ? ticket.requester?.organization?.name : '';
   const createdAtLabel = showCreatedAt
     ? formatCardDate(ticket.createdAt)
     : null;
@@ -138,10 +141,7 @@ export function TicketKanbanCard({
           {ticket.title}
         </p>
 
-        <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-          <span className="min-w-0 text-[13px] text-gray-600 [overflow-wrap:anywhere]">
-            {showClient ? (ticket.requester?.organization?.name ?? '—') : ''}
-          </span>
+        <CardClient clientName={clientName} mobile={mobile}>
           {tagField === 'priority' ? (
             <TicketPriorityTag priority={ticket.priority} />
           ) : statusIsColumn ? (
@@ -149,11 +149,11 @@ export function TicketKanbanCard({
           ) : (
             <TicketStatusTag status={ticket.status} />
           )}
-        </div>
+        </CardClient>
 
         {showSla && ticket.indicators && (
           <div className="mt-2">
-            <TicketIndicators ticket={ticket} />
+            <TicketIndicators ticket={ticket} kanban={!mobile} />
           </div>
         )}
         {(createdAtLabel || updatedAtLabel) && (
@@ -246,3 +246,28 @@ function CardSla({
 }
 
 export default TicketKanbanCard;
+
+function CardClient({
+  mobile,
+  clientName,
+  children,
+}: {
+  mobile: boolean;
+  clientName?: string | null;
+  children: ReactNode;
+}) {
+  const label = mobile ? (clientName ?? '—') : clientName?.trim();
+  if (!mobile && !label && !children) return null;
+  return (
+    <div
+      className={`${mobile ? 'mt-2' : 'mt-1'} flex flex-wrap items-center justify-between gap-2`}
+    >
+      {(mobile || label) && (
+        <span className="min-w-0 text-[13px] text-gray-600 [overflow-wrap:anywhere]">
+          {label}
+        </span>
+      )}
+      {children}
+    </div>
+  );
+}

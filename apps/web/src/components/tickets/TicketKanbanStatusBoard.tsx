@@ -17,6 +17,7 @@ export function TicketKanbanStatusBoard({
   onDragStart,
   onDragEnd,
   draggableBoardClass,
+  columnDensity,
   collapsedIds,
   grouped,
   visibleStatuses = statusColumns,
@@ -27,6 +28,7 @@ export function TicketKanbanStatusBoard({
   onDragStart: (start: DragStart) => void;
   onDragEnd: (result: DropResult) => void;
   draggableBoardClass: string;
+  columnDensity: (id: string, count: number) => 'compact' | 'regular';
   collapsedIds: TicketStatus[];
   visibleStatuses?: TicketStatus[];
   grouped: Record<TicketStatus, Ticket[]>;
@@ -41,7 +43,9 @@ export function TicketKanbanStatusBoard({
       <div
         data-testid="kanban-board"
         className={draggableBoardClass}
-        style={boardStyle(collapsedIds)}
+        style={boardStyle(
+          visibleStatuses.filter((id) => collapsedIds.includes(id)),
+        )}
       >
         {visibleStatuses.map((col) => {
           const isCollapsed = collapsedIds.includes(col);
@@ -64,6 +68,7 @@ export function TicketKanbanStatusBoard({
                   />
                 ) : (
                   <TicketKanbanStatusColumn
+                    density={columnDensity(col, grouped[col].length)}
                     provided={provided}
                     snapshot={snapshot}
                     col={col}

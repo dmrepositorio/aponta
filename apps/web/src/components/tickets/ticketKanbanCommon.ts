@@ -41,7 +41,7 @@ export const boardStyle = (collapsedIds: string[]) =>
     '--strips-width': `${collapsedIds.length * STRIP_STEP_PX}px`,
   }) as CSSProperties;
 export const KANBAN_COLUMN_CLASS =
-  'flex w-[80vw] max-w-[320px] shrink-0 snap-start sm:w-[260px] lg:w-auto lg:min-w-[220px] lg:max-w-none lg:flex-1 max-[721px]:!w-full max-[721px]:!max-w-none max-[721px]:!p-0 max-[721px]:!border-0 max-[721px]:!bg-transparent [&_h3]:min-w-0 [&_h3]:[overflow-wrap:anywhere]';
+  'flex w-[80vw] max-w-[320px] shrink-0 snap-start sm:w-[260px] lg:w-auto lg:min-w-[220px] lg:max-w-none lg:flex-1 lg:data-[density=regular]:max-w-[420px] lg:data-[density=compact]:min-w-48 lg:data-[density=compact]:max-w-48 lg:data-[density=compact]:px-3 max-[721px]:!w-full max-[721px]:!max-w-none max-[721px]:!p-0 max-[721px]:!border-0 max-[721px]:!bg-transparent [&_h3]:min-w-0 [&_h3]:[overflow-wrap:anywhere]';
 
 /** "Ordenar" fields (D6b) — only fields that exist in the Aponta ticket model. */
 export const SORT_FIELDS: { id: string; label: string }[] = [

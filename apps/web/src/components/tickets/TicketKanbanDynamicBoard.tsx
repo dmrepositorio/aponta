@@ -20,10 +20,14 @@ export function TicketKanbanDynamicBoard({
         <div
           key={col.id}
           data-testid="kanban-column"
+          data-column-id={col.id}
           className={`${KANBAN_COLUMN_CLASS} flex-col gap-3 rounded-lg border border-gray-200 bg-gray-80 p-4 min-h-[500px]`}
         >
           <div className="flex items-center justify-between">
-            <h3 className="flex-1 text-sm font-semibold text-gray-900">
+            <h3
+              tabIndex={-1}
+              className="ez-focus flex-1 text-sm font-semibold text-gray-900"
+            >
               {col.label}
             </h3>
             <EzTag
