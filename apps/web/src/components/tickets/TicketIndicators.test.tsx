@@ -187,3 +187,11 @@ it('apresenta a orientação gerencial sem transformar a sugestão em ação', (
   );
   expect(screen.queryByText('Atribuir responsável')).toBeNull();
 });
+it('compacta a célula da grade sem diminuir o espaço dos cartões móveis', () => {
+  const { rerender } = render(<TicketSlaCell ticket={sample()} />);
+  const summary = () =>
+    screen.getByRole('progressbar', { name: 'SLA consumido' }).parentElement;
+  expect(summary()).toHaveClass('gap-0.5');
+  rerender(<TicketSlaCell ticket={sample()} detailed />);
+  expect(summary()).toHaveClass('gap-1.5');
+});
