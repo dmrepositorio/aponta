@@ -1030,14 +1030,15 @@ describe('F3-11: menu de colunas, grupos e cartões da Lista', () => {
     await user.keyboard('{Enter}');
     expect(toggle).toHaveAttribute('aria-expanded', 'true');
     const field = screen.getByRole('combobox', { name: 'Ordenar por' });
-    await user.selectOptions(field, 'title');
+    await user.click(field);
+    await user.click(await screen.findByRole('option', { name: 'Título' }));
     await user.click(toggle);
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
     expect(screen.getByRole('listitem')).toHaveTextContent(ticketA.title);
     await user.click(toggle);
-    expect(screen.getByRole('combobox', { name: 'Ordenar por' })).toHaveValue(
-      'title',
-    );
+    expect(
+      screen.getByRole('combobox', { name: 'Ordenar por' }),
+    ).toHaveTextContent('Título');
   });
 
   it('TKT-14: em tela estreita a Lista vira cartões com número, título, status e SLA, sem tabela', async () => {

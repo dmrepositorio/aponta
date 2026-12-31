@@ -1,15 +1,22 @@
 // Barra da lista de chamados: "Agrupar por", recolher/expandir grupos, menu de colunas e, no celular,
 // a ordenação. Só recebe props: a preferência da tela, a ordenação, os grupos recolhidos e o menu
 // ficam na TicketList, que também os usa na tabela e nos cartões (issue 649, sem mudar comportamento).
-import { useState } from 'react';
-import { RotateCcw, Undo2, X } from 'lucide-react';
+import { useId, useState } from 'react';
+import {
+  ChevronDown,
+  ChevronUp,
+  SlidersHorizontal,
+  RotateCcw,
+  Undo2,
+  X,
+} from 'lucide-react';
 import type { Dispatch, RefObject, SetStateAction } from 'react';
 import type { Ticket } from '../../hooks/useTickets';
 import type {
   UserScreenConfig,
   useUserScreenConfig,
 } from '../../hooks/useUserScreenConfig';
-import { EzSelect } from '../ds';
+import { EzButton, EzSelect } from '../ds';
 import { GROUP_OPTIONS, type ColumnDef } from './ticketListColumns';
 import { TicketMobileColumnFilters } from './TicketColumnFilters';
 import { TicketListColumnMenu } from './TicketListColumnMenu';
@@ -64,6 +71,8 @@ export function TicketListToolbar({
   handleSortDirChange: (dir: 'asc' | 'desc') => void;
   totalPages?: number;
 }) {
+  const controlsId = useId();
+  const [expanded, setExpanded] = useState(false);
   const ordered = sortableColumns.find((col) => col.sortField === sort.field);
   const sortLabel =
     sort.field === 'agentId' ? 'Responsável (ID)' : ordered?.label;
@@ -81,9 +90,9 @@ export function TicketListToolbar({
       setReset({ before: config.grid, after: resetColumns() });
     }
   }
-  return (
+  const controls = (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-      <div className="flex items-center gap-2">
+      <div className="flex max-w-full flex-wrap items-center gap-2">
         <label
           htmlFor="ticket-list-group-by"
           className="text-[13px] font-medium text-gray-700"
@@ -94,7 +103,7 @@ export function TicketListToolbar({
           id="ticket-list-group-by"
           aria-label="Agrupar por"
           variant="compact"
-          className="w-auto"
+          className="w-auto max-w-full"
           value={config.groupBy || 'none'}
           onChange={(e) => {
             // Ao escolher o agrupamento, todos os grupos começam expandidos.
@@ -188,7 +197,7 @@ export function TicketListToolbar({
           <EzSelect
             aria-label="Ordenar por"
             variant="compact"
-            className="w-auto"
+            className="w-auto max-w-full"
             value={sort.field ?? ''}
             onChange={(e) => handleSortFieldChange(e.target.value)}
           >
@@ -207,7 +216,7 @@ export function TicketListToolbar({
           <EzSelect
             aria-label="Direção da ordenação"
             variant="compact"
-            className="w-auto"
+            className="w-auto max-w-full"
             value={sort.dir}
             disabled={!sort.field}
             onChange={(e) =>
@@ -226,5 +235,25 @@ export function TicketListToolbar({
         </span>
       )}
     </div>
+  );
+  return (
+    <>
+      {isNarrow && (
+        <EzButton
+          type="button"
+          variant="secondary"
+          className="h-11 rounded-control px-3 text-[13px]"
+          leftIcon={SlidersHorizontal}
+          rightIcon={expanded ? ChevronUp : ChevronDown}
+          label="Organizar lista"
+          aria-expanded={expanded}
+          aria-controls={controlsId}
+          onClick={() => setExpanded(!expanded)}
+        />
+      )}
+      <div id={controlsId} hidden={isNarrow && !expanded}>
+        {controls}
+      </div>
+    </>
   );
 }

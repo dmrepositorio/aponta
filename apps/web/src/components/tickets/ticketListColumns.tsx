@@ -41,7 +41,7 @@ export const COLUMNS: ColumnDef[] = [
     sortField: 'title',
     defaultVisible: true,
     render: (t) => (
-      <span className="block min-w-[13rem] [overflow-wrap:anywhere] font-medium text-gray-900">
+      <span className="block min-w-[13rem] [overflow-wrap:anywhere] text-[14px] font-semibold leading-snug text-gray-900">
         {t.title}
       </span>
     ),

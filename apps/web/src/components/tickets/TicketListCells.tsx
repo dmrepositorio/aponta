@@ -25,7 +25,7 @@ export function TicketNumberLink({ ticket }: { ticket: Ticket }) {
     <Link
       to={ticketPath(ticket)}
       onClick={handleClick}
-      className="whitespace-nowrap rounded-control font-mono text-[12px] text-brand-700 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-brand-500"
+      className="max-w-full rounded-control font-mono text-[12px] font-medium tabular-nums [overflow-wrap:anywhere] sm:whitespace-nowrap text-brand-700 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-brand-500"
     >
       {ticket.protocol}
     </Link>

@@ -32,18 +32,20 @@ export function TicketListCards({
     !['number', 'title', 'client', 'priority', 'status'].includes(sortColumn.id)
       ? sortColumn
       : undefined;
+  const cardListClass =
+    'divide-y divide-gray-200 overflow-hidden rounded-control border border-gray-200 bg-surface';
   // Cartão (< 640 px): número, status, cliente, prioridade, título e SLA. Os dados vêm do mesmo modelo da linha.
   const renderCard = (ticket: Ticket) => (
     <li
       key={ticket.id}
       {...openProps(ticket)}
-      className="cursor-pointer space-y-2 rounded-control border border-gray-200 bg-surface p-3 hover:bg-grid-row-hover focus-within:bg-grid-row-hover focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-500"
+      className="flex min-w-0 cursor-pointer flex-col gap-1 p-2.5 [overflow-wrap:anywhere] hover:bg-grid-row-hover focus-within:bg-grid-row-hover focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-500"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <TicketNumberLink ticket={ticket} />
         <TicketStatusTag status={ticket.status} />
       </div>
-      <p className="break-words text-[14px] font-medium text-gray-900">
+      <p className="text-[15px] font-semibold leading-snug text-gray-900">
         {ticket.title}
       </p>
       <div className="flex flex-wrap items-center gap-2 text-[13px] text-gray-700">
@@ -75,7 +77,7 @@ export function TicketListCards({
                 {renderGroupHeader(groupKey, groupTickets.length, isExpanded)}
               </div>
               {isExpanded && (
-                <ul aria-label={groupKey} className="space-y-2">
+                <ul aria-label={groupKey} className={cardListClass}>
                   {groupTickets.map(renderCard)}
                 </ul>
               )}
@@ -83,7 +85,7 @@ export function TicketListCards({
           );
         })
       ) : (
-        <ul aria-label="Chamados" className="space-y-2">
+        <ul aria-label="Chamados" className={cardListClass}>
           {tickets.map(renderCard)}
         </ul>
       )}

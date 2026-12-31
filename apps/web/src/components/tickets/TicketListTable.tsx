@@ -75,13 +75,13 @@ export function TicketListTable({
     <tr
       key={ticket.id}
       {...openProps(ticket)}
-      className="bg-surface cursor-pointer border-b border-gray-100 last:border-0 hover:bg-grid-row-hover focus-within:bg-grid-row-hover focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-500"
+      className="bg-surface cursor-pointer border-b border-gray-200 last:border-0 hover:bg-grid-row-hover focus-within:bg-grid-row-hover focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-500"
     >
       {visibleColumns.map((col, index) => (
         <td
           key={col.id}
           style={frozenStyle(index)}
-          className="px-2 py-2 text-[13px] leading-5 text-gray-700"
+          className="px-2 py-2 align-middle text-[13px] leading-5 text-gray-700 [&_[data-ticket-tag]]:border-transparent [&_[data-ticket-tag]]:bg-transparent [&_[data-ticket-tag]]:px-0"
         >
           {col.render(ticket)}
         </td>
@@ -124,7 +124,7 @@ export function TicketListTable({
                     : 'descending'
                   : undefined
               }
-              className={`isolate min-w-[48px] px-2 text-left align-middle text-[12px] font-semibold leading-4 text-gray-700 [&_[data-resizing]]:border-brand-600 ${columnDragClass}`}
+              className={`isolate min-w-[48px] px-2 text-left align-middle text-[12px] font-medium leading-4 text-gray-700 [&_[role=separator]]:opacity-50 hover:[&_[role=separator]]:opacity-100 focus-within:[&_[role=separator]]:opacity-100 [&_[data-resizing]]:border-brand-600 ${columnDragClass}`}
             >
               <div
                 className={
@@ -144,7 +144,7 @@ export function TicketListTable({
                         ? 'Ordenar em ordem decrescente'
                         : 'Ordenar em ordem crescente')
                     }
-                    className="inline-flex min-h-7 min-w-0 max-w-full cursor-pointer items-center gap-1 rounded-control text-left underline decoration-dotted decoration-gray-400 underline-offset-4 outline-none hover:text-brand-700 hover:decoration-solid focus-visible:text-brand-700 focus-visible:ring-2 focus-visible:ring-brand-500"
+                    className="inline-flex min-h-7 min-w-0 max-w-full cursor-pointer items-center gap-1 rounded-control text-left hover:underline focus-visible:underline decoration-dotted decoration-gray-400 underline-offset-4 outline-none hover:text-brand-700 hover:decoration-solid focus-visible:text-brand-700 focus-visible:ring-2 focus-visible:ring-brand-500"
                   >
                     <span className={headerLabelClass(col.id, manual)}>
                       {col.label}
