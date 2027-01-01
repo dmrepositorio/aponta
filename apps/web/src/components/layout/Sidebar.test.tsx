@@ -240,6 +240,10 @@ describe('Sidebar', () => {
     await user.click(screen.getByRole('button', { name: /esconder/i }));
 
     expect(screen.queryByText('Esconder')).not.toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Aponta' })).toHaveAttribute(
+      'src',
+      '/aponta-verde.png',
+    );
     expect(
       screen.getByRole('button', { name: /expandir/i }),
     ).toBeInTheDocument();
