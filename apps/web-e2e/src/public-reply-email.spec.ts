@@ -86,6 +86,12 @@ test('UT-ATE-05 · publicar a resposta da equipe com Ctrl+Enter', async ({
       expect(mail.text).toContain(body);
       expect(mail.html).toContain(body);
       expect(mail.replyTo?.value[0]?.address).toBe('suporte@example.invalid');
+      expect(mail.attachments).toHaveLength(1);
+      expect(mail.attachments[0].cid).toBe('marca@aponta');
+      const officialLogo = await readFile(
+        join(__dirname, '../../web/public/aponta-verde.png'),
+      );
+      expect(mail.attachments[0].content.equals(officialLogo)).toBe(true);
       expect(
         mail.attachments.every(
           (a) =>
@@ -110,6 +116,23 @@ test('UT-ATE-05 · publicar a resposta da equipe com Ctrl+Enter', async ({
         expect(
           await preview.evaluate(() => document.documentElement.scrollWidth),
         ).toBeLessThanOrEqual(width);
+        const symbol = preview.locator('img');
+        await symbol.evaluate((img: HTMLImageElement) => img.decode());
+        const symbolBox = await symbol.boundingBox();
+        const wordBox = await preview
+          .getByText('Aponta', { exact: true })
+          .boundingBox();
+        expect(wordBox!.x).toBeGreaterThanOrEqual(
+          symbolBox!.x + symbolBox!.width,
+        );
+        expect(
+          Math.abs(
+            wordBox!.y +
+              wordBox!.height / 2 -
+              symbolBox!.y -
+              symbolBox!.height / 2,
+          ),
+        ).toBeLessThan(2);
         await preview.screenshot({
           path: test.info().outputPath('email-' + width + '.png'),
           fullPage: true,

@@ -91,7 +91,13 @@ describe('E-mail de resposta pública #901', () => {
     expect(mail.html).toContain('Impressora &lt;img src=x&gt; &amp; rede');
     expect(mail.html).toContain('<strong>Teste</strong>');
     expect(mail.html).toContain('<li>Reinicie</li>');
-    expect(mail.html).toContain('cid:conversa@aponta');
+    expect(mail.html).toContain('cid:marca@aponta');
+    expect(mail.html.match(/<img /g)).toHaveLength(1);
+    expect(mail.html).toMatch(
+      /<td[^>]*><img [^>]*src="cid:marca@aponta"[^>]*><\/td>\s*<td[^>]*>Aponta<\/td>/,
+    );
+    expect(mail.html).toContain('bgcolor="#008561"');
+    expect(mail.html).toContain('border-radius:999px');
     expect(mail.html).toContain('Ver chamado');
     expect(mail.text).toContain('Olá! Teste & confirme.');
     expect(mail.text).not.toContain('<strong>');
