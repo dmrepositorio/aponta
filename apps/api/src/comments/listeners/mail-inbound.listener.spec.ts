@@ -1,3 +1,4 @@
+import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
 import { NotFoundException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { MailInboundListener } from './mail-inbound.listener';
@@ -6,12 +7,16 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { Role } from '@prisma/client';
 
 describe('MailInboundListener', () => {
+  const enabled = jest.fn();
+  const comments = jest.fn();
   const reserve = jest.fn();
   let listener: MailInboundListener;
   let commentsService: jest.Mocked<CommentsService>;
   let prismaService: PrismaService;
 
   beforeEach(async () => {
+    enabled.mockReset().mockReturnValue(true);
+    comments.mockReset();
     reserve.mockReset().mockResolvedValue({ count: 1 });
     commentsService = {
       withTransaction: jest.fn().mockReturnThis(),
@@ -22,6 +27,7 @@ describe('MailInboundListener', () => {
       $transaction: jest.fn(async (run) =>
         run({ inboundMailReceipt: { createMany: reserve } }),
       ),
+      comment: { findMany: comments },
       ticket: {
         findUnique: jest.fn(),
       },
@@ -33,6 +39,7 @@ describe('MailInboundListener', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         MailInboundListener,
+        { provide: FeatureFlagsService, useValue: { isEnabled: enabled } },
         { provide: CommentsService, useValue: commentsService },
         { provide: PrismaService, useValue: mockPrisma },
       ],
@@ -134,6 +141,63 @@ describe('MailInboundListener', () => {
       });
     });
 
+    const threaded = {
+      ...reply,
+      subject: 'Teste concluído',
+      replyCommentIds: ['c1'],
+    };
+    const original = {
+      ticket: { id: 't1', protocol: 'AP-2026-0007', requesterId: 'u1' },
+    };
+    it.each(['Teste concluído', ''])(
+      'associa pelo comentário público com assunto "%s"',
+      async (subject) => {
+        comments.mockResolvedValue([original]);
+        await expect(
+          listener.handleInboundEmail({ ...threaded, subject }),
+        ).resolves.toBe('created');
+        expect(comments).toHaveBeenCalledWith(
+          expect.objectContaining({
+            where: { id: { in: ['c1'] }, isInternal: false },
+          }),
+        );
+        expect(commentsService.create).toHaveBeenCalledWith(
+          't1',
+          expect.objectContaining({ content: 'Resposta' }),
+          expect.objectContaining({ id: 'u1' }),
+        );
+      },
+    );
+    it('não tenta outro chamado se a referência for inválida, ambígua ou de outro solicitante', async () => {
+      const other = {
+        ticket: { id: 't2', protocol: 'AP-2026-0008', requesterId: 'u2' },
+      };
+      comments
+        .mockResolvedValueOnce([])
+        .mockResolvedValueOnce([original, other])
+        .mockResolvedValueOnce([other])
+        .mockResolvedValueOnce([original]);
+      for (const overrides of [
+        { subject: reply.subject },
+        { replyCommentIds: ['c1', 'c2'] },
+        {},
+        { subject: 'AP-2026-0008' },
+      ]) {
+        await expect(
+          listener.handleInboundEmail({ ...threaded, ...overrides }),
+        ).resolves.toBe('ignored');
+      }
+      expect(reserve).not.toHaveBeenCalled();
+      expect(commentsService.create).not.toHaveBeenCalled();
+    });
+    it('preserva somente a busca antiga quando a flag está desligada', async () => {
+      enabled.mockReturnValue(false);
+      await expect(listener.handleInboundEmail(threaded)).resolves.toBe(
+        'ignored',
+      );
+      await expect(listener.handleInboundEmail(reply)).resolves.toBe('created');
+      expect(comments).not.toHaveBeenCalled();
+    });
     it('preserva respostas que começam com Em', async () => {
       await expect(
         listener.handleInboundEmail({ ...reply, textBody: 'Em teste agora' }),

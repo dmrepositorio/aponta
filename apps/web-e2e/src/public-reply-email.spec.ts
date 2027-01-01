@@ -104,6 +104,7 @@ test('UT-ATE-05 · publicar a resposta da equipe com Ctrl+Enter', async ({
         expect(part).not.toContain('Ana Costa');
         expect(part).toContain(endpoint);
         expect(part).toContain('Responder');
+        expect(part).not.toMatch(/mantenha|no assunto/i);
       }
       const preview = await context.newPage();
       await preview.route('**/*', (route) => route.abort());
@@ -141,13 +142,16 @@ test('UT-ATE-05 · publicar a resposta da equipe com Ctrl+Enter', async ({
       await preview.close();
       const reply = 'A página foi impressa. Obrigado!';
       const unauthorized = await f.actor('CLIENT', f.origin.id);
+      expect(mail.messageId).toMatch(/^<aponta\.reply\./);
       const replies = [unauthorized.email, client.email].map((from, i) => ({
         uid: 101 + i,
         seen: false,
         source: [
           'From: ' + from,
           'To: ' + mail.replyTo?.value[0]?.address,
-          'Subject: Re: ' + mail.subject,
+          'Subject: Teste concluido',
+          'In-Reply-To: ' + mail.messageId,
+          'References: ' + mail.messageId,
           'Content-Type: text/plain; charset=UTF-8',
           '',
           reply,

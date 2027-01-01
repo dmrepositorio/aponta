@@ -21,6 +21,7 @@ const event = {
     description: 'histórico protegido',
   },
   comment: {
+    id: '58ed1654-aaf7-48a3-a012-536c676113ae',
     authorId: 'u1',
     content:
       '<p>Olá! <strong>Teste</strong> &amp; confirme.</p><ol><li>Reinicie</li><li>Imprima</li></ol>',
@@ -88,6 +89,9 @@ describe('E-mail de resposta pública #901', () => {
     expect(mail.to).toBe(requesterEmail);
     expect(mail.subject).toBe('[Aponta] Nova resposta no chamado AP-2026-0007');
     expect(mail.replyTo).toBe('alias@example.invalid');
+    expect(mail.messageId).toBe(
+      '<aponta.reply.' + event.comment.id + '@aponta.example.invalid>',
+    );
     expect(mail.html).toContain('Impressora &lt;img src=x&gt; &amp; rede');
     expect(mail.html).toContain('<strong>Teste</strong>');
     expect(mail.html).toContain('<li>Reinicie</li>');
@@ -106,6 +110,7 @@ describe('E-mail de resposta pública #901', () => {
       expect(part).toContain('Aguardando sua confirmação');
       expect(part).toContain('Imprima');
       expect(part).toContain('Responder');
+      expect(part).not.toMatch(/mantenha|no assunto/i);
       expect(part).toContain(origin + '/tickets/t1?tab=comunicacao');
       expect(part).not.toMatch(
         /Nome protegido|privado.pdf|histórico protegido|suporte@/,
