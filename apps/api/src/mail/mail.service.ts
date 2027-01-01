@@ -1,5 +1,6 @@
 import { Injectable, Logger, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { apontaLogo } from './aponta-logo';
 import * as nodemailer from 'nodemailer';
 import { PrismaService } from '../prisma/prisma.service';
 import { normalizeEmail } from '../users/dto/transforms';
@@ -10,6 +11,8 @@ export interface SendEmailOptions {
   text: string;
   html?: string;
   replyTo?: string;
+  messageId?: string;
+  includeApontaLogo?: boolean;
 }
 
 @Injectable()
@@ -73,8 +76,10 @@ export class MailService {
         from: this.defaultFrom,
         to: options.to,
         subject: options.subject,
+        ...(options.messageId ? { messageId: options.messageId } : {}),
         text: options.text,
         html: options.html,
+        ...(options.includeApontaLogo ? { attachments: [apontaLogo] } : {}),
         ...(options.replyTo ? { replyTo: options.replyTo } : {}),
       });
       return true;

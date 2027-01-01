@@ -17,6 +17,14 @@ export interface FeatureFlag {
 
 export const FEATURE_FLAGS: readonly FeatureFlag[] = [
   {
+    key: 'public-reply-email',
+    description:
+      'Enviar resposta pública da equipe ao solicitante em HTML e texto',
+    owner: 'alfredo',
+    defaultValue: false,
+    removeBy: '2027-03-31',
+  },
+  {
     key: 'technical-estimates',
     description:
       'Estimativa técnica, prazo e controle de apontamentos do chamado',

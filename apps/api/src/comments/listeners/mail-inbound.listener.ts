@@ -1,3 +1,4 @@
+import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
 import type { InboundMail, MailOutcome } from '../../mail/inbound-mail';
@@ -9,23 +10,57 @@ export class MailInboundListener {
   constructor(
     private readonly prisma: PrismaService,
     private readonly commentsService: CommentsService,
+    private readonly flags: FeatureFlagsService,
   ) {}
+
+  private async resolveTicket(payload: InboundMail) {
+    const protocol = payload.subject.match(/AP-\d{4}-\d+/i)?.[0].toUpperCase();
+    const ids = payload.replyCommentIds;
+    if (!ids || !this.flags.isEnabled('public-reply-email')) {
+      return protocol
+        ? this.prisma.ticket.findUnique({ where: { protocol } })
+        : null;
+    }
+
+    // Nunca redirecionar uma conversa ambígua pelo texto editável do assunto.
+    if (!ids.length) return null;
+    const comments = await this.prisma.comment.findMany({
+      where: { id: { in: ids }, isInternal: false },
+      select: {
+        ticket: { select: { id: true, protocol: true, requesterId: true } },
+      },
+    });
+    const ticket = comments[0]?.ticket;
+    if (
+      !ticket ||
+      comments.length !== ids.length ||
+      comments.some((comment) => comment.ticket.id !== ticket.id) ||
+      (protocol && protocol !== ticket.protocol)
+    )
+      return null;
+    return ticket;
+  }
 
   @OnEvent('mail.inbound.received', { suppressErrors: false })
   async handleInboundEmail(payload: InboundMail): Promise<MailOutcome> {
-    const protocol = payload.subject.match(/AP-\d{4}-\d+/i)?.[0].toUpperCase();
-    if (!protocol || !payload.fromAddress) return 'ignored';
+    if (!payload.fromAddress) return 'ignored';
 
     const content = payload.textBody
       .split(/(?:^\s*>|\n(?:On |Em |De:|>))/i, 1)[0]
       .trim();
     if (!content) return 'ignored';
-    const ticket = await this.prisma.ticket.findUnique({ where: { protocol } });
+    const ticket = await this.resolveTicket(payload);
     if (!ticket) return 'ignored';
     const user = await this.prisma.user.findUnique({
       where: { email: payload.fromAddress },
     });
     if (!user) return 'ignored';
+    if (
+      payload.replyCommentIds &&
+      this.flags.isEnabled('public-reply-email') &&
+      ticket.requesterId !== user.id
+    )
+      return 'ignored';
 
     const afterCommit: Array<() => void> = [];
     try {

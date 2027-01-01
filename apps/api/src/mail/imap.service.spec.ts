@@ -9,6 +9,7 @@ jest.mock('imapflow', () => ({ ImapFlow: jest.fn() }));
 jest.mock('mailparser', () => ({ simpleParser: jest.fn() }));
 
 const config = {
+  WEB_ORIGIN: 'https://aponta.example.invalid',
   IMAP_ENABLED: 'true',
   IMAP_HOST: 'imap.example.invalid',
   IMAP_PORT: 993,
@@ -69,6 +70,25 @@ describe('ImapService', () => {
 
   it('should be defined', () => {
     expect(service).toBeDefined();
+  });
+
+  const commentId = '58ed1654-aaf7-48a3-a012-536c676113ae';
+  const messageId = '<aponta.reply.' + commentId + '@aponta.example.invalid>';
+  it.each([
+    { inReplyTo: messageId },
+    { references: messageId },
+    { references: ['<other@test.invalid>', messageId], inReplyTo: messageId },
+  ])('encaminha referência sem depender do assunto %j', async (headers) => {
+    (simpleParser as jest.Mock).mockResolvedValueOnce({
+      ...headers,
+      text: 'Resolvido',
+      from: { value: [{ address: 'test@client.com' }] },
+    });
+    await service.pollInbox();
+    expect(eventEmitter.emitAsync).toHaveBeenCalledWith(
+      'mail.inbound.received',
+      expect.objectContaining({ subject: '', replyCommentIds: [commentId] }),
+    );
   });
 
   it('should fetch unseen emails and emit event', async () => {
