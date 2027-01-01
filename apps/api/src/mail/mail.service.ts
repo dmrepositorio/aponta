@@ -11,6 +11,7 @@ export interface SendEmailOptions {
   text: string;
   html?: string;
   replyTo?: string;
+  messageId?: string;
   includeApontaLogo?: boolean;
 }
 
@@ -75,6 +76,7 @@ export class MailService {
         from: this.defaultFrom,
         to: options.to,
         subject: options.subject,
+        ...(options.messageId ? { messageId: options.messageId } : {}),
         text: options.text,
         html: options.html,
         ...(options.includeApontaLogo ? { attachments: [apontaLogo] } : {}),

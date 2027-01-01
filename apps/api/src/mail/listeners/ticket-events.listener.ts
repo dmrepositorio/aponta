@@ -1,3 +1,4 @@
+import { replyMessageId } from '../reply-thread';
 import { Injectable, Optional } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
 import { Role } from '@prisma/client';
@@ -15,7 +16,12 @@ interface TicketPayload {
 }
 
 interface CommentPayload extends TicketPayload {
-  comment: { isInternal: boolean; content?: string; authorId?: string };
+  comment: {
+    id?: string;
+    isInternal: boolean;
+    content?: string;
+    authorId?: string;
+  };
   authorRole?: Role;
   authorEmail?: string;
 }
@@ -115,12 +121,18 @@ export class TicketEventsListener {
       role: authorRole,
     });
     if (kind !== 'TEAM') return;
-    return publicReplyEmail(
+    const reply = publicReplyEmail(
       this.appUrl,
       payload.ticket,
       comment.content,
-      this.monitoredMailbox(),
+      comment.id ? this.monitoredMailbox() : undefined,
     );
+    return {
+      ...reply,
+      ...(reply.replyTo && comment.id
+        ? { messageId: replyMessageId(comment.id, this.appUrl) }
+        : {}),
+    };
   }
 
   @OnEvent('ticket.commented')

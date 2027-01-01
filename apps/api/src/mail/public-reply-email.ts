@@ -108,7 +108,7 @@ export function publicReplyEmail(
   const status = statusLabel[ticket.status];
   const body = formatContent(content);
   const guidance = replyTo
-    ? 'Clique em Responder e mantenha o número do chamado no assunto. Sua mensagem ficará registrada no Aponta.'
+    ? 'Clique em Responder para continuar a conversa. Sua mensagem ficará registrada no Aponta.'
     : 'Acompanhe a conversa e consulte os anexos pelo Aponta.';
   const text = [
     'Aponta · Nova resposta · ' + ticket.protocol,

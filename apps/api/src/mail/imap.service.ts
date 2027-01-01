@@ -1,3 +1,4 @@
+import { replyCommentIds } from './reply-thread';
 import { createHash } from 'node:crypto';
 import { confirmed, type InboundMail } from './inbound-mail';
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
@@ -15,7 +16,7 @@ export class ImapService implements OnModuleInit {
   private isProcessing = false;
 
   constructor(
-    configService: ConfigService,
+    private readonly configService: ConfigService,
     private readonly eventEmitter: EventEmitter2,
   ) {
     if (configService.get<string>('IMAP_ENABLED') !== 'true') return;
@@ -116,6 +117,11 @@ export class ImapService implements OnModuleInit {
         'mail.inbound.received',
         {
           deliveryKey,
+          ...replyCommentIds(
+            parsed,
+            this.configService.get<string>('WEB_ORIGIN') ||
+              'http://localhost:3000',
+          ),
           subject: parsed.subject || '',
           textBody: parsed.text || '',
           fromAddress,

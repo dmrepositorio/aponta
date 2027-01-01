@@ -1,6 +1,7 @@
 export interface InboundMail {
   deliveryKey: string;
   subject: string;
+  replyCommentIds?: string[];
   textBody: string;
   fromAddress: string;
 }
