@@ -3,7 +3,7 @@ import { Parser } from 'htmlparser2';
 import sanitizeHtml from 'sanitize-html';
 import { buildSanitizeOptions } from '../common/sanitize/sanitize-html-base';
 import { hasHtmlMarkup } from '../tickets/sanitize-ticket-description';
-import { conversationIcon } from './conversation-icon';
+import { apontaLogo } from './aponta-logo';
 
 const statusLabel: Record<TicketStatus, string> = {
   OPEN: 'Aberto',
@@ -131,20 +131,24 @@ export function publicReplyEmail(
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr>
 <td align="center" class="wrap" style="padding:40px 24px">
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:520px;table-layout:fixed;text-align:left;font:16px/25px Arial,sans-serif;color:#202a26;overflow-wrap:anywhere;word-break:break-word">
-<tr><td class="brand" align="center" style="padding-bottom:46px;font:bold 24px Arial,sans-serif;letter-spacing:-1px;color:#132921">Aponta<span style="color:#008561">.</span></td></tr>
+<tr><td class="brand" align="center" style="padding-bottom:40px">
+<table role="presentation" align="center" cellspacing="0" cellpadding="0"><tr>
+<td valign="middle"><img width="44" height="44" alt="" style="display:block;border:0" src="cid:${apontaLogo.cid}"></td>
+<td valign="middle" style="padding-left:10px;font:bold 28px/34px Arial,sans-serif;letter-spacing:-1px;color:#0b0c0e;white-space:nowrap">Aponta</td>
+</tr></table>
+</td></tr>
 <tr><td>
-<img width="66" height="59" alt="" style="display:block;margin-bottom:22px" src="cid:${conversationIcon.cid}">
 <p style="margin:0 0 7px;color:#00684c;font:bold 14px/21px Arial,sans-serif">Nova resposta &nbsp;·&nbsp; ${escapeText(ticket.protocol)}</p>
 <h1 style="margin:0;color:#131c18;font:bold 30px/36px Arial,sans-serif;letter-spacing:-0.8px">${escapeText(title)}</h1>
 <p style="margin:7px 0 26px;color:#606a66;font:14px/21px Arial,sans-serif">${status}</p>
 <div style="margin:0 0 20px">${body.html}</div>
 <p style="margin:0 0 26px;font-weight:bold">Equipe de suporte da DM</p>
-<table role="presentation" cellspacing="0" cellpadding="0"><tr><td bgcolor="#00684c" style="border-radius:8px">
-<a href="${escapeText(url)}" style="color:#fff;display:inline-block;text-decoration:none;font:bold 15px/22px Arial,sans-serif;padding:12px 25px">Ver chamado</a>
+<table role="presentation" cellspacing="0" cellpadding="0"><tr><td bgcolor="#008561" style="border-radius:999px">
+<a href="${escapeText(url)}" style="color:#fff;display:inline-block;border-radius:999px;text-decoration:none;font:bold 15px/22px Arial,sans-serif;padding:12px 25px">Ver chamado</a>
 </td></tr></table>
 <p style="margin:20px 0 0;color:#47554f;font-size:14px;line-height:22px">${guidance.replace('Responder', '<strong>Responder</strong>')}</p>
 </td></tr>
 <tr><td style="padding-top:34px"><div style="border-top:1px solid #dce4e0;padding-top:16px;color:#606a66;font:13px/20px Arial,sans-serif">DM Tecnologia &nbsp;·&nbsp; Atendimento pelo Aponta</div></td></tr>
 </table></td></tr></table></body></html>`;
-  return { text, html, replyTo, includeConversationIcon: true };
+  return { text, html, replyTo, includeApontaLogo: true };
 }
