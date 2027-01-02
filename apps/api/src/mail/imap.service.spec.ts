@@ -68,6 +68,59 @@ describe('ImapService', () => {
     jest.restoreAllMocks();
   });
 
+  const shared = {
+    ...config,
+    IMAP_USE_SMTP_CREDENTIALS: 'true',
+    SMTP_HOST: 'mail.example.invalid',
+    SMTP_USER: 'aponta@example.invalid',
+    SMTP_PASS: 'smtp-only',
+    IMAP_UIDVALIDITY: '5',
+    IMAP_START_UID: '1001',
+  };
+
+  it('usa o mesmo servidor com TLS e não consome o acervo anterior', async () => {
+    client.search.mockResolvedValue([999, 1000, 1001]);
+    await new ImapService(
+      new ConfigService({ ...shared, IMAP_SECURE: false }),
+      eventEmitter,
+    ).pollInbox();
+    expect(ImapFlow).toHaveBeenCalledWith(
+      expect.objectContaining({
+        host: shared.SMTP_HOST,
+        secure: true,
+        port: 993,
+        auth: { user: shared.SMTP_USER, pass: shared.SMTP_PASS },
+      }),
+    );
+    expect(client.fetchOne.mock.calls.map(([uid]) => uid)).toEqual(['1001']);
+    expect(client.messageFlagsAdd.mock.calls.map(([uid]) => uid)).toEqual([
+      '1001',
+    ]);
+  });
+
+  it.each([
+    { IMAP_START_UID: undefined },
+    { IMAP_START_UID: '0' },
+    { IMAP_UIDVALIDITY: '-3' },
+    { IMAP_UIDVALIDITY: '4294967296' },
+    { SMTP_PASS: '' },
+    { IMAP_ENABLED: 'false' },
+  ])('recusa configuração incompleta %j', async (override) => {
+    await new ImapService(
+      new ConfigService({ ...shared, ...override }),
+      eventEmitter,
+    ).pollInbox();
+    expect(client.connect).not.toHaveBeenCalled();
+  });
+
+  it('interrompe antes da busca se a geração da caixa mudou', async () => {
+    client.mailbox.uidValidity = BigInt(6);
+    await new ImapService(new ConfigService(shared), eventEmitter).pollInbox();
+    expect(client.search).not.toHaveBeenCalled();
+    expect(client.release).toHaveBeenCalled();
+    expect(client.logout).toHaveBeenCalled();
+  });
+
   it('should be defined', () => {
     expect(service).toBeDefined();
   });
