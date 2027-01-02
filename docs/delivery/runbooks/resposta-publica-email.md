@@ -24,3 +24,11 @@ O cliente pode clicar em **Responder** e editar o assunto. O Aponta usa `In-Repl
 ## Reverter
 
 Para interromper a leitura, configure `IMAP_ENABLED=false`. Para restaurar o aviso anterior, configure `FEATURE_PUBLIC_REPLY_EMAIL=false`. Os controles são independentes. Aplique pelo CD e confira saúde, versões e flags. Preserve os recibos de importação e os comentários. A reversão não recupera mensagens enviadas nem desfaz marcações de leitura.
+
+## Caixa de envio usada também para retorno
+
+Na [ativação compartilhada](../specs/GH-1113.md), confira que o mesmo servidor e usuário SMTP recebem mensagens por IMAP com TLS e que o usuário é o endereço de resposta. Consulte a INBOX em modo somente leitura. Registre a geração UIDVALIDITY e o próximo UID (UIDNEXT) no momento do corte. Não marque o acervo como lido.
+
+No ambiente da API, use `IMAP_USE_SMTP_CREDENTIALS=true`, `IMAP_UIDVALIDITY` com a geração e `IMAP_START_UID` com o UIDNEXT obtido. Configure `IMAP_PORT=993` e `IMAP_ENABLED=true`. Não duplique a senha. Nesse modo o leitor usa o host, o usuário e a senha SMTP, exige TLS e orienta a resposta ao próprio usuário SMTP. O modo separado permanece disponível com a opção compartilhada desligada.
+
+Preserve o marco nos próximos deploys. O leitor ignora UIDs menores que o marco. Mensagens novas ignoradas pelo Aponta ainda podem ser marcadas como lidas. Se a geração mudar, o leitor para antes da busca. Desative a leitura, confira as pendências com o responsável e determine um novo marco na geração atual antes de reativar. Não avance o marco automaticamente.

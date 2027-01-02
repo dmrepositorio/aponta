@@ -1,3 +1,4 @@
+import { imapMailbox } from '../imap-mailbox';
 import { replyMessageId } from '../reply-thread';
 import { Injectable, Optional } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
@@ -94,14 +95,8 @@ export class TicketEventsListener {
   }
 
   private monitoredMailbox() {
-    const configured =
-      this.configService.get('IMAP_ENABLED') === 'true' &&
-      ['IMAP_HOST', 'IMAP_USER', 'IMAP_PASS'].every((key) =>
-        this.configService.get<string>(key)?.trim(),
-      );
-    return configured && this.replyTo && isEmail(this.replyTo)
-      ? this.replyTo
-      : undefined;
+    const replyTo = imapMailbox(this.configService)?.replyTo;
+    return replyTo && isEmail(replyTo) ? replyTo : undefined;
   }
 
   private async teamReply(payload: CommentPayload) {

@@ -1,3 +1,4 @@
+import { imapMailbox } from './imap-mailbox';
 import { replyCommentIds } from './reply-thread';
 import { createHash } from 'node:crypto';
 import { confirmed, type InboundMail } from './inbound-mail';
@@ -13,6 +14,8 @@ export class ImapService implements OnModuleInit {
   private readonly logger = new Logger(ImapService.name);
   private readonly options?: ImapFlowOptions;
   private readonly mailboxIdentity?: string;
+  private readonly validity?: number;
+  private readonly firstUid?: number;
   private isProcessing = false;
 
   constructor(
@@ -21,19 +24,20 @@ export class ImapService implements OnModuleInit {
   ) {
     if (configService.get<string>('IMAP_ENABLED') !== 'true') return;
 
-    const host = configService.get<string>('IMAP_HOST');
-    const user = configService.get<string>('IMAP_USER');
-    const pass = configService.get<string>('IMAP_PASS');
-    if (!host || !user || !pass) {
+    const mailbox = imapMailbox(configService);
+    if (!mailbox) {
       this.logger.warn('IMAP config is incomplete. Poller disabled.');
       return;
     }
 
+    const { host, user, pass, secure, validity, firstUid } = mailbox;
+    this.firstUid = firstUid;
+    this.validity = validity;
     this.mailboxIdentity = JSON.stringify([host.toLowerCase(), user, 'INBOX']);
     this.options = {
       host,
       port: configService.get<number>('IMAP_PORT') || 993,
-      secure: configService.get<boolean>('IMAP_SECURE') ?? true,
+      secure,
       auth: { user, pass },
       logger: false,
     };
@@ -66,10 +70,22 @@ export class ImapService implements OnModuleInit {
       await client.connect();
       const lock = await client.getMailboxLock('INBOX');
       try {
+        // Após recriar a caixa, o mesmo UID pode apontar para outra mensagem.
+        if (
+          this.validity &&
+          (!client.mailbox ||
+            client.mailbox.uidValidity !== BigInt(this.validity))
+        ) {
+          this.logger.error(
+            'IMAP UIDVALIDITY changed. Review the activation boundary.',
+          );
+          return;
+        }
         const uids = await client.search({ seen: false }, { uid: true });
         if (!uids) return;
         for (const uid of uids) {
           if (!client.usable) break;
+          if (this.firstUid && uid < this.firstUid) continue;
           try {
             await this.processMessage(client, uid);
           } catch {
