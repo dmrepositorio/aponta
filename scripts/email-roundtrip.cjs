@@ -71,7 +71,13 @@ async function run() {
   const directory = fs.mkdtempSync(join(tmpdir(), 'aponta-email-'));
   const cert = join(directory, 'cert.pem'),
     key = join(directory, 'key.pem');
-  const messages = [];
+  const previous = {
+    uid: 99,
+    seen: false,
+    source:
+      'From: previous@example.invalid\r\nSubject: anterior\r\n\r\nAnterior',
+  };
+  const messages = [previous];
   let inbox, smtp, interval;
   try {
     execFileSync(
@@ -125,11 +131,11 @@ async function run() {
           SMTP_USER: address,
           SMTP_PASS: password,
           SMTP_FROM: address,
-          SMTP_REPLY_TO: address,
+          SMTP_REPLY_TO: '',
           IMAP_ENABLED: 'true',
-          IMAP_USER: address,
-          IMAP_PASS: password,
-          IMAP_HOST: '127.0.0.1',
+          IMAP_USE_SMTP_CREDENTIALS: 'true',
+          IMAP_UIDVALIDITY: '5',
+          IMAP_START_UID: '101',
           IMAP_PORT: String(inbox.port),
           IMAP_SECURE: 'true',
           FEATURE_PUBLIC_REPLY_EMAIL: 'true',
@@ -138,6 +144,8 @@ async function run() {
       },
     );
     const [status] = await once(child, 'exit');
+    if (previous.seen)
+      throw new Error('A mensagem anterior à ativação foi marcada como lida.');
     process.exitCode = status ?? 1;
   } finally {
     clearInterval(interval);

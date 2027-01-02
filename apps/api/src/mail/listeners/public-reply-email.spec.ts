@@ -79,6 +79,24 @@ async function setup(
 }
 
 describe('E-mail de resposta pública #901', () => {
+  it('usa a própria caixa de envio somente com marco de ativação completo', async () => {
+    const shared = {
+      IMAP_USE_SMTP_CREDENTIALS: 'true',
+      IMAP_HOST: '',
+      IMAP_USER: '',
+      IMAP_PASS: '',
+      SMTP_HOST: 'mail.example.invalid',
+      SMTP_USER: mailbox,
+      SMTP_PASS: 'smtp-only',
+      IMAP_UIDVALIDITY: '5',
+    };
+    const incomplete = await setup(shared);
+    expect((await incomplete.notify()).replyTo).toBeUndefined();
+    const active = await setup({ ...shared, IMAP_START_UID: '101' });
+    const mail = await active.notify();
+    expect(mail.replyTo).toBe(mailbox);
+    expect(mail.text).toContain('Responder');
+  });
   it('oferece a conversa em HTML e texto com protocolo, estado e botão', async () => {
     const { notify, sendEmail } = await setup({
       SMTP_REPLY_TO: 'alias@example.invalid',
